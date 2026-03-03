@@ -79,8 +79,10 @@ export async function GET(
     // 构建 Emby 原始播放链接（强制获取直接URL，避免代理循环）
     let embyStreamUrl = await client.getStreamUrl(itemId, true, true);
 
-    // 构建请求头，转发 Range 请求
-    const requestHeaders: HeadersInit = {};
+    // 构建请求头，转发 Range 请求，并添加自定义 User-Agent
+    const requestHeaders: HeadersInit = {
+      'User-Agent': client.getUserAgent(),
+    };
     const rangeHeader = request.headers.get('range');
     if (rangeHeader) {
       requestHeaders['Range'] = rangeHeader;
