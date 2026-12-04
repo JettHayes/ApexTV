@@ -246,8 +246,29 @@ export class PostgresStorage implements IStorage {
 
   // ==================== 收藏 ====================
 
+  private favoriteInvalidColumn: Promise<void> | null = null;
+
+  private ensureFavoriteInvalidColumn(): Promise<void> {
+    if (!this.favoriteInvalidColumn) {
+      this.favoriteInvalidColumn = this.db
+        .prepare(
+          'ALTER TABLE favorites ADD COLUMN IF NOT EXISTS is_invalid INTEGER NOT NULL DEFAULT 0'
+        )
+        .run()
+        .then(() => undefined)
+        .catch((err: unknown) => {
+          const message = err instanceof Error ? err.message : String(err);
+          if (/duplicate column|already exists/i.test(message)) return;
+          this.favoriteInvalidColumn = null;
+          throw err;
+        });
+    }
+    return this.favoriteInvalidColumn;
+  }
+
   async getFavorite(userName: string, key: string): Promise<Favorite | null> {
     try {
+      await this.ensureFavoriteInvalidColumn();
       const result = await this.db
         .prepare('SELECT * FROM favorites WHERE username = $1 AND key = $2')
         .bind(userName, key)
@@ -267,15 +288,16 @@ export class PostgresStorage implements IStorage {
     favorite: Favorite
   ): Promise<void> {
     try {
+      await this.ensureFavoriteInvalidColumn();
       await this.db
         .prepare(
           `
           INSERT INTO favorites (
             username, key, source_name, total_episodes, title,
             year, cover, save_time, search_title, origin,
-            is_completed, vod_remarks
+            is_completed, vod_remarks, is_invalid
           )
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
           ON CONFLICT (username, key) DO UPDATE SET
             source_name = EXCLUDED.source_name,
             total_episodes = EXCLUDED.total_episodes,
@@ -286,7 +308,8 @@ export class PostgresStorage implements IStorage {
             search_title = EXCLUDED.search_title,
             origin = EXCLUDED.origin,
             is_completed = EXCLUDED.is_completed,
-            vod_remarks = EXCLUDED.vod_remarks
+            vod_remarks = EXCLUDED.vod_remarks,
+            is_invalid = EXCLUDED.is_invalid
         `
         )
         .bind(
@@ -301,7 +324,8 @@ export class PostgresStorage implements IStorage {
           favorite.search_title || '',
           favorite.origin || null,
           favorite.is_completed ? 1 : 0,
-          favorite.vod_remarks || null
+          favorite.vod_remarks || null,
+          favorite.is_invalid ? 1 : 0
         )
         .run();
     } catch (err) {
@@ -314,6 +338,7 @@ export class PostgresStorage implements IStorage {
     userName: string
   ): Promise<{ [key: string]: Favorite }> {
     try {
+      await this.ensureFavoriteInvalidColumn();
       const results = await this.db
         .prepare(
           'SELECT * FROM favorites WHERE username = $1 ORDER BY save_time DESC'
@@ -390,6 +415,7 @@ export class PostgresStorage implements IStorage {
       origin: row.origin as 'vod' | 'live' | undefined,
       is_completed: row.is_completed === 1,
       vod_remarks: row.vod_remarks || undefined,
+      is_invalid: row.is_invalid === 1 || row.is_invalid === true,
     };
   }
 

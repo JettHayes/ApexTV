@@ -26,6 +26,7 @@ interface FavoriteItem {
   currentEpisode?: number;
   search_title?: string;
   origin?: 'vod' | 'live';
+  is_invalid?: boolean;
 }
 
 interface FavoritesPanelProps {
@@ -71,6 +72,7 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
             currentEpisode,
             search_title: fav?.search_title,
             origin: fav?.origin,
+            is_invalid: fav?.is_invalid,
           } as FavoriteItem;
         });
       setFavoriteItems(sorted);
@@ -184,6 +186,9 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
                     from='favorite'
                     type={item.episodes && item.episodes > 1 ? 'tv' : ''}
                   />
+                  {item.is_invalid && (
+                    <p className='mt-1 text-center text-[11px] text-red-500'>源站标题已变更</p>
+                  )}
                 </div>
               ))}
             </div>

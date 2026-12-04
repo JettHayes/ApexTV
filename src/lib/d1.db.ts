@@ -248,8 +248,29 @@ export class D1Storage implements IStorage {
 
   // ==================== 收藏 ====================
 
+  private favoriteInvalidColumn: Promise<void> | null = null;
+
+  private ensureFavoriteInvalidColumn(): Promise<void> {
+    if (!this.favoriteInvalidColumn) {
+      this.favoriteInvalidColumn = this.db
+        .prepare(
+          'ALTER TABLE favorites ADD COLUMN is_invalid INTEGER NOT NULL DEFAULT 0'
+        )
+        .run()
+        .then(() => undefined)
+        .catch((err: unknown) => {
+          const message = err instanceof Error ? err.message : String(err);
+          if (/duplicate column|already exists/i.test(message)) return;
+          this.favoriteInvalidColumn = null;
+          throw err;
+        });
+    }
+    return this.favoriteInvalidColumn;
+  }
+
   async getFavorite(userName: string, key: string): Promise<Favorite | null> {
     try {
+      await this.ensureFavoriteInvalidColumn();
       const result = await this.db
         .prepare('SELECT * FROM favorites WHERE username = ? AND key = ?')
         .bind(userName, key)
@@ -269,15 +290,16 @@ export class D1Storage implements IStorage {
     favorite: Favorite
   ): Promise<void> {
     try {
+      await this.ensureFavoriteInvalidColumn();
       await this.db
         .prepare(
           `
           INSERT INTO favorites (
             username, key, source_name, total_episodes, title,
             year, cover, save_time, search_title, origin,
-            is_completed, vod_remarks
+            is_completed, vod_remarks, is_invalid
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(username, key) DO UPDATE SET
             source_name = excluded.source_name,
             total_episodes = excluded.total_episodes,
@@ -288,7 +310,8 @@ export class D1Storage implements IStorage {
             search_title = excluded.search_title,
             origin = excluded.origin,
             is_completed = excluded.is_completed,
-            vod_remarks = excluded.vod_remarks
+            vod_remarks = excluded.vod_remarks,
+            is_invalid = excluded.is_invalid
         `
         )
         .bind(
@@ -303,7 +326,8 @@ export class D1Storage implements IStorage {
           favorite.search_title || '',
           favorite.origin || null,
           favorite.is_completed ? 1 : 0,
-          favorite.vod_remarks || null
+          favorite.vod_remarks || null,
+          favorite.is_invalid ? 1 : 0
         )
         .run();
     } catch (err) {
@@ -316,6 +340,7 @@ export class D1Storage implements IStorage {
     userName: string
   ): Promise<{ [key: string]: Favorite }> {
     try {
+      await this.ensureFavoriteInvalidColumn();
       const results = await this.db
         .prepare(
           'SELECT * FROM favorites WHERE username = ? ORDER BY save_time DESC'
@@ -1234,6 +1259,7 @@ export class D1Storage implements IStorage {
       origin: row.origin as 'vod' | 'live' | undefined,
       is_completed: row.is_completed === 1,
       vod_remarks: row.vod_remarks || undefined,
+      is_invalid: row.is_invalid === 1 || row.is_invalid === true,
     };
   }
 

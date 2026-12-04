@@ -35,6 +35,8 @@ export interface Favorite {
   origin?: 'vod' | 'live';
   is_completed?: boolean; // 是否已完结
   vod_remarks?: string; // 视频备注信息
+  /** 源站复用了原来的 ID，标题已对不上 */
+  is_invalid?: boolean;
 }
 
 // 存储接口
