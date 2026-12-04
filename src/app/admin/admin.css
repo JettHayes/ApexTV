@@ -25,6 +25,7 @@
 }
 
 .apex-admin-heading { min-width: 0; }
+.apex-admin-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .apex-admin-eyebrow { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--ptv-accent); font-size: 12px; font-weight: 600; letter-spacing: .06em; }
 .apex-admin-eyebrow::before { content: ''; width: 18px; height: 3px; background: var(--ptv-accent); transform: skewX(-24deg); }
 .apex-admin-title {

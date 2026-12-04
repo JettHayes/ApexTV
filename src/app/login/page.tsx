@@ -1,5 +1,6 @@
 'use client';
 
+import AppVersion from '@/components/AppVersion';
 import { reportAppError, formatAppError, readJsonResponse } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -422,6 +423,9 @@ function LoginPageClient() {
             </div>
           </div>
         )}
+        <footer className='ptv-login-version'>
+          <AppVersion />
+        </footer>
       </div>
 
     </div>
