@@ -127,6 +127,7 @@ export async function POST(request: NextRequest) {
 
     const finalFavorite = {
       ...favorite,
+      is_invalid: favorite.is_invalid === true,
       save_time: favorite.save_time ?? Date.now(),
     } as Favorite;
 

@@ -61,7 +61,8 @@ function favoriteToItem([key, favorite]: [string, Favorite]): TVItem {
     title: favorite.title,
     poster: favorite.cover,
     year: favorite.year,
-    rate: '收藏',
+    rate: favorite.is_invalid ? '已失效' : '收藏',
+    subtitle: favorite.is_invalid ? '源站标题已变更' : undefined,
     href: hrefFromKey(key, favorite),
   };
 }
