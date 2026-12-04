@@ -60,9 +60,11 @@ jobs:
             - name: Open or update an issue
               if: steps.check.outputs.has_updates == 'true'
               env:
-                  GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
                   BODY=$(cat <<EOF
+                  @JettHayes
+
                   上游 [${UPSTREAM_REPO}](https://github.com/${UPSTREAM_REPO}) 有新提交。这是审阅清单，不包含上游文件，也不需要合并。
 
                   看完后直接关掉这个 Issue。需要的修复按提交号挑选进 main。
