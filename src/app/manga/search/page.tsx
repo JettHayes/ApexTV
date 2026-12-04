@@ -23,6 +23,10 @@ import {
   MangaShelfItem,
   MangaSource,
 } from '@/lib/manga.types';
+import {
+  groupMangaSearchResults,
+  mangaSearchItemKey,
+} from '@/lib/manga-search';
 
 import {
   mangaCardItem,
@@ -51,6 +55,7 @@ export default function MangaSearchPage() {
   const [sources, setSources] = useState<MangaSource[]>([]);
   const [sourceId, setSourceId] = useState('');
   const [results, setResults] = useState<MangaSearchItem[]>([]);
+  const [selectedSourceKey, setSelectedSourceKey] = useState<Record<string, string>>({});
   const [shelf, setShelf] = useState<Record<string, MangaShelfItem>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -207,6 +212,7 @@ export default function MangaSearchPage() {
         : getCachedResults(trimmedQuery, normalizedSourceId);
       if (cached) {
         setResults(cached);
+        setSelectedSourceKey({});
         setLoading(false);
         setTotalSources(1);
         setCompletedSources(1);
@@ -214,6 +220,7 @@ export default function MangaSearchPage() {
       }
 
       setResults([]);
+      setSelectedSourceKey({});
 
       const currentFluidSearch = readFluidSearchSetting();
       setUseFluidSearch((prev) =>
@@ -330,6 +337,7 @@ export default function MangaSearchPage() {
         if (currentSearchKeyRef.current !== searchKey) return;
         reportAppError(err, '搜索漫画'); setError(formatAppError(err, '搜索漫画'));
         setResults([]);
+        setSelectedSourceKey({});
       } finally {
         if (currentSearchKeyRef.current === searchKey) {
           setLoading(false);
@@ -355,6 +363,7 @@ export default function MangaSearchPage() {
       closeEventSource();
       clearPendingResults();
       setResults([]);
+      setSelectedSourceKey({});
       setLoading(false);
       setHasSearched(false);
       setLastSearchedQuery('');
@@ -375,6 +384,8 @@ export default function MangaSearchPage() {
     urlQuery,
     urlSourceId,
   ]);
+
+  const searchGroups = useMemo(() => groupMangaSearchResults(results), [results]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -464,7 +475,7 @@ export default function MangaSearchPage() {
 
       <section className='space-y-4'>
         <MediaSectionHeader
-          title={`搜索结果${results.length > 0 ? `（${results.length}）` : ''}`}
+          title={`搜索结果${searchGroups.length > 0 ? `（${searchGroups.length}）` : ''}`}
           action={
             loading && useFluidSearch && totalSources > 0 ? (
               <span className={cn('shrink-0 text-xs', LIBRARY_MUTED)}>
@@ -488,23 +499,58 @@ export default function MangaSearchPage() {
           />
         ) : (
           <MediaGrid>
-            {results.map((item) => {
-              const key = `${item.sourceId}+${item.id}`;
+            {searchGroups.map((group) => {
+              const selected =
+                group.items.find(
+                  (item) => mangaSearchItemKey(item) === selectedSourceKey[group.key]
+                ) || group.items[0];
+              const key = mangaSearchItemKey(selected);
               return (
-                <MediaCard
-                  key={key}
-                  item={{
-                    ...mangaCardItem(item),
-                    subtitle: item.author || item.status || item.description,
-                  }}
-                  href={mangaItemDetailHref(item, returnTo)}
-                  overlayAction={
-                    <ShelfChipButton
-                      active={Boolean(shelf[key])}
-                      onClick={() => toggleShelf(item)}
-                    />
-                  }
-                />
+                <div key={group.key} className='min-w-0'>
+                  <MediaCard
+                    item={{
+                      ...mangaCardItem(selected),
+                      badge: group.sourceCount > 1 ? `${group.sourceCount} 个源` : undefined,
+                      subtitle: selected.author || selected.status || selected.description,
+                    }}
+                    href={mangaItemDetailHref(selected, returnTo)}
+                    overlayAction={
+                      <ShelfChipButton
+                        active={Boolean(shelf[key])}
+                        onClick={() => toggleShelf(selected)}
+                      />
+                    }
+                  />
+                  {group.items.length > 1 && (
+                    <div className='mt-1.5 flex flex-wrap gap-1' role='group' aria-label={`${selected.title} 的来源`}>
+                      {group.items.map((option) => {
+                        const optionKey = mangaSearchItemKey(option);
+                        const active = optionKey === key;
+                        return (
+                          <button
+                            key={optionKey}
+                            type='button'
+                            aria-pressed={active}
+                            className={cn(
+                              'max-w-full truncate rounded px-1.5 py-0.5 text-[11px]',
+                              active
+                                ? 'bg-library-action text-library-action-ink'
+                                : LIBRARY_MUTED
+                            )}
+                            onClick={() =>
+                              setSelectedSourceKey((prev) => ({
+                                ...prev,
+                                [group.key]: optionKey,
+                              }))
+                            }
+                          >
+                            {option.sourceName}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </MediaGrid>
