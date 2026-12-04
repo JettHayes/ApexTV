@@ -82,6 +82,8 @@ import {
 import { createPortal } from 'react-dom';
 
 import { AdminConfig, AdminConfigResult, OpenListExtraSource } from '@/lib/admin.types';
+import { ANIME_SCHEDULE_LABELS, resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
+import { useBangumiProxyScript } from '@/hooks/useBangumiProxyScript';
 import { adminConfigSaveError, getAdminConfigVersion, mergePendingOrder, registerAdminConfigVersion } from '@/lib/admin-config-client';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { smoothScrollBehavior } from '@/lib/motion';
@@ -489,6 +491,9 @@ interface SiteConfig {
     | 'server-proxy'
     | 'custom-baseurl'
     | 'sakura';
+  BangumiCustomBaseUrl?: string;
+  BangumiCustomImageBaseUrl?: string;
+  AnimeScheduleDataSource?: AdminConfig['SiteConfig']['AnimeScheduleDataSource'];
   BangumiApiBaseUrl?: string;
   BangumiImageBaseUrl?: string;
   BangumiProxy?: string;
@@ -11611,9 +11616,7 @@ const SiteConfigComponent = ({
   const { alertModal, showAlert, hideAlert } = useAlertModal();
   const { isLoading, withLoading } = useLoadingState();
   const [showEnableCommentsModal, setShowEnableCommentsModal] = useState(false);
-  const [bangumiProxyScript, setBangumiProxyScript] = useState('');
-  const [bangumiProxyScriptCopied, setBangumiProxyScriptCopied] =
-    useState(false);
+  const { preview: bangumiProxyScriptPreview, handleToggle: handleBangumiProxyScriptToggle, copyScript: copyBangumiProxyScript, copyLabel: bangumiProxyScriptCopyLabel } = useBangumiProxyScript();
   const [siteSettings, setSiteSettings] = useState<SiteConfig>({
     SiteName: '',
     Announcement: '',
@@ -11635,6 +11638,9 @@ const SiteConfigComponent = ({
     TMDBReverseProxy: '',
     TMDBImageBaseUrl: 'https://image.tmdb.org',
     BangumiDataSource: 'direct',
+    BangumiCustomBaseUrl: '',
+    BangumiCustomImageBaseUrl: '',
+    AnimeScheduleDataSource: 'bangumi',
     BangumiApiBaseUrl: 'https://api.bgm.tv',
     BangumiImageBaseUrl: '',
     BangumiProxy: '',
@@ -11710,14 +11716,7 @@ const SiteConfigComponent = ({
     },
   ];
 
-  useEffect(() => {
-    fetch('/scripts/bangumi-proxy.worker.js')
-      .then((response) => (response.ok ? response.text() : ''))
-      .then(setBangumiProxyScript)
-      .catch((error) => {
-        reportAppError(error, "加载 Bangumi Workers 脚本失败");
-      });
-  }, []);
+
 
   useEffect(() => {
     if (config?.SiteConfig) {
@@ -11743,6 +11742,9 @@ const SiteConfigComponent = ({
         TMDBImageBaseUrl:
           config.SiteConfig.TMDBImageBaseUrl || 'https://image.tmdb.org',
         BangumiDataSource: config.SiteConfig.BangumiDataSource || 'direct',
+        BangumiCustomBaseUrl: config.SiteConfig.BangumiCustomBaseUrl || '',
+        BangumiCustomImageBaseUrl: config.SiteConfig.BangumiCustomImageBaseUrl || '',
+        AnimeScheduleDataSource: resolveAnimeScheduleDataSourceSetting(config.SiteConfig.AnimeScheduleDataSource),
         BangumiApiBaseUrl:
           config.SiteConfig.BangumiApiBaseUrl || 'https://api.bgm.tv',
         BangumiImageBaseUrl: config.SiteConfig.BangumiImageBaseUrl || '',
@@ -11847,12 +11849,8 @@ const SiteConfigComponent = ({
   };
 
   const handleCopyBangumiProxyScript = async () => {
-    if (!bangumiProxyScript) return;
     try {
-      await navigator.clipboard.writeText(bangumiProxyScript);
-      setBangumiProxyScriptCopied(true);
-      showSuccess('已复制 Bangumi Workers 脚本', showAlert);
-      setTimeout(() => setBangumiProxyScriptCopied(false), 2000);
+      if (await copyBangumiProxyScript()) showSuccess('已复制 Bangumi Workers 脚本', showAlert);
     } catch (error) {
       reportAppError(error, "复制 Bangumi Workers 脚本失败");
       showError('复制失败', showAlert);
@@ -12647,6 +12645,39 @@ const SiteConfigComponent = ({
             </p>
           </div>
 
+          {siteSettings.BangumiDataSource === 'custom-baseurl' && (
+            <div className='apex-admin-field-row'>
+              <label htmlFor='BangumiCustomBaseUrl' className='block text-sm font-medium mb-2'>动漫自定义 Base URL</label>
+              <input id='BangumiCustomBaseUrl' type='url' placeholder='https://bangumi-proxy.example.com'
+                value={siteSettings.BangumiCustomBaseUrl || ''}
+                onChange={(event) => setSiteSettings((previous) => ({ ...previous, BangumiCustomBaseUrl: event.target.value }))}
+                className='w-full px-3 py-2 border border-apex-line rounded-lg bg-[var(--ptv-panel)] text-apex-text focus:ring-2 focus:ring-apex-accent' />
+              <p className='mt-1 text-xs text-[var(--ptv-muted)]'>作为自定义资料渠道的站点默认地址；个人设置可覆盖。</p>
+            </div>
+          )}
+          {siteSettings.BangumiDataSource === 'custom-baseurl' && (
+            <div className='apex-admin-field-row'>
+              <label htmlFor='BangumiCustomImageBaseUrl' className='block text-sm font-medium mb-2'>动漫自定义图片地址</label>
+              <input id='BangumiCustomImageBaseUrl' type='url' placeholder='https://bangumi-proxy.example.com'
+                value={siteSettings.BangumiCustomImageBaseUrl || ''}
+                onChange={(event) => setSiteSettings((previous) => ({ ...previous, BangumiCustomImageBaseUrl: event.target.value }))}
+                className='w-full px-3 py-2 border border-apex-line rounded-lg bg-[var(--ptv-panel)] text-apex-text focus:ring-2 focus:ring-apex-accent' />
+              <p className='mt-1 text-xs text-[var(--ptv-muted)]'>作为自定义图片代理的站点默认地址；个人设置可覆盖。</p>
+            </div>
+          )}
+          <div className='apex-admin-field-row'>
+            <label htmlFor='anime-schedule-source' className='block text-sm font-medium mb-2'>番剧时刻表数据源</label>
+            <select id='anime-schedule-source'
+              value={resolveAnimeScheduleDataSourceSetting(siteSettings.AnimeScheduleDataSource)}
+              onChange={(event) => setSiteSettings((previous) => ({
+                ...previous, AnimeScheduleDataSource: resolveAnimeScheduleDataSourceSetting(event.target.value),
+              }))}
+              className='w-full px-3 py-2 border border-apex-line rounded-lg bg-[var(--ptv-panel)] text-apex-text focus:ring-2 focus:ring-apex-accent'>
+              {Object.entries(ANIME_SCHEDULE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <p className='mt-1 text-xs text-[var(--ptv-muted)]'>网页与 TV 共用此设置；自动模式会在来源失败或没有数据时尝试其他来源。</p>
+          </div>
+
           <div className='apex-admin-field-row'>
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               Bangumi Base URL
@@ -12664,7 +12695,7 @@ const SiteConfigComponent = ({
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent"
             />
             <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-              Bangumi 官方或自建反代地址，不要带末尾路径，例如
+              用于服务器代理及番剧时刻表请求，可填写官方或自建反代地址，例如
               https://api.bgm.tv。
             </p>
           </div>
@@ -12735,7 +12766,7 @@ const SiteConfigComponent = ({
             </p>
           </div>
 
-          <details className='group rounded-lg border border-green-200 bg-green-50/60 p-4 dark:border-green-900/50 dark:bg-green-900/10'>
+          <details onToggle={handleBangumiProxyScriptToggle} className='group rounded-lg border border-green-200 bg-green-50/60 p-4 dark:border-green-900/50 dark:bg-green-900/10'>
             <summary className='flex cursor-pointer list-none items-start justify-between gap-3'>
               <div className='min-w-0'>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
@@ -12754,19 +12785,17 @@ const SiteConfigComponent = ({
                     e.stopPropagation();
                     handleCopyBangumiProxyScript();
                   }}
-                  disabled={!bangumiProxyScript}
                   className='inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50'
                 >
                   <Copy className='h-3.5 w-3.5' />
-                  {bangumiProxyScriptCopied ? '已复制' : '复制脚本'}
+                  {bangumiProxyScriptCopyLabel}
                 </button>
                 <ChevronDown className='h-4 w-4 text-green-600 transition-transform group-open:rotate-180 dark:text-green-400' />
               </div>
             </summary>
             <pre className='mt-3 max-h-48 overflow-auto rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-300'>
               <code>
-                {bangumiProxyScript ||
-                  '正在加载 /scripts/bangumi-proxy.worker.js ...'}
+                {bangumiProxyScriptPreview}
               </code>
             </pre>
           </details>

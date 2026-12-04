@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-2.0.0-007D78?style=flat-square" alt="Apex TV 2.0.0"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-2.1.0-007D78?style=flat-square" alt="Apex TV 2.1.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-14-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18-007D78?style=flat-square&amp;logo=react" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-4.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
@@ -42,7 +42,7 @@ The project primarily targets Vercel deployment. Its silver, graphite, and teal 
 
 | Module | Description |
 | --- | --- |
-| Video and short dramas | Aggregated search, categories, episode and source selection, and dedicated short-drama browsing and playback |
+| Video and short dramas | Aggregated search, categories, anime airing schedules, episode and source selection, and dedicated short-drama browsing and playback |
 | Browser player | Speed controls, progress tracking, danmaku, external subtitles, video upscaling, and external player links |
 | Personal collection | Favorites, recent history, custom lists, and viewing plans: watch later, watching, completed, or on hold |
 | Private library | Browse, search, and play your media through OpenList, Emby, or Xiaoya |

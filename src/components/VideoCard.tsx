@@ -71,6 +71,7 @@ export interface VideoCardProps {
   title?: string;
   query?: string;
   poster?: string;
+  posterCaption?: string;
   episodes?: number;
   source_name?: string;
   source_names?: string[];
@@ -125,6 +126,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       title = '',
       query = '',
       poster = '',
+      posterCaption,
       episodes,
       source,
       source_name,
@@ -2047,6 +2049,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                     )}
                 </div>
               </>
+            )}
+            {posterCaption && (
+              <div className='pointer-events-none absolute inset-x-0 bottom-0 bg-apex-media-panel/90 px-2 py-1.5 text-center text-xs font-medium text-library-chip'>
+                {posterCaption}
+              </div>
             )}
           </div>
 

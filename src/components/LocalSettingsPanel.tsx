@@ -27,6 +27,7 @@ import {
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 
 import { useLocalSettingsSync } from '@/hooks/useLocalSettingsSync';
+import { useBangumiProxyScript } from '@/hooks/useBangumiProxyScript';
 import { clearAllDanmakuCache, getDanmakuCacheStats } from '@/lib/danmaku/api';
 import {
   authorizeDownloadDirectory,
@@ -246,8 +247,9 @@ export function LocalSettingsPanel({
   }>({ name: '', permission: 'missing' });
   const [directoryBusy, setDirectoryBusy] = useState(false);
   const [directorySupported, setDirectorySupported] = useState(false);
-  const [workerScript, setWorkerScript] = useState('');
-  const [workerError, setWorkerError] = useState('');
+  const worker = useBangumiProxyScript();
+  const defaultAnimeApi = typeof window === 'undefined' ? '' : window.RUNTIME_CONFIG?.BANGUMI_CUSTOM_BASE_URL || '';
+  const defaultAnimeImage = typeof window === 'undefined' ? '' : window.RUNTIME_CONFIG?.BANGUMI_CUSTOM_IMAGE_BASE_URL || '';
   const [confirm, setConfirm] = useState<{
     title: string;
     message: string;
@@ -1054,32 +1056,16 @@ export function LocalSettingsPanel({
                             'animeCustomBaseUrl',
                             '自定义 Base URL',
                             'https://api.bgm.tv',
-                            '填写兼容 Bangumi API 的地址；留空使用官方地址。'
+                            defaultAnimeApi ? `留空继承站点默认地址：${defaultAnimeApi}` : '填写兼容 Bangumi API 的地址；留空使用官方地址。'
                           )}
                         {text(
                           'animeImageBaseUrl',
                           '图片 Base URL',
                           'https://proxy.example.com',
-                          '留空使用当前渠道默认的图片地址。'
+                          defaultAnimeImage ? `留空继承站点默认图片地址：${defaultAnimeImage}` : '留空使用当前渠道默认的图片地址。'
                         )}
-                        <details className='ls-worker'>
-                          <summary
-                            onClick={() => {
-                              if (workerScript) return;
-                              setWorkerError('');
-                              void fetch('/scripts/bangumi-proxy.worker.js')
-                                .then((response) => {
-                                  if (!response.ok) throw new Error();
-                                  return response.text();
-                                })
-                                .then(setWorkerScript)
-                                .catch(() =>
-                                  setWorkerError(
-                                    '脚本加载失败，请收起后重新展开'
-                                  )
-                                );
-                            }}
-                          >
+                        <details className='ls-worker' onToggle={worker.handleToggle}>
+                          <summary>
                             部署自己的 Bangumi 代理
                             <ChevronDown size={15} />
                           </summary>
@@ -1090,22 +1076,18 @@ export function LocalSettingsPanel({
                           <textarea
                             readOnly
                             aria-label='Bangumi Workers 代理脚本'
-                            value={workerScript || workerError || '读取脚本中…'}
+                            value={worker.preview}
                             rows={5}
                           />
                           <button
                             className='ls-button'
-                            disabled={!workerScript}
                             onClick={() =>
-                              void navigator.clipboard
-                                .writeText(workerScript)
-                                .then(() => setNotice('代理脚本已复制'))
-                                .catch(() =>
-                                  setNotice('复制失败，请手动选择脚本复制')
-                                )
+                              void worker.copyScript()
+                                .then((copied) => { if (copied) setNotice('代理脚本已复制'); })
+                                .catch(() => setNotice('复制失败，请手动选择脚本复制'))
                             }
                           >
-                            复制脚本
+                            {worker.copyLabel}
                           </button>
                         </details>
                       </div>
