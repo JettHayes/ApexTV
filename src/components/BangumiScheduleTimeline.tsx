@@ -1,14 +1,11 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-
 'use client';
 
-import { useEffect, useState } from 'react';
-
-import {
-  BangumiScheduleData,
-  BangumiScheduleItem,
-  GetBangumiScheduleData,
-} from '@/lib/bangumi.client';
+import { useAnimeSchedule } from '@/hooks/useAnimeSchedule';
+import type { AnimeScheduleDataSource } from '@/lib/admin.types';
+import { ANIME_SCHEDULE_LABELS } from '@/lib/anime-schedule-source';
+import { type BangumiTitleIndex, findBangumiTitleMatch } from '@/lib/anilist-schedule.client';
+import type { BangumiScheduleItem } from '@/lib/bangumi.client';
+import ErrorNotice from '@/components/ErrorNotice';
 
 import VideoCard from '@/components/VideoCard';
 
@@ -79,17 +76,26 @@ function pickPoster(item: BangumiScheduleItem): string {
 }
 
 /** 单条时刻表条目：固定宽度 + 复用 VideoCard（与网格卡片行为一致） */
-function TimelineVideoCard({ item }: { item: BangumiScheduleItem }) {
+function TimelineVideoCard({ item, source, titles }: {
+  item: BangumiScheduleItem; source: AnimeScheduleDataSource; titles?: BangumiTitleIndex;
+}) {
+  const match = titles && findBangumiTitleMatch(item, titles);
+  const bangumiId = source === 'bangumi' ? Number(item.id) : match?.id;
+  const title = item.name_cn || match?.name_cn || item.name;
+  const caption = item.episode !== undefined
+    ? `${item.airingAt && item.airingAt * 1000 > Date.now() ? '预计' : ''}更新到第 ${item.episode} 集`
+    : item.scheduleLabel;
   return (
     <div className='w-32 sm:w-40 shrink-0'>
       <VideoCard
         from='douban'
-        title={item.name_cn || item.name}
+        title={title}
         poster={pickPoster(item)}
-        douban_id={Number(item.id)}
+        posterCaption={caption}
+        douban_id={bangumiId}
         rate={item.rating}
         year={item.air_date?.split('-')?.[0] || ''}
-        isBangumi
+        isBangumi={Boolean(bangumiId)}
         isAnime
       />
     </div>
@@ -107,48 +113,11 @@ interface BangumiScheduleTimelineProps {
 function BangumiScheduleTimeline({
   weekday = 'Mon',
 }: BangumiScheduleTimelineProps) {
-  const [data, setData] = useState<BangumiScheduleData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const load = () => {
-    setLoading(true);
-    setError('');
-    GetBangumiScheduleData()
-      .then((d) => {
-        setData(d);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('获取时刻表失败:', err);
-        setError('时刻表加载失败，请稍后重试');
-        setLoading(false);
-      });
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  if (loading) {
-    return <TimelineSkeleton />;
-  }
-
-  if (error) {
-    return (
-      <div className='flex flex-col items-center justify-center py-16 text-gray-500 dark:text-gray-400'>
-        <p className='mb-4'>{error}</p>
-        <button
-          onClick={load}
-          className='px-4 py-2 text-sm rounded-full bg-gray-200/70 hover:bg-gray-300/70 dark:bg-gray-700/60 dark:hover:bg-gray-600/60 transition-colors'
-        >
-          重新加载
-        </button>
-      </div>
-    );
-  }
-
-  if (!data) return null;
+  const { schedule, titles, loading, error, reload } = useAnimeSchedule();
+  if (loading) return <TimelineSkeleton />;
+  if (error != null) return <ErrorNotice error={error} context='获取番剧时刻表' onRetry={reload} />;
+  if (!schedule) return null;
+  const { source, data } = schedule;
 
   const dayIndex = WEEKDAY_ORDER.indexOf(weekday);
   const day = data.days[dayIndex] ?? data.days[0];
@@ -158,14 +127,15 @@ function BangumiScheduleTimeline({
   // 优先用服务端按天分好组的 day.unknown；兼容旧响应退回按 weekday 过滤。
   const dayUnknown = Array.isArray(day.unknown)
     ? day.unknown
-    : data.unknown.filter((it) => it.weekday === dayIndex);
+    : (data.unknown || []).filter((it) => it.weekday === dayIndex);
   const hasAny = day.slots.length > 0 || dayUnknown.length > 0;
 
   return (
     <div key={weekday} className='ptv-content-in space-y-6'>
+      <p className='text-xs text-[var(--ptv-muted)]'>数据来源：{ANIME_SCHEDULE_LABELS[source]}</p>
       {!hasAny ? (
         <div className='text-center text-gray-500 dark:text-gray-400 py-16'>
-          {day.cn}暂无放送安排
+          {day.date && `${day.date} `}{day.cn}暂无放送安排
         </div>
       ) : (
         <>
@@ -179,7 +149,7 @@ function BangumiScheduleTimeline({
                 {day.cn}
               </span>
               <span className='text-xs text-gray-400 dark:text-gray-500'>
-                {day.en} · 共{' '}
+                {day.date || day.en} · 共{' '}
                 {day.slots.reduce((n, s) => n + s.items.length, 0) +
                   dayUnknown.length}{' '}
                 部
@@ -208,7 +178,7 @@ function BangumiScheduleTimeline({
                     {/* 同一时间多部番横向排列 */}
                     <div className='flex gap-3 overflow-x-auto pb-1 -mr-2 pr-2'>
                       {slot.items.map((item) => (
-                        <TimelineVideoCard key={item.id} item={item} />
+                        <TimelineVideoCard key={item.id} item={item} source={source} titles={titles} />
                       ))}
                     </div>
                   </div>
@@ -230,12 +200,20 @@ function BangumiScheduleTimeline({
               </h3>
               <div className='flex flex-wrap gap-x-3 gap-y-10'>
                 {dayUnknown.map((item) => (
-                  <TimelineVideoCard key={item.id} item={item} />
+                  <TimelineVideoCard key={item.id} item={item} source={source} titles={titles} />
                 ))}
               </div>
             </section>
           )}
         </>
+      )}
+      {source === 'yuc' && Boolean(data.online?.length) && (
+        <section className='border-t border-apex-line pt-6'>
+          <h3 className='mb-5 text-base font-semibold text-apex-text'>网络放送与其他</h3>
+          <div className='flex flex-wrap gap-x-3 gap-y-10'>
+            {data.online!.map((item) => <TimelineVideoCard key={item.id} item={item} source={source} titles={titles} />)}
+          </div>
+        </section>
       )}
     </div>
   );

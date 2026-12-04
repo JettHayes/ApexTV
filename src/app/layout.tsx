@@ -30,6 +30,7 @@ import '../styles/f1-tv.css';
 
 import { parseAuthInfo } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
+import { resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
 import { getUserFeatureAccess } from '@/lib/permissions';
 import { resolveSiteName } from '@/lib/site-brand';
 import { listEnabledSourceScripts } from '@/lib/source-script';
@@ -122,6 +123,9 @@ export default async function RootLayout({
   let tmdbImageBaseUrl = 'https://image.tmdb.org';
   let bangumiDataSource =
     (process.env.NEXT_PUBLIC_BANGUMI_DATA_SOURCE as any) || 'direct';
+  let bangumiCustomBaseUrl = process.env.BANGUMI_CUSTOM_BASE_URL || process.env.NEXT_PUBLIC_BANGUMI_CUSTOM_BASE_URL || '';
+  let bangumiCustomImageBaseUrl = process.env.BANGUMI_CUSTOM_IMAGE_BASE_URL || process.env.NEXT_PUBLIC_BANGUMI_CUSTOM_IMAGE_BASE_URL || '';
+  let animeScheduleDataSource = resolveAnimeScheduleDataSourceSetting();
   let bangumiApiBaseUrl =
     process.env.NEXT_PUBLIC_BANGUMI_API_BASE_URL ||
     process.env.BANGUMI_API_BASE_URL ||
@@ -221,6 +225,9 @@ export default async function RootLayout({
     tmdbImageBaseUrl =
       config.SiteConfig.TMDBImageBaseUrl || 'https://image.tmdb.org';
     bangumiDataSource = config.SiteConfig.BangumiDataSource || 'direct';
+    bangumiCustomBaseUrl = config.SiteConfig.BangumiCustomBaseUrl || '';
+    bangumiCustomImageBaseUrl = config.SiteConfig.BangumiCustomImageBaseUrl || '';
+    animeScheduleDataSource = resolveAnimeScheduleDataSourceSetting(config.SiteConfig.AnimeScheduleDataSource);
     bangumiApiBaseUrl =
       config.SiteConfig.BangumiApiBaseUrl || 'https://api.bgm.tv';
     bangumiImageBaseUrl = config.SiteConfig.BangumiImageBaseUrl || '';
@@ -350,6 +357,9 @@ export default async function RootLayout({
     RecommendationDataSource: recommendationDataSource,
     TMDB_IMAGE_BASE_URL: tmdbImageBaseUrl,
     BANGUMI_DATA_SOURCE: bangumiDataSource,
+    BANGUMI_CUSTOM_BASE_URL: bangumiCustomBaseUrl,
+    BANGUMI_CUSTOM_IMAGE_BASE_URL: bangumiCustomImageBaseUrl,
+    ANIME_SCHEDULE_DATA_SOURCE: animeScheduleDataSource,
     BANGUMI_API_BASE_URL: bangumiApiBaseUrl,
     BANGUMI_IMAGE_BASE_URL: bangumiImageBaseUrl,
     ENABLE_TV_MODE: process.env.ENABLE_TV_MODE !== 'false',

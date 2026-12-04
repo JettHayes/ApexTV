@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-2.0.0-007D78?style=flat-square" alt="Apex TV 2.0.0"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-2.1.0-007D78?style=flat-square" alt="Apex TV 2.1.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-14-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18-007D78?style=flat-square&amp;logo=react" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-4.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
@@ -42,7 +42,7 @@ Apex TV 是一个可自行部署的媒体聚合播放器，基于 [MoonTVPlus](h
 
 | 模块 | 说明 |
 | --- | --- |
-| 影视与短剧 | 聚合搜索、分类浏览、选集换源，以及独立的短剧浏览与播放页面 |
+| 影视与短剧 | 聚合搜索、分类浏览、番剧时刻表、选集换源，以及独立的短剧浏览与播放页面 |
 | 网页播放器 | 倍速、进度记录、弹幕、外挂字幕、视频超分及外部播放器跳转 |
 | 我的内容 | 收藏、最近观看、自建片单，以及稍后看、正在看、已看完、暂时搁置等观看计划 |
 | 私人影库 | 接入 OpenList、Emby 或小雅，浏览、搜索并播放自己的媒体 |

@@ -4,6 +4,8 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getAuthInfoFromCookie } from '@/lib/auth';
+import type { AnimeScheduleDataSourceSetting } from '@/lib/admin.types';
+import { isAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { normalizeApiBaseUrl } from '@/lib/url';
@@ -51,6 +53,9 @@ export async function POST(request: NextRequest) {
       TMDBReverseProxy,
       TMDBImageBaseUrl,
       BangumiDataSource,
+      BangumiCustomBaseUrl,
+      BangumiCustomImageBaseUrl,
+      AnimeScheduleDataSource,
       BangumiApiBaseUrl,
       BangumiImageBaseUrl,
       BangumiProxy,
@@ -118,6 +123,9 @@ export async function POST(request: NextRequest) {
         | 'server-proxy'
         | 'custom-baseurl'
         | 'sakura';
+      BangumiCustomBaseUrl?: string;
+      BangumiCustomImageBaseUrl?: string;
+      AnimeScheduleDataSource?: AnimeScheduleDataSourceSetting;
       BangumiApiBaseUrl?: string;
       BangumiImageBaseUrl?: string;
       BangumiProxy?: string;
@@ -195,6 +203,9 @@ export async function POST(request: NextRequest) {
         BangumiDataSource !== 'server-proxy' &&
         BangumiDataSource !== 'custom-baseurl' &&
         BangumiDataSource !== 'sakura') ||
+      (BangumiCustomBaseUrl !== undefined && typeof BangumiCustomBaseUrl !== 'string') ||
+      (BangumiCustomImageBaseUrl !== undefined && typeof BangumiCustomImageBaseUrl !== 'string') ||
+      (AnimeScheduleDataSource !== undefined && !isAnimeScheduleDataSourceSetting(AnimeScheduleDataSource)) ||
       (BangumiApiBaseUrl !== undefined &&
         typeof BangumiApiBaseUrl !== 'string') ||
       (BangumiImageBaseUrl !== undefined &&
@@ -301,6 +312,9 @@ export async function POST(request: NextRequest) {
       TMDBReverseProxy: normalizeApiBaseUrl(TMDBReverseProxy),
       TMDBImageBaseUrl: normalizeApiBaseUrl(TMDBImageBaseUrl),
       BangumiDataSource,
+      ...(BangumiCustomBaseUrl !== undefined ? { BangumiCustomBaseUrl: normalizeApiBaseUrl(BangumiCustomBaseUrl) } : {}),
+      ...(BangumiCustomImageBaseUrl !== undefined ? { BangumiCustomImageBaseUrl: normalizeApiBaseUrl(BangumiCustomImageBaseUrl) } : {}),
+      ...(AnimeScheduleDataSource !== undefined ? { AnimeScheduleDataSource } : {}),
       BangumiApiBaseUrl: normalizeApiBaseUrl(BangumiApiBaseUrl),
       BangumiImageBaseUrl: normalizeApiBaseUrl(BangumiImageBaseUrl),
       BangumiProxy: normalizeApiBaseUrl(BangumiProxy),

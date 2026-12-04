@@ -9,10 +9,9 @@ import { readJsonResponse, reportAppError } from '@/lib/app-error';
 import { CalendarDays, Loader2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
-import {
-  BangumiCalendarData,
-  GetBangumiCalendarData,
-} from '@/lib/bangumi.client';
+import { useAnimeSchedule } from '@/hooks/useAnimeSchedule';
+import { ANIME_SCHEDULE_LABELS } from '@/lib/anime-schedule-source';
+import { findBangumiTitleMatch } from '@/lib/anilist-schedule.client';
 
 import TVCard from '@/components/tv/TVCard';
 import TVLayout from '@/components/tv/TVLayout';
@@ -36,27 +35,8 @@ async function loadDouban(kind: 'movie' | 'tv', tag: string, type: TVItem['type'
   return (data.list || []).map((item: TVItem) => ({ ...item, type }));
 }
 
-function bangumiToItem(anime: BangumiCalendarData['items'][number]): TVItem {
-  const title = anime.name_cn || anime.name;
-  return {
-    id: String(anime.id),
-    title,
-    poster:
-      anime.images?.large ||
-      anime.images?.common ||
-      anime.images?.medium ||
-      anime.images?.small ||
-      anime.images?.grid ||
-      '',
-    rate: anime.rating?.score ? anime.rating.score.toFixed(1) : '新番',
-    year: anime.air_date?.split('-')?.[0] || '更新中',
-    type: 'tv',
-    href: `/tv/play?title=${encodeURIComponent(title)}&stype=tv`,
-  };
-}
-
 export default function TVAnimePage() {
-  const [calendar, setCalendar] = useState<BangumiCalendarData[]>([]);
+  const { schedule, titles, loading: scheduleLoading, error: scheduleError, reload: reloadSchedule } = useAnimeSchedule();
   const [rows, setRows] = useState<TVSection[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -73,15 +53,13 @@ export default function TVAnimePage() {
       setLoading(true);
       setLoadError(null);
       const loadSection = (kind: 'movie' | 'tv', tag: string, type: TVItem['type']) => loadDouban(kind, tag, type).catch((error) => { if (alive) setLoadError(error); reportAppError(error, '电视动漫加载'); return [] as TVItem[]; });
-      const [calendarData, hotAnime, jpAnime, cnAnime, animeMovies] = await Promise.all([
-        GetBangumiCalendarData().catch(() => []),
+      const [hotAnime, jpAnime, cnAnime, animeMovies] = await Promise.all([
         loadSection('tv', '动画', 'tv'),
         loadSection('tv', '日本动画', 'tv'),
         loadSection('tv', '国产动画', 'tv'),
         loadSection('movie', '动画', 'movie'),
       ]);
       if (!alive) return;
-      setCalendar(calendarData);
       setRows([
         { title: '热门动漫', subtitle: '热门动画与新番推荐', items: hotAnime },
         { title: '日本动画', subtitle: '番剧、经典与口碑动画', items: jpAnime },
@@ -94,16 +72,35 @@ export default function TVAnimePage() {
     return () => { alive = false; };
   }, []);
 
-  const activeCalendar = useMemo(() => {
-    return calendar.find((item) => item.weekday.en === activeDay);
-  }, [calendar, activeDay]);
-
-  const activeItems = useMemo(() => {
-    return (activeCalendar?.items || []).filter((item) => item.images).map(bangumiToItem);
-  }, [activeCalendar]);
+  const calendar = useMemo(() => schedule?.data.days || [], [schedule]);
+  const activeItems = useMemo<TVItem[]>(() => {
+    const day = calendar.find((item) => item.en === activeDay);
+    if (!day || !schedule) return [];
+    const items = [...day.slots.flatMap((slot) => slot.items), ...(day.unknown || [])];
+    const seen = new Set<string>();
+    return items.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    }).map((item) => {
+      const match = titles && findBangumiTitleMatch(item, titles);
+      const title = item.name_cn || match?.name_cn || item.name;
+      return {
+        id: schedule.source + ':' + item.id,
+        title,
+        poster: item.images?.large || item.images?.common || item.images?.medium || item.images?.small || '',
+        rate: item.rating || '新番',
+        year: item.air_date?.split('-')[0] || '更新中',
+        type: 'tv' as const,
+        subtitle: [item.time, item.episode !== undefined ? `第 ${item.episode} 集` : item.scheduleLabel].filter(Boolean).join(' · '),
+        href: `/tv/play?title=${encodeURIComponent(title)}&stype=tv`,
+      };
+    });
+  }, [calendar, activeDay, schedule, titles]);
 
   return (
     <TVLayout>
+      {scheduleError != null && <ErrorNotice error={scheduleError} context='电视番剧时刻表' onRetry={reloadSchedule} />}
       {loadError != null && <ErrorNotice error={loadError} context='电视动漫加载' onRetry={() => window.location.reload()} />}
       <section className='f1-tv-anime-browser rounded-[42px] border border-white/10 bg-slate-950/70 p-8 shadow-2xl shadow-black/60'>
         <div className='flex items-center gap-4'>
@@ -117,24 +114,24 @@ export default function TVAnimePage() {
         <div className='mt-8 flex justify-center gap-3 overflow-x-auto px-4 py-4 [scrollbar-width:none]'>
           {calendar.map((day) => (
             <button
-              key={day.weekday.en}
+              key={day.en}
               type='button'
-              onClick={() => setActiveDay(day.weekday.en)}
-              data-selected={activeDay === day.weekday.en}
+              onClick={() => setActiveDay(day.en)}
+              data-selected={activeDay === day.en}
               className={`tv-focusable cursor-pointer rounded-2xl px-7 py-4 text-2xl font-black outline-none transition ${
-                activeDay === day.weekday.en
+                activeDay === day.en
                   ? 'bg-rose-600 text-white'
                   : 'bg-white/8 text-slate-200 hover:bg-white/12'
               }`}
             >
-              {weekdayMap[day.weekday.en] || day.weekday.en}
-              <span className='ml-2 text-lg text-slate-300'>{day.items?.length || 0}</span>
+              {weekdayMap[day.en] || day.en}
+              <span className='ml-2 text-lg text-slate-300'>{day.slots.reduce((count, slot) => count + slot.items.length, 0) + (day.unknown?.length || 0)}</span>
             </button>
           ))}
         </div>
       </section>
 
-      {loading ? (
+      {loading || scheduleLoading ? (
         <div className='mt-16 flex items-center justify-center gap-4 text-2xl text-slate-300'>
           <Loader2 className='h-8 w-8 animate-spin' /> 正在加载动漫内容...
         </div>
@@ -146,7 +143,7 @@ export default function TVAnimePage() {
                 <h2 className='text-4xl font-black tracking-tight text-white'>
                   {weekdayMap[activeDay] || activeDay} 更新
                 </h2>
-                <p className='mt-2 text-xl text-slate-400'>当天放送的新番列表</p>
+                <p className='mt-2 text-xl text-slate-400'>{schedule ? `数据来源：${ANIME_SCHEDULE_LABELS[schedule.source]}` : '当天放送的新番列表'}</p>
               </div>
             </div>
             {activeItems.length > 0 ? (

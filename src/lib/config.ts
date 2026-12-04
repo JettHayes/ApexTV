@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion */
 
+import { resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
 import { db } from '@/lib/db';
 import { removeUnsupportedLiveSources, trackAdminConfig } from '@/lib/admin-config-snapshot';
 import { DEFAULT_SITE_NAME, resolveSiteName } from '@/lib/site-brand';
@@ -331,6 +332,9 @@ async function getInitConfig(
       // 动漫/Bangumi配置
       BangumiDataSource:
         (process.env.NEXT_PUBLIC_BANGUMI_DATA_SOURCE as any) || 'direct',
+      BangumiCustomBaseUrl: process.env.BANGUMI_CUSTOM_BASE_URL || process.env.NEXT_PUBLIC_BANGUMI_CUSTOM_BASE_URL || '',
+      BangumiCustomImageBaseUrl: process.env.BANGUMI_CUSTOM_IMAGE_BASE_URL || process.env.NEXT_PUBLIC_BANGUMI_CUSTOM_IMAGE_BASE_URL || '',
+      AnimeScheduleDataSource: resolveAnimeScheduleDataSourceSetting(),
       BangumiApiBaseUrl:
         process.env.BANGUMI_API_BASE_URL ||
         process.env.NEXT_PUBLIC_BANGUMI_API_BASE_URL ||
@@ -1162,6 +1166,9 @@ export function configSelfCheck(adminConfig: AdminConfig): AdminConfig {
     site.TMDBImageBaseUrl = normalizeApiBaseUrl(
       site.TMDBImageBaseUrl || DEFAULT_TMDB_IMAGE_BASE_URL
     );
+    site.BangumiCustomBaseUrl = normalizeApiBaseUrl(site.BangumiCustomBaseUrl);
+    site.BangumiCustomImageBaseUrl = normalizeApiBaseUrl(site.BangumiCustomImageBaseUrl);
+    site.AnimeScheduleDataSource = resolveAnimeScheduleDataSourceSetting(site.AnimeScheduleDataSource);
     site.BangumiApiBaseUrl = normalizeApiBaseUrl(site.BangumiApiBaseUrl);
     site.BangumiImageBaseUrl = normalizeApiBaseUrl(site.BangumiImageBaseUrl);
     site.BangumiProxy = normalizeApiBaseUrl(site.BangumiProxy);

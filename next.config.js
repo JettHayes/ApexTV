@@ -251,6 +251,7 @@ const createNextConfig = (phase) => {
     register: true,
     skipWaiting: true,
     importScripts: ['/push-sw.js'],
+    publicExcludes: ['!noprecache/**/*', '!scripts/bangumi-proxy.worker.js'],
   });
 
   return withPWA(nextConfig);
