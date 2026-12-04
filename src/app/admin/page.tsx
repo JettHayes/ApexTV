@@ -1,5 +1,6 @@
 'use client';
 
+import AppVersion from '@/components/AppVersion';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
 
@@ -19778,7 +19779,10 @@ function AdminPageClient() {
           <div className='apex-admin-header'>
             <div className='apex-admin-heading'>
               <span className='apex-admin-eyebrow'><Settings size={14} aria-hidden />管理后台</span>
-              <h1 className='apex-admin-title'>管理员设置</h1>
+              <div className='apex-admin-title-row'>
+                <h1 className='apex-admin-title'>管理员设置</h1>
+                <AppVersion variant='badge' />
+              </div>
               <p className='apex-admin-context'><span className='apex-admin-role'>{role === 'owner' ? '站长' : '管理员'}</span><span>{sections.length} 个配置视图</span></p>
             </div>
             {config && role === 'owner' && (

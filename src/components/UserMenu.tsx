@@ -2,6 +2,7 @@
 
 'use client';
 
+import AppVersion from '@/components/AppVersion';
 import {
   Bell,
   Copy,
@@ -1179,6 +1180,9 @@ export const UserMenu: React.FC<{ quickActions?: boolean }> = ({ quickActions = 
           </button>
 
         </div>
+        <footer className='ptv-account-version'>
+          <AppVersion variant='menu' copyable />
+        </footer>
       </div>
     </>
   );

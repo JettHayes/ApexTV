@@ -1,4 +1,5 @@
 .f1-auth-brand { display: none; }
+.ptv-login-version { display: flex; justify-content: center; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--ptv-line); }
 .ptv-auth.f1-auth-split { background-color: var(--ptv-page); }
 .ptv-auth.f1-auth-split::before { pointer-events: none; }
 .f1-auth-split .ptv-auth-panel { background: rgb(var(--apex-panel-rgb) / .97); border: 1px solid var(--ptv-line); border-radius: 20px; box-shadow: var(--f1-elevation); padding: clamp(24px, 3vw, 40px); }
