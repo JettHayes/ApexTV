@@ -255,7 +255,6 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 .ptv-login-divider::before, .ptv-login-divider::after { content: ''; flex: 1; height: 1px; background: var(--ptv-line); }
 .ptv-login-alt { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border: 1px solid var(--ptv-line); border-radius: 12px; background: var(--ptv-panel); color: var(--ptv-text); font-size: 15px; font-weight: 600; transition: border-color 160ms, background-color 160ms; }
 .ptv-login-alt:disabled { cursor: not-allowed; opacity: .6; }
-.ptv-login-version { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin-top: 24px; padding: 0 12px; border: 1px solid var(--ptv-line); border-radius: 999px; background: var(--ptv-surface); color: var(--ptv-muted); font-size: 12px; }
 
 .ptv-play-page { color: var(--ptv-text); background: var(--ptv-page); min-height: 100vh; min-height: 100dvh; }
 .ptv-play-backdrop { opacity: .12; pointer-events: none; }
