@@ -17,7 +17,7 @@ export default function WebLivePlayer({
 }: {
   url: string;
   type: 'hls' | 'flv';
-  onFailure: (message: string, retryable: boolean, code?: string) => void;
+  onFailure: (message: string, retryable: boolean, code?: string, stage?: string) => void;
   onPlaying?: () => void;
   onBuffering?: () => void;
   preferMse?: boolean;
@@ -48,6 +48,7 @@ export default function WebLivePlayer({
     const clearDeadline = () => { clearTimeout(deadline); deadline = undefined; };
     let hasPlayed = false;
     let waitingForClick = false;
+    let mediaStage = '加载播放器组件';
     const state = (value: WebLivePlayerState) => {
       if (!cancelled) stateRef.current?.(value);
     };
@@ -59,11 +60,11 @@ export default function WebLivePlayer({
         clearDeadline();
         if (code === 'PLAYBACK_ENDED') {
           if (preferMse) reportAppError({ code, message: '直播媒体已停止，正在核实房间开播状态' }, '播放直播 · 哔哩哔哩', { level: 'warn' });
-          failureRef.current(message, retryable, code);
+          failureRef.current(message, retryable, code, mediaStage);
         } else {
-          const error = { code: code || 'MEDIA_PLAYBACK_FAILED', message, status: code?.startsWith('HTTP_') ? Number(code.slice(5)) : undefined, details: cause instanceof Error ? cause.message : undefined, hint: '请重试当前线路，或手动选择其他线路。' };
+          const error = { code: code || 'MEDIA_PLAYBACK_FAILED', message, status: code?.startsWith('HTTP_') ? Number(code.slice(5)) : undefined, details: [mediaStage, cause instanceof Error ? cause.message : ''].filter(Boolean).join('；'), hint: '请重试当前线路，或手动选择其他格式或线路。' };
           const info = reportAppError(error, preferMse ? '播放直播 · 哔哩哔哩' : '播放直播');
-          failureRef.current(preferMse ? info.reason : formatAppError(error, '播放直播'), retryable, info.code);
+          failureRef.current(preferMse ? info.reason : formatAppError(error, '播放直播'), retryable, info.code, mediaStage);
         }
       }
     };
@@ -147,8 +148,10 @@ export default function WebLivePlayer({
         fail('直播已结束，正在检查房间状态', true, 'PLAYBACK_ENDED');
       try {
         if (type === 'hls') {
+          mediaStage = '初始化 HLS 播放';
           const nativeHls = !!element.canPlayType('application/vnd.apple.mpegurl');
           const useNative = () => {
+            mediaStage = '等待浏览器读取 HLS 媒体';
             element.onerror = () => {
               const code = element.error?.code;
               fail(code === 3 ? '浏览器无法解码当前直播数据，请尝试其他格式或线路' : code === 4 ? '当前播放方式无法读取这条直播流，请尝试其他格式或线路' : '当前线路的媒体连接中断，请重试或手动换线', code !== 3 && code !== 4, code === 3 ? 'MEDIA_DECODE_FAILED' : code === 4 ? 'MEDIA_NOT_SUPPORTED' : 'MEDIA_PLAYBACK_FAILED', element.error ? new Error(element.error.message) : undefined);
@@ -196,11 +199,20 @@ export default function WebLivePlayer({
             }
           });
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            if (!cancelled && !reported) void play();
+            if (!cancelled && !reported) {
+              mediaStage = '等待媒体分片';
+              void play();
+            }
           });
+          hls.on(Hls.Events.FRAG_LOADING, () => { mediaStage = '下载媒体分片'; });
+          hls.on(Hls.Events.FRAG_LOADED, () => { mediaStage = '解析媒体分片'; });
+          hls.on(Hls.Events.FRAG_PARSED, () => { mediaStage = '写入媒体缓冲'; });
+          hls.on(Hls.Events.BUFFER_APPENDED, () => { mediaStage = '等待浏览器播放媒体'; });
+          mediaStage = '读取 HLS 播放清单';
           hls.loadSource(streamUrl);
           hls.attachMedia(element);
         } else {
+          mediaStage = '读取 FLV 直播媒体';
           const flv = (await import('flv.js')).default;
           if (cancelled) return;
           if (!flv.isSupported()) {

@@ -17,7 +17,7 @@ export const qualityDisplayName = (item: WebLiveVariant): string =>
   item.resolution ? `${qualityName(item)} · ${item.resolution}` : qualityName(item);
 
 export const formatName = (format: WebLiveVariant['format']): string =>
-  format === 'fmp4' ? 'HLS · 备用封装' : format === 'flv' ? 'FLV · 备用格式' : 'HLS · 兼容优先';
+  format === 'fmp4' ? 'HLS · fMP4（推荐）' : format === 'flv' ? 'FLV（备用）' : 'HLS · TS（备用）';
 
 export function chooseVariant(items: WebLiveVariant[], quality: string, cdn?: string, type?: 'hls' | 'flv', format?: WebLiveVariant['format']): WebLiveVariant | undefined {
   const matchingQuality = items.filter((item) => qualityName(item) === quality);
@@ -32,7 +32,7 @@ export function chooseVariant(items: WebLiveVariant[], quality: string, cdn?: st
 }
 
 export function resolveVariant(items: WebLiveVariant[], preference: WebLivePreference | null) {
-  const initial = items.find(item => item.format === 'ts') || items.find(item => item.format === 'fmp4') || items[0];
+  const initial = items.find(item => item.format === 'fmp4') || items.find(item => item.format === 'ts') || items[0];
   const selected = preference
     ? chooseVariant(items, preference.quality, preference.cdn, preference.type, preference.format)
     : chooseVariant(items, initial ? qualityName(initial) : '', undefined, 'hls', initial?.format);
