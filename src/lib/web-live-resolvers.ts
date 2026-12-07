@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 
 import type { WebLivePlayback, WebLiveVariant } from '@/lib/web-live';
+import { bilibiliQualityRequests, collectBilibiliVariants } from '@/lib/bilibili-live';
 import { WebLiveResolveError } from '@/lib/web-live-errors';
 
 const UA =
@@ -27,7 +28,7 @@ async function request(
     });
     if (!response.ok) {
       await response.body?.cancel();
-      if (response.status === 403 || response.status === 429)
+      if ([403, 412, 429].includes(response.status))
         throw new WebLiveResolveError(
           'PLATFORM_RESTRICTED',
           '平台限制了当前访客访问，请稍后手动重试',
@@ -322,7 +323,7 @@ async function bilibili(
     json(
       `https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id=${encodeURIComponent(
         rid
-      )}&protocol=0,1&format=0,1,2&codec=0,1&qn=10000&platform=web&ptype=8`,
+      )}&protocol=0,1&format=0,1,2&codec=0&qn=10000&platform=web&ptype=8`,
       signal,
       h
     ),
@@ -341,28 +342,18 @@ async function bilibili(
       h
     ).catch(() => null),
   ]);
-  if (play.code !== 0) throw new Error(play.message || '获取 B 站播放信息失败');
+  if ([-412, -403, -352].includes(Number(play.code)))
+    throw new WebLiveResolveError('PLATFORM_RESTRICTED', 'B 站限制了当前访客访问，请稍后手动重试', false);
+  if (play.code !== 0) throw new WebLiveResolveError('UNAVAILABLE', 'B 站未返回有效的播放信息');
   const data = play.data?.playurl_info?.playurl;
-  const accepted = new Set<number>();
-  let highest = 0;
-  for (const stream of data?.stream || [])
-    for (const format of stream.format || [])
-      for (const codec of format.codec || []) {
-        highest = Math.max(highest, Number(codec.current_qn) || 0);
-        for (const qn of codec.accept_qn || [])
-          if (Number.isInteger(qn)) accepted.add(qn);
-      }
-  const requested = Array.from(accepted)
-    .filter((qn) => qn < highest)
-    .sort((a, b) => b - a)
-    .slice(0, 3);
+  const requested = bilibiliQualityRequests(data);
   const lower = await Promise.all(
     requested.map(async (qn) => {
       try {
         const value = await json(
           `https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo?room_id=${encodeURIComponent(
             rid
-          )}&protocol=0,1&format=0,1,2&codec=0,1&qn=${qn}&platform=web&ptype=8`,
+          )}&protocol=0,1&format=0,1,2&codec=0&qn=${qn}&platform=web&ptype=8`,
           signal,
           h
         );
@@ -374,63 +365,9 @@ async function bilibili(
       }
     })
   );
-  const formats: any[] = [];
-  for (const item of [
-    { qn: 0, data },
-    ...lower.filter((x): x is { qn: number; data: any } => x !== null),
-  ]) {
-    for (const stream of item.data?.stream || [])
-      for (const format of stream.format || [])
-        for (const codec of format.codec || []) {
-          if (
-            !['ts', 'fmp4', 'flv'].includes(format.format_name) ||
-            codec.codec_name !== 'avc' ||
-            (item.qn && Number(codec.current_qn) !== item.qn)
-          )
-            continue;
-          formats.push({ format: format.format_name, codec });
-        }
-  }
-  formats.sort(
-    (a, b) =>
-      (a.codec.codec_name === 'avc' ? 0 : 1) -
-        (b.codec.codec_name === 'avc' ? 0 : 1) ||
-      (Number(b.codec.current_qn) || 0) - (Number(a.codec.current_qn) || 0) ||
-      (a.format === 'ts' ? 0 : a.format === 'fmp4' ? 1 : 2) -
-        (b.format === 'ts' ? 0 : b.format === 'fmp4' ? 1 : 2)
-  );
-  const variants: WebLiveVariant[] = [];
-  const perFormat: Record<string, number> = {};
-  const seen = new Set<string>();
-  for (const { format, codec } of formats)
-    for (const [index, item] of (codec.url_info || [])
-      .slice(0, 3)
-      .map((item: any, index: number) => [index, item] as const)) {
-      const url = `${item.host || ''}${codec.base_url || ''}${
-        item.extra || ''
-      }`;
-      if (!/^https?:\/\//i.test(url)) continue;
-      const host = new URL(url).hostname;
-      const type = format === 'flv' ? 'flv' : 'hls';
-      const quality = Number(codec.current_qn) || 0;
-      const formatKey = `${quality}-${format}`;
-      const id = `${format}-${codec.codec_name}-${quality}-${host}`;
-      if (seen.has(id) || (perFormat[formatKey] || 0) >= 2) continue;
-      seen.add(id);
-      perFormat[formatKey] = (perFormat[formatKey] || 0) + 1;
-      const qualityName =
-        data?.g_qn_desc?.find((q: any) => q.qn === quality)?.desc ||
-        `${quality}`;
-      variants.push({
-        id,
-        label: `${qualityName} · ${format.toUpperCase()} · 线路${index + 1}`,
-        url,
-        type,
-        quality,
-        cdn: `${format}-${host}`,
-      });
-    }
-  return result(variants.slice(0, 24), {
+  const variants = collectBilibiliVariants([data, ...lower.map(item => item?.data)].filter(Boolean));
+  if (!variants.length) throw new WebLiveResolveError('UNAVAILABLE', 'B 站当前未返回兼容播放地址，请稍后重试。', false);
+  return result(variants, {
     name: owner?.code === 0 ? owner.data?.info?.uname : undefined,
     avatar: owner?.code === 0 ? owner.data?.info?.face : undefined,
     title: detail?.code === 0 ? detail.data?.title : undefined,
@@ -442,7 +379,7 @@ async function bilibili(
     roomId: rid,
     anchorId: uid,
     liveStatus: 'live',
-    qualityNote: '画质以平台返回的访客权限为准',
+    qualityNote: '仅显示 B 站实际返回的访客画质；未返回的清晰度不会加入列表。',
   });
 }
 

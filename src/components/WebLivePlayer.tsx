@@ -2,7 +2,9 @@
 
 import { formatAppError, reportAppError } from '@/lib/app-error';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+export type WebLivePlayerState = 'connecting' | 'playing' | 'buffering' | 'paused' | 'blocked';
 
 export default function WebLivePlayer({
   url,
@@ -10,20 +12,28 @@ export default function WebLivePlayer({
   onFailure,
   onPlaying,
   onBuffering,
+  preferMse = false,
+  onStateChange,
 }: {
   url: string;
   type: 'hls' | 'flv';
   onFailure: (message: string, retryable: boolean, code?: string) => void;
   onPlaying?: () => void;
   onBuffering?: () => void;
+  preferMse?: boolean;
+  onStateChange?: (state: WebLivePlayerState) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const resumeRef = useRef<() => void>(() => {});
+  const [blocked, setBlocked] = useState(false);
   const failureRef = useRef(onFailure);
   failureRef.current = onFailure;
   const playingRef = useRef(onPlaying);
   playingRef.current = onPlaying;
   const bufferingRef = useRef(onBuffering);
   bufferingRef.current = onBuffering;
+  const stateRef = useRef(onStateChange);
+  stateRef.current = onStateChange;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -33,43 +43,127 @@ export default function WebLivePlayer({
     let art: any = null;
     let destroyStream = () => {};
     let video: HTMLVideoElement | null = null;
-    const fail = (message: string, retryable: boolean, code?: string) => {
+    let restorePlay = () => {};
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const clearDeadline = () => { clearTimeout(deadline); deadline = undefined; };
+    let hasPlayed = false;
+    let waitingForClick = false;
+    const state = (value: WebLivePlayerState) => {
+      if (!cancelled) stateRef.current?.(value);
+    };
+    setBlocked(false);
+    state('connecting');
+    const fail = (message: string, retryable: boolean, code?: string, cause?: unknown) => {
       if (!cancelled && !reported) {
         reported = true;
+        clearDeadline();
         if (code === 'PLAYBACK_ENDED') {
+          if (preferMse) reportAppError({ code, message: '直播媒体已停止，正在核实房间开播状态' }, '播放直播 · 哔哩哔哩', { level: 'warn' });
           failureRef.current(message, retryable, code);
         } else {
-          const error = { code: code || 'MEDIA_PLAYBACK_FAILED', message, hint: '请检查网络，重试或切换播放线路。' };
-          reportAppError(error, '播放直播');
-          failureRef.current(formatAppError(error, '播放直播'), retryable, code);
+          const error = { code: code || 'MEDIA_PLAYBACK_FAILED', message, status: code?.startsWith('HTTP_') ? Number(code.slice(5)) : undefined, details: cause instanceof Error ? cause.message : undefined, hint: '请重试当前线路，或手动选择其他线路。' };
+          const info = reportAppError(error, preferMse ? '播放直播 · 哔哩哔哩' : '播放直播');
+          failureRef.current(preferMse ? info.reason : formatAppError(error, '播放直播'), retryable, info.code);
         }
       }
     };
+    // B 站只在当前线路内恢复，避免库内重试与页面换线同时运行。
+    const armDeadline = () => {
+      if (preferMse && !waitingForClick && deadline === undefined) deadline = setTimeout(() => {
+        fail(hasPlayed ? '当前线路长时间没有返回可播放的数据' : '当前线路连接超时，尚未开始播放', true, 'REQUEST_TIMEOUT');
+      }, hasPlayed ? 15000 : 20000);
+    };
+    const playRejected = (error: unknown) => {
+      if (cancelled || reported) return;
+      const name = (error as { name?: string })?.name;
+      if (name === 'AbortError') return;
+      if (name === 'NotAllowedError') {
+        waitingForClick = true;
+        clearDeadline();
+        setBlocked(true);
+        state('blocked');
+        return;
+      }
+      fail(name === 'NotSupportedError' ? '当前播放方式无法读取这条直播流，请尝试其他格式或线路' : '直播播放未能启动，请重试当前线路', false, name === 'NotSupportedError' ? 'MEDIA_NOT_SUPPORTED' : 'MEDIA_PLAYBACK_FAILED', error);
+    };
 
     const loadStream = async (element: HTMLVideoElement, streamUrl: string) => {
+      if (cancelled) return;
       video = element;
+      const originalPlay = element.play;
+      const play = async () => {
+        if (cancelled || reported) return;
+        waitingForClick = false;
+        setBlocked(false);
+        if (!hasPlayed || element.paused) {
+          state('connecting');
+          armDeadline();
+        }
+        try { await originalPlay.call(element); }
+        catch (error) { playRejected(error); }
+      };
+      if (preferMse) {
+        // 接管本实例所有 play Promise，包括 Artplayer 控件触发的播放。
+        element.play = play;
+        restorePlay = () => { element.play = originalPlay; };
+      }
+      resumeRef.current = () => {
+        if (cancelled || reported) return;
+        waitingForClick = false;
+        setBlocked(false);
+        state('connecting');
+        armDeadline();
+        void play();
+      };
+      armDeadline();
       element.onplaying = () => {
-        if (!cancelled) playingRef.current?.();
+        if (!cancelled && !reported) {
+          hasPlayed = true;
+          waitingForClick = false;
+          clearDeadline();
+          setBlocked(false);
+          state('playing');
+          playingRef.current?.();
+        }
       };
       const stopStablePlayback = () => {
-        if (!cancelled) bufferingRef.current?.();
+        if (cancelled || reported || waitingForClick) return;
+        bufferingRef.current?.();
+        if (hasPlayed && element.paused) return;
+        state(hasPlayed ? 'buffering' : 'connecting');
+        armDeadline();
       };
       element.onwaiting = stopStablePlayback;
       element.onstalled = stopStablePlayback;
-      element.onpause = stopStablePlayback;
+      element.onpause = () => {
+        if (cancelled || reported) return;
+        bufferingRef.current?.();
+        if (hasPlayed) {
+          clearDeadline();
+          state('paused');
+        }
+      };
       element.onended = () =>
         fail('直播已结束，正在检查房间状态', true, 'PLAYBACK_ENDED');
       try {
-        if (
-          type === 'hls' &&
-          element.canPlayType('application/vnd.apple.mpegurl')
-        ) {
-          element.src = streamUrl;
-          element.onerror = () => fail('直播流播放失败，请检查线路或媒体格式', true, element.error?.code === 3 ? 'MEDIA_DECODE_FAILED' : element.error?.code === 4 ? 'MEDIA_NOT_SUPPORTED' : 'MEDIA_PLAYBACK_FAILED');
-        } else if (type === 'hls') {
+        if (type === 'hls') {
+          const nativeHls = !!element.canPlayType('application/vnd.apple.mpegurl');
+          const useNative = () => {
+            element.onerror = () => {
+              const code = element.error?.code;
+              fail(code === 3 ? '浏览器无法解码当前直播数据，请尝试其他格式或线路' : code === 4 ? '当前播放方式无法读取这条直播流，请尝试其他格式或线路' : '当前线路的媒体连接中断，请重试或手动换线', code !== 3 && code !== 4, code === 3 ? 'MEDIA_DECODE_FAILED' : code === 4 ? 'MEDIA_NOT_SUPPORTED' : 'MEDIA_PLAYBACK_FAILED', element.error ? new Error(element.error.message) : undefined);
+            };
+            element.src = streamUrl;
+            void play();
+          };
+          if (!preferMse && nativeHls) {
+            useNative();
+            return;
+          }
           const Hls = (await import('hls.js')).default;
           if (cancelled) return;
           if (!Hls.isSupported()) {
+            if (nativeHls) { useNative(); return; }
             fail('当前浏览器不支持 HLS 播放，请切换线路或浏览器', false, 'MEDIA_NOT_SUPPORTED');
             return;
           }
@@ -77,24 +171,32 @@ export default function WebLivePlayer({
           destroyStream = () => hls.destroy();
           let mediaRecoveries = 0;
           hls.on(Hls.Events.ERROR, (_event, data) => {
+            if (cancelled || reported) return;
             if (!data.fatal) return;
             if (
               data.type === Hls.ErrorTypes.MEDIA_ERROR &&
               mediaRecoveries++ < 1
             ) {
+              armDeadline();
               hls.recoverMediaError();
             } else {
               const status = Number(data.response?.code);
+              const networkError = data.type === Hls.ErrorTypes.NETWORK_ERROR;
+              const mediaError = data.type === Hls.ErrorTypes.MEDIA_ERROR;
               fail(
                 status === 401 || status === 403
-                  ? '播放地址已失效或访问被拒绝'
-                  : data.type === Hls.ErrorTypes.MEDIA_ERROR ? '直播媒体解码失败' : '直播流连接失败',
-                true,
+                  ? preferMse ? '当前线路拒绝了播放请求，请重试获取地址；持续出现时手动换线。' : '播放地址已失效或访问被拒绝'
+                  : mediaError ? '直播媒体解码失败' : preferMse && !networkError ? '当前直播流无法完成播放初始化，请尝试其他格式或线路' : '直播流连接失败',
+                preferMse ? networkError : !mediaError,
                 status === 401 || status === 403
-                  ? 'HTTP_EXPIRED'
-                  : data.type === Hls.ErrorTypes.MEDIA_ERROR ? 'MEDIA_DECODE_FAILED' : status >= 400 && status <= 599 ? `HTTP_${status}` : 'NETWORK_ERROR'
+                  ? preferMse ? `HTTP_${status}` : 'HTTP_EXPIRED'
+                  : mediaError ? 'MEDIA_DECODE_FAILED' : status >= 400 && status <= 599 ? `HTTP_${status}` : preferMse && !networkError ? 'MEDIA_PLAYBACK_FAILED' : 'NETWORK_ERROR',
+                data.error
               );
             }
+          });
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (!cancelled && !reported) void play();
           });
           hls.loadSource(streamUrl);
           hls.attachMedia(element);
@@ -115,13 +217,18 @@ export default function WebLivePlayer({
             player.detachMediaElement();
             player.destroy();
           };
-          player.on(flv.Events.ERROR, () => fail('直播流连接失败', true, 'NETWORK_ERROR'));
+          player.on(flv.Events.ERROR, (errorType, detail) => fail(
+            errorType === flv.ErrorTypes.MEDIA_ERROR ? '浏览器无法解码当前 FLV 直播，请切换 HLS 格式' : '当前 FLV 线路连接失败，请重试或手动换线',
+            errorType !== flv.ErrorTypes.MEDIA_ERROR,
+            errorType === flv.ErrorTypes.MEDIA_ERROR ? 'MEDIA_DECODE_FAILED' : 'NETWORK_ERROR',
+            new Error(String(detail))
+          ));
           player.attachMediaElement(element);
           player.load();
+          void play();
         }
-        element.play().catch(() => {});
-      } catch {
-        fail('播放器初始化失败', true);
+      } catch (error) {
+        fail('播放器初始化失败，请重试', true, 'PLAYER_INIT_FAILED', error);
       }
     };
 
@@ -129,12 +236,18 @@ export default function WebLivePlayer({
       try {
         const Artplayer = (await import('artplayer')).default;
         if (cancelled) return;
-        art = new Artplayer({
+        // 静态设置隔离在子类上，不改变虎牙等其他 Artplayer 实例。
+        const Player = preferMse ? class extends Artplayer {
+          static RECONNECT_TIME_MAX = 0;
+          static RECONNECT_SLEEP_TIME = 0;
+        } : Artplayer;
+        art = new Player({
           container,
           url,
           type: type === 'hls' ? 'm3u8' : 'flv',
           isLive: true,
-          autoplay: true,
+          autoplay: !preferMse,
+          lang: 'zh-cn',
           fullscreen: true,
           fullscreenWeb: true,
           volume: 0.7,
@@ -147,13 +260,17 @@ export default function WebLivePlayer({
               '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 100 100"><circle cx="50" cy="50" fill="none" stroke="currentColor" stroke-width="4" r="35" stroke-dasharray="164.93361431346415 56.97787143782138"><animateTransform attributeName="transform" type="rotate" repeatCount="indefinite" dur="1s" values="0 50 50;360 50 50" keyTimes="0;1"/></circle></svg>',
           },
         });
-      } catch {
-        fail('播放器初始化失败', true);
+      } catch (error) {
+        fail('播放器初始化失败，请重试', true, 'PLAYER_INIT_FAILED', error);
       }
     };
+    armDeadline();
     void start();
     return () => {
       cancelled = true;
+      clearDeadline();
+      resumeRef.current = () => {};
+      restorePlay();
       if (video) {
         (video as HTMLVideoElement).onerror = null;
         (video as HTMLVideoElement).onplaying = null;
@@ -162,13 +279,17 @@ export default function WebLivePlayer({
         (video as HTMLVideoElement).onstalled = null;
         (video as HTMLVideoElement).onpause = null;
       }
-      try {
-        destroyStream();
-      } finally {
-        art?.destroy();
-      }
+      try { destroyStream(); }
+      catch (error) { reportAppError(error, '清理直播媒体连接'); }
+      try { art?.destroy(); }
+      catch (error) { reportAppError(error, '清理直播播放器'); }
     };
-  }, [url, type]);
+  }, [url, type, preferMse]);
 
-  return <div ref={containerRef} className='h-full w-full bg-black' />;
+  return <div className='ptv-web-live-player relative h-full w-full'>
+    <div ref={containerRef} className='h-full w-full bg-black' />
+    {blocked && <button type='button' className='ptv-live-resume' onClick={() => resumeRef.current()}>
+      点击播放<span>浏览器需要你确认后才能开始播放</span>
+    </button>}
+  </div>;
 }

@@ -1,0 +1,80 @@
+'use client';
+
+import { ChevronDown, Info, SlidersHorizontal } from 'lucide-react';
+
+import type { WebLiveVariant } from '@/lib/web-live';
+import { chooseVariant, formatName, qualityDisplayName, qualityName, qualityOptions } from '@/lib/web-live-variants';
+
+export default function BilibiliPlaybackControls({ variants, selected, notice, expanded, onExpand, onSelect }: {
+  variants: WebLiveVariant[];
+  selected: WebLiveVariant;
+  notice: string;
+  expanded: boolean;
+  onExpand: () => void;
+  onSelect: (item: WebLiveVariant | undefined, notice?: string) => void;
+}) {
+  const qualities = qualityOptions(variants);
+  const matchingQuality = variants.filter(item => qualityName(item) === qualityName(selected));
+  const matchingFormat = matchingQuality.filter(item => item.format === selected.format);
+  const routes = [...new Set(matchingFormat.map(item => item.cdn || ''))];
+  const formats = [...new Set(matchingQuality.map(item => item.format))];
+  const routeIndex = routes.indexOf(selected.cdn || '');
+  return <section className='ptv-live-settings f1-broadcast-console ptv-bili-console' aria-label='直播画质与线路'>
+    <div id='network-playback-controls' className='f1-broadcast-console-heading'>
+      <h2>播放设置</h2><span>{selected.type.toUpperCase()} · 访客播放</span>
+    </div>
+    <div className='ptv-live-controls'>
+      <div className='ptv-live-field'>
+        {qualities.length > 1 ? <label>
+          <span>清晰度</span>
+          <span className='ptv-live-select'>
+            <select aria-label='清晰度' value={qualityName(selected)} onChange={event => {
+              const next = chooseVariant(variants, event.target.value, selected.cdn, selected.type, selected.format);
+              onSelect(next, next && (next.format !== selected.format || next.cdn !== selected.cdn) ? '已选择该画质支持的播放格式和线路。' : '');
+            }}>
+              {qualities.map(quality => <option key={quality} value={quality}>{qualityDisplayName(variants.find(item => qualityName(item) === quality)!)}</option>)}
+            </select><ChevronDown aria-hidden='true' />
+          </span>
+        </label> : <><span>当前画质</span><div className='ptv-live-readonly'>{qualityDisplayName(selected)}</div></>}
+      </div>
+      <div className='ptv-live-field ptv-live-field--route'>
+        {routes.length > 1 ? <label>
+          <span>播放线路</span>
+          <span className='ptv-live-select'>
+            <select aria-label='播放线路' value={selected.cdn || ''} onChange={event => {
+              onSelect(matchingFormat.find(item => (item.cdn || '') === event.target.value), '已按你的选择切换线路；不会自动更换画质或线路。');
+            }}>
+              {routes.map((route, index) => <option key={route} value={route}>线路 {index + 1}{index === 0 ? ' · 默认' : ' · 备用'}</option>)}
+            </select><ChevronDown aria-hidden='true' />
+          </span>
+        </label> : <><span>当前线路</span><div className='ptv-live-readonly'>线路 1 · {selected.type.toUpperCase()}</div></>}
+      </div>
+      {formats.length > 1 && <button type='button' className='ptv-live-advanced-toggle' aria-expanded={expanded} aria-controls='web-live-advanced' onClick={onExpand}>
+        <SlidersHorizontal aria-hidden='true' />高级选项<ChevronDown aria-hidden='true' className='ptv-live-disclosure-arrow' />
+      </button>}
+    </div>
+    {expanded && formats.length > 1 && <div id='web-live-advanced' className='ptv-live-advanced'>
+      <label className='ptv-live-field ptv-live-field--protocol'>
+        <span>播放格式</span>
+        <span className='ptv-live-select'>
+          <select aria-label='播放格式' value={selected.format} onChange={event => {
+            const format = event.target.value as WebLiveVariant['format'];
+            onSelect(chooseVariant(matchingQuality, qualityName(selected), selected.cdn, format === 'flv' ? 'flv' : 'hls', format), '已按你的选择切换播放格式，画质保持不变。');
+          }}>
+            {formats.map(format => <option key={format} value={format}>{formatName(format)}</option>)}
+          </select><ChevronDown aria-hidden='true' />
+        </span>
+      </label>
+      <p>默认优先使用兼容 HLS。备用封装和 FLV 仅用于手动排查；部分移动浏览器不支持 FLV。</p>
+    </div>}
+    {notice && <p className='ptv-live-notice' role='status'><Info aria-hidden='true' />{notice}</p>}
+    <details className='ptv-live-help'>
+      <summary><Info aria-hidden='true' /><span>画质与播放提示</span><ChevronDown aria-hidden='true' className='ptv-live-disclosure-arrow' /></summary>
+      <dl>
+        <div><dt>当前画质</dt><dd>{qualities.length === 1 ? '平台当前只返回这一档画质，无法在本站选择更低或更高档位。' : '只列出实际取得播放地址的画质，不代表登录后的全部档位。'}</dd></div>
+        <div><dt>播放线路</dt><dd>线路由 B 站提供，在不同网络下的连接情况可能不同。当前为线路 {routeIndex + 1}，本站不会自动换线。</dd></div>
+        <div><dt>播放失败</dt><dd>先重试当前线路；仍然失败时手动换线，必要时尝试高级选项中的其他格式。</dd></div>
+      </dl>
+    </details>
+  </section>;
+}
