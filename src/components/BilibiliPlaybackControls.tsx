@@ -16,8 +16,8 @@ export default function BilibiliPlaybackControls({ variants, selected, notice, e
   const qualities = qualityOptions(variants);
   const matchingQuality = variants.filter(item => qualityName(item) === qualityName(selected));
   const matchingFormat = matchingQuality.filter(item => item.format === selected.format);
-  const routes = [...new Set(matchingFormat.map(item => item.cdn || ''))];
-  const formats = [...new Set(matchingQuality.map(item => item.format))];
+  const routes = Array.from(new Set(matchingFormat.map(item => item.cdn || '')));
+  const formats = Array.from(new Set(matchingQuality.map(item => item.format)));
   const routeIndex = routes.indexOf(selected.cdn || '');
   return <section className='ptv-live-settings f1-broadcast-console ptv-bili-console' aria-label='直播画质与线路'>
     <div id='network-playback-controls' className='f1-broadcast-console-heading'>
