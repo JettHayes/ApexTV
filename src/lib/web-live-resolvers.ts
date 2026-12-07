@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import type { WebLivePlayback, WebLiveVariant } from '@/lib/web-live';
 import { bilibiliQualityRequests, collectBilibiliVariants } from '@/lib/bilibili-live';
 import { collectDouyinVariants } from '@/lib/douyin-live';
+import { verifiedDouyuHls } from '@/lib/douyu-hls';
 import { WebLiveResolveError } from '@/lib/web-live-errors';
 
 const UA =
@@ -667,10 +668,13 @@ async function douyu(
   const variants: WebLiveVariant[] = [];
   const seen = new Set<string>();
   for (const choice of choices) {
-    const url = `${choice.data?.rtmp_url || ''}/${
-      choice.data?.rtmp_live || ''
-    }`;
-    if (!/^https?:\/\//i.test(url) || !choice.data?.rtmp_live) continue;
+    const live = typeof choice.data?.rtmp_live === 'string' ? choice.data.rtmp_live.trim() : '';
+    if (!live) continue;
+    let target: URL;
+    try { target = new URL(/^https?:\/\//i.test(live) ? live : `${String(choice.data?.rtmp_url || '').replace(/\/+$/, '')}/${live.replace(/^\/+/, '')}`); }
+    catch { continue; }
+    if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) continue;
+    const url = target.href;
     const type = /\.m3u8(?:\?|$)/i.test(url) ? 'hls' : /\.flv(?:\?|$)/i.test(url) ? 'flv' : undefined;
     if (!type) continue;
     const cdn = typeof choice.data.rtmp_cdn === 'string' && choice.data.rtmp_cdn
@@ -693,6 +697,16 @@ async function douyu(
       quality: Number(rate.bit) || 0,
     });
   }
+  const hlsCandidates = variants.filter(variant => variant.type === 'flv').slice(0, 4);
+  for (let offset = 0; offset < hlsCandidates.length; offset += 2) {
+    const verified = await Promise.all(hlsCandidates.slice(offset, offset + 2).map(async variant => ({
+      variant, url: await verifiedDouyuHls(variant.url, signal),
+    })));
+    for (const item of verified) {
+      if (item.url) variants.push({ ...item.variant, id: `${item.variant.id}-hls`, url: item.url, type: 'hls', format: 'hls' });
+    }
+    if (signal?.aborted) throw new Error('斗鱼播放信息请求已取消');
+  }
   return result(variants, {
     name: room.nickname,
     title: room.room_name,
@@ -702,7 +716,7 @@ async function douyu(
     roomId: rid,
     anchorId: room.owner_uid != null ? String(room.owner_uid) : undefined,
     liveStatus: 'live',
-    qualityNote: '画质以平台返回的访客权限为准',
+    qualityNote: '按当前访客取得的实际画质展示；HLS 仅在清单及媒体响应通过校验后提供，未通过时保留 FLV。',
   });
 }
 

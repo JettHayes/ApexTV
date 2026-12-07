@@ -21,7 +21,7 @@ export default function WebLivePlaybackControls({ variants, selected, notice, ex
   const routeIndex = routes.indexOf(selected.cdn || '');
   return <section className='ptv-live-settings f1-broadcast-console ptv-bili-console' aria-label='直播画质与线路'>
     <div id='network-playback-controls' className='f1-broadcast-console-heading'>
-      <h2>播放设置</h2><span>{selected.type.toUpperCase()} · 访客播放</span>
+      <h2>播放设置</h2><span>{selected.type.toUpperCase()} · {formats.length === 1 ? '当前仅此格式' : '访客播放'}</span>
     </div>
     <div className='ptv-live-controls'>
       <div className='ptv-live-field'>
@@ -73,6 +73,7 @@ export default function WebLivePlaybackControls({ variants, selected, notice, ex
       <dl>
         <div><dt>当前画质</dt><dd>{qualities.length === 1 ? '平台当前只返回这一档画质，无法在本站选择更低或更高档位。' : '只列出实际取得播放地址的画质，不代表登录后的全部档位。'}</dd></div>
         <div><dt>播放线路</dt><dd>{routes.length > 1 ? `平台返回了 ${routes.length} 条线路，当前为线路 ${routeIndex + 1}。` : '平台当前只返回一条线路，因此不显示切换菜单。'}本站不会自动换线。</dd></div>
+        <div><dt>可用格式</dt><dd>{formats.length === 1 ? `当前画质仅取得 ${selected.type.toUpperCase()} 地址，不展示未取得或未经确认的其他格式。` : '这里只列出已取得的播放地址，可在高级选项中手动切换；格式不代表画质高低。'}</dd></div>
         <div><dt>播放失败</dt><dd>先重试当前线路；仍然失败时手动换线，必要时尝试高级选项中的其他格式。</dd></div>
       </dl>
     </details>
