@@ -65,7 +65,7 @@ export default function BilibiliPlaybackControls({ variants, selected, notice, e
           </select><ChevronDown aria-hidden='true' />
         </span>
       </label>
-      <p>默认优先使用兼容 HLS。备用封装和 FLV 仅用于手动排查；部分移动浏览器不支持 FLV。</p>
+      <p>优先使用 HLS · fMP4。播放失败时可手动尝试 FLV 或 TS；部分移动浏览器不支持 FLV。</p>
     </div>}
     {notice && <p className='ptv-live-notice' role='status'><Info aria-hidden='true' />{notice}</p>}
     <details className='ptv-live-help'>

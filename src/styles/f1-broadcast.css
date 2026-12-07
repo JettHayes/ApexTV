@@ -193,9 +193,19 @@
 .ptv-bili-error-actions button:first-child, .ptv-live-resume {
   border-color: var(--ptv-action); background: var(--ptv-action); color: var(--ptv-action-ink);
 }
-.ptv-bili-error details { margin-top: 18px; font-size: 12px; text-align: left; }
-.ptv-bili-error summary { width: fit-content; margin: auto; padding: 6px 10px; color: var(--ptv-media-muted); cursor: pointer; }
-.ptv-bili-error details p { margin-top: 8px; font-size: 12px; }
+.ptv-bili-error .ptv-bili-diagnostics { width: min(100%,380px); margin: 22px auto 0; border: 1px solid var(--ptv-media-line); border-radius: 8px; background: var(--ptv-media-panel); font-size: 12px; text-align: left; overflow: hidden; }
+.ptv-bili-diagnostics summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; padding: 10px 14px; color: var(--ptv-media-muted); cursor: pointer; list-style: none; }
+.ptv-bili-diagnostics summary::-webkit-details-marker { display: none; }
+.ptv-bili-diagnostics summary > svg { flex: none; width: 14px; height: 14px; transition: transform 160ms; }
+.ptv-bili-diagnostics[open] summary { border-bottom: 1px solid var(--ptv-media-line); color: var(--ptv-media-text); }
+.ptv-bili-diagnostics[open] summary > svg { transform: rotate(180deg); }
+.ptv-bili-diagnostics summary:focus-visible { outline: 2px solid var(--ptv-action); outline-offset: -3px; }
+.ptv-bili-diagnostics-body { padding: 12px 14px 14px; }
+.ptv-bili-diagnostics dl { display: grid; gap: 10px; margin: 0; }
+.ptv-bili-diagnostics dl > div { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 12px; align-items: baseline; line-height: 1.6; }
+.ptv-bili-diagnostics dt { color: var(--ptv-media-muted); }
+.ptv-bili-diagnostics dd { margin: 0; color: var(--ptv-media-text); overflow-wrap: anywhere; }
+.ptv-bili-error .ptv-bili-diagnostics-body > p { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ptv-media-line); font-size: 12px; line-height: 1.6; }
 .ptv-bili-error code { font: inherit; }
 .ptv-live-resume { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%); width: max-content; max-width: calc(100% - 32px); z-index: 1000; }
 .ptv-live-resume span { display: block; margin-top: 4px; font-size: 12px; }
@@ -209,5 +219,6 @@
   .ptv-bili-console .f1-broadcast-console-heading { flex-wrap: wrap; gap: 4px; }
   .ptv-bili-error-content > svg { display: none; }
   .ptv-bili-error-actions { margin-top: 12px; }
-  .ptv-bili-error details { margin-top: 8px; }
+  .ptv-bili-error .ptv-bili-diagnostics { margin-top: 12px; }
 }
+@media (prefers-reduced-motion: reduce) { .ptv-bili-diagnostics summary > svg { transition: none; } }

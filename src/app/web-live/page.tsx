@@ -10,7 +10,7 @@ import { useWebLiveSync } from '@/hooks/useWebLiveSync';
 import { useYouTubeLiveRefresh } from '@/hooks/useYouTubeLiveRefresh';
 import { useWebLiveRecovery } from '@/hooks/useWebLiveRecovery';
 import { getWebLiveRoomUrl, webLiveSourceLabel, type WebLivePlayback, type WebLiveRoomInfo, type WebLiveSource, type WebLiveVariant, webLivePlatformName } from '@/lib/web-live';
-import { chooseVariant, qualityName, qualityOptions, recoveryVariant, resolveVariant, type WebLivePreference } from '@/lib/web-live-variants';
+import { chooseVariant, formatName, qualityName, qualityOptions, recoveryVariant, resolveVariant, type WebLivePreference } from '@/lib/web-live-variants';
 
 import LiveTabs from '@/components/LiveTabs';
 import BilibiliPlaybackControls from '@/components/BilibiliPlaybackControls';
@@ -76,6 +76,7 @@ export default function WebLivePage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [canAutoRetry, setCanAutoRetry] = useState(false);
   const [errorCode, setErrorCode] = useState('');
+  const [errorStage, setErrorStage] = useState('');
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null);
   const [isWebLiveEnabled, setIsWebLiveEnabled] = useState<boolean | null>(null);
   const hasAutoLoadedRef = useRef(false); // 防止重复自动加载
@@ -230,6 +231,7 @@ export default function WebLivePage() {
     setCurrentSource(source);
     setPlayerState('connecting');
     setIsVideoLoading(true);
+    setErrorStage('');
     setErrorMessage(null);
     setCanAutoRetry(false);
     setErrorCode('');
@@ -281,6 +283,7 @@ export default function WebLivePage() {
         setSelectionNotice('平台返回的线路已更新，尚未自动播放，请确认下方选项后继续。');
         setErrorMessage('原画质、格式或线路已不在最新返回列表中，请选择下方选项后继续播放。');
         setErrorCode('LINE_UNAVAILABLE');
+        setErrorStage('确认播放线路');
         return;
       }
       setSelectionNotice(alternative
@@ -298,13 +301,14 @@ export default function WebLivePage() {
         setErrorMessage(source.platform === 'bilibili' ? info.reason : formatAppError(error, '获取直播流'));
         setCanAutoRetry(source.platform !== 'bilibili' && failure.retryable !== false);
         setErrorCode(info.code);
+        setErrorStage('获取房间播放信息');
       }
     } finally {
       if (!controller.signal.aborted) setIsVideoLoading(false);
     }
   };
 
-  const handlePlaybackFailure = (message: string, retryable: boolean, code = 'NETWORK_ERROR') => {
+  const handlePlaybackFailure = (message: string, retryable: boolean, code = 'NETWORK_ERROR', stage = '') => {
     clearTimeout(stablePlaybackTimerRef.current);
     const customExpired = currentSource?.platform === 'custom' && code === 'HTTP_EXPIRED';
     const customEnded = currentSource?.platform === 'custom' && code === 'PLAYBACK_ENDED';
@@ -312,6 +316,7 @@ export default function WebLivePage() {
     setErrorMessage(customExpired ? '自定义播放地址已失效或访问被拒绝，请更新源地址；系统无法替外部源续签。' : customEnded ? '自定义直播源已结束，请检查是否为回放地址或需要更新的临时地址。' : message);
     setCanAutoRetry(!isBilibili && retryable && !customExpired && !customEnded);
     setErrorCode(customExpired ? 'CUSTOM_URL_EXPIRED' : code);
+    setErrorStage(stage);
     if (isBilibili && code === 'PLAYBACK_ENDED' && currentSource) void checkBilibiliEnded(currentSource);
   };
 
@@ -390,6 +395,7 @@ export default function WebLivePage() {
     setErrorCode('');
     setPlayerState('connecting');
     setSelectionNotice(notice);
+    setErrorStage('');
     preferenceRef.current = { quality: qualityName(item), cdn: item.cdn, type: item.type, format: item.format };
     setSelectedVariant(item.id);
   };
@@ -603,10 +609,16 @@ export default function WebLivePage() {
                         <button type='button' onClick={() => errorCode === 'LINE_UNAVAILABLE' && variant ? selectVariant(variant, '已按你的确认播放所选线路。') : currentSource && handleSourceClick(currentSource)}>{errorCode === 'LINE_UNAVAILABLE' ? '播放所选线路' : '重试当前线路'}</button>
                         {alternativeLine && <button type='button' onClick={() => selectVariant(alternativeLine, '已按你的选择切换线路；不会自动更换画质或线路。')}>尝试其他线路</button>}
                       </div>
-                      <details>
-                        <summary>技术详情</summary>
-                        <p>错误代码：<code>{errorCode || 'MEDIA_PLAYBACK_FAILED'}</code></p>
-                        <p>播放格式和线路可在下方手动调整。完整诊断信息已记录到浏览器控制台，媒体地址已脱敏。</p>
+                      <details className='ptv-bili-diagnostics'>
+                        <summary><span>技术详情</span><ChevronDown aria-hidden='true' /></summary>
+                        <div className='ptv-bili-diagnostics-body'>
+                          <dl>
+                            <div><dt>错误代码</dt><dd><code>{errorCode || 'MEDIA_PLAYBACK_FAILED'}</code></dd></div>
+                            {variant && <div><dt>播放格式</dt><dd>{formatName(variant.format)}</dd></div>}
+                            {errorStage && <div><dt>处理阶段</dt><dd>{errorStage}</dd></div>}
+                          </dl>
+                          <p>更多诊断可在浏览器控制台查看，媒体地址已脱敏。</p>
+                        </div>
                       </details>
                     </div>
                   </div>

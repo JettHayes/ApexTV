@@ -20,7 +20,7 @@ export interface BilibiliPlayurl {
   }[];
 }
 
-const formatOrder = { ts: 0, fmp4: 1, flv: 2 };
+const formatOrder = { fmp4: 0, ts: 1, flv: 2 };
 
 /** 清晰度名称表不代表当前访客实际拿到了对应媒体地址。 */
 export function bilibiliQualityRequests(playurl?: BilibiliPlayurl): number[] {
