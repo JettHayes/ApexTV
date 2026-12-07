@@ -32,7 +32,7 @@ import { parseAuthInfo } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
 import { getUserFeatureAccess } from '@/lib/permissions';
-import { resolveSiteName } from '@/lib/site-brand';
+import { DEFAULT_SITE_ANNOUNCEMENT, resolveSiteName } from '@/lib/site-brand';
 import { listEnabledSourceScripts } from '@/lib/source-script';
 import { THEME_STYLESHEET_REVISION } from '@/styles/themes';
 import { INITIAL_THEME_COLOR } from '@/styles/theme-meta';
@@ -101,8 +101,7 @@ export default async function RootLayout({
 
   let siteName = resolveSiteName(process.env.NEXT_PUBLIC_SITE_NAME);
   let announcement =
-    process.env.ANNOUNCEMENT ||
-    '本网站仅提供影视信息搜索服务，所有内容均来自第三方网站。本站不存储任何视频资源，不对任何内容的准确性、合法性、完整性负责。';
+    process.env.ANNOUNCEMENT || DEFAULT_SITE_ANNOUNCEMENT;
   // 公告显示模式：从环境变量读取，数据库模式下由管理面板配置覆盖
   let announcementDisplayMode: 'once' | 'every' =
     process.env.ANNOUNCEMENT_DISPLAY_MODE === 'every' ? 'every' : 'once';

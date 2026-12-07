@@ -94,6 +94,7 @@ import {
   FEATURE_PERMISSION_OPTIONS,
 } from '@/lib/feature-permissions';
 import { MAIN_SOURCE_NAME } from '@/lib/openlist-sources';
+import { DEFAULT_SITE_ANNOUNCEMENT } from '@/lib/site-brand';
 import { WEB_LIVE_PLATFORMS, isWebLivePlatformEnabled, normalizeWebLiveRoomId, webLivePlatformName } from '@/lib/web-live';
 import { getProgressThumbPreset, PROGRESS_THUMB_PRESETS } from '@/lib/progress-thumb-presets';
 import { isCustomCSSEnabled } from '@/styles/themes';
@@ -11620,7 +11621,7 @@ const SiteConfigComponent = ({
   const { preview: bangumiProxyScriptPreview, handleToggle: handleBangumiProxyScriptToggle, copyScript: copyBangumiProxyScript, copyLabel: bangumiProxyScriptCopyLabel } = useBangumiProxyScript();
   const [siteSettings, setSiteSettings] = useState<SiteConfig>({
     SiteName: '',
-    Announcement: '',
+    Announcement: DEFAULT_SITE_ANNOUNCEMENT,
     AnnouncementDisplayMode: 'once',
     SearchDownstreamMaxPage: 1,
     SiteInterfaceCacheTime: 7200,

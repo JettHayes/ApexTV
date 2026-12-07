@@ -3,7 +3,7 @@
 import { resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
 import { db } from '@/lib/db';
 import { removeUnsupportedLiveSources, trackAdminConfig } from '@/lib/admin-config-snapshot';
-import { DEFAULT_SITE_NAME, resolveSiteName } from '@/lib/site-brand';
+import { DEFAULT_SITE_ANNOUNCEMENT, DEFAULT_SITE_NAME, resolveSiteName } from '@/lib/site-brand';
 import { normalizeApiBaseUrl } from '@/lib/url';
 
 import { AdminConfig } from './admin.types';
@@ -295,8 +295,7 @@ async function getInitConfig(
     SiteConfig: {
       SiteName: resolveSiteName(process.env.NEXT_PUBLIC_SITE_NAME),
       Announcement:
-        process.env.ANNOUNCEMENT ||
-        '本网站仅提供影视信息搜索服务，所有内容均来自第三方网站。本站不存储任何视频资源，不对任何内容的准确性、合法性、完整性负责。',
+        process.env.ANNOUNCEMENT || DEFAULT_SITE_ANNOUNCEMENT,
       AnnouncementDisplayMode:
         process.env.ANNOUNCEMENT_DISPLAY_MODE === 'every'
           ? 'every'
@@ -562,7 +561,7 @@ export function configSelfCheck(adminConfig: AdminConfig): AdminConfig {
   if (!adminConfig.SiteConfig) {
     adminConfig.SiteConfig = {
       SiteName: DEFAULT_SITE_NAME,
-      Announcement: '',
+      Announcement: DEFAULT_SITE_ANNOUNCEMENT,
       SearchDownstreamMaxPage: 5,
       SiteInterfaceCacheTime: 7200,
       DoubanProxyType: 'cmliussss-cdn-tencent',
@@ -597,6 +596,7 @@ export function configSelfCheck(adminConfig: AdminConfig): AdminConfig {
     };
   }
   adminConfig.SiteConfig.SiteName = resolveSiteName(adminConfig.SiteConfig.SiteName);
+  adminConfig.SiteConfig.Announcement ??= DEFAULT_SITE_ANNOUNCEMENT;
   // 确保弹幕配置存在
   if (adminConfig.SiteConfig.DanmakuSourceType === undefined) {
     adminConfig.SiteConfig.DanmakuSourceType = 'custom';
