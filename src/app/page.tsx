@@ -9,6 +9,7 @@ import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   BangumiCalendarData,
@@ -930,10 +931,15 @@ function HomeClient() {
       )}
 
       {/* 公告弹窗 */}
-      {showAnnouncement && (
-        <div className='ptv-scrim-in fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4'>
-          <div className='ptv-modal-in bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6'>
-            <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3'>
+      {showAnnouncement && createPortal(
+        <div className='ptv-scrim-in fixed inset-0 bg-black/50 z-[10000] flex items-center justify-center p-4'>
+          <div
+            role='dialog'
+            aria-modal='true'
+            aria-labelledby='home-announcement-title'
+            className='ptv-dialog ptv-modal-in bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6'
+          >
+            <h3 id='home-announcement-title' className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3'>
               公告
             </h3>
             <div className='text-gray-700 dark:text-gray-300 mb-4 whitespace-pre-wrap'>
@@ -946,7 +952,8 @@ function HomeClient() {
               知道了
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {showDirectPlayDialog && (
