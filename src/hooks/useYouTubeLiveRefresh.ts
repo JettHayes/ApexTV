@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 import type { WebLivePlayback, WebLiveSource } from '@/lib/web-live';
+import { readJsonResponse, reportAppError } from '@/lib/app-error';
 
 /** 后台更新直播状态，不清空当前播放器；新节目 ID 到达后才更新 iframe。 */
 export function useYouTubeLiveRefresh(
@@ -50,8 +51,7 @@ export function useYouTubeLiveRefresh(
           signal: requestController.signal,
           cache: 'no-store',
         });
-        if (!response.ok) return;
-        const result = (await response.json()) as WebLivePlayback;
+        const result = await readJsonResponse<WebLivePlayback>(response, '检查 YouTube 直播状态');
         if (
           !disposed &&
           !requestController.signal.aborted &&
@@ -59,8 +59,9 @@ export function useYouTubeLiveRefresh(
           result.kind === 'embed'
         )
           callbackRef.current(result);
-      } catch {
-        /* 临时网络错误不销毁现有画面，下一轮继续检查。 */
+      } catch (error) {
+        // 状态检查失败只记录诊断，不销毁正在播放的官方画面。
+        if (!disposed) reportAppError(requestController.signal.aborted ? { code: 'REQUEST_TIMEOUT', message: 'YouTube 直播状态检查超时，保留当前画面' } : error, '检查 YouTube 直播状态', { level: 'warn' });
       } finally {
         clearTimeout(timeout);
         busy = false;

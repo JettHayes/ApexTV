@@ -18,7 +18,7 @@ export interface WebLiveVariant {
   originalUrl?: string;
   quality?: number;
   cdn?: string;
-  format?: 'ts' | 'fmp4' | 'flv';
+  format?: 'hls' | 'ts' | 'fmp4' | 'flv';
   resolution?: string;
 }
 
@@ -43,6 +43,9 @@ export interface WebLiveSource {
   avatar?: string;
   cover?: string;
 }
+
+export const isManagedWebLivePlatform = (platform: string): boolean =>
+  ['bilibili', 'huya', 'douyin', 'douyu'].includes(platform);
 
 export const WEB_LIVE_PLATFORMS = [
   { enabled: true, value: 'huya', label: '虎牙', kind: 'stream', inputLabel: '直播间链接或房间标识', placeholder: 'https://www.huya.com/直播间标识', help: '粘贴虎牙直播间完整链接，或填写直播间路径中的标识。' },

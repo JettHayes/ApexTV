@@ -2,6 +2,7 @@ import crypto from 'crypto';
 
 import type { WebLivePlayback, WebLiveVariant } from '@/lib/web-live';
 import { bilibiliQualityRequests, collectBilibiliVariants } from '@/lib/bilibili-live';
+import { collectDouyinVariants } from '@/lib/douyin-live';
 import { WebLiveResolveError } from '@/lib/web-live-errors';
 
 const UA =
@@ -243,19 +244,26 @@ async function huya(
     Array.isArray(data?.vMultiStreamInfo) && data.vMultiStreamInfo.length
       ? data.vMultiStreamInfo.slice()
       : [{ iBitRate: 0, sDisplayName: '原画' }];
-  rates.sort(
-    (a, b) => (Number(b.iBitRate) || 1000000) - (Number(a.iBitRate) || 1000000)
-  );
+  const recommendedRate = Number(data?.iWebDefaultBitRate);
+  rates.sort((a, b) => {
+    if (Number.isFinite(recommendedRate) && recommendedRate >= 0) {
+      const preferredA = Number(a.iBitRate) === recommendedRate;
+      const preferredB = Number(b.iBitRate) === recommendedRate;
+      if (preferredA !== preferredB) return preferredA ? -1 : 1;
+    }
+    return (Number(b.iBitRate) || 1000000) - (Number(a.iBitRate) || 1000000);
+  });
   const variants: WebLiveVariant[] = [];
+  const seenVariants = new Set<string>();
   for (const rate of rates.slice(0, 5))
-    for (const type of ['hls', 'flv'] as const)
+    for (const type of ['flv', 'hls'] as const)
       for (const stream of streams) {
         const base = type === 'hls' ? stream.sHlsUrl : stream.sFlvUrl;
         const suffix =
           type === 'hls' ? stream.sHlsUrlSuffix : stream.sFlvUrlSuffix;
         const anti = type === 'hls' ? stream.sHlsAntiCode : stream.sFlvAntiCode;
         if (!base || !suffix || !anti || !stream.sStreamName) continue;
-        const cdn = String(stream.sCdnType || '线路');
+        const cdn = String(stream.sCdnType || new URL(base).hostname);
         const quality = Number(rate.iBitRate) || 0;
         const url = `${base}/${stream.sStreamName}.${suffix}?${huyaAntiCode(
           anti,
@@ -263,13 +271,18 @@ async function huya(
           quality
         )}`;
         if (!/^https?:\/\//i.test(url)) continue;
+        const id = `${type}-${cdn}-${quality}`;
+        if (seenVariants.has(id)) continue;
+        seenVariants.add(id);
         variants.push({
-          id: `${type}-${cdn}-${quality}`,
+          id,
           label: `${
             rate.sDisplayName || (quality ? `${quality}K` : '原画')
           } · ${cdn} · ${type.toUpperCase()}`,
           url,
           type,
+          format: type,
+          qualityLabel: rate.sDisplayName || (quality ? `${quality}K` : '原画'),
           quality,
           cdn,
         });
@@ -467,35 +480,7 @@ async function douyin(
     Number(room.status) === 2 ? 'live' : 'offline'
   );
   if (state.liveStatus === 'offline' || statusOnly) return state;
-  const stream = room.stream_url || {},
-    variants: WebLiveVariant[] = [];
-  const keys = ['ORIGIN', 'FULL_HD1', 'HD1', 'SD1', 'SD2'];
-  const names: Record<string, string> = {
-    ORIGIN: '原画',
-    FULL_HD1: '超清',
-    HD1: '高清',
-    SD1: '标清',
-    SD2: '流畅',
-  };
-  for (const type of ['hls', 'flv'] as const) {
-    const map = type === 'hls' ? stream.hls_pull_url_map : stream.flv_pull_url;
-    if (!map || typeof map !== 'object') continue;
-    const ordered = [
-      ...keys,
-      ...Object.keys(map).filter((k) => !keys.includes(k)),
-    ];
-    for (const key of ordered) {
-      const url = map[key];
-      if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) continue;
-      variants.push({
-        id: `${type}-${key}`,
-        label: `${names[key] || key} · ${type.toUpperCase()}`,
-        url,
-        type,
-        quality: Math.max(0, 5 - keys.indexOf(key)),
-      });
-    }
-  }
+  const variants = collectDouyinVariants(room.stream_url);
   return result(variants, {
     name: user.nickname,
     title: room.title,
@@ -577,7 +562,7 @@ async function douyu(
   );
   if (state.liveStatus === 'offline' || statusOnly) return state;
   const did = crypto.randomBytes(16).toString('hex');
-  async function play(rate: number): Promise<any> {
+  async function play(rate: number, cdn = ''): Promise<any> {
     const response = await request(
       `https://www.douyu.com/wgapi/livenc/liveweb/websec/getEncryption?did=${did}`,
       signal,
@@ -605,7 +590,7 @@ async function douyu(
       tt: String(ts),
       did,
       auth,
-      cdn: '',
+      cdn,
       rate: String(rate),
       hevc: '0',
       fa: '0',
@@ -641,14 +626,6 @@ async function douyu(
     )
     .slice(0, 5);
   const actualRate = Number.isInteger(first.rate) ? first.rate : null;
-  const answers = await Promise.all(
-    rates
-      .filter((r: any) => r.rate !== 0 && r.rate !== actualRate)
-      .map(async (r: any) => ({
-        rate: r,
-        data: await play(r.rate).catch(() => null),
-      }))
-  );
   const defaultRate =
     actualRate === null
       ? { rate: 0, name: '平台默认（请求原画）', bit: 0 }
@@ -657,7 +634,29 @@ async function douyu(
           name: '平台默认',
           bit: 0,
         };
-  const choices = [{ rate: defaultRate, data: first }, ...answers];
+  const cdns: string[] = Array.from(new Set<string>(
+    (Array.isArray(first.cdnsWithName) ? first.cdnsWithName : [])
+      .filter((item: any) => typeof item.cdn === 'string' && /^[\w-]{1,80}$/.test(item.cdn) && !item.isH265)
+      .map((item: any) => item.cdn)
+  )).slice(0, 2);
+  const selectedCdn = typeof first.rtmp_cdn === 'string' ? first.rtmp_cdn : typeof first.selected_cdn === 'string' ? first.selected_cdn : '';
+  const tasks: { rate: any; cdn: string }[] = [];
+  for (const cdn of cdns.length ? cdns : ['']) {
+    for (const rate of rates.length ? rates : [defaultRate]) {
+      if (rate.rate === defaultRate.rate && (cdn === selectedCdn || !cdn)) continue;
+      tasks.push({ rate, cdn });
+    }
+  }
+  const choices: { rate: any; data: any }[] = [{ rate: defaultRate, data: first }];
+  // 有限并发，只请求平台明确列出的 CDN，不替换 URL 域名伪造线路。
+  for (let offset = 0; offset < tasks.length; offset += 3) {
+    const answers = await Promise.all(tasks.slice(offset, offset + 3).map(async task => ({
+      rate: task.rate,
+      data: await play(task.rate.rate, task.cdn).catch(() => null),
+    })));
+    choices.push(...answers);
+    if (signal?.aborted) throw new Error('斗鱼播放信息请求已取消');
+  }
   choices.sort((a, b) =>
     a.rate.rate === 0
       ? -1
@@ -666,19 +665,32 @@ async function douyu(
       : (Number(b.rate.bit) || 0) - (Number(a.rate.bit) || 0)
   );
   const variants: WebLiveVariant[] = [];
+  const seen = new Set<string>();
   for (const choice of choices) {
     const url = `${choice.data?.rtmp_url || ''}/${
       choice.data?.rtmp_live || ''
     }`;
     if (!/^https?:\/\//i.test(url) || !choice.data?.rtmp_live) continue;
-    const type = /\.m3u8(?:\?|$)/i.test(url) ? 'hls' : 'flv';
+    const type = /\.m3u8(?:\?|$)/i.test(url) ? 'hls' : /\.flv(?:\?|$)/i.test(url) ? 'flv' : undefined;
+    if (!type) continue;
+    const cdn = typeof choice.data.rtmp_cdn === 'string' && choice.data.rtmp_cdn
+      ? choice.data.rtmp_cdn : new URL(url).hostname;
+    const returnedRate = Number.isInteger(choice.data.rate) ? choice.data.rate : null;
+    const rate = returnedRate === null ? { name: '平台默认', bit: 0, rate: 'default' }
+      : rates.find((item: any) => item.rate === returnedRate) || { name: '平台默认', bit: 0, rate: returnedRate };
+    const id = `douyu-${type}-${rate.rate}-${cdn}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const qualityLabel = rate.name || (rate.bit ? `${rate.bit}K` : '平台默认');
     variants.push({
-      id: `douyu-${choice.rate.rate}`,
-      label:
-        choice.rate.name || (choice.rate.bit ? `${choice.rate.bit}K` : '原画'),
+      id,
+      label: qualityLabel,
+      qualityLabel,
       url,
       type,
-      quality: Number(choice.rate.bit) || 0,
+      format: type,
+      cdn,
+      quality: Number(rate.bit) || 0,
     });
   }
   return result(variants, {
