@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { reportAppError } from '@/lib/app-error';
 
 interface TwitchInstance {
   addEventListener(event: string, callback: () => void): void;
@@ -44,7 +45,7 @@ function loadSdk(): Promise<TwitchSdk> {
     const fail = () => {
       cleanup();
       script.remove();
-      reject(new Error('Twitch 播放器组件加载失败'));
+      reject(Object.assign(new Error('Twitch 播放器组件加载失败'), { code: 'EMBED_COMPONENT_LOAD_FAILED' }));
     };
     const timer = setTimeout(fail, 10000);
     script.src = 'https://player.twitch.tv/js/embed/v1.js';
@@ -85,12 +86,21 @@ export default function TwitchLivePlayer({
   const [fallback, setFallback] = useState(false);
   const [ready, setReady] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const readyTimer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
     let cancelled = false;
     setFallback(false);
     setReady(false);
     setBlocked(false);
+    setNotice('');
+    readyTimer.current = setTimeout(() => {
+      if (cancelled) return;
+      setNotice('Twitch 播放器尚未就绪，请确认平台可以访问，或重试加载。');
+      reportAppError({ code: 'EMBED_READY_TIMEOUT', message: 'Twitch 官方播放器等待就绪超时' }, '加载 Twitch 播放器', { level: 'warn' });
+    }, 20000);
     let player: TwitchInstance | null = null;
     void loadSdk()
       .then((sdk) => {
@@ -107,11 +117,14 @@ export default function TwitchLivePlayer({
           player!.addEventListener(event, () => {
             if (!cancelled) callback();
           });
-        listen(sdk.Player.READY, () => setReady(true));
+        listen(sdk.Player.READY, () => { clearTimeout(readyTimer.current); setReady(true); setNotice(''); });
         listen(sdk.Player.ONLINE, () => callbackRef.current('live'));
         listen(sdk.Player.OFFLINE, () => callbackRef.current('offline'));
-        listen(sdk.Player.ENDED, () => callbackRef.current('offline'));
+        listen(sdk.Player.ENDED, () => callbackRef.current('unknown'));
         listen(sdk.Player.PLAYING, () => {
+          clearTimeout(readyTimer.current);
+          setReady(true);
+          setNotice('');
           setBlocked(false);
           callbackRef.current('live');
         });
@@ -120,9 +133,10 @@ export default function TwitchLivePlayer({
           setBlocked(true);
         });
       })
-      .catch(() => {
+      .catch((error) => {
         if (!cancelled) {
-          player?.destroy();
+          reportAppError(error, '加载 Twitch 播放器', { level: 'warn' });
+          try { player?.destroy(); } catch (cause) { reportAppError(cause, '清理 Twitch 播放器', { level: 'warn' }); }
           player = null;
           playerRef.current = null;
           setFallback(true);
@@ -131,24 +145,27 @@ export default function TwitchLivePlayer({
       });
     return () => {
       cancelled = true;
-      player?.destroy();
+      clearTimeout(readyTimer.current);
+      try { player?.destroy(); } catch (error) { reportAppError(error, '清理 Twitch 播放器', { level: 'warn' }); }
       playerRef.current = null;
     };
-  }, [channel, embedUrl, id]);
+  }, [channel, embedUrl, id, attempt]);
 
   return (
     <div className='relative h-full w-full bg-black'>
-      <div id={id} className='h-full w-full' />
+      <div key={attempt} id={id} className='h-full w-full' />
       {fallback ? (
         <iframe
           src={embedUrl}
           title={title}
           className='absolute inset-0 h-full w-full border-0'
           allow='autoplay; encrypted-media; fullscreen; picture-in-picture'
+          referrerPolicy='strict-origin-when-cross-origin'
+          onLoad={() => { clearTimeout(readyTimer.current); setReady(true); setNotice(''); }}
           allowFullScreen
         />
       ) : (
-        !ready && (
+        !ready && !notice && (
           <span className='pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-white'>
             正在连接 Twitch 播放器…
           </span>
@@ -158,11 +175,15 @@ export default function TwitchLivePlayer({
         <button
           type='button'
           className='ptv-twitch-play absolute bottom-4 left-4 rounded-lg px-4 py-3 text-sm'
-          onClick={() => playerRef.current?.play()}
+          onClick={() => {
+            try { playerRef.current?.play(); }
+            catch (error) { reportAppError(error, '启动 Twitch 播放'); setNotice('Twitch 暂时未能启动播放，请在官方播放器内再次点击播放。'); }
+          }}
         >
           点击开始播放
         </button>
       )}
+      {notice && <div className='ptv-embed-notice' role='status'><p>{notice}</p><button type='button' onClick={() => setAttempt(value => value + 1)}>重试加载</button></div>}
     </div>
   );
 }

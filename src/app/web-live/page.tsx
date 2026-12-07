@@ -9,20 +9,20 @@ import { useEffect, useRef, useState } from 'react';
 import { useWebLiveSync } from '@/hooks/useWebLiveSync';
 import { useYouTubeLiveRefresh } from '@/hooks/useYouTubeLiveRefresh';
 import { useWebLiveRecovery } from '@/hooks/useWebLiveRecovery';
-import { getWebLiveRoomUrl, webLiveSourceLabel, type WebLivePlayback, type WebLiveRoomInfo, type WebLiveSource, type WebLiveVariant, webLivePlatformName } from '@/lib/web-live';
-import { chooseVariant, formatName, qualityName, qualityOptions, recoveryVariant, resolveVariant, type WebLivePreference } from '@/lib/web-live-variants';
+import { getWebLiveRoomUrl, isManagedWebLivePlatform, webLiveSourceLabel, type WebLivePlayback, type WebLiveRoomInfo, type WebLiveSource, type WebLiveVariant, webLivePlatformName } from '@/lib/web-live';
+import { chooseVariant, formatName, qualityName, qualityOptions, resolveVariant, variantFormat, type WebLivePreference } from '@/lib/web-live-variants';
 
 import LiveTabs from '@/components/LiveTabs';
-import BilibiliPlaybackControls from '@/components/BilibiliPlaybackControls';
+import WebLivePlaybackControls from '@/components/WebLivePlaybackControls';
 import LoadingStyle, {
   type LoadingStep,
-  LoadingErrorStyle,
 } from '@/components/LoadingStyle';
 import PageLayout from '@/components/PageLayout';
 import WebLiveRoomDetails, { WebLiveAvatar } from '@/components/WebLiveRoomInfo';
 import WebLivePlayer, { type WebLivePlayerState } from '@/components/WebLivePlayer';
 import WebLivePlatformIcon from '@/components/WebLivePlatformIcon';
 import TwitchLivePlayer from '@/components/TwitchLivePlayer';
+import OfficialLiveFrame from '@/components/OfficialLiveFrame';
 
 
 /* 初始化加载动画（后台「个性化配置 → 初始化加载样式」可切换旧版/方格/魔法阵）。
@@ -64,11 +64,11 @@ export default function WebLivePage() {
   const [selectionNotice, setSelectionNotice] = useState('');
   const [showAdvancedPlayback, setShowAdvancedPlayback] = useState(false);
   const preferenceRef = useRef<WebLivePreference | null>(null);
-  const failedVariantsRef = useRef(new Set<string>());
   const stablePlaybackTimerRef = useRef<ReturnType<typeof setTimeout>>();
 
   const originalVideoUrl = playback?.variants?.find(item => item.id === selectedVariant)?.originalUrl || playback?.originalUrl || '';
-  const isBilibili = currentSource?.platform === 'bilibili';
+  const managedStream = !!currentSource && isManagedWebLivePlatform(currentSource.platform);
+  const officialEmbed = currentSource?.platform === 'youtube' || currentSource?.platform === 'twitch';
   const [playerState, setPlayerState] = useState<WebLivePlayerState>('connecting');
   const [streamInfo, setStreamInfo] = useState<WebLiveRoomInfo | null>(null);
   const [isChannelListCollapsed, setIsChannelListCollapsed] = useState(false);
@@ -92,7 +92,7 @@ export default function WebLivePage() {
 
   const resetRecovery = useWebLiveRecovery({
     source: currentSource,
-    phase: errorMessage ? canAutoRetry && !isBilibili ? 'retry' : 'idle' : playback?.liveStatus === 'offline' ? 'waiting' : 'idle',
+    phase: errorMessage ? canAutoRetry && !managedStream ? 'retry' : 'idle' : playback?.liveStatus === 'offline' ? 'waiting' : 'idle',
     paused: isVideoLoading,
     onReady: () => currentSource ? handleSourceClick(currentSource, true) : undefined,
     onOffline: (result) => {
@@ -217,7 +217,6 @@ export default function WebLivePage() {
     clearTimeout(stablePlaybackTimerRef.current);
     if (!automatic) {
       resetRecovery();
-      failedVariantsRef.current.clear();
       if (source.key !== currentSource?.key) preferenceRef.current = null;
     }
     streamRequestRef.current?.abort();
@@ -235,7 +234,7 @@ export default function WebLivePage() {
     setErrorMessage(null);
     setCanAutoRetry(false);
     setErrorCode('');
-    if (!automatic && (source.platform !== 'bilibili' || source.key !== currentSource?.key)) setStreamInfo(null);
+    if (!automatic && (!isManagedWebLivePlatform(source.platform) || source.key !== currentSource?.key)) setStreamInfo(null);
 
     const params = new URLSearchParams(searchParams.toString());
     params.set('platform', source.platform);
@@ -272,34 +271,36 @@ export default function WebLivePage() {
       setStreamInfo(result);
       const variants = result.variants || [];
       const preference = preferenceRef.current;
-      const resolved = resolveVariant(variants, preference);
-      const alternative = source.platform === 'huya' && automatic && failedVariantsRef.current.size
-        ? recoveryVariant(variants, preference, failedVariantsRef.current)
-        : undefined;
-      const preferred = alternative || resolved.selected;
+      let preferredType: 'hls' | 'flv' = 'hls';
+      if (!preference && source.platform !== 'bilibili' && isManagedWebLivePlatform(source.platform) && variants.some(item => item.type === 'flv')) {
+        try {
+          const flv = (await import('flv.js')).default;
+          if (flv.isSupported()) preferredType = 'flv';
+        } catch (error) {
+          reportAppError(error, '检查 FLV 播放能力', { level: 'warn' });
+        }
+        if (controller.signal.aborted) return;
+      }
+      const resolved = resolveVariant(variants, preference, preferredType);
+      const preferred = resolved.selected;
       setSelectedVariant(preferred?.id || '');
-      if (source.platform === 'bilibili' && !automatic && preference && preferred && resolved.fallback) {
-        reportAppError({ code: 'LINE_UNAVAILABLE', message: '原画质、格式或线路已不在最新返回列表中，等待用户确认新选项。' }, '选择 B 站播放线路', { level: 'warn' });
+      if (isManagedWebLivePlatform(source.platform) && !automatic && preference && preferred && resolved.fallback) {
+        reportAppError({ code: 'LINE_UNAVAILABLE', message: '原画质、格式或线路已不在最新返回列表中，等待用户确认新选项。' }, '选择直播播放线路', { level: 'warn' });
         setSelectionNotice('平台返回的线路已更新，尚未自动播放，请确认下方选项后继续。');
         setErrorMessage('原画质、格式或线路已不在最新返回列表中，请选择下方选项后继续播放。');
         setErrorCode('LINE_UNAVAILABLE');
         setErrorStage('确认播放线路');
         return;
       }
-      setSelectionNotice(alternative
-        ? qualityName(alternative) === preference?.quality
-          ? '上一条线路播放失败，已保留画质并尝试其他线路。'
-          : '较高画质的线路暂不可用，已尝试较低画质；你仍可手动切换。'
-        : resolved.fallback
+      setSelectionNotice(resolved.fallback
         ? '原画质或线路暂不可用，已切换到当前可用选项。' : '');
-      if (automatic && !alternative) failedVariantsRef.current.clear();
       if (preferred) preferenceRef.current = { quality: qualityName(preferred), cdn: preferred.cdn, type: preferred.type, format: preferred.format };
     } catch (error) {
       if (!controller.signal.aborted) {
         const failure = error as Error & { retryable?: boolean; code?: string };
         const info = reportAppError(error, '获取直播流');
-        setErrorMessage(source.platform === 'bilibili' ? info.reason : formatAppError(error, '获取直播流'));
-        setCanAutoRetry(source.platform !== 'bilibili' && failure.retryable !== false);
+        setErrorMessage(isManagedWebLivePlatform(source.platform) ? info.reason : formatAppError(error, '获取直播流'));
+        setCanAutoRetry(!isManagedWebLivePlatform(source.platform) && failure.retryable !== false);
         setErrorCode(info.code);
         setErrorStage('获取房间播放信息');
       }
@@ -312,16 +313,15 @@ export default function WebLivePage() {
     clearTimeout(stablePlaybackTimerRef.current);
     const customExpired = currentSource?.platform === 'custom' && code === 'HTTP_EXPIRED';
     const customEnded = currentSource?.platform === 'custom' && code === 'PLAYBACK_ENDED';
-    if (currentSource?.platform === 'huya' && selectedVariant) failedVariantsRef.current.add(selectedVariant);
     setErrorMessage(customExpired ? '自定义播放地址已失效或访问被拒绝，请更新源地址；系统无法替外部源续签。' : customEnded ? '自定义直播源已结束，请检查是否为回放地址或需要更新的临时地址。' : message);
-    setCanAutoRetry(!isBilibili && retryable && !customExpired && !customEnded);
+    setCanAutoRetry(!managedStream && retryable && !customExpired && !customEnded);
     setErrorCode(customExpired ? 'CUSTOM_URL_EXPIRED' : code);
     setErrorStage(stage);
-    if (isBilibili && code === 'PLAYBACK_ENDED' && currentSource) void checkBilibiliEnded(currentSource);
+    if (managedStream && code === 'PLAYBACK_ENDED' && currentSource) void checkStreamEnded(currentSource);
   };
 
   // 流结束只核实一次开播状态；仍在开播时交给用户重试，不自动换线路。
-  const checkBilibiliEnded = async (source: WebLiveSource) => {
+  const checkStreamEnded = async (source: WebLiveSource) => {
     streamRequestRef.current?.abort();
     const controller = new AbortController();
     streamRequestRef.current = controller;
@@ -329,7 +329,7 @@ export default function WebLivePage() {
     try {
       const query = new URLSearchParams({ platform: source.platform, roomId: source.roomId, sourceKey: source.key, probe: '1' });
       const response = await fetch(`/api/web-live/stream?${query}`, { signal: controller.signal, cache: 'no-store' });
-      const result = await readJsonResponse<WebLivePlayback>(response, '确认 B 站开播状态');
+      const result = await readJsonResponse<WebLivePlayback>(response, '确认直播开播状态');
       if (controller.signal.aborted) return;
       if (result.liveStatus === 'offline') {
         setPlayback(previous => previous ? { ...previous, ...result } : result);
@@ -343,7 +343,7 @@ export default function WebLivePage() {
         setErrorMessage('确认开播状态超时，请手动重试当前线路。');
         setErrorCode('REQUEST_TIMEOUT');
       } else {
-        const info = reportAppError(error, '确认 B 站开播状态');
+        const info = reportAppError(error, '确认直播开播状态');
         setErrorMessage('直播画面已结束，暂时无法确认开播状态，请手动重试。');
         setErrorCode(info.code);
       }
@@ -352,10 +352,9 @@ export default function WebLivePage() {
 
   const handlePlaying = () => {
     clearTimeout(stablePlaybackTimerRef.current);
-    // 短暂出画面后立即断流不算恢复，连续播放后才重置退避和失败线路。
+    // 短暂出画面后立即断流不算恢复，连续播放后再重置重试计数。
     stablePlaybackTimerRef.current = setTimeout(() => {
       resetRecovery();
-      failedVariantsRef.current.clear();
     }, 15000);
     setCanAutoRetry(false);
     setErrorMessage(null);
@@ -378,7 +377,7 @@ export default function WebLivePage() {
   const cdns = Array.from(new Set(qualityVariants.map((item) => item.cdn || '')));
   const protocols = qualityVariants.filter((item) => (item.cdn || '') === (variant?.cdn || ''));
   const protocolTypes = Array.from(new Set(protocols.map((item) => item.type)));
-  const alternativeLine = isBilibili && variant
+  const alternativeLine = managedStream && variant
     ? qualityVariants.find(item => item.format === variant.format && item.id !== variant.id)
     : undefined;
   const selectVariant = (item: WebLiveVariant | undefined, notice = '') => {
@@ -388,7 +387,6 @@ export default function WebLivePage() {
     streamRequestRef.current = null;
     pending?.abort();
     resetRecovery();
-    failedVariantsRef.current.clear();
     setIsVideoLoading(false);
     setErrorMessage(null);
     setCanAutoRetry(false);
@@ -584,9 +582,9 @@ export default function WebLivePage() {
                   {currentSource?.platform === 'twitch' && playback?.embedUrl ? (
                     <TwitchLivePlayer channel={currentSource.roomId} embedUrl={playback.embedUrl} title={streamInfo?.title || currentSource.name} onStatus={handleTwitchStatus} />
                   ) : playback?.kind === 'embed' && playback.embedUrl ? (
-                    <iframe key={currentSource?.key + ':' + playback.embedUrl} src={playback.embedUrl} title={streamInfo?.title || currentSource?.name || '直播'} className='h-full w-full border-0' style={currentSource?.platform === 'twitch' ? { minHeight: 300 } : undefined} referrerPolicy='strict-origin-when-cross-origin' allow='autoplay; encrypted-media; fullscreen; picture-in-picture' allowFullScreen />
+                    <OfficialLiveFrame key={currentSource?.key} url={playback.embedUrl} title={streamInfo?.title || currentSource?.name || '直播'} />
                   ) : playback?.kind === 'stream' && playback.url && playback.liveStatus !== 'offline' && !errorMessage && !isVideoLoading && (
-                    <WebLivePlayer url={variant?.url || playback.url} type={variant?.type || playback.type || 'hls'} preferMse={isBilibili} onStateChange={isBilibili ? setPlayerState : undefined} onFailure={handlePlaybackFailure} onPlaying={handlePlaying} onBuffering={() => clearTimeout(stablePlaybackTimerRef.current)} />
+                    <WebLivePlayer url={variant?.url || playback.url} type={variant?.type || playback.type || 'hls'} platform={currentSource?.platform} managedPlayback={managedStream} onStateChange={managedStream ? setPlayerState : undefined} onFailure={handlePlaybackFailure} onPlaying={handlePlaying} onBuffering={() => clearTimeout(stablePlaybackTimerRef.current)} />
                   )}
                 </div>
 
@@ -599,22 +597,23 @@ export default function WebLivePage() {
                   </div>
                 )}
 
-                {errorMessage && (isBilibili ? (
+                {errorMessage && (
                   <div className='ptv-bili-error' role='alert'>
                     <div className='ptv-bili-error-content'>
                       <AlertTriangle aria-hidden='true' />
-                      <h3>{errorCode === 'PLATFORM_RESTRICTED' ? 'B 站限制了当前访问' : errorCode === 'LINE_UNAVAILABLE' ? '请确认播放线路' : '当前线路暂时无法播放'}</h3>
+                      <h3>{errorCode === 'PLATFORM_RESTRICTED' ? '平台限制了当前访问' : errorCode === 'LINE_UNAVAILABLE' ? '请确认播放线路' : errorCode === 'CUSTOM_URL_EXPIRED' ? '播放地址需要更新' : officialEmbed ? '暂时无法连接官方播放器' : '当前线路暂时无法播放'}</h3>
                       <p>{errorMessage}</p>
                       <div className='ptv-bili-error-actions'>
-                        <button type='button' onClick={() => errorCode === 'LINE_UNAVAILABLE' && variant ? selectVariant(variant, '已按你的确认播放所选线路。') : currentSource && handleSourceClick(currentSource)}>{errorCode === 'LINE_UNAVAILABLE' ? '播放所选线路' : '重试当前线路'}</button>
+                        <button type='button' onClick={() => errorCode === 'LINE_UNAVAILABLE' && variant ? selectVariant(variant, '已按你的确认播放所选线路。') : currentSource && handleSourceClick(currentSource)}>{errorCode === 'LINE_UNAVAILABLE' ? '播放所选线路' : officialEmbed ? '重新连接' : '重试当前线路'}</button>
                         {alternativeLine && <button type='button' onClick={() => selectVariant(alternativeLine, '已按你的选择切换线路；不会自动更换画质或线路。')}>尝试其他线路</button>}
                       </div>
+                      {canAutoRetry && <p>稍后会再次检查，也可以立即重试。</p>}
                       <details className='ptv-bili-diagnostics'>
                         <summary><span>技术详情</span><ChevronDown aria-hidden='true' /></summary>
                         <div className='ptv-bili-diagnostics-body'>
                           <dl>
                             <div><dt>错误代码</dt><dd><code>{errorCode || 'MEDIA_PLAYBACK_FAILED'}</code></dd></div>
-                            {variant && <div><dt>播放格式</dt><dd>{formatName(variant.format)}</dd></div>}
+                            {variant && <div><dt>播放格式</dt><dd>{formatName(variantFormat(variant))}</dd></div>}
                             {errorStage && <div><dt>处理阶段</dt><dd>{errorStage}</dd></div>}
                           </dl>
                           <p>更多诊断可在浏览器控制台查看，媒体地址已脱敏。</p>
@@ -622,39 +621,7 @@ export default function WebLivePage() {
                       </details>
                     </div>
                   </div>
-                ) : (
-                  <div className='absolute inset-0 bg-black/90 backdrop-blur-sm rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30 flex items-center justify-center z-[600] transition-all duration-300'>
-                    <div className='text-center max-w-md mx-auto px-6'>
-                      {/* 错误图标：跟其他页面失败态同款，遮罩是深色底所以钉暗色 */}
-                      <div className='relative mb-4 lg:mb-8'>
-                        {/* 三种失败款式（旧版那一套各页自备） */}
-                        <LoadingErrorStyle
-                          steps={WEB_LIVE_PLAYER_STEPS}
-                          activeStepIdx={playerStepIdx}
-                          message={errorMessage}
-                          onDark
-                          legacy={
-                            <>
-                              <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
-                                <div className='text-white text-4xl'>⚠️</div>
-                                <div className='absolute -inset-2 bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl opacity-20 animate-pulse'></div>
-                              </div>
-                            </>
-                          }
-                        />
-                      </div>
-                      <div className='space-y-2 lg:space-y-4'>
-                        <h3 className='text-xl font-semibold text-white'>{errorCode === 'PLATFORM_RESTRICTED' ? '平台限制了当前访问' : errorCode === 'CUSTOM_URL_EXPIRED' ? '播放地址需要更新' : '暂时无法连接直播'}</h3>
-                        <div className='mtv-err-box bg-orange-500/20 border border-orange-500/30 rounded-lg p-4'>
-                          <p className='text-orange-300 font-medium'>{errorMessage}</p>
-                        </div>
-                        {canAutoRetry && <p className='text-xs text-gray-300'>稍后会自动重试，也可以立即检查。</p>}
-                        {variant && <p className='text-xs text-gray-300'>也可在播放器下方切换清晰度或播放线路，无需刷新页面。</p>}
-                        <button type='button' onClick={() => currentSource && handleSourceClick(currentSource)} className='rounded-lg bg-green-600 px-4 py-2 text-white'>立即检查</button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                )}
 
                 {/* 加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏时不拦截播放器点击 */}
                 <div className={`absolute inset-0 bg-black/85 backdrop-blur-sm rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30 flex items-center justify-center z-[500] transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${isVideoLoading ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
@@ -686,10 +653,10 @@ export default function WebLivePage() {
               </div>
 
               {currentSource && (
-                <WebLiveRoomDetails source={currentSource} info={streamInfo} loading={isVideoLoading} error={!!errorMessage} playerState={isBilibili ? playerState : undefined} />
+                <WebLiveRoomDetails source={currentSource} info={streamInfo} loading={isVideoLoading} error={!!errorMessage} playerState={managedStream ? playerState : undefined} />
               )}
               {playback?.kind === 'stream' && playback.url && playback.liveStatus !== 'offline' && (
-                isBilibili && variant ? <BilibiliPlaybackControls
+                managedStream && variant ? <WebLivePlaybackControls
                   variants={variants}
                   selected={variant}
                   notice={selectionNotice}

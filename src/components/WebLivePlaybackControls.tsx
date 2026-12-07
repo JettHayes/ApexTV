@@ -3,9 +3,9 @@
 import { ChevronDown, Info, SlidersHorizontal } from 'lucide-react';
 
 import type { WebLiveVariant } from '@/lib/web-live';
-import { chooseVariant, formatName, qualityDisplayName, qualityName, qualityOptions } from '@/lib/web-live-variants';
+import { chooseVariant, formatName, qualityDisplayName, qualityName, qualityOptions, variantFormat } from '@/lib/web-live-variants';
 
-export default function BilibiliPlaybackControls({ variants, selected, notice, expanded, onExpand, onSelect }: {
+export default function WebLivePlaybackControls({ variants, selected, notice, expanded, onExpand, onSelect }: {
   variants: WebLiveVariant[];
   selected: WebLiveVariant;
   notice: string;
@@ -15,9 +15,9 @@ export default function BilibiliPlaybackControls({ variants, selected, notice, e
 }) {
   const qualities = qualityOptions(variants);
   const matchingQuality = variants.filter(item => qualityName(item) === qualityName(selected));
-  const matchingFormat = matchingQuality.filter(item => item.format === selected.format);
+  const matchingFormat = matchingQuality.filter(item => variantFormat(item) === variantFormat(selected));
   const routes = Array.from(new Set(matchingFormat.map(item => item.cdn || '')));
-  const formats = Array.from(new Set(matchingQuality.map(item => item.format)));
+  const formats = Array.from(new Set(matchingQuality.map(variantFormat)));
   const routeIndex = routes.indexOf(selected.cdn || '');
   return <section className='ptv-live-settings f1-broadcast-console ptv-bili-console' aria-label='直播画质与线路'>
     <div id='network-playback-controls' className='f1-broadcast-console-heading'>
@@ -57,7 +57,7 @@ export default function BilibiliPlaybackControls({ variants, selected, notice, e
       <label className='ptv-live-field ptv-live-field--protocol'>
         <span>播放格式</span>
         <span className='ptv-live-select'>
-          <select aria-label='播放格式' value={selected.format} onChange={event => {
+          <select aria-label='播放格式' value={variantFormat(selected)} onChange={event => {
             const format = event.target.value as WebLiveVariant['format'];
             onSelect(chooseVariant(matchingQuality, qualityName(selected), selected.cdn, format === 'flv' ? 'flv' : 'hls', format), '已按你的选择切换播放格式，画质保持不变。');
           }}>
@@ -65,14 +65,14 @@ export default function BilibiliPlaybackControls({ variants, selected, notice, e
           </select><ChevronDown aria-hidden='true' />
         </span>
       </label>
-      <p>优先使用 HLS · fMP4。播放失败时可手动尝试 FLV 或 TS；部分移动浏览器不支持 FLV。</p>
+      <p>画质不变时可手动切换格式；部分移动浏览器不支持 FLV。B 站优先 fMP4，其他平台在浏览器支持时优先 FLV。</p>
     </div>}
     {notice && <p className='ptv-live-notice' role='status'><Info aria-hidden='true' />{notice}</p>}
     <details className='ptv-live-help'>
       <summary><Info aria-hidden='true' /><span>画质与播放提示</span><ChevronDown aria-hidden='true' className='ptv-live-disclosure-arrow' /></summary>
       <dl>
         <div><dt>当前画质</dt><dd>{qualities.length === 1 ? '平台当前只返回这一档画质，无法在本站选择更低或更高档位。' : '只列出实际取得播放地址的画质，不代表登录后的全部档位。'}</dd></div>
-        <div><dt>播放线路</dt><dd>线路由 B 站提供，在不同网络下的连接情况可能不同。当前为线路 {routeIndex + 1}，本站不会自动换线。</dd></div>
+        <div><dt>播放线路</dt><dd>{routes.length > 1 ? `平台返回了 ${routes.length} 条线路，当前为线路 ${routeIndex + 1}。` : '平台当前只返回一条线路，因此不显示切换菜单。'}本站不会自动换线。</dd></div>
         <div><dt>播放失败</dt><dd>先重试当前线路；仍然失败时手动换线，必要时尝试高级选项中的其他格式。</dd></div>
       </dl>
     </details>

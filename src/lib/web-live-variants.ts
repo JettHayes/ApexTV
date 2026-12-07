@@ -17,7 +17,9 @@ export const qualityDisplayName = (item: WebLiveVariant): string =>
   item.resolution ? `${qualityName(item)} · ${item.resolution}` : qualityName(item);
 
 export const formatName = (format: WebLiveVariant['format']): string =>
-  format === 'fmp4' ? 'HLS · fMP4（推荐）' : format === 'flv' ? 'FLV（备用）' : 'HLS · TS（备用）';
+  format === 'fmp4' ? 'HLS · fMP4（推荐）' : format === 'flv' ? 'FLV' : format === 'ts' ? 'HLS · TS（备用）' : 'HLS';
+
+export const variantFormat = (item: WebLiveVariant): NonNullable<WebLiveVariant['format']> => item.format || item.type;
 
 export function chooseVariant(items: WebLiveVariant[], quality: string, cdn?: string, type?: 'hls' | 'flv', format?: WebLiveVariant['format']): WebLiveVariant | undefined {
   const matchingQuality = items.filter((item) => qualityName(item) === quality);
@@ -31,11 +33,11 @@ export function chooseVariant(items: WebLiveVariant[], quality: string, cdn?: st
     || candidates[0];
 }
 
-export function resolveVariant(items: WebLiveVariant[], preference: WebLivePreference | null) {
-  const initial = items.find(item => item.format === 'fmp4') || items.find(item => item.format === 'ts') || items[0];
+export function resolveVariant(items: WebLiveVariant[], preference: WebLivePreference | null, preferredType: 'hls' | 'flv' = 'hls') {
+  const initial = items.find(item => item.format === 'fmp4') || items.find(item => item.type === preferredType) || items[0];
   const selected = preference
     ? chooseVariant(items, preference.quality, preference.cdn, preference.type, preference.format)
-    : chooseVariant(items, initial ? qualityName(initial) : '', undefined, 'hls', initial?.format);
+    : chooseVariant(items, initial ? qualityName(initial) : '', undefined, initial?.type || preferredType, initial?.format);
   const fallback = !!(preference && selected && (
     qualityName(selected) !== preference.quality || selected.cdn !== preference.cdn || selected.type !== preference.type || selected.format !== preference.format
   ));

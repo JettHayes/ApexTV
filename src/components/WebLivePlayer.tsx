@@ -1,6 +1,7 @@
 'use client';
 
 import { formatAppError, reportAppError } from '@/lib/app-error';
+import { webLivePlatformName } from '@/lib/web-live';
 
 import { useEffect, useRef, useState } from 'react';
 
@@ -12,7 +13,8 @@ export default function WebLivePlayer({
   onFailure,
   onPlaying,
   onBuffering,
-  preferMse = false,
+  managedPlayback = false,
+  platform = '',
   onStateChange,
 }: {
   url: string;
@@ -20,7 +22,8 @@ export default function WebLivePlayer({
   onFailure: (message: string, retryable: boolean, code?: string, stage?: string) => void;
   onPlaying?: () => void;
   onBuffering?: () => void;
-  preferMse?: boolean;
+  managedPlayback?: boolean;
+  platform?: string;
   onStateChange?: (state: WebLivePlayerState) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -59,18 +62,18 @@ export default function WebLivePlayer({
         reported = true;
         clearDeadline();
         if (code === 'PLAYBACK_ENDED') {
-          if (preferMse) reportAppError({ code, message: '直播媒体已停止，正在核实房间开播状态' }, '播放直播 · 哔哩哔哩', { level: 'warn' });
+          if (managedPlayback) reportAppError({ code, message: '直播媒体已停止，正在核实房间开播状态' }, '播放直播 · ' + webLivePlatformName(platform), { level: 'warn' });
           failureRef.current(message, retryable, code, mediaStage);
         } else {
           const error = { code: code || 'MEDIA_PLAYBACK_FAILED', message, status: code?.startsWith('HTTP_') ? Number(code.slice(5)) : undefined, details: [mediaStage, cause instanceof Error ? cause.message : ''].filter(Boolean).join('；'), hint: '请重试当前线路，或手动选择其他格式或线路。' };
-          const info = reportAppError(error, preferMse ? '播放直播 · 哔哩哔哩' : '播放直播');
-          failureRef.current(preferMse ? info.reason : formatAppError(error, '播放直播'), retryable, info.code, mediaStage);
+          const info = reportAppError(error, managedPlayback ? '播放直播 · ' + webLivePlatformName(platform) : '播放直播');
+          failureRef.current(managedPlayback ? info.reason : formatAppError(error, '播放直播'), retryable, info.code, mediaStage);
         }
       }
     };
-    // B 站只在当前线路内恢复，避免库内重试与页面换线同时运行。
+    // 平台直播只在当前线路内恢复，避免库内重试与页面换线同时运行。
     const armDeadline = () => {
-      if (preferMse && !waitingForClick && deadline === undefined) deadline = setTimeout(() => {
+      if (managedPlayback && !waitingForClick && deadline === undefined) deadline = setTimeout(() => {
         fail(hasPlayed ? '当前线路长时间没有返回可播放的数据' : '当前线路连接超时，尚未开始播放', true, 'REQUEST_TIMEOUT');
       }, hasPlayed ? 15000 : 20000);
     };
@@ -103,7 +106,7 @@ export default function WebLivePlayer({
         try { await originalPlay.call(element); }
         catch (error) { playRejected(error); }
       };
-      if (preferMse) {
+      if (managedPlayback) {
         // 接管本实例所有 play Promise，包括 Artplayer 控件触发的播放。
         element.play = play;
         restorePlay = () => { element.play = originalPlay; };
@@ -159,7 +162,7 @@ export default function WebLivePlayer({
             element.src = streamUrl;
             void play();
           };
-          if (!preferMse && nativeHls) {
+          if (!managedPlayback && nativeHls) {
             useNative();
             return;
           }
@@ -188,12 +191,12 @@ export default function WebLivePlayer({
               const mediaError = data.type === Hls.ErrorTypes.MEDIA_ERROR;
               fail(
                 status === 401 || status === 403
-                  ? preferMse ? '当前线路拒绝了播放请求，请重试获取地址；持续出现时手动换线。' : '播放地址已失效或访问被拒绝'
-                  : mediaError ? '直播媒体解码失败' : preferMse && !networkError ? '当前直播流无法完成播放初始化，请尝试其他格式或线路' : '直播流连接失败',
-                preferMse ? networkError : !mediaError,
+                  ? managedPlayback ? '当前线路拒绝了播放请求，请重试获取地址；持续出现时手动换线。' : '播放地址已失效或访问被拒绝'
+                  : mediaError ? '直播媒体解码失败' : managedPlayback && !networkError ? '当前直播流无法完成播放初始化，请尝试其他格式或线路' : '直播流连接失败',
+                managedPlayback ? networkError : !mediaError,
                 status === 401 || status === 403
-                  ? preferMse ? `HTTP_${status}` : 'HTTP_EXPIRED'
-                  : mediaError ? 'MEDIA_DECODE_FAILED' : status >= 400 && status <= 599 ? `HTTP_${status}` : preferMse && !networkError ? 'MEDIA_PLAYBACK_FAILED' : 'NETWORK_ERROR',
+                  ? managedPlayback ? `HTTP_${status}` : 'HTTP_EXPIRED'
+                  : mediaError ? 'MEDIA_DECODE_FAILED' : status >= 400 && status <= 599 ? `HTTP_${status}` : managedPlayback && !networkError ? 'MEDIA_PLAYBACK_FAILED' : 'NETWORK_ERROR',
                 data.error
               );
             }
@@ -248,8 +251,8 @@ export default function WebLivePlayer({
       try {
         const Artplayer = (await import('artplayer')).default;
         if (cancelled) return;
-        // 静态设置隔离在子类上，不改变虎牙等其他 Artplayer 实例。
-        const Player = preferMse ? class extends Artplayer {
+        // 静态设置隔离在子类上，不改变其他播放器实例。
+        const Player = managedPlayback ? class extends Artplayer {
           static RECONNECT_TIME_MAX = 0;
           static RECONNECT_SLEEP_TIME = 0;
         } : Artplayer;
@@ -258,7 +261,7 @@ export default function WebLivePlayer({
           url,
           type: type === 'hls' ? 'm3u8' : 'flv',
           isLive: true,
-          autoplay: !preferMse,
+          autoplay: !managedPlayback,
           lang: 'zh-cn',
           fullscreen: true,
           fullscreenWeb: true,
@@ -296,7 +299,7 @@ export default function WebLivePlayer({
       try { art?.destroy(); }
       catch (error) { reportAppError(error, '清理直播播放器'); }
     };
-  }, [url, type, preferMse]);
+  }, [url, type, managedPlayback, platform]);
 
   return <div className='ptv-web-live-player relative h-full w-full'>
     <div ref={containerRef} className='h-full w-full bg-black' />
