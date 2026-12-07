@@ -38,7 +38,7 @@ export function bilibiliQualityRequests(playurl?: BilibiliPlayurl): number[] {
       }
     }
   }
-  return [...accepted].filter(qn => qn < current).sort((a, b) => b - a).slice(0, 3);
+  return Array.from(accepted).filter(qn => qn < current).sort((a, b) => b - a).slice(0, 3);
 }
 
 /** 只收集 API 实际返回的 AVC 地址，不拼造清晰度或 CDN。 */
