@@ -4,6 +4,7 @@ export interface WebLivePreference {
   quality: string;
   cdn?: string;
   type: 'hls' | 'flv';
+  format?: WebLiveVariant['format'];
 }
 
 export const qualityName = (item: WebLiveVariant): string =>
@@ -12,9 +13,17 @@ export const qualityName = (item: WebLiveVariant): string =>
 export const qualityOptions = (items: WebLiveVariant[]): string[] =>
   Array.from(new Set(items.map(qualityName)));
 
-export function chooseVariant(items: WebLiveVariant[], quality: string, cdn?: string, type?: 'hls' | 'flv'): WebLiveVariant | undefined {
+export const qualityDisplayName = (item: WebLiveVariant): string =>
+  item.resolution ? `${qualityName(item)} · ${item.resolution}` : qualityName(item);
+
+export const formatName = (format: WebLiveVariant['format']): string =>
+  format === 'fmp4' ? 'HLS · 备用封装' : format === 'flv' ? 'FLV · 备用格式' : 'HLS · 兼容优先';
+
+export function chooseVariant(items: WebLiveVariant[], quality: string, cdn?: string, type?: 'hls' | 'flv', format?: WebLiveVariant['format']): WebLiveVariant | undefined {
   const matchingQuality = items.filter((item) => qualityName(item) === quality);
-  const candidates = matchingQuality.length ? matchingQuality : items;
+  const qualityCandidates = matchingQuality.length ? matchingQuality : items;
+  const matchingFormat = format ? qualityCandidates.filter(item => item.format === format) : [];
+  const candidates = matchingFormat.length ? matchingFormat : qualityCandidates;
   return candidates.find((item) => item.cdn === cdn && item.type === type)
     || candidates.find((item) => item.cdn === cdn && item.type === 'hls')
     || candidates.find((item) => item.type === type)
@@ -23,11 +32,12 @@ export function chooseVariant(items: WebLiveVariant[], quality: string, cdn?: st
 }
 
 export function resolveVariant(items: WebLiveVariant[], preference: WebLivePreference | null) {
+  const initial = items.find(item => item.format === 'ts') || items.find(item => item.format === 'fmp4') || items[0];
   const selected = preference
-    ? chooseVariant(items, preference.quality, preference.cdn, preference.type)
-    : chooseVariant(items, items[0] ? qualityName(items[0]) : '', undefined, 'hls');
+    ? chooseVariant(items, preference.quality, preference.cdn, preference.type, preference.format)
+    : chooseVariant(items, initial ? qualityName(initial) : '', undefined, 'hls', initial?.format);
   const fallback = !!(preference && selected && (
-    qualityName(selected) !== preference.quality || selected.cdn !== preference.cdn || selected.type !== preference.type
+    qualityName(selected) !== preference.quality || selected.cdn !== preference.cdn || selected.type !== preference.type || selected.format !== preference.format
   ));
   return { selected, fallback };
 }

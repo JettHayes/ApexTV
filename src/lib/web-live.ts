@@ -15,8 +15,11 @@ export interface WebLiveVariant {
   qualityLabel?: string;
   url: string;
   type: 'hls' | 'flv';
+  originalUrl?: string;
   quality?: number;
   cdn?: string;
+  format?: 'ts' | 'fmp4' | 'flv';
+  resolution?: string;
 }
 
 export interface WebLivePlayback extends WebLiveRoomInfo {

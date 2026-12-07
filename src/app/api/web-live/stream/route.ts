@@ -173,6 +173,7 @@ export async function GET(request: NextRequest) {
           ];
       result.variants = variants.map((variant) => ({
         ...variant,
+        originalUrl: variant.url,
         url: webLiveProxyUrl(variant.url, platform, auth.username),
       }));
       result.url = result.variants[0].url;
