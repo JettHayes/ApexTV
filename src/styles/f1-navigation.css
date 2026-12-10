@@ -146,25 +146,42 @@
 /* Sidebar Bottom Fixed Pit-Wall Identity & Hardware Dock (distinct from nav list above) */
 .ptv-sidebar-footer {
   flex: none;
-  padding: 10px 10px 12px;
+  padding: 12px 12px 14px;
   border-top: 1px solid rgb(var(--apex-line-rgb) / 0.55);
-  background: linear-gradient(180deg, transparent 0%, rgb(var(--apex-soft-rgb) / 0.24) 100%);
 }
 
 .f1-sidebar-dock {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px;
-  border: 1px solid rgb(var(--apex-line-rgb) / 0.72);
-  border-radius: 14px;
-  background: var(--ptv-surface);
-  box-shadow: var(--f1-shadow-xs);
-  overflow: hidden;
 }
 
-.f1-sidebar-dock::before {
+/* Upper Tier: Elevated Driver Identity Card Trigger */
+.f1-dock-profile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  padding: 8px 10px;
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.78);
+  border-radius: 12px;
+  background: var(--ptv-panel);
+  color: var(--ptv-text);
+  text-align: left;
+  box-shadow: var(--f1-shadow-xs);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    background-color 150ms var(--ptv-ease),
+    border-color 150ms var(--ptv-ease),
+    box-shadow 150ms var(--ptv-ease),
+    transform 120ms var(--ptv-ease);
+}
+
+.f1-dock-profile::before {
   content: '';
   position: absolute;
   inset: 0 18px auto;
@@ -173,36 +190,15 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgb(var(--apex-accent-rgb) / 0.55) 50%,
+    rgb(var(--apex-accent-rgb) / 0.5) 50%,
     transparent 100%
   );
   pointer-events: none;
 }
 
-html.dark .f1-sidebar-dock {
-  background: rgb(var(--apex-soft-rgb) / 0.58);
-  border-color: rgb(var(--apex-line-rgb) / 0.8);
-}
-
-/* Upper Tier: Driver Identity Profile Card Trigger */
-.f1-dock-profile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  min-height: 46px;
-  padding: 5px 6px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ptv-text);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color 150ms var(--ptv-ease),
-    border-color 150ms var(--ptv-ease),
-    transform 120ms var(--ptv-ease);
+html.dark .f1-dock-profile {
+  background: rgb(var(--apex-soft-rgb) / 0.62);
+  border-color: rgb(var(--apex-line-rgb) / 0.82);
 }
 
 .f1-dock-profile:active {
@@ -211,7 +207,7 @@ html.dark .f1-sidebar-dock {
 
 .f1-dock-profile[data-open='true'] {
   background: var(--ptv-selected);
-  border-color: rgb(var(--apex-accent-rgb) / 0.26);
+  border-color: rgb(var(--apex-accent-rgb) / 0.42);
 }
 
 .f1-dock-avatar {
@@ -223,7 +219,7 @@ html.dark .f1-sidebar-dock {
   min-width: 36px;
   min-height: 36px;
   flex: none;
-  border-radius: 11px;
+  border-radius: 10px;
   border: 1px solid rgb(var(--apex-accent-rgb) / 0.36);
   background: linear-gradient(
     145deg,
@@ -277,32 +273,38 @@ html.dark .f1-dock-avatar {
   letter-spacing: 0.02em;
 }
 
+.f1-dock-chevron-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 7px;
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.65);
+  background: rgb(var(--apex-soft-rgb) / 0.72);
+  color: var(--ptv-muted);
+  transition:
+    background-color 150ms var(--ptv-ease),
+    border-color 150ms var(--ptv-ease),
+    color 150ms var(--ptv-ease);
+}
+
 .f1-dock-chevron {
   flex: none;
-  color: var(--ptv-muted);
-  opacity: 0.72;
-  transition: color 150ms var(--ptv-ease), opacity 150ms var(--ptv-ease);
 }
 
-.f1-dock-profile[data-open='true'] .f1-dock-chevron {
+.f1-dock-profile[data-open='true'] .f1-dock-chevron-badge {
+  background: rgb(var(--apex-accent-rgb) / 0.14);
+  border-color: rgb(var(--apex-accent-rgb) / 0.32);
   color: var(--ptv-accent);
-  opacity: 1;
 }
 
-/* Lower Tier: Recessed Hardware Control Strip (Theme Selector + Notifications) */
+/* Lower Tier: Two Independent Tactile Control Buttons (No sunken trough) */
 .f1-dock-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px;
-  border: 1px solid rgb(var(--apex-line-rgb) / 0.52);
-  border-radius: 10px;
-  background: rgb(var(--apex-soft-rgb) / 0.68);
-}
-
-html.dark .f1-dock-controls {
-  background: rgb(var(--apex-page-rgb) / 0.55);
-  border-color: rgb(var(--apex-line-rgb) / 0.58);
+  gap: 8px;
 }
 
 .f1-dock-theme-slot {
@@ -316,21 +318,28 @@ html.dark .f1-dock-controls {
   gap: 7px;
   width: 100%;
   min-width: 0;
-  min-height: 34px;
-  height: 34px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 8px 0 10px;
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.78);
+  border-radius: 10px;
+  background: var(--ptv-panel);
   color: var(--ptv-text);
   font-size: 12.5px;
   font-weight: 550;
+  box-shadow: var(--f1-shadow-xs);
   cursor: pointer;
   transition:
     background-color 150ms var(--ptv-ease),
     border-color 150ms var(--ptv-ease),
     color 150ms var(--ptv-ease),
+    box-shadow 150ms var(--ptv-ease),
     transform 120ms var(--ptv-ease);
+}
+
+html.dark .ptv-sidebar .ptv-theme-toggle--pill {
+  background: rgb(var(--apex-soft-rgb) / 0.62);
+  border-color: rgb(var(--apex-line-rgb) / 0.82);
 }
 
 .ptv-sidebar .ptv-theme-toggle--pill:active {
@@ -338,7 +347,7 @@ html.dark .f1-dock-controls {
 }
 
 .ptv-sidebar .ptv-theme-toggle--pill .ptv-theme-icon {
-  color: var(--ptv-muted);
+  color: var(--ptv-accent);
   flex: none;
 }
 
@@ -352,22 +361,22 @@ html.dark .f1-dock-controls {
 }
 
 .f1-theme-pill-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--ptv-muted);
-  opacity: 0.78;
   transition: transform 160ms var(--ptv-ease), color 150ms var(--ptv-ease);
 }
 
 .ptv-sidebar .ptv-theme-toggle--pill[data-open='true'] {
-  background: var(--ptv-panel);
-  border-color: rgb(var(--apex-accent-rgb) / 0.34);
+  background: var(--ptv-selected);
+  border-color: rgb(var(--apex-accent-rgb) / 0.42);
   color: var(--ptv-accent);
-  box-shadow: var(--f1-shadow-xs);
 }
 
 .ptv-sidebar .ptv-theme-toggle--pill[data-open='true'] .ptv-theme-icon,
 .ptv-sidebar .ptv-theme-toggle--pill[data-open='true'] .f1-theme-pill-chevron {
   color: var(--ptv-accent);
-  opacity: 1;
 }
 
 .ptv-sidebar .ptv-theme-toggle--pill[data-open='true'] .f1-theme-pill-chevron {
@@ -379,22 +388,29 @@ html.dark .f1-dock-controls {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   flex: none;
-  min-width: 34px;
-  min-height: 34px;
-  height: 34px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
+  min-width: 36px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.78);
+  border-radius: 10px;
+  background: var(--ptv-panel);
   color: var(--ptv-muted);
+  box-shadow: var(--f1-shadow-xs);
   cursor: pointer;
   transition:
     background-color 150ms var(--ptv-ease),
     border-color 150ms var(--ptv-ease),
     color 150ms var(--ptv-ease),
+    box-shadow 150ms var(--ptv-ease),
     transform 120ms var(--ptv-ease);
+}
+
+html.dark .ptv-sidebar .f1-dock-bell {
+  background: rgb(var(--apex-soft-rgb) / 0.62);
+  border-color: rgb(var(--apex-line-rgb) / 0.82);
 }
 
 .ptv-sidebar .f1-dock-bell:active {
@@ -403,6 +419,7 @@ html.dark .f1-dock-controls {
 
 .ptv-sidebar .f1-dock-bell[data-has-unread='true'] {
   color: var(--ptv-text);
+  border-color: rgb(var(--apex-error-rgb, 239 68 68) / 0.38);
 }
 
 .f1-dock-unread-badge {
@@ -427,20 +444,14 @@ html.dark .f1-dock-controls {
   color: var(--ptv-accent);
 }
 
-/* Collapsed Sidebar (80px): Vertical Hardware Capsule */
+/* Collapsed Sidebar (80px): Clean Vertical Stack of Independent Tactile Buttons */
 .ptv-sidebar[data-collapsed='true'] .ptv-sidebar-footer {
-  padding: 10px 8px 12px;
+  padding: 10px 10px 12px;
 }
 
 .ptv-sidebar[data-collapsed='true'] .f1-sidebar-dock {
   align-items: center;
   gap: 6px;
-  padding: 6px;
-  border-radius: 14px;
-}
-
-.ptv-sidebar[data-collapsed='true'] .f1-sidebar-dock::before {
-  inset: 0 12px auto;
 }
 
 .ptv-sidebar[data-collapsed='true'] .f1-dock-profile {
@@ -449,18 +460,22 @@ html.dark .f1-dock-controls {
   min-height: 44px;
   padding: 0;
   justify-content: center;
+  border-radius: 12px;
+}
+
+.ptv-sidebar[data-collapsed='true'] .f1-dock-profile::before {
+  inset: 0 8px auto;
 }
 
 .ptv-sidebar[data-collapsed='true'] .f1-dock-identity,
-.ptv-sidebar[data-collapsed='true'] .f1-dock-chevron {
+.ptv-sidebar[data-collapsed='true'] .f1-dock-chevron-badge {
   display: none;
 }
 
 .ptv-sidebar[data-collapsed='true'] .f1-dock-controls {
   flex-direction: column;
-  width: 100%;
-  padding: 4px;
-  gap: 4px;
+  width: 44px;
+  gap: 6px;
 }
 
 .ptv-sidebar[data-collapsed='true'] .f1-dock-theme-slot {
@@ -469,7 +484,7 @@ html.dark .f1-dock-controls {
 
 .ptv-sidebar[data-collapsed='true'] .ptv-theme-toggle--pill {
   justify-content: center;
-  width: 100%;
+  width: 44px;
   min-height: 36px;
   height: 36px;
   padding: 0;
@@ -481,8 +496,8 @@ html.dark .f1-dock-controls {
 }
 
 .ptv-sidebar[data-collapsed='true'] .f1-dock-bell {
-  width: 100%;
-  min-width: 0;
+  width: 44px;
+  min-width: 44px;
   min-height: 36px;
   height: 36px;
   padding: 0;
@@ -490,8 +505,8 @@ html.dark .f1-dock-controls {
 
 .ptv-sidebar[data-collapsed='true'] .f1-dock-unread-badge {
   position: absolute;
-  top: 4px;
-  right: 5px;
+  top: 3px;
+  right: 4px;
   min-width: 15px;
   height: 15px;
   padding: 0 3.5px;
@@ -1102,8 +1117,8 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   }
 
   .f1-dock-profile:hover {
-    background: rgb(var(--apex-soft-rgb) / 0.72);
-    border-color: rgb(var(--apex-line-rgb) / 0.6);
+    border-color: rgb(var(--apex-accent-rgb) / 0.45);
+    box-shadow: var(--f1-shadow-sm);
   }
 
   .f1-dock-profile:hover .f1-dock-avatar {
@@ -1111,20 +1126,21 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
     transform: scale(1.03);
   }
 
-  .f1-dock-profile:hover .f1-dock-chevron {
-    color: var(--ptv-text);
-    opacity: 1;
+  .f1-dock-profile:hover .f1-dock-chevron-badge {
+    background: rgb(var(--apex-accent-rgb) / 0.12);
+    border-color: rgb(var(--apex-accent-rgb) / 0.32);
+    color: var(--ptv-accent);
   }
 
   .ptv-sidebar .ptv-theme-toggle--pill:hover,
   .ptv-sidebar .f1-dock-bell:hover {
-    background: var(--ptv-panel);
-    border-color: rgb(var(--apex-line-rgb) / 0.75);
+    border-color: rgb(var(--apex-accent-rgb) / 0.45);
     color: var(--ptv-text);
-    box-shadow: var(--f1-shadow-xs);
+    box-shadow: var(--f1-shadow-sm);
   }
 
-  .ptv-sidebar .ptv-theme-toggle--pill:hover .ptv-theme-icon {
+  .ptv-sidebar .ptv-theme-toggle--pill:hover .f1-theme-pill-chevron,
+  .ptv-sidebar .f1-dock-bell:hover {
     color: var(--ptv-accent);
   }
 
@@ -1139,7 +1155,7 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   .f1-theme-menu-item,
   .f1-dock-profile,
   .f1-dock-avatar,
-  .f1-dock-chevron,
+  .f1-dock-chevron-badge,
   .ptv-theme-toggle--pill,
   .f1-theme-pill-chevron,
   .f1-dock-bell,
