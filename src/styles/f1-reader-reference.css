@@ -21,7 +21,19 @@
 .f1-reader-settings-header { position: relative; padding-right: 36px; }
 .f1-reader-settings-close { position: absolute; top: -4px; right: 0; display: grid; place-items: center; min-width: 36px; min-height: 36px; border-radius: 6px; }
 .f1-reader-settings-close:hover { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.f1-comic-mode-bar { position: fixed; z-index: 30; top: calc(4.25rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; max-width: calc(100% - 24px); padding: 4px; overflow-x: auto; border: 1px solid var(--ptv-line); border-radius: 10px; background: var(--ptv-panel); color: var(--ptv-text); }
+.f1-comic-mode-bar {
+  position: fixed; z-index: var(--z-floating, 120); top: calc(4.25rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; max-width: calc(100% - 24px); padding: 4px; overflow-x: auto;
+  border: 1px solid var(--f1-glass-border, var(--ptv-line)); border-radius: 12px;
+  background: var(--f1-glass-strong, var(--ptv-elevated)); color: var(--ptv-text);
+  box-shadow: var(--f1-glass-highlight), var(--f1-shadow-md);
+}
+@supports (backdrop-filter: blur(12px)) {
+  .f1-comic-mode-bar {
+    backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+  }
+}
 .f1-comic-mode-bar button { min-height: 36px; padding: 6px 14px; border-radius: 7px; white-space: nowrap; font-size: 12px; }
 .f1-comic-mode-bar button[aria-pressed='true'] { background: var(--ptv-action); color: var(--ptv-action-ink); }
 @media (max-width: 640px) {

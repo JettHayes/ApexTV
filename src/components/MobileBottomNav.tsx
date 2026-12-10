@@ -21,12 +21,12 @@ const MobileBottomNav = ({ activePath }: { activePath?: string }) => {
     { icon: Ellipsis, label: '更多', href: '/more', active: path === '/more' || path.startsWith('/my/') || path.startsWith('/douban') || path.startsWith('/duanju') || path.startsWith('/music') || path.startsWith('/manga') || path.startsWith('/books') || path.startsWith('/advanced-recommendation') || path.startsWith('/watch-room') },
   ];
   return (
-    <nav aria-label='移动端导航' className='ptv-mobile-nav fixed inset-x-0 bottom-0 z-[600] border-t md:hidden' style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <nav aria-label='移动端导航' className='ptv-mobile-nav fixed inset-x-0 bottom-0 z-[80] border-t md:hidden' style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <ul className='flex'>
         {items.map(({ icon: Icon, label, href, active }) => (
           <li key={href} className='min-w-0 flex-1'>
             <Link href={href} prefetch={false} aria-current={active ? 'page' : undefined} data-active={active}
-              className='ptv-nav-link flex h-14 flex-col items-center justify-center gap-1 text-xs [&_svg]:transition-transform [&_svg]:duration-150 active:[&_svg]:scale-90'>
+              className='ptv-mobile-nav-link ptv-nav-link relative flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium [&_svg]:transition-transform [&_svg]:duration-150 active:[&_svg]:scale-90'>
               <Icon className='h-5 w-5' aria-hidden='true' /><span>{label}</span>
             </Link>
           </li>

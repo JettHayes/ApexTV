@@ -28,35 +28,115 @@
 .f1-room-panel .f1-broadcast-tabs { margin-inline: -24px; }
 .f1-broadcast-room[aria-pressed="true"] { background: var(--ptv-selected); border-color: var(--ptv-accent); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 
+/* Live TV & Web Live Unified Broadcast Workspace (single authority — 12px/14px radii, 16px gaps) */
+
+/* Web Live Platform Selector */
+.f1-web-live-platform-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.f1-web-live-platform-tabs button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--ptv-line);
+  border-radius: var(--f1-radius-sm, 8px);
+  background: var(--ptv-surface);
+  color: var(--ptv-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: border-color 150ms, background-color 150ms, color 150ms;
+}
+
+.f1-web-live-platform-tabs button[aria-pressed='true'] {
+  border-color: var(--ptv-accent);
+  background: var(--ptv-selected);
+  color: var(--ptv-accent);
+  --ptv-muted: var(--ptv-muted-on-soft);
+  --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
+  --ptv-accent: var(--ptv-accent-on-soft);
+  --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
+}
+
+.f1-web-live-platform-tabs svg,
+.f1-web-live-platform-tabs img {
+  width: 20px;
+  height: 20px;
+}
+
 /* Broadcast workspaces use their own grids so film-page rules cannot reverse the screen. */
-.ptv-live-page:is(.f1-tv-live-page,.f1-web-live-page) {
+.ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) {
   --broadcast-gap: 16px;
 }
-.ptv-live-page .f1-broadcast-workspace { position: relative; min-width: 0; }
-.ptv-live-page .f1-broadcast-page-heading h1 { max-width: calc(100% - 110px); }
-.ptv-live-page .f1-broadcast-view-toggle { position: absolute; right: 0; top: -48px; }
-.ptv-live-page .f1-broadcast-view-toggle button {
-  min-height: 36px; padding: 7px 12px; border: 1px solid var(--ptv-line);
-  border-radius: 8px; background: var(--ptv-panel); box-shadow: none; backdrop-filter: none;
+
+.ptv-live-page .f1-broadcast-workspace {
+  position: relative;
+  min-width: 0;
 }
-.ptv-live-page:is(.f1-tv-live-page,.f1-web-live-page) .ptv-player-grid {
-  gap: var(--broadcast-gap); overflow: visible; border: 0; border-radius: 0;
-  background: transparent; box-shadow: none;
+
+.ptv-live-page .f1-broadcast-page-heading h1 {
+  max-width: 100%;
 }
-.ptv-live-page:is(.f1-tv-live-page,.f1-web-live-page) .ptv-player-stage { min-width: 0; }
-.ptv-live-page:is(.f1-tv-live-page,.f1-web-live-page) .ptv-player-canvas {
-  position: relative; isolation: isolate; z-index: 0; aspect-ratio: 16 / 9;
-  overflow: hidden; border-radius: 12px; background: var(--ptv-media-bg);
+
+.ptv-live-page .f1-broadcast-view-toggle {
+  position: static;
 }
-.ptv-live-page:is(.f1-tv-live-page,.f1-web-live-page) .ptv-player-canvas:has(.art-fullscreen-web) {
-  isolation: auto; z-index: 100;
+
+.ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) .ptv-player-grid {
+  gap: var(--broadcast-gap);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
-.ptv-live-page:is(.f1-tv-live-page,.f1-web-live-page) .ptv-player-canvas:has(.art-fullscreen-web) .art-fullscreen-web {
+
+.ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) .ptv-player-stage {
+  min-width: 0;
+}
+
+.ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) .ptv-player-canvas {
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--ptv-media-bg);
+  box-shadow: var(--f1-shadow-md);
+}
+
+.ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) .ptv-player-canvas:has(.art-fullscreen-web) {
+  isolation: auto;
   z-index: 100;
 }
-.ptv-live-page:is(.f1-tv-live-page,.f1-web-live-page) .ptv-player-grid > .ptv-player-panel {
-  border: 1px solid var(--ptv-line); border-radius: 12px;
-  background: var(--ptv-panel); min-width: 0;
+
+.ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) .ptv-player-canvas:has(.art-fullscreen-web) .art-fullscreen-web {
+  z-index: 100;
+}
+
+.ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) .ptv-player-grid > .ptv-player-panel {
+  border: 1px solid var(--ptv-line);
+  border-radius: 14px;
+  background: var(--ptv-surface);
+  box-shadow: var(--f1-shadow-xs);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.f1-web-live-page .f1-room-identity {
+  margin-top: 12px;
+  border: 1px solid var(--ptv-line);
+  border-radius: 14px;
+  background: var(--ptv-surface);
+  box-shadow: var(--f1-shadow-xs);
 }
 .ptv-live-page .f1-broadcast-tabs { margin: 0 -16px 14px; padding: 5px; gap: 4px; border-bottom: 1px solid var(--ptv-line); }
 .ptv-live-page .f1-broadcast-tabs > button {
@@ -97,13 +177,13 @@
 }
 .f1-web-live-page .f1-web-live-platform-tabs > button:disabled { opacity: .45; }
 .f1-web-live-page .f1-room-panel > div { padding: 0 12px; }
-.f1-web-live-page .f1-broadcast-list { margin-top: 0; padding: 16px 0; }
-.f1-web-live-page .f1-broadcast-list-heading { position: sticky; top: -16px; z-index: 1; padding: 4px 2px 14px; background: var(--ptv-panel); }
+.f1-web-live-page .f1-broadcast-list { margin-top: 0; padding: 12px 0; }
+.f1-web-live-page .f1-broadcast-list-heading { position: sticky; top: 0; z-index: 1; padding: 8px 2px 12px; background: var(--ptv-surface); }
 .f1-web-live-page .f1-broadcast-room {
-  padding: 12px; border-radius: 9px; background: transparent; color: var(--ptv-text);
+  padding: 12px; border-radius: 10px; background: transparent; color: var(--ptv-text);
 }
 .f1-web-live-page .f1-broadcast-room[aria-pressed='true'] { border-color: var(--ptv-accent); background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.f1-web-live-page .f1-broadcast-room .ptv-room-avatar { width: 52px; height: 42px; border-radius: 7px; }
+.f1-web-live-page .f1-broadcast-room .ptv-room-avatar { width: 64px; height: 44px; border-radius: 8px; }
 .f1-web-live-page .f1-broadcast-console { margin-top: 12px; }
 .f1-web-live-page [id] { scroll-margin-top: calc(var(--f1-header-height,72px) + 20px); }
 @media (min-width: 1024px) {

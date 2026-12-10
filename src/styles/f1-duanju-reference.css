@@ -10,8 +10,8 @@ html #djplayer .reference-summary { display:none; }
     --col-w:min(calc((100dvh - 40px) * var(--col-num)), calc(100vw - 430px));
     gap:16px; padding:20px; background:var(--ptv-page); color:var(--ptv-text);
   }
-  html #djplayer .touchguard { width:var(--col-w); height:calc(100dvh - 40px); max-height:100%; overflow:hidden; border-radius:10px; background:var(--ptv-media-bg); }
-  html #djplayer .reference-sidebar { position:relative; display:flex; flex-direction:column; flex:none; width:min(390px, 38vw); height:calc(100dvh - 40px); overflow:hidden; border:1px solid var(--ptv-line); border-radius:10px; background:var(--ptv-panel); color:var(--ptv-text); }
+  html #djplayer .touchguard { width:var(--col-w); height:calc(100dvh - 40px); max-height:100%; overflow:hidden; border-radius:14px; background:var(--ptv-media-bg); box-shadow:var(--f1-shadow-lg); }
+  html #djplayer .reference-sidebar { position:relative; display:flex; flex-direction:column; flex:none; width:min(390px, 38vw); height:calc(100dvh - 40px); overflow:hidden; border:1px solid var(--ptv-line); border-radius:14px; background:var(--ptv-surface); color:var(--ptv-text); box-shadow:var(--f1-shadow-sm); }
   html #djplayer .reference-summary { display:block; flex:none; padding:22px 20px 15px; }
   html #djplayer .reference-summary h1 { margin:0 0 10px; font-size:21px; font-weight:800; line-height:1.3; }
   html #djplayer .reference-meta { display:flex; flex-wrap:wrap; gap:6px; }

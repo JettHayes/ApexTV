@@ -631,9 +631,7 @@ export default function BannerCarousel({
                 loading={index === 0 ? 'eager' : 'lazy'}
               />
             )}
-            {/* 渐变遮罩 */}
-            <div className='absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent'></div>
-            <div className='absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent'></div>
+            {/* 单层精细电影定向遮罩由 .ptv-hero::after 统一绘制 */}
           </div>
         ))}
       </div>
@@ -694,30 +692,31 @@ export default function BannerCarousel({
               </span>
             )}
             {currentItem.release_date && (
-              <span>{currentItem.release_date}</span>
+              <span className='f1-hero-date'>{currentItem.release_date}</span>
             )}
           </div>
 
-          {/* 首页主操作 */}
-          <div className='f1-hero-actions'>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handlePlay(currentItem.title);
-            }}
-            className='ptv-hero-play flex items-center gap-2 px-6 py-3 bg-gray-500/30 hover:bg-gray-500/50 text-white font-semibold rounded-lg transition-all active:scale-95 pointer-events-auto'
-          >
-            <Play className='w-5 h-5 fill-white' />
-            立即播放
-          </button>
-          <button type='button' className='f1-hero-details' onClick={(event) => { event.stopPropagation(); setDetailsItem(currentItem); }}><Info size={17} aria-hidden />详情</button>
-          </div>
-
           {currentItem.overview && (
-            <p className='text-sm md:text-base text-white/80 line-clamp-3 drop-shadow-md'>
+            <p className='f1-hero-overview text-sm md:text-base text-white/85 line-clamp-3'>
               {currentItem.overview}
             </p>
           )}
+
+          {/* 首页主操作 */}
+          <div className='f1-hero-actions'>
+            <button
+              type='button'
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePlay(currentItem.title);
+              }}
+              className='ptv-hero-play flex items-center gap-2 px-6 py-3 font-semibold rounded-xl transition-all active:scale-95 pointer-events-auto'
+            >
+              <Play className='w-4 h-4 fill-current' />
+              立即播放
+            </button>
+            <button type='button' className='f1-hero-details' onClick={(event) => { event.stopPropagation(); setDetailsItem(currentItem); }}><Info size={16} aria-hidden />详情</button>
+          </div>
         </div>
       </div>
 
@@ -744,23 +743,24 @@ export default function BannerCarousel({
         </button>
       )}
 
-      <button type='button' className='ptv-hero-pause absolute bottom-3 right-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/40 text-white transition-transform active:scale-95' aria-label={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'} aria-pressed={isAutoPlayPaused} onClick={(event) => { event.stopPropagation(); setIsAutoPlayPaused((value) => !value); }}>
+      <button type='button' className='ptv-hero-pause absolute bottom-3.5 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition-[background-color,transform] hover:bg-black/65 active:scale-95' aria-label={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'} aria-pressed={isAutoPlayPaused} onClick={(event) => { event.stopPropagation(); setIsAutoPlayPaused((value) => !value); }}>
         {isAutoPlayPaused ? <Play className='h-4 w-4' /> : <Pause className='h-4 w-4' />}
       </button>
       {/* 指示器 */}
-      <div className='ptv-hero-indicators absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex gap-0'>
+      <div className='ptv-hero-indicators absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-0.5'>
         {items.map((_, index) => (
           <button
+            type='button'
             key={index}
             onClick={(event) => {
               event.stopPropagation();
               goToSlide(index);
             }}
-            className='flex h-11 w-11 items-center justify-center rounded-lg'
+            className='flex h-10 min-w-[30px] items-center justify-center rounded-lg px-1'
             aria-current={index === currentIndex ? 'true' : undefined}
             aria-label={`跳转到第 ${index + 1} 张`}
           >
-            <span className={`h-1 rounded-full transition-[width,background-color] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${index === currentIndex ? 'w-7 bg-white' : 'w-3 bg-white/50'}`} />
+            <span className={`f1-hero-dot h-1.5 rounded-full transition-[width,background-color] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${index === currentIndex ? 'is-active w-7' : 'w-2 bg-white/45 hover:bg-white/75'}`} />
           </button>
         ))}
       </div>

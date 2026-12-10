@@ -1,6 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type { Metadata, Viewport } from 'next';
+import {
+  Chakra_Petch,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+} from 'next/font/google';
 import localFont from 'next/font/local';
 import { cookies } from 'next/headers';
 
@@ -35,7 +40,11 @@ import { getUserFeatureAccess } from '@/lib/permissions';
 import { DEFAULT_SITE_ANNOUNCEMENT, resolveSiteName } from '@/lib/site-brand';
 import { listEnabledSourceScripts } from '@/lib/source-script';
 import { THEME_STYLESHEET_REVISION } from '@/styles/themes';
-import { INITIAL_THEME_COLOR } from '@/styles/theme-meta';
+import {
+  INITIAL_DARK_THEME_COLOR,
+  INITIAL_THEME_COLOR,
+  THEME_STORAGE_KEY,
+} from '@/styles/theme-meta';
 
 import { StartupCacheCleanup } from '../components/DanmakuCacheCleanup';
 import { DownloadBubble } from '../components/DownloadBubble';
@@ -52,11 +61,33 @@ import { DownloadProvider } from '../contexts/DownloadContext';
 
 const { isTVRemoteAvailable } = require('@/lib/tv-remote-hub');
 
+const f1Display = Chakra_Petch({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-f1-display',
+  display: 'swap',
+});
+
+const f1Sans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-f1-sans',
+  display: 'swap',
+});
+
+const f1Mono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-f1-mono',
+  display: 'swap',
+});
+
 const misans = localFont({
   src: '../fonts/MiSans-Regular.otf',
   weight: '400',
+  variable: '--font-misans',
   display: 'swap',
-  fallback: ['system-ui', 'sans-serif'],
+  fallback: ['PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'system-ui', 'sans-serif'],
 });
 export const dynamic = 'force-dynamic';
 
@@ -425,14 +456,15 @@ export default async function RootLayout({
       lang='zh-CN'
       data-moontvplus='1'
       data-loading-style={loadingStyle}
+      className={`${f1Display.variable} ${f1Sans.variable} ${f1Mono.variable} ${misans.variable}`}
       suppressHydrationWarning
     >
       <head>
         <meta name='theme-color' content={INITIAL_THEME_COLOR} />
-        {/* 首屏直接采用系统外观，不读取浏览器中保存的主题。 */}
+        {/* 首屏防闪烁：优先读取用户保存偏好，否则默认跟随系统明暗模式。 */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(()=>{const root=document.documentElement;root.classList.remove('dark');root.classList.add('light');root.style.colorScheme='light';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',${JSON.stringify(INITIAL_THEME_COLOR)})})()`,
+            __html: `(()=>{try{const root=document.documentElement;const saved=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});const isDark=saved==='dark'||(saved!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);root.classList.toggle('dark',isDark);root.classList.toggle('light',!isDark);root.style.colorScheme=isDark?'dark':'light';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',isDark?${JSON.stringify(INITIAL_DARK_THEME_COLOR)}:${JSON.stringify(INITIAL_THEME_COLOR)});}catch(e){}})()`,
           }}
         />
         {/* 配套 moontvplus-extension 识别指纹；仅本项目部署站应带此标记 */}
@@ -491,7 +523,7 @@ export default async function RootLayout({
         )}
       </head>
       <body
-        className={`${misans.className} min-h-screen bg-white text-gray-900 dark:bg-black dark:text-gray-200`}
+        className='min-h-dvh antialiased'
       >
         <ThemeProvider>
           <TopProgressBar />

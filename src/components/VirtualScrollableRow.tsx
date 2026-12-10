@@ -101,21 +101,22 @@ export default function VirtualScrollableRow({
     <div className="relative group/row">
       {/* 左侧滚动按钮（常驻挂载，不可滚动时隐藏） */}
       <button
+        type='button'
         onClick={scrollLeft}
-        className={`absolute left-0 top-1/2 -translate-y-1/2 z-[600] bg-white/90 dark:bg-gray-800/90 p-2 rounded-full shadow-lg opacity-0 transition-opacity hover:bg-white dark:hover:bg-gray-700 ${
-          showLeftScroll ? 'group-hover/row:opacity-100' : 'pointer-events-none'
+        className={`f1-rail-arrow absolute left-1.5 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-[opacity,transform] duration-200 hover:scale-105 active:scale-95 ${
+          showLeftScroll ? 'group-hover/row:opacity-100 focus-visible:opacity-100' : 'pointer-events-none'
         }`}
-        aria-label="向左滚动"
+        aria-label='向左滚动'
         aria-hidden={!showLeftScroll}
         tabIndex={showLeftScroll ? undefined : -1}
       >
-        <ChevronLeft className="w-6 h-6 text-gray-700 dark:text-gray-200" />
+        <ChevronLeft className='h-5 w-5' />
       </button>
 
       {/* 滚动容器 */}
       <div
         ref={containerRef}
-        className={`flex gap-2 overflow-x-auto scrollbar-hide ${className}`}
+        className={`flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide ${className}`}
         style={{ paddingTop: '20px', paddingBottom: '20px', marginTop: '-20px', marginBottom: '-20px' }}
       >
         {/* 左侧占位符（用于保持滚动位置） */}
@@ -134,15 +135,16 @@ export default function VirtualScrollableRow({
 
       {/* 右侧滚动按钮（常驻挂载，不可滚动时隐藏） */}
       <button
+        type='button'
         onClick={scrollRight}
-        className={`absolute right-0 top-1/2 -translate-y-1/2 z-[600] bg-white/90 dark:bg-gray-800/90 p-2 rounded-full shadow-lg opacity-0 transition-opacity hover:bg-white dark:hover:bg-gray-700 ${
-          showRightScroll ? 'group-hover/row:opacity-100' : 'pointer-events-none'
+        className={`f1-rail-arrow absolute right-1.5 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-[opacity,transform] duration-200 hover:scale-105 active:scale-95 ${
+          showRightScroll ? 'group-hover/row:opacity-100 focus-visible:opacity-100' : 'pointer-events-none'
         }`}
-        aria-label="向右滚动"
+        aria-label='向右滚动'
         aria-hidden={!showRightScroll}
         tabIndex={showRightScroll ? undefined : -1}
       >
-        <ChevronRight className="w-6 h-6 text-gray-700 dark:text-gray-200" />
+        <ChevronRight className='h-5 w-5' />
       </button>
     </div>
   );

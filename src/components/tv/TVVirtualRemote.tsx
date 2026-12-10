@@ -461,7 +461,7 @@ function RemoteButton({
       onPointerCancel={clearRepeat}
       onPointerLeave={clearRepeat}
       onMouseDown={(event) => event.preventDefault()}
-      className={`flex cursor-pointer items-center justify-center rounded-2xl border border-white/10 bg-white/10 text-white shadow-lg shadow-black/30 outline-none transition hover:bg-white/20 active:scale-95 focus-visible:ring-4 focus-visible:ring-rose-500/70 ${className}`}
+      className={`flex cursor-pointer items-center justify-center rounded-2xl border border-white/12 bg-white/10 text-white shadow-lg shadow-black/30 outline-none transition hover:bg-white/20 active:scale-95 focus-visible:ring-4 focus-visible:ring-apex-action/70 ${className}`}
     >
       {children}
     </button>
@@ -602,7 +602,7 @@ export default function TVVirtualRemote() {
         <RemoteButton
           label='关闭遥控器'
           onClick={() => setOpen(false)}
-          className='h-11 w-11 rounded-full bg-rose-600/90 hover:bg-rose-500'
+          className='h-11 w-11 rounded-full bg-apex-action text-apex-action-ink hover:bg-apex-action-hover'
         >
           <Power className='h-5 w-5' />
         </RemoteButton>

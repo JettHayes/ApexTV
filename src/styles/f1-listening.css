@@ -1,5 +1,5 @@
 /* Focused listening canvas: metadata, lyrics and a bounded queue preview. */
-.f1-listening-room { max-width: 1480px; border: 1px solid var(--ptv-line); border-radius: 20px; background: var(--ptv-page); color: var(--ptv-text); box-shadow: var(--f1-elevation); }
+.f1-listening-room { max-width: 1480px; border: 1px solid var(--ptv-line); border-radius: 20px; background: var(--ptv-elevated); color: var(--ptv-text); box-shadow: var(--f1-shadow-lg); }
 .f1-listening-heading { display: flex; align-items: center; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--ptv-line); background: var(--ptv-panel); }
 .f1-listening-heading > div { flex: 1; }
 .f1-listening-heading h2 { margin-top: 2px; font-size: 17px; font-weight: 650; }
@@ -41,7 +41,7 @@
 
 .f1-listening-controls button.bg-music-theme { color: var(--ptv-action-ink); }
 
-.f1-listening-scrim { background:var(--ptv-page-on-clear-82); }
+.f1-listening-scrim { background: var(--f1-scrim, var(--ptv-page-on-clear-82)); backdrop-filter: blur(12px); }
 .f1-listening-room :is(.text-white,.text-zinc-100,.text-zinc-200,.text-zinc-300) { color:var(--ptv-text); }
 .f1-listening-room :is(.text-zinc-400,.text-zinc-500,.text-zinc-600) { color:var(--ptv-muted); }
 .f1-listening-room .f1-listening-lyrics button[data-current='true'] { color:var(--ptv-accent); }

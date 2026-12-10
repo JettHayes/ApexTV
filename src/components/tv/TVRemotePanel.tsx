@@ -85,7 +85,7 @@ function RemoteButton({
       onPointerUp={clearRepeat}
       onPointerCancel={clearRepeat}
       onPointerLeave={clearRepeat}
-      className={`flex cursor-pointer items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm transition hover:border-rose-300 hover:bg-rose-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/16 ${className}`}
+      className={`flex cursor-pointer items-center justify-center rounded-2xl border border-apex-line bg-apex-surface text-apex-text shadow-sm transition hover:border-apex-accent hover:bg-apex-selected hover:text-apex-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent ${className}`}
     >
       {children}
     </button>
@@ -210,18 +210,18 @@ export default function TVRemotePanel({
         >
           <div className='mb-4 flex items-start justify-between gap-4'>
             <div>
-              <div className='inline-flex items-center gap-2 rounded-full bg-rose-500/10 px-3 py-1 text-xs font-black text-rose-600 dark:text-rose-300'>
+              <div className='inline-flex items-center gap-2 rounded-full bg-apex-selected px-3 py-1 text-xs font-bold tracking-wider text-apex-accent'>
                 <Power className='h-4 w-4' />
                 TV REMOTE
               </div>
-              <h3 className='mt-3 text-2xl font-black text-slate-950 dark:text-white'>
+              <h3 className='mt-3 text-2xl font-black text-apex-text'>
                 电视遥控器
               </h3>
             </div>
             <button
               type='button'
               onClick={onClose}
-              className='flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:hover:bg-white/10 dark:hover:text-white'
+              className='flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-apex-muted transition hover:bg-apex-soft hover:text-apex-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent'
               aria-label='关闭遥控器'
             >
               <X className='h-5 w-5' />
@@ -257,8 +257,8 @@ export default function TVRemotePanel({
                     onClick={() => setSelectedDeviceId(device.deviceId)}
                     className={`cursor-pointer rounded-xl border px-3 py-2 text-left transition ${
                       selectedDeviceId === device.deviceId
-                        ? 'border-rose-400 bg-rose-50 text-rose-950 dark:border-rose-400 dark:bg-rose-500/15 dark:text-rose-100'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-white/10 dark:bg-slate-900/70 dark:text-slate-300'
+                        ? 'border-apex-accent bg-apex-selected text-apex-accent'
+                        : 'border-apex-line bg-apex-surface text-apex-text hover:border-apex-accent/50'
                     }`}
                   >
                     <div className='truncate text-sm font-black'>
@@ -317,7 +317,7 @@ export default function TVRemotePanel({
                 key={digit}
                 type='button'
                 onClick={() => sendKey('digit', false, digit)}
-                className='h-11 cursor-pointer rounded-xl border border-slate-200 bg-white text-lg font-black text-slate-900 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/16'
+                className='h-11 cursor-pointer rounded-xl border border-apex-line bg-apex-surface text-lg font-bold text-apex-text transition hover:border-apex-accent hover:bg-apex-selected hover:text-apex-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent'
               >
                 {digit}
               </button>
@@ -334,13 +334,13 @@ export default function TVRemotePanel({
               onChange={(event) => setText(event.target.value)}
               rows={3}
               placeholder='输入后发送到电视端当前输入框'
-              className='w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-400/20 dark:border-white/10 dark:bg-slate-900 dark:text-white'
+              className='w-full resize-none rounded-xl border border-apex-field-line bg-apex-surface px-3 py-2 text-sm text-apex-text outline-none transition focus:border-apex-accent focus:ring-2 focus:ring-apex-accent/25'
             />
             <div className='mt-2 grid grid-cols-4 gap-2'>
               <button
                 type='button'
                 onClick={() => sendText('replace')}
-                className='col-span-2 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-600 px-3 py-2 text-sm font-black text-white transition hover:bg-rose-700'
+                className='col-span-2 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-apex-action px-3 py-2 text-sm font-bold text-apex-action-ink transition hover:bg-apex-action-hover'
               >
                 <Send className='h-4 w-4' />
                 发送

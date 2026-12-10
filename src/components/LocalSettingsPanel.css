@@ -1,8 +1,8 @@
 .ls-dialog, .ls-confirm-dialog { position: relative; z-index: 1100; color: var(--ptv-text); }
 .ls-confirm-dialog { z-index: 1150; }
-.ls-backdrop { position: fixed; inset: 0; background: var(--ptv-media-bg-alpha-55); animation: ls-fade-in 150ms ease-out; }
+.ls-backdrop { position: fixed; inset: 0; background: var(--f1-scrim, var(--ptv-media-bg-alpha-55)); backdrop-filter: blur(6px); animation: ls-fade-in 150ms ease-out; }
 .ls-position { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
-.ls-panel { display: flex; flex-direction: column; width: min(980px, 100%); height: min(780px, calc(100dvh - 32px)); min-height: 0; overflow: hidden; border: 1px solid var(--ptv-line); border-radius: 18px; background: var(--ptv-panel); box-shadow: var(--ptv-shadow); animation: ls-enter 180ms cubic-bezier(.16,1,.3,1); }
+.ls-panel { display: flex; flex-direction: column; width: min(980px, 100%); height: min(780px, calc(100dvh - 32px)); min-height: 0; overflow: hidden; border: 1px solid var(--ptv-line); border-radius: 20px; background: var(--ptv-elevated); box-shadow: var(--f1-shadow-lg); animation: ls-enter 180ms cubic-bezier(.16,1,.3,1); }
 .ls-panel :is(button, input, select, textarea), .ls-confirm button { font: inherit; }
 .ls-panel button, .ls-confirm button { cursor: pointer; }
 .ls-panel button:disabled, .ls-confirm button:disabled { cursor: not-allowed; opacity: .45; }
@@ -108,8 +108,9 @@
   .ls-storage-stats { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 759px) {
-  .ls-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 8px 12px; overflow: visible; }
-  .ls-nav button { flex-direction: column; gap: 6px; padding: 8px 1px; white-space: normal; font-size: 11px; }
+  .ls-nav { display: flex; flex-wrap: nowrap; gap: 6px; padding: 10px 14px; overflow-x: auto; scrollbar-width: none; }
+  .ls-nav::-webkit-scrollbar { display: none; }
+  .ls-nav button { flex: 0 0 auto; flex-direction: row; gap: 7px; min-height: 40px; padding: 8px 13px; white-space: nowrap; font-size: 12.5px; }
   .ls-nav .ls-reset { display: none; }
   .ls-footer .ls-reset-mobile { display: inline-flex; order: 2; margin-left: auto; }
 }

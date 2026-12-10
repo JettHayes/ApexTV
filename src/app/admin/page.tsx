@@ -20068,24 +20068,28 @@ function AdminPageClient() {
       {showResetConfigModal &&
         createPortal(
           <div
-            className='ptv-dialog ptv-scrim-in apex-admin-overlay fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4'
+            className='ptv-scrim-in apex-admin-overlay fixed inset-0 bg-black/60 backdrop-blur-sm z-[400] flex items-center justify-center p-4'
             onClick={() => setShowResetConfigModal(false)}
           >
             <div
-              className='ptv-modal-in bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full'
+              role='dialog'
+              aria-modal='true'
+              className='ptv-dialog ptv-modal-in max-w-2xl w-full'
               onClick={(e) => e.stopPropagation()}
             >
               <div className='p-6'>
                 <div className='flex flex-wrap items-center justify-between gap-3 mb-6'>
-                  <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
+                  <h3 className='text-xl font-semibold text-apex-text'>
                     确认重置配置
                   </h3>
                   <button
+                    type='button'
                     onClick={() => setShowResetConfigModal(false)}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+                    className='inline-flex h-10 w-10 items-center justify-center rounded-lg text-apex-muted hover:bg-apex-soft hover:text-apex-text transition-colors'
+                    aria-label='关闭'
                   >
                     <svg
-                      className='w-6 h-6'
+                      className='w-5 h-5'
                       fill='none'
                       stroke='currentColor'
                       viewBox='0 0 24 24'
@@ -20101,7 +20105,7 @@ function AdminPageClient() {
                 </div>
 
                 <div className='mb-6'>
-                  <div className='bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 mb-4'>
+                  <div className='bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-4 mb-4'>
                     <div className='flex items-center space-x-2 mb-2'>
                       <svg
                         className='w-5 h-5 text-yellow-600 dark:text-yellow-400'
@@ -20116,8 +20120,8 @@ function AdminPageClient() {
                           d='M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
                         />
                       </svg>
-                      <span className='text-sm font-medium text-yellow-800 dark:text-yellow-300'>
-                        ⚠️ 危险操作警告
+                      <span className='text-sm font-semibold text-yellow-800 dark:text-yellow-300'>
+                        危险操作警告
                       </span>
                     </div>
                     <p className='text-sm text-yellow-700 dark:text-yellow-400'>

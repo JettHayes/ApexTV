@@ -317,6 +317,56 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
     }
   }, [secondarySelection]);
 
+  // 视口或侧边栏宽度变化时同步更新胶囊指示器位置
+  useEffect(() => {
+    const syncIndicators = () => {
+      if (type === 'movie') {
+        const pIdx = moviePrimaryOptions.findIndex(
+          (opt) => opt.value === (primarySelection || moviePrimaryOptions[0].value)
+        );
+        updateIndicatorPosition(pIdx, primaryContainerRef, primaryButtonRefs, setPrimaryIndicatorStyle);
+        const sIdx = movieSecondaryOptions.findIndex(
+          (opt) => opt.value === (secondarySelection || movieSecondaryOptions[0].value)
+        );
+        if (sIdx >= 0) updateIndicatorPosition(sIdx, secondaryContainerRef, secondaryButtonRefs, setSecondaryIndicatorStyle);
+      } else if (type === 'tv') {
+        const pIdx = tvPrimaryOptions.findIndex(
+          (opt) => opt.value === (primarySelection || tvPrimaryOptions[1].value)
+        );
+        updateIndicatorPosition(pIdx, primaryContainerRef, primaryButtonRefs, setPrimaryIndicatorStyle);
+        const sIdx = tvSecondaryOptions.findIndex(
+          (opt) => opt.value === (secondarySelection || tvSecondaryOptions[0].value)
+        );
+        if (sIdx >= 0) updateIndicatorPosition(sIdx, secondaryContainerRef, secondaryButtonRefs, setSecondaryIndicatorStyle);
+      } else if (type === 'anime') {
+        const activeValue =
+          primarySelection === '每日放送' && viewMode === 'schedule'
+            ? scheduleValue
+            : primarySelection || animePrimaryOptions[0].value;
+        const pIdx = animeSelectorOptions.findIndex((opt) => opt.value === activeValue);
+        updateIndicatorPosition(pIdx, primaryContainerRef, primaryButtonRefs, setPrimaryIndicatorStyle);
+      } else if (type === 'show') {
+        const pIdx = showPrimaryOptions.findIndex(
+          (opt) => opt.value === (primarySelection || showPrimaryOptions[1].value)
+        );
+        updateIndicatorPosition(pIdx, primaryContainerRef, primaryButtonRefs, setPrimaryIndicatorStyle);
+        const sIdx = showSecondaryOptions.findIndex(
+          (opt) => opt.value === (secondarySelection || showSecondaryOptions[0].value)
+        );
+        if (sIdx >= 0) updateIndicatorPosition(sIdx, secondaryContainerRef, secondaryButtonRefs, setSecondaryIndicatorStyle);
+      }
+    };
+
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(syncIndicators);
+    if (primaryContainerRef.current) observer?.observe(primaryContainerRef.current);
+    if (secondaryContainerRef.current) observer?.observe(secondaryContainerRef.current);
+    window.addEventListener('resize', syncIndicators);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncIndicators);
+    };
+  }, [type, primarySelection, secondarySelection, viewMode]);
+
   // 渲染胶囊式选择器
   const renderCapsuleSelector = (
     options: SelectorOption[],
@@ -335,12 +385,12 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
     return (
       <div
         ref={containerRef}
-        className='relative inline-flex bg-gray-200/60 rounded-full p-0.5 sm:p-1 dark:bg-gray-700/60 backdrop-blur-sm'
+        className='relative inline-flex rounded-xl border border-apex-line bg-apex-soft p-1'
       >
-        {/* 滑动的白色背景指示器 */}
+        {/* 滑动的高对比度背景指示器 */}
         {indicatorStyle.width > 0 && (
           <div
-            className='absolute left-0 top-0.5 bottom-0.5 sm:top-1 sm:bottom-1 bg-white dark:bg-gray-500 rounded-full shadow-sm transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.16,1,.3,1)]'
+            className='absolute left-0 top-1 bottom-1 rounded-lg border border-apex-accent/25 bg-apex-surface shadow-sm transition-[transform,width] duration-[240ms] ease-[cubic-bezier(.16,1,.3,1)]'
             style={{
               transform: `translateX(${indicatorStyle.left}px)`,
               width: `${indicatorStyle.width}px`,
@@ -352,15 +402,17 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
           const isActive = activeValue === option.value;
           return (
             <button
+              type='button'
               key={option.value}
               ref={(el) => {
                 buttonRefs.current[index] = el;
               }}
               onClick={() => onChange(option.value)}
-              className={`relative z-10 px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
+              aria-pressed={isActive}
+              className={`relative z-10 min-h-[36px] px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm rounded-lg transition-colors duration-150 whitespace-nowrap ${
                 isActive
-                  ? 'text-gray-900 dark:text-gray-100 cursor-default'
-                  : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
+                  ? 'font-semibold text-apex-accent cursor-default'
+                  : 'font-medium text-apex-muted-on-soft hover:text-apex-text cursor-pointer'
               }`}
             >
               {option.label}

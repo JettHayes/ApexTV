@@ -1,11 +1,14 @@
 /* eslint-disable @next/next/no-img-element */
 
 import {
+  AlertTriangle,
   LayoutGrid,
   List as ListIcon,
   Link as LinkIcon,
+  Lock,
   MoreVertical,
   Settings,
+  Tv,
   Wand2,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -160,7 +163,7 @@ const EpisodeButton: React.FC<EpisodeButtonProps> = ({
           : undefined
       }
       {...(canShowOriginalName ? longPressProps : {})}
-      className={`relative h-10 min-w-10 px-3 py-2 flex items-center justify-center text-sm font-medium rounded-md active:scale-[0.97] transition-[transform,background-color,color,border-color] duration-150 whitespace-nowrap tabular-nums border ${
+      className={`relative h-10 w-full min-w-10 px-2.5 py-2 flex items-center justify-center text-sm font-medium rounded-lg active:scale-[0.97] transition-[transform,background-color,color,border-color] duration-150 whitespace-nowrap tabular-nums border ${
         canShowOriginalName ? 'select-none' : ''
       }
         ${isActive
@@ -1023,7 +1026,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             `.trim()}
           >
             选集
-            {isRoomMember && <span className="ml-1 text-xs">🔒</span>}
+            {isRoomMember && <Lock className='ml-1 inline-block h-3.5 w-3.5 align-text-bottom' aria-hidden='true' />}
           </button>
 
         {/* 换源选项卡 */}
@@ -1041,7 +1044,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           `.trim()}
         >
           换源
-          {isRoomMember && <span className="ml-1 text-xs">🔒</span>}
+          {isRoomMember && <Lock className='ml-1 inline-block h-3.5 w-3.5 align-text-bottom' aria-hidden='true' />}
         </button>
 
         {/* 弹幕选项卡 */}
@@ -1095,15 +1098,15 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         buttonRefs.current[idx] = el;
                       }}
                       onClick={() => handleCategoryClick(idx)}
-                      className={`w-20 relative py-2 text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 text-center 
+                      className={`w-20 relative py-2 text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 text-center
                         ${isActive
-                          ? 'text-green-500 dark:text-green-400'
+                          ? 'text-apex-accent font-semibold'
                           : inactiveActionTextClass
                         }
                       `.trim()}
                     >
                       {label}
-                      <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-green-500 dark:bg-green-400 origin-center transition-transform duration-200 ${isActive ? 'scale-x-100' : 'scale-x-0'}`} />
+                      <div className={`absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-apex-accent origin-center transition-transform duration-200 ${isActive ? 'scale-x-100' : 'scale-x-0'}`} />
                     </button>
                   );
                 })}
@@ -1148,12 +1151,13 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
               </button>
               {showEpisodeMenu && (
                 <div
-                  className='ptv-pop-in origin-top-right absolute right-0 top-9 z-50 min-w-[9rem] rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg py-1'
+                  className='ptv-menu ptv-pop-in origin-top-right absolute right-0 top-11 z-50 min-w-[10rem] p-1.5'
                   role='menu'
                 >
                   <button
+                    type='button'
                     role='menuitem'
-                    className='w-full flex items-center gap-2 px-3 py-2 text-sm text-left text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors'
+                    className='w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-left text-apex-text hover:bg-apex-soft transition-colors'
                     onClick={() => {
                       userSetViewModeRef.current = true;
                       setEpisodeViewMode((m) =>
@@ -1163,34 +1167,36 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                     }}
                   >
                     {episodeViewMode === 'list' ? (
-                      <LayoutGrid className='w-4 h-4' />
+                      <LayoutGrid className='w-4 h-4 text-apex-muted' />
                     ) : (
-                      <ListIcon className='w-4 h-4' />
+                      <ListIcon className='w-4 h-4 text-apex-muted' />
                     )}
                     <span>
                       {episodeViewMode === 'list' ? '网格视图' : '列表视图'}
                     </span>
                   </button>
                   <button
+                    type='button'
                     role='menuitem'
-                    className='w-full flex items-center gap-2 px-3 py-2 text-sm text-left text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors'
+                    className='w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-left text-apex-text hover:bg-apex-soft transition-colors'
                     onClick={() => {
                       setShowFilterSettings(true);
                       setShowEpisodeMenu(false);
                     }}
                   >
-                    <Settings className='w-4 h-4' />
+                    <Settings className='w-4 h-4 text-apex-muted' />
                     <span>集数屏蔽</span>
                   </button>
                   <button
+                    type='button'
                     role='menuitem'
-                    className='w-full flex items-center gap-2 px-3 py-2 text-sm text-left text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors'
+                    className='w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-left text-apex-text hover:bg-apex-soft transition-colors'
                     onClick={() => {
                       setShowTitleCorrect(true);
                       setShowEpisodeMenu(false);
                     }}
                   >
-                    <Wand2 className='w-4 h-4' />
+                    <Wand2 className='w-4 h-4 text-apex-muted' />
                     <span>手动矫正标题</span>
                   </button>
                 </div>
@@ -1229,7 +1235,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
               })()}
             </div>
           ) : (
-            <div className='flex flex-wrap gap-3 overflow-y-auto flex-1 content-start pb-4'>
+            <div className='grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2 overflow-y-auto flex-1 content-start pb-4'>
               {(() => {
                 const episodes = descending
                   ? [...currentEpisodeGroup.episodes].reverse()
@@ -1261,14 +1267,15 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
         <div className='ptv-content-in flex flex-col h-full mt-2'>
           {/* 全部重测按钮 - 右上角 */}
           {!sourceSearchLoading && !sourceSearchError && availableSources.length > 0 && (
-            <div className='flex justify-end mb-2 px-2 pb-2 border-b border-gray-300 dark:border-gray-700'>
+            <div className='flex justify-end mb-2 px-2 pb-2 border-b border-apex-line'>
               <button
+                type='button'
                 onClick={retestAllSources}
                 disabled={isRetestingAll || retestingSources.size > 0 || isInitialTesting}
                 className={`text-xs font-medium transition-colors ${
                   isRetestingAll || retestingSources.size > 0 || isInitialTesting
                     ? disabledTextClass
-                    : 'text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer'
+                    : 'text-apex-accent hover:underline cursor-pointer'
                 }`}
               >
                 {isRetestingAll ? '重测中...' : isInitialTesting ? '测速中...' : '全部重测'}
@@ -1278,8 +1285,8 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
 
           {sourceSearchLoading && (
             <div className='flex items-center justify-center py-8'>
-              <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-green-500'></div>
-              <span className={`ml-2 text-sm ${mutedTextClass}`}>
+              <div className='animate-spin rounded-full h-7 w-7 border-2 border-apex-accent border-t-transparent'></div>
+              <span className={`ml-2.5 text-sm ${mutedTextClass}`}>
                 搜索中...
               </span>
             </div>
@@ -1287,9 +1294,9 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
 
           {sourceSearchError && (
             <div className='flex items-center justify-center py-8'>
-              <div className='text-center'>
-                <div className='text-red-500 text-2xl mb-2'>⚠️</div>
-                <p className='text-sm text-red-600 dark:text-red-400'>
+              <div className='flex flex-col items-center text-center gap-2'>
+                <AlertTriangle className='h-6 w-6 text-apex-error' aria-hidden='true' />
+                <p className='text-sm text-apex-error'>
                   {sourceSearchError}
                 </p>
               </div>
@@ -1300,8 +1307,8 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             !sourceSearchError &&
             availableSources.length === 0 && (
               <div className='flex items-center justify-center py-8'>
-                <div className='text-center'>
-                  <div className='text-gray-400 text-2xl mb-2'>📺</div>
+                <div className='flex flex-col items-center text-center gap-2'>
+                  <Tv className='h-6 w-6 text-apex-muted' aria-hidden='true' />
                   <p className={`text-sm ${mutedTextClass}`}>
                     暂无可用的换源
                   </p>
@@ -1352,10 +1359,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         onClick={() =>
                           !isCurrentSource && handleSourceClick(source)
                         }
-                        className={`flex items-start gap-3 px-2 py-3 rounded-lg transition-all select-none duration-200 relative
+                        className={`flex items-start gap-3 px-2.5 py-3 rounded-xl transition-colors select-none duration-150 relative border
                       ${isCurrentSource
-                         ? 'bg-green-500/10 dark:bg-green-500/20 border-green-500/30 border'
-                          : 'hover:bg-gray-200/50 dark:hover:bg-white/10 cursor-pointer'
+                         ? 'bg-apex-selected border-apex-accent/40'
+                          : 'border-transparent hover:bg-apex-soft cursor-pointer'
                           }`.trim()}
                       >
                         {/* 封面 */}

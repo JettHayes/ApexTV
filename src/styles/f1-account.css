@@ -21,11 +21,11 @@
 .f1-qr-login :is(button,a) { min-height: 48px; border-radius: 10px; }
 .f1-qr-login :is(.bg-rose-600) { background: var(--ptv-action); color: var(--ptv-action-ink); }
 .f1-qr-login :is(.bg-white\/10,.bg-white\/5) { background: var(--ptv-soft); color: var(--ptv-text); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-account-menu { padding: 8px; border: 1px solid var(--ptv-line); border-radius: 16px; }
-.ptv-account-header { padding: 8px 6px 14px; }
+.ptv-account-menu { padding: 6px; border: 1px solid var(--ptv-line); border-radius: 16px; }
+.ptv-account-header { padding: 4px 4px 10px; }
 .ptv-account-profile { padding: 10px; background: var(--ptv-soft); border-radius: 10px; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-account-avatar, .ptv-personal-avatar { border-radius: 12px; font-family: var(--f1-display); }
-.ptv-account-menu > div > button:not(.ptv-account-profile) { margin-block: 2px; padding-inline: 14px; }
+.ptv-account-avatar, .ptv-personal-avatar { border-radius: 50%; font-family: var(--f1-display); }
+.ptv-account-menu > div > button:not(.ptv-account-profile) { margin-block: 2px; padding-inline: 12px; border-radius: 10px; }
 .ptv-personal-center, .ptv-tv-access { border-radius: 20px; }
 .ptv-tv-access section { border-radius: 12px; }
 .f1-task-dialog { overflow: hidden; }
@@ -54,9 +54,9 @@
 .f1-warning-panel :is(.text-gray-500,.text-gray-600) { color: var(--ptv-muted); }
 .dark .f1-warning-panel .bg-red-50 { background: var(--ptv-danger-panel); }
 .dark .f1-warning-panel :is(.text-red-700,.text-red-800) { color: var(--ptv-error); }
-.dark .f1-warning-panel .bg-yellow-50 { background: var(--ptv-warning-bg); border-color: var(--ptv-warning); }
+.dark .f1-warning-panel .bg-yellow-50 { background: var(--ptv-warning-bg); border-color: rgb(var(--apex-warning-rgb, 245 158 11) / 0.38); }
 .dark .f1-warning-panel :is(.text-yellow-700,.text-yellow-800) { color: var(--ptv-warning); }
-.dark .f1-warning-panel .bg-yellow-100 { background: var(--ptv-warning); }
+.dark .f1-warning-panel .bg-yellow-100 { background: var(--ptv-warning-bg); color: var(--ptv-warning); border: 1px solid rgb(var(--apex-warning-rgb, 245 158 11) / 0.35); }
 .ptv-personal-center :is(input, select), .ptv-tv-access :is(input,select) { min-height: 44px; }
 @media (min-width: 1024px) {
   .ptv-auth.f1-auth-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); align-content: center; align-items: stretch; justify-content: center; gap: clamp(40px, 6vw, 120px); padding: 72px max(6vw, calc((100vw - 1440px)/2)); }
@@ -83,12 +83,18 @@
 
 /* Account tools share the same surfaces in both themes. */
 :is(.ptv-account-menu,.ptv-personal-center,.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) {
-  background: var(--ptv-panel);
+  background: var(--ptv-elevated);
   color: var(--ptv-text);
   border: 1px solid var(--ptv-line);
-  box-shadow: var(--f1-elevation);
+  box-shadow: var(--f1-shadow-lg);
 }
-.ptv-account-menu { width: min(280px, calc(100vw - 2rem)); border-radius: 12px; }
+.ptv-account-menu { width: min(292px, calc(100vw - 2rem)); border-radius: 16px; background: var(--f1-glass-strong, var(--ptv-elevated)); }
+@supports (backdrop-filter: blur(12px)) {
+  .ptv-account-menu {
+    backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+  }
+}
 .ptv-account-header { border-bottom: 1px solid var(--ptv-line); }
 .ptv-account-profile { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .ptv-account-menu button { min-height: 44px; }
@@ -177,12 +183,53 @@
 .f1-auth-split .ptv-field-label > span { display: none; }
 .f1-auth-split .ptv-login-submit { min-height: 48px; }
 @media (min-width: 1024px) {
-  .ptv-auth.f1-auth-split { grid-template-columns: minmax(340px,460px) minmax(360px,440px); gap: 0; align-items: stretch; padding: 72px 24px; }
-  .f1-auth-brand { min-height: 560px; padding: 48px; border: 1px solid var(--ptv-media-line); border-radius: 18px 0 0 18px; background: linear-gradient(145deg,var(--ptv-media-bg),var(--ptv-media-bg) 72%); color: var(--ptv-media-text); }
-  .f1-auth-brand .ptv-brand-name, .f1-auth-message h2 { color: var(--ptv-media-text); }
-  .f1-auth-message p { color: var(--ptv-media-muted); }
-  .f1-auth-message h2 { font-size: clamp(28px,2.5vw,36px); }
-  .f1-auth-split .ptv-auth-panel { align-self: stretch; max-width: none; border-radius: 0 18px 18px 0; padding: clamp(28px,3vw,44px); }
+  .ptv-auth.f1-auth-split {
+    grid-template-columns: minmax(360px, 470px) minmax(360px, 440px);
+    gap: 0;
+    align-items: stretch;
+    padding: 64px 24px;
+  }
+  .f1-auth-brand {
+    min-height: 560px;
+    padding: 48px;
+    border: 1px solid var(--ptv-media-line);
+    border-right: 0;
+    border-radius: 20px 0 0 20px;
+    background-color: #0b1013;
+    background-image:
+      radial-gradient(34rem 24rem at 14% 12%, rgb(0 210 190 / 0.22), transparent 62%),
+      radial-gradient(28rem 22rem at 92% 96%, rgb(0 161 155 / 0.14), transparent 66%),
+      repeating-linear-gradient(120deg, transparent 0 28px, rgb(255 255 255 / 0.025) 28px 29px),
+      linear-gradient(155deg, #0d1418 0%, #10191e 56%, #0b1013 100%);
+    color: var(--ptv-media-text);
+    box-shadow: var(--f1-shadow-lg);
+  }
+  .f1-auth-brand .ptv-brand-name,
+  .f1-auth-message h2 {
+    color: var(--ptv-media-text);
+  }
+  .f1-auth-marker {
+    background: linear-gradient(90deg, var(--ptv-action), var(--ptv-accent));
+    box-shadow: 0 0 14px rgb(0 210 190 / 0.45);
+  }
+  .f1-auth-message p {
+    color: var(--ptv-media-muted);
+  }
+  .f1-auth-message h2 {
+    font-size: clamp(28px, 2.5vw, 36px);
+  }
+  .f1-auth-signature span {
+    background: var(--ptv-action);
+  }
+  .f1-auth-split .ptv-auth-panel {
+    align-self: stretch;
+    max-width: none;
+    border-radius: 0 20px 20px 0;
+    border-left: 1px solid var(--ptv-line);
+    background: var(--ptv-surface);
+    box-shadow: var(--f1-shadow-lg);
+    padding: clamp(28px, 3vw, 44px);
+  }
 }
 @media (max-width: 1023px) {
   .f1-auth-split .ptv-login-brand { align-items: center; text-align: center; }

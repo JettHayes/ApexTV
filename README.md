@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-2.1.6-007D78?style=flat-square" alt="Apex TV 2.1.6"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.0.0-007D78?style=flat-square" alt="Apex TV 3.0.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-14-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18-007D78?style=flat-square&amp;logo=react" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-4.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
@@ -31,7 +31,7 @@
 
 Apex TV 是一个可自行部署的媒体聚合播放器，基于 [MoonTVPlus](https://github.com/mtvpls/MoonTVPlus) 定制。影视、私人影库、直播、音乐和阅读共用一套界面，也可以用收藏、片单和观看计划整理自己的内容。
 
-项目以 Vercel 为主要部署环境，采用银灰、石墨灰与青绿配色，适配电脑、手机、平板和浏览器内的 TV 大屏。
+项目以 Vercel 为主要部署环境，采用全新 F1 2.0 视觉体系（银箭浅色 / 碳纤深色四阶表面、佩特罗纳斯青绿强调色与轻量磨砂玻璃浮层），适配电脑、手机、平板和浏览器内的 TV 大屏。
 
 > [!IMPORTANT]
 > 仓库不附带媒体资源、第三方账号或访问凭据。部署后需要自行配置有权使用的来源与服务。
@@ -60,9 +60,9 @@ Apex TV 是一个可自行部署的媒体聚合播放器，基于 [MoonTVPlus](h
 
 ## 🎨 界面与设备
 
-首页以推荐和继续观看为主，搜索使用独立页面。桌面端按浏览与播放场景安排侧栏或顶栏；手机使用底部导航，平板根据屏幕宽度调整列表、面板与播放器布局。Web TV 提供大屏页面与遥控器导航。
+首页采用电影级轮播主舞台、继续观看与分栏推荐轨，搜索使用独立工作台；桌面侧栏顶栏提供快捷搜索入口，播放与直播页使用专注影院布局。桌面端按浏览与播放场景安排侧栏或顶栏；手机使用磨砂底部导航，平板根据屏幕宽度调整列表、面板与播放器布局。Web TV 提供大屏页面与遥控器导航。
 
-主界面默认浅色，可手动切换深色。两套主题共用青绿强调色，阅读器保留独立的纸色和排版设置。支持的浏览器使用整页主题切换动画，并尊重“减少动态效果”设置。
+主界面默认跟随系统浅色／深色模式，并支持手动切换与本地持久化保存（首屏零闪烁）。两套主题共用佩特罗纳斯青绿强调色与 `Chakra Petch`、`Plus Jakarta Sans`、`JetBrains Mono` 及 `MiSans` 排版体系，阅读器保留独立的纸色和排版设置。支持的浏览器使用整页主题切换动画，并尊重“减少动态效果”设置。
 
 视频编码、自动播放、画中画、超分和外部播放器唤起能力取决于设备与浏览器。PWA 可安装到设备，但安装本身不会下载媒体内容。
 
