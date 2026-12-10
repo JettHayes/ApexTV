@@ -30,55 +30,65 @@
 
 /* Live TV & Web Live Unified Broadcast Workspace (single authority — 12px/14px radii, 16px gaps) */
 
-/* Web Live Platform Selector */
-.f1-web-live-platform-tabs {
+/* Web Live Platform Selector (integrated inside right room panel header) */
+.ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs {
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 6px;
   scrollbar-width: none;
 }
 
-.f1-web-live-platform-tabs::-webkit-scrollbar {
+.ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs::-webkit-scrollbar {
   display: none;
 }
 
-.f1-web-live-platform-tabs button {
+.ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs > button {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 5px;
   min-width: 0;
-  min-height: 36px;
-  padding: 7px 14px;
-  border: 1px solid var(--ptv-line);
-  border-radius: 10px;
-  background: var(--ptv-surface);
-  color: var(--ptv-text);
-  font-size: 13px;
-  font-weight: 600;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--ptv-panel);
+  color: var(--ptv-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
   transition: border-color 150ms, background-color 150ms, color 150ms;
 }
 
-.f1-web-live-platform-tabs button:hover:not(:disabled) {
-  border-color: rgb(var(--apex-accent-rgb) / 0.45);
+.ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs > button:hover:not(:disabled) {
+  border-color: var(--ptv-line);
   background: var(--ptv-soft);
+  color: var(--ptv-text);
 }
 
-.f1-web-live-platform-tabs button[aria-pressed='true'] {
-  border-color: rgb(var(--apex-accent-rgb) / 0.45);
+.ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs > button[aria-pressed='true'] {
+  border-color: rgb(var(--apex-accent-rgb) / 0.4);
   background: var(--ptv-selected);
   color: var(--ptv-accent);
+  font-weight: 600;
   --ptv-muted: var(--ptv-muted-on-soft);
   --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
   --ptv-accent: var(--ptv-accent-on-soft);
   --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
 }
 
-.f1-web-live-platform-tabs svg,
-.f1-web-live-platform-tabs img {
-  width: 18px;
-  height: 18px;
+.ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs > button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs svg,
+.ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs img {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
 
 /* Broadcast workspaces use their own grids so film-page rules cannot reverse the screen. */
@@ -249,8 +259,6 @@
 .f1-epg-compact .f1-epg-program > div:first-child { margin-bottom: 5px; }
 .f1-epg-compact button { min-height: 32px; }
 .f1-web-live-page .f1-network-reference-main { min-width: 0; gap: 16px; }
-.f1-web-live-page .f1-web-live-platform-tabs { gap: 8px; padding: 0 0 2px; }
-.f1-web-live-page .f1-web-live-platform-tabs > button:disabled { opacity: .45; }
 .f1-web-live-page .f1-room-panel .ptv-room-avatar { width: 48px; height: 48px; border-radius: 10px; }
 .f1-web-live-page .f1-broadcast-console {
   margin-top: 0;
@@ -328,7 +336,8 @@
   .ptv-live-page:is(.f1-tv-live-page,.f1-web-live-page) { --broadcast-gap: 12px; }
   .ptv-live-page .f1-broadcast-page-heading h1 { max-width: 100%; font-size: 16px; }
   .ptv-live-page .ptv-player-canvas:has(.art-fullscreen-web) { z-index: 100; }
-  .f1-web-live-page .f1-web-live-platform-tabs > button { min-height: 38px; padding-inline: 12px; font-size: 13px; }
+  .ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs > button { min-height: 34px; padding: 6px 10px; font-size: 12px; }
   .ptv-live-page.f1-tv-live-page .f1-tv-epg-card,
   .f1-web-live-page .f1-broadcast-console { padding: 14px; border-radius: 14px; }
   .ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) .f1-tv-channel-bar { border-radius: 14px; }
