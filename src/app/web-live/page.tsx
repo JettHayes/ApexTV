@@ -588,13 +588,7 @@ export default function WebLivePage() {
           </div>
         </header>
 
-        <nav className='f1-web-live-platform-tabs' aria-label='直播平台'>
-          <button type='button' aria-pressed={!selectedPlatform} onClick={clearPlatformFilter} disabled={webLiveSync.shouldDisableControls}>全部</button>
-          {platforms.map((platform) => <button key={platform} type='button' aria-pressed={selectedPlatform === platform} onClick={() => handlePlatformClick(platform)} disabled={webLiveSync.shouldDisableControls}>
-            <WebLivePlatformIcon platform={platform} /><span>{webLivePlatformName(platform)}</span>
-          </button>)}
-        </nav>
-        <div className='f1-broadcast-workspace space-y-2'>
+        <div className='f1-broadcast-workspace'>
 
           <div className={`ptv-player-grid f1-network-broadcast-grid ${isChannelListCollapsed ? 'ptv-player-grid-collapsed' : ''}`}>
             <div className='ptv-player-stage'>
@@ -900,32 +894,48 @@ export default function WebLivePage() {
 
             <aside className='ptv-player-panel f1-room-panel overflow-hidden' aria-label='直播房间列表'>
               <div className='flex h-full flex-col overflow-hidden'>
-                <div className='flex-shrink-0 border-b border-apex-line/80 px-4 py-3'>
+                <div className='flex-shrink-0 border-b border-apex-line/80 px-3.5 py-3'>
                   <div className='flex items-center justify-between gap-2'>
                     <h2 className='text-sm font-semibold text-apex-text'>直播房间</h2>
-                    <span className='rounded-md bg-apex-selected px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-apex-accent-on-soft'>
-                      {filteredSources.length}
-                    </span>
-                  </div>
-                  {selectedPlatform && (
-                    <div className='mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-apex-accent/30 bg-apex-selected px-2.5 py-1.5'>
-                      <div className='flex items-center gap-1.5 min-w-0 text-xs'>
-                        <span className='text-apex-muted-on-soft'>已筛选:</span>
-                        <span className='truncate font-semibold text-apex-accent-on-soft'>
-                          {webLivePlatformName(selectedPlatform)}
-                        </span>
-                      </div>
-                      <button
-                        type='button'
-                        onClick={clearPlatformFilter}
-                        className='f1-tv-icon-btn inline-flex h-6 w-6 items-center justify-center rounded-md text-apex-accent-on-soft transition-colors hover:bg-apex-surface/70'
-                        title='清除平台筛选'
-                        aria-label='清除平台筛选'
-                      >
-                        <X className='h-3.5 w-3.5' />
-                      </button>
+                    <div className='flex items-center gap-1.5'>
+                      {selectedPlatform && (
+                        <button
+                          type='button'
+                          onClick={clearPlatformFilter}
+                          className='f1-tv-pill-btn inline-flex items-center gap-1 rounded-md border border-apex-line bg-apex-panel px-2 py-0.5 text-[11px] font-medium text-apex-muted transition-colors hover:border-apex-accent/40 hover:bg-apex-selected hover:text-apex-accent-on-soft'
+                          title='清除平台筛选'
+                        >
+                          <X className='h-3 w-3' />
+                          <span>重置</span>
+                        </button>
+                      )}
+                      <span className='rounded-md bg-apex-selected px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-apex-accent-on-soft'>
+                        {filteredSources.length}
+                      </span>
                     </div>
-                  )}
+                  </div>
+                  <nav className='f1-web-live-platform-tabs mt-2.5' aria-label='直播平台'>
+                    <button
+                      type='button'
+                      aria-pressed={!selectedPlatform}
+                      onClick={clearPlatformFilter}
+                      disabled={webLiveSync.shouldDisableControls}
+                    >
+                      <span>全部</span>
+                    </button>
+                    {platforms.map((platform) => (
+                      <button
+                        key={platform}
+                        type='button'
+                        aria-pressed={selectedPlatform === platform}
+                        onClick={() => handlePlatformClick(platform)}
+                        disabled={webLiveSync.shouldDisableControls}
+                      >
+                        <WebLivePlatformIcon platform={platform} />
+                        <span>{webLivePlatformName(platform)}</span>
+                      </button>
+                    ))}
+                  </nav>
                 </div>
 
                 <div id='network-room-list' className='ptv-content-in flex-1 overflow-y-auto p-3 space-y-2'>
