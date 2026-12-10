@@ -5,17 +5,22 @@
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 import {
+  AlertTriangle,
   ChevronDown,
   Download,
   Gauge,
   GitBranch,
   Heart,
   Loader2,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
   Radio,
   RefreshCw,
+  Search,
   Tv,
   Wand2,
+  X,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -1415,11 +1420,11 @@ function LivePageClient() {
   };
 
   const iconButtonClassName = (disabled: boolean, active = false) => (
-    `inline-flex h-7 w-7 items-center justify-center rounded-md border flex-shrink-0 transition-colors ${disabled
-      ? 'border-gray-200 dark:border-gray-700 text-gray-400 dark:text-gray-600 cursor-not-allowed opacity-60'
+    `f1-tv-icon-btn inline-flex h-7 w-7 items-center justify-center rounded-lg border flex-shrink-0 transition-colors duration-150 ${disabled
+      ? 'border-apex-line/60 text-apex-muted/50 cursor-not-allowed opacity-60'
       : active
-        ? 'border-green-500 text-green-600 dark:border-green-500 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20'
-        : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:border-green-500 hover:text-green-600 dark:hover:border-green-500 dark:hover:text-green-400'
+        ? 'border-apex-accent/50 bg-apex-selected text-apex-accent-on-soft'
+        : 'border-apex-line/80 bg-apex-surface text-apex-muted hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
     }`
   );
 
@@ -2545,15 +2550,15 @@ function LivePageClient() {
 
             {/* 错误信息 */}
             <div className='space-y-4 mb-8'>
-              <h2 className='text-2xl font-bold text-gray-800 dark:text-gray-200'>
+              <h2 className='text-2xl font-bold text-apex-text'>
                 哎呀，出现了一些问题
               </h2>
-              <div className='mtv-err-box bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4'>
-                <p className='text-red-600 dark:text-red-400 font-medium'>
+              <div className='mtv-err-box bg-apex-error/10 border border-apex-error/30 rounded-xl p-4'>
+                <p className='text-apex-error font-medium'>
                   {error}
                 </p>
               </div>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>
+              <p className='text-sm text-apex-muted'>
                 请检查网络连接或尝试刷新页面
               </p>
             </div>
@@ -2562,7 +2567,7 @@ function LivePageClient() {
             <div className='space-y-3'>
               <button
                 onClick={() => window.location.reload()}
-                className="flex w-full items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-apex-action to-apex-action text-apex-action-ink rounded-xl font-medium hover:from-apex-action hover:to-apex-action transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl"
+                className='flex w-full items-center justify-center gap-2 px-6 py-3 bg-apex-action hover:bg-apex-action-hover text-apex-action-ink rounded-xl font-semibold transition-colors duration-150 shadow-sm'
               >
                 <RefreshCw className='h-4 w-4 flex-shrink-0' />
                 重新尝试
@@ -2574,104 +2579,88 @@ function LivePageClient() {
     );
   }
 
+  const activeChannelTestLabel = currentChannel ? getLineTestLabel(currentChannel) : '';
+  const activeChannelTestResult = currentChannel ? lineTestResults[getLineTestKey(currentChannel)] : undefined;
+
   return (
     <PageLayout activePath='/live'>
       <div className='ptv-live-page apex-live-content f1-tv-live-page flex flex-col gap-4'>
         <LiveTabs active='live' />
-        {/* 第一行：页面标题 + 面板折叠控制（Flex 自然对齐） */}
-        <div className='f1-broadcast-page-heading flex items-center justify-between gap-4 py-1'>
-          <h1 className='text-xl font-semibold text-apex-text flex items-center gap-2.5 min-w-0 flex-1'>
-            <Radio className='w-5 h-5 text-apex-error flex-shrink-0' />
-            <div className='min-w-0 flex-1'>
-              <div className='truncate'>
-                {currentSource?.name}
-                {currentSource && currentChannel && (
-                  <span className='text-apex-muted'>
-                    {` > ${currentChannel.name}`}
+
+        {/* 顶栏：直播状态面包屑 + 右侧频道面板收起/展开 */}
+        <header className='f1-broadcast-page-heading flex items-center justify-between gap-4'>
+          <div className='flex items-center gap-3 min-w-0 flex-1'>
+            <span className='inline-flex items-center gap-1.5 rounded-lg border border-apex-accent/25 bg-apex-selected px-2.5 py-1 text-xs font-semibold tracking-wide text-apex-accent-on-soft flex-shrink-0'>
+              <Radio className='h-3.5 w-3.5' />
+              <span>直播</span>
+            </span>
+            <h1 className='flex items-center gap-2 text-base sm:text-lg font-semibold text-apex-text min-w-0 flex-1'>
+              <span className='truncate text-apex-muted font-medium'>
+                {currentSource?.name || '电视直播'}
+              </span>
+              {(currentChannel?.name || currentSource?.name) && (
+                <>
+                  <span className='text-apex-line flex-shrink-0' aria-hidden='true'>/</span>
+                  <span className='truncate text-apex-text'>
+                    {currentChannel?.name || currentSource?.name}
                   </span>
-                )}
-                {currentSource && !currentChannel && (
-                  <span className='text-apex-muted'>
-                    {` > ${currentSource.name}`}
-                  </span>
-                )}
-              </div>
-            </div>
-          </h1>
+                </>
+              )}
+            </h1>
+          </div>
+
           <div className='f1-broadcast-view-toggle hidden lg:flex flex-shrink-0'>
             <button
               type='button'
               onClick={() =>
                 setIsChannelListCollapsed(!isChannelListCollapsed)
               }
-              className='group relative inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-apex-surface hover:bg-apex-soft border border-apex-line text-apex-text transition-colors duration-150'
+              className='f1-tv-toggle-btn inline-flex items-center gap-2 rounded-xl border border-apex-line bg-apex-surface px-3.5 py-2 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
               title={
                 isChannelListCollapsed ? '显示频道列表' : '隐藏频道列表'
               }
+              aria-pressed={!isChannelListCollapsed}
             >
-              <svg
-                className={`w-3.5 h-3.5 text-apex-muted transition-transform duration-200 ${isChannelListCollapsed ? 'rotate-180' : 'rotate-0'
-                  }`}
-                fill='none'
-                stroke='currentColor'
-                viewBox='0 0 24 24'
-              >
-                <path
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  strokeWidth='2'
-                  d='M9 5l7 7-7 7'
-                />
-              </svg>
-              <span className='text-xs font-medium'>
-                {isChannelListCollapsed ? '展开频道' : '收起频道'}
-              </span>
-              <span
-                className={`h-1.5 w-1.5 rounded-full transition-colors ${isChannelListCollapsed
-                  ? 'bg-amber-400'
-                  : 'bg-apex-action'
-                  }`}
-              />
+              {isChannelListCollapsed ? (
+                <PanelRightOpen className='h-4 w-4 text-apex-accent' />
+              ) : (
+                <PanelRightClose className='h-4 w-4 text-apex-muted' />
+              )}
+              <span>{isChannelListCollapsed ? '展开频道' : '收起频道'}</span>
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* 第二行：播放器和频道列表 */}
-        <div className='f1-broadcast-workspace space-y-2'>
-
+        {/* 主工作区：左侧 16:9 影院主舞台 + 频道信息条 + 节目单，右侧宽裕频道/源列表 */}
+        <div className='f1-broadcast-workspace'>
           <div className={`ptv-player-grid f1-tv-broadcast-grid ${isChannelListCollapsed ? 'ptv-player-grid-collapsed' : ''}`}>
-            {/* 播放器 */}
+            {/* 左列上：播放器 + 融合频道信息/外部播放条 */}
             <div className='ptv-player-stage'>
               <div className='ptv-player-canvas relative w-full aspect-video'>
                 <div
                   ref={artRef}
-                  className='bg-black w-full h-full rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30'
+                  className='bg-black w-full h-full overflow-hidden'
                 ></div>
 
                 {/* 不支持的直播类型提示 */}
                 {unsupportedType && (
-                  <div className='absolute inset-0 bg-black/90 backdrop-blur-sm rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30 flex items-center justify-center z-[600] transition-all duration-300'>
-                    <div className='text-center max-w-md mx-auto px-6'>
-                      <div className='relative mb-8'>
-                        <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
-                          <div className='text-white text-4xl'>⚠️</div>
-                          <div className='absolute -inset-2 bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl opacity-20 animate-pulse'></div>
-                        </div>
+                  <div className='absolute inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-[600] p-6 transition-all duration-200'>
+                    <div className='text-center max-w-md mx-auto'>
+                      <div className='mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-apex-warning/40 bg-apex-warning/15 text-apex-warning'>
+                        <AlertTriangle className='h-7 w-7' />
                       </div>
-                      <div className='space-y-4'>
-                        <h3 className='text-xl font-semibold text-white'>
-                          暂不支持的直播流类型
-                        </h3>
-                        <div className='bg-orange-500/20 border border-orange-500/30 rounded-lg p-4'>
-                          <p className='text-orange-300 font-medium'>
-                            当前频道直播流类型：<span className='text-white font-bold'>{unsupportedType.toUpperCase()}</span>
-                          </p>
-                          <p className='text-sm text-orange-200 mt-2'>
-                            目前仅支持 M3U8 格式的直播流
-                          </p>
-                        </div>
-                        <p className='text-sm text-gray-300'>
-                          请尝试其他频道
+                      <h3 className='text-lg font-semibold text-white'>
+                        暂不支持的直播流类型
+                      </h3>
+                      <div className='mt-3 rounded-xl border border-white/15 bg-apex-media-panel/90 px-4 py-3'>
+                        <p className='text-sm text-white/90'>
+                          当前频道流类型：
+                          <span className='ml-1 font-mono font-semibold text-apex-media-accent'>
+                            {unsupportedType.toUpperCase()}
+                          </span>
+                        </p>
+                        <p className='mt-1 text-xs text-apex-media-muted'>
+                          目前仅支持 M3U8 格式的直播流，请切换其他线路或频道
                         </p>
                       </div>
                     </div>
@@ -2679,7 +2668,7 @@ function LivePageClient() {
                 )}
 
                 {/* 视频加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏时不拦截播放器点击 */}
-                <div className={`absolute inset-0 bg-black/85 backdrop-blur-sm rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30 flex items-center justify-center z-[500] transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${isVideoLoading ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                <div className={`absolute inset-0 bg-black/85 backdrop-blur-sm overflow-hidden flex items-center justify-center z-[500] transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${isVideoLoading ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
                   {isVideoLoading && (
                     <div className='text-center max-w-md mx-auto px-6'>
                       {/* 三种加载款式（旧版那一套各页自备） */}
@@ -2691,9 +2680,9 @@ function LivePageClient() {
                         legacy={
                           <>
                             <div className='relative mb-8'>
-                              <div className="relative mx-auto w-24 h-24 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300">
+                              <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
                                 <div className='text-white text-4xl'>📺</div>
-                                <div className="absolute -inset-2 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl opacity-20 animate-spin"></div>
+                                <div className='absolute -inset-2 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl opacity-20 animate-spin'></div>
                               </div>
                             </div>
                             <div className='space-y-2'>
@@ -2709,328 +2698,377 @@ function LivePageClient() {
                 </div>
               </div>
 
-              {/* 外部播放器按钮 - 观影室同步状态下隐藏 */}
-              {videoUrl && !liveSync.isInRoom && (
-                <div className='mt-3 px-2 lg:flex-shrink-0 flex justify-end'>
-                  <div className='bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-lg p-2 border border-gray-200/50 dark:border-gray-700/50 w-full lg:w-auto overflow-x-auto'>
-                    <div className='flex gap-1.5 justify-end lg:flex-wrap items-center'>
-                      {/* 网页播放 */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          // 在新标签页打开视频URL
-                          window.open(videoUrl, '_blank');
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='网页播放'
-                      >
-                        <svg
-                          className='w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-200'
-                          fill='none'
-                          stroke='currentColor'
-                          viewBox='0 0 24 24'
-                          xmlns='http://www.w3.org/2000/svg'
-                        >
-                          <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
-                          />
-                          <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z'
-                          />
-                        </svg>
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          网页播放
-                        </span>
-                      </button>
+              {/* 融合频道信息条 + 收藏 + 外部播放器快捷栏 */}
+              {(currentChannel || (videoUrl && !liveSync.isInRoom)) && (
+                <section className='f1-tv-channel-bar' aria-label='当前频道与快捷播放'>
+                  {currentChannel && (
+                    <div className='flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5'>
+                      <div className='flex items-center gap-3.5 min-w-0 flex-1'>
+                        <div className='flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-apex-line/70 bg-apex-soft p-1.5'>
+                          {currentChannel.logo ? (
+                            <img
+                              src={getLogoUrl(currentChannel.logo, currentSource?.key || '')}
+                              alt={currentChannel.name}
+                              className='h-full w-full object-contain'
+                              loading='lazy'
+                            />
+                          ) : (
+                            <Tv className='h-6 w-6 text-apex-muted' />
+                          )}
+                        </div>
+                        <div className='min-w-0 flex-1'>
+                          <div className='flex items-center gap-2 min-w-0'>
+                            <h2 className='truncate text-base sm:text-lg font-bold tracking-tight text-apex-text'>
+                              {currentChannel.name}
+                            </h2>
+                            <span className='inline-flex items-center gap-1 rounded-md bg-apex-selected px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-apex-accent-on-soft flex-shrink-0'>
+                              <span className='h-1.5 w-1.5 rounded-full bg-apex-action animate-pulse' />
+                              LIVE
+                            </span>
+                          </div>
+                          <div className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-apex-muted'>
+                            {currentSource?.name && (
+                              <span className='truncate font-medium text-apex-text/80'>
+                                {currentSource.name}
+                              </span>
+                            )}
+                            {currentSource?.name && currentChannel.group && (
+                              <span className='text-apex-line' aria-hidden='true'>·</span>
+                            )}
+                            {currentChannel.group && (
+                              <span className='rounded-md bg-apex-soft px-1.5 py-0.5 text-[11px] text-apex-muted-on-soft'>
+                                {currentChannel.group}
+                              </span>
+                            )}
+                            {activeChannelTestLabel && (
+                              <>
+                                <span className='text-apex-line' aria-hidden='true'>·</span>
+                                <span
+                                  className={`font-mono text-[11px] tabular-nums ${
+                                    activeChannelTestResult?.status === 'ok'
+                                      ? 'text-apex-accent'
+                                      : activeChannelTestResult?.status === 'fail'
+                                        ? 'text-apex-error'
+                                        : 'text-apex-warning'
+                                  }`}
+                                >
+                                  {activeChannelTestLabel}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
 
-                      {/* PotPlayer */}
                       <button
+                        type='button'
                         onClick={(e) => {
-                          e.preventDefault();
-                          // 直接使用原始 URL,不使用代理
-                          window.open(`potplayer://${videoUrl}`, '_blank');
+                          e.stopPropagation();
+                          handleToggleFavorite();
                         }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='PotPlayer'
+                        aria-pressed={favorited}
+                        className={`f1-tv-fav-btn inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 flex-shrink-0 ${
+                          favorited
+                            ? 'border-apex-error/35 bg-apex-error/10 text-apex-error hover:bg-apex-error/15'
+                            : 'border-apex-line bg-apex-panel text-apex-text hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
+                        }`}
+                        title={favorited ? '取消收藏' : '收藏频道'}
                       >
-                        <img
-                          src='/players/potplayer.png'
-                          alt='PotPlayer'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          PotPlayer
-                        </span>
-                      </button>
-
-                      {/* VLC */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          // 直接使用原始 URL,不使用代理
-                          window.open(`vlc://${videoUrl}`, '_blank');
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='VLC'
-                      >
-                        <img
-                          src='/players/vlc.png'
-                          alt='VLC'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          VLC
-                        </span>
-                      </button>
-
-                      {/* MPV */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          // 直接使用原始 URL,不使用代理
-                          window.open(`mpv://${videoUrl}`, '_blank');
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='MPV'
-                      >
-                        <img
-                          src='/players/mpv.png'
-                          alt='MPV'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          MPV
-                        </span>
-                      </button>
-
-                      {/* MX Player */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          // 直接使用原始 URL,不使用代理
-                          window.open(
-                            `intent://${videoUrl}#Intent;package=com.mxtech.videoplayer.ad;S.title=${encodeURIComponent(
-                              currentChannel?.name || '直播'
-                            )};end`,
-                            '_blank'
-                          );
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='MX Player'
-                      >
-                        <img
-                          src='/players/mxplayer.png'
-                          alt='MX Player'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          MX Player
-                        </span>
-                      </button>
-
-                      {/* nPlayer */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          // 直接使用原始 URL,不使用代理
-                          window.open(`nplayer-${videoUrl}`, '_blank');
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='nPlayer'
-                      >
-                        <img
-                          src='/players/nplayer.png'
-                          alt='nPlayer'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          nPlayer
-                        </span>
-                      </button>
-
-                      {/* IINA */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          // 直接使用原始 URL,不使用代理
-                          window.open(
-                            `iina://weblink?url=${encodeURIComponent(videoUrl)}`,
-                            '_blank'
-                          );
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='IINA'
-                      >
-                        <img
-                          src='/players/iina.png'
-                          alt='IINA'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          IINA
-                        </span>
+                        <FavoriteIcon filled={favorited} />
+                        <span>{favorited ? '已收藏' : '收藏'}</span>
                       </button>
                     </div>
-                  </div>
-                </div>
+                  )}
+
+                  {/* 外部播放器栏 - 观影室同步状态下隐藏 */}
+                  {videoUrl && !liveSync.isInRoom && (
+                    <div className='flex flex-col sm:flex-row sm:items-center gap-2 border-t border-apex-line/70 bg-apex-panel/60 px-4 py-2.5 sm:px-5'>
+                      <span className='text-[11px] font-medium tracking-wide text-apex-muted flex-shrink-0'>
+                        外部播放
+                      </span>
+                      <div className='flex items-center gap-1.5 overflow-x-auto scrollbar-hide sm:flex-wrap'>
+                        {/* 网页播放 */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            window.open(videoUrl, '_blank');
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='新标签页播放'
+                        >
+                          <svg
+                            className='h-3.5 w-3.5 flex-shrink-0 text-apex-muted'
+                            fill='none'
+                            stroke='currentColor'
+                            viewBox='0 0 24 24'
+                            xmlns='http://www.w3.org/2000/svg'
+                          >
+                            <path
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth={2}
+                              d='M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+                            />
+                            <path
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth={2}
+                              d='M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z'
+                            />
+                          </svg>
+                          <span>网页</span>
+                        </button>
+
+                        {/* PotPlayer */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            window.open(`potplayer://${videoUrl}`, '_blank');
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='PotPlayer'
+                        >
+                          <img src='/players/potplayer.png' alt='PotPlayer' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>PotPlayer</span>
+                        </button>
+
+                        {/* VLC */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            window.open(`vlc://${videoUrl}`, '_blank');
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='VLC'
+                        >
+                          <img src='/players/vlc.png' alt='VLC' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>VLC</span>
+                        </button>
+
+                        {/* MPV */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            window.open(`mpv://${videoUrl}`, '_blank');
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='MPV'
+                        >
+                          <img src='/players/mpv.png' alt='MPV' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>MPV</span>
+                        </button>
+
+                        {/* MX Player */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            window.open(
+                              `intent://${videoUrl}#Intent;package=com.mxtech.videoplayer.ad;S.title=${encodeURIComponent(
+                                currentChannel?.name || '直播'
+                              )};end`,
+                              '_blank'
+                            );
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='MX Player'
+                        >
+                          <img src='/players/mxplayer.png' alt='MX Player' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>MX Player</span>
+                        </button>
+
+                        {/* nPlayer */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            window.open(`nplayer-${videoUrl}`, '_blank');
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='nPlayer'
+                        >
+                          <img src='/players/nplayer.png' alt='nPlayer' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>nPlayer</span>
+                        </button>
+
+                        {/* IINA */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            window.open(
+                              `iina://weblink?url=${encodeURIComponent(videoUrl)}`,
+                              '_blank'
+                            );
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='IINA'
+                        >
+                          <img src='/players/iina.png' alt='IINA' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>IINA</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </section>
               )}
             </div>
 
-            {/* 频道列表 */}
-            <div className='ptv-player-panel f1-channel-panel overflow-hidden'>
-              <div className='px-4 py-0 h-full flex flex-col overflow-hidden'>
-                {/* 主要的 Tab 切换 */}
-                <div className='f1-broadcast-tabs flex mb-1 -mx-4 flex-shrink-0'>
-                  <button type='button' aria-pressed={activeTab === 'channels'}
-                    onClick={() => setActiveTab('channels')}
-                    className={`flex-1 py-3 px-6 text-center cursor-pointer transition-all duration-200 font-medium
-                      ${activeTab === 'channels'
-                        ? 'text-green-600 dark:text-green-400'
-                        : 'text-gray-700 hover:text-green-600 bg-black/5 dark:bg-white/5 dark:text-gray-300 dark:hover:text-green-400 hover:bg-black/3 dark:hover:bg-white/3'
-                      }
-                    `.trim()}
-                  >
-                    频道
-                  </button>
-                  <button type='button' aria-pressed={activeTab === 'sources'}
-                    onClick={() => setActiveTab('sources')}
-                    className={`flex-1 py-3 px-6 text-center cursor-pointer transition-all duration-200 font-medium
-                      ${activeTab === 'sources'
-                        ? 'text-green-600 dark:text-green-400'
-                        : 'text-gray-700 hover:text-green-600 bg-black/5 dark:bg-white/5 dark:text-gray-300 dark:hover:text-green-400 hover:bg-black/3 dark:hover:bg-white/3'
-                      }
-                    `.trim()}
-                  >
-                    直播源
-                  </button>
+            {/* 右列：宽裕的频道与直播源控制面板 */}
+            <aside className='ptv-player-panel f1-channel-panel overflow-hidden' aria-label='频道与直播源列表'>
+              <div className='flex h-full flex-col overflow-hidden'>
+                {/* 顶部 Segmented 切换栏 */}
+                <div className='flex-shrink-0 border-b border-apex-line/80 p-3'>
+                  <div className='grid grid-cols-2 gap-1 rounded-xl border border-apex-line/70 bg-apex-soft p-1'>
+                    <button
+                      type='button'
+                      aria-pressed={activeTab === 'channels'}
+                      onClick={() => setActiveTab('channels')}
+                      className={`f1-tv-seg-btn flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all duration-150 ${
+                        activeTab === 'channels'
+                          ? 'bg-apex-surface text-apex-text shadow-sm'
+                          : 'text-apex-muted-on-soft hover:text-apex-text'
+                      }`}
+                    >
+                      <span>频道</span>
+                      {mergedChannelItems?.length > 0 && (
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                            activeTab === 'channels'
+                              ? 'bg-apex-selected text-apex-accent-on-soft'
+                              : 'bg-apex-surface/60 text-apex-muted'
+                          }`}
+                        >
+                          {mergedChannelItems.length}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type='button'
+                      aria-pressed={activeTab === 'sources'}
+                      onClick={() => setActiveTab('sources')}
+                      className={`f1-tv-seg-btn flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all duration-150 ${
+                        activeTab === 'sources'
+                          ? 'bg-apex-surface text-apex-text shadow-sm'
+                          : 'text-apex-muted-on-soft hover:text-apex-text'
+                      }`}
+                    >
+                      <span>直播源</span>
+                      {liveSources?.length > 0 && (
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                            activeTab === 'sources'
+                              ? 'bg-apex-selected text-apex-accent-on-soft'
+                              : 'bg-apex-surface/60 text-apex-muted'
+                          }`}
+                        >
+                          {liveSources.length}
+                        </span>
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 {/* 频道 Tab 内容 */}
                 {activeTab === 'channels' && (
-                  <div className='ptv-content-in flex flex-col flex-1 min-h-0'>
-                    {/* 搜索框 */}
-                    <div className='f1-broadcast-search mb-3 -mx-4 px-4 flex-shrink-0'>
+                  <div className='ptv-content-in flex flex-1 min-h-0 flex-col'>
+                    {/* 搜索框 + 分类胶囊 */}
+                    <div className='flex-shrink-0 space-y-2.5 border-b border-apex-line/70 px-3 py-3'>
                       <div className='relative'>
+                        <Search className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-apex-muted' />
                         <input
                           type='text'
                           value={searchKeyword}
                           onChange={(e) => handleSearch(e.target.value)}
-                          placeholder='搜索频道...'
+                          placeholder='搜索频道名称...'
                           disabled={isSwitchingSource}
-                          className={`w-full px-3 py-2 pl-9 text-sm bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all ${
-                            isSwitchingSource ? 'opacity-50 cursor-not-allowed' : ''
+                          className={`w-full rounded-xl border border-apex-field-line bg-apex-soft/70 py-2 pl-9 pr-8 text-xs sm:text-sm text-apex-text placeholder:text-apex-muted transition-colors focus:border-apex-accent focus:bg-apex-surface focus:outline-none focus:ring-2 focus:ring-apex-accent/20 ${
+                            isSwitchingSource ? 'cursor-not-allowed opacity-50' : ''
                           }`}
                         />
-                        <svg
-                          className='absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400'
-                          fill='none'
-                          stroke='currentColor'
-                          viewBox='0 0 24 24'
-                        >
-                          <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'
-                          />
-                        </svg>
                         {searchKeyword && (
                           <button
+                            type='button'
                             onClick={() => handleSearch('')}
-                            className='absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                            className='f1-tv-icon-btn absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-apex-muted transition-colors hover:bg-apex-soft hover:text-apex-text'
+                            aria-label='清空搜索'
                           >
-                            <svg
-                              className='w-4 h-4'
-                              fill='none'
-                              stroke='currentColor'
-                              viewBox='0 0 24 24'
-                            >
-                              <path
-                                strokeLinecap='round'
-                                strokeLinejoin='round'
-                                strokeWidth={2}
-                                d='M6 18L18 6M6 6l12 12'
-                              />
-                            </svg>
+                            <X className='h-3.5 w-3.5' />
                           </button>
                         )}
                       </div>
-                    </div>
 
-                    {/* 分组标签 */}
-                    <div className='f1-broadcast-filters flex items-center gap-4 mb-4 border-b border-gray-300 dark:border-gray-700 -mx-4 px-4 flex-shrink-0'>
                       {/* 切换状态提示 */}
                       {isSwitchingSource && (
-                        <div className='flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400'>
-                          <div className='w-2 h-2 bg-amber-500 rounded-full animate-pulse'></div>
-                          切换直播源中...
+                        <div className='flex items-center gap-2 rounded-lg bg-apex-warning/10 px-2.5 py-1.5 text-xs font-medium text-apex-warning'>
+                          <span className='h-2 w-2 rounded-full bg-apex-warning animate-pulse' />
+                          <span>正在切换直播源...</span>
                         </div>
                       )}
 
-                      <div
-                        className='flex-1 overflow-x-auto'
-                        ref={groupContainerRef}
-                        onMouseEnter={() => {
-                          // 鼠标进入分组标签区域时，添加滚轮事件监听
-                          const container = groupContainerRef.current;
-                          if (container) {
-                            const handleWheel = (e: WheelEvent) => {
-                              if (container.scrollWidth > container.clientWidth) {
-                                e.preventDefault();
-                                container.scrollLeft += e.deltaY;
-                              }
-                            };
-                            container.addEventListener('wheel', handleWheel, { passive: false });
-                            // 将事件处理器存储在容器上，以便后续移除
-                            (container as any)._wheelHandler = handleWheel;
-                          }
-                        }}
-                        onMouseLeave={() => {
-                          // 鼠标离开分组标签区域时，移除滚轮事件监听
-                          const container = groupContainerRef.current;
-                          if (container && (container as any)._wheelHandler) {
-                            container.removeEventListener('wheel', (container as any)._wheelHandler);
-                            delete (container as any)._wheelHandler;
-                          }
-                        }}
-                      >
-                        <div className='flex gap-4 min-w-max'>
-                          {groupedChannels && Object.keys(groupedChannels).map((group, index) => (
-                            <button
-                              key={group}
-                              data-group={group}
-                              ref={(el) => {
-                                groupButtonRefs.current[index] = el;
-                              }}
-                              onClick={() => handleGroupChange(group)}
-                              disabled={isSwitchingSource}
-                              className={`w-20 relative py-2 text-sm font-medium transition-colors flex-shrink-0 text-center overflow-hidden
-                                 ${isSwitchingSource
-                                  ? 'text-gray-400 dark:text-gray-600 cursor-not-allowed opacity-50'
-                                  : selectedGroup === group
-                                    ? 'text-green-500 dark:text-green-400'
-                                    : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
+                      {/* 分组胶囊导航（自适应宽度 + 保留滚轮横滑） */}
+                      {groupedChannels && Object.keys(groupedChannels).length > 0 && (
+                        <div
+                          className='f1-tv-group-scroll overflow-x-auto'
+                          ref={groupContainerRef}
+                          onMouseEnter={() => {
+                            const container = groupContainerRef.current;
+                            if (container) {
+                              const handleWheel = (e: WheelEvent) => {
+                                if (container.scrollWidth > container.clientWidth) {
+                                  e.preventDefault();
+                                  container.scrollLeft += e.deltaY;
                                 }
-                               `.trim()}
-                            >
-                              <div className='px-1 overflow-hidden whitespace-nowrap' title={group}>
-                                {group}
-                              </div>
-                              <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-green-500 dark:bg-green-400 origin-center transition-transform duration-200 ${selectedGroup === group && !isSwitchingSource ? 'scale-x-100' : 'scale-x-0'}`} />
-                            </button>
-                          ))}
+                              };
+                              container.addEventListener('wheel', handleWheel, { passive: false });
+                              (container as any)._wheelHandler = handleWheel;
+                            }
+                          }}
+                          onMouseLeave={() => {
+                            const container = groupContainerRef.current;
+                            if (container && (container as any)._wheelHandler) {
+                              container.removeEventListener('wheel', (container as any)._wheelHandler);
+                              delete (container as any)._wheelHandler;
+                            }
+                          }}
+                        >
+                          <div className='flex items-center gap-1.5 min-w-max'>
+                            {Object.keys(groupedChannels).map((group, index) => {
+                              const isSelectedGroup = selectedGroup === group && !isSwitchingSource;
+                              return (
+                                <button
+                                  type='button'
+                                  key={group}
+                                  data-group={group}
+                                  ref={(el) => {
+                                    groupButtonRefs.current[index] = el;
+                                  }}
+                                  onClick={() => handleGroupChange(group)}
+                                  disabled={isSwitchingSource}
+                                  className={`f1-tv-pill-btn flex-shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
+                                    isSwitchingSource
+                                      ? 'cursor-not-allowed border-transparent text-apex-muted/50 opacity-50'
+                                      : isSelectedGroup
+                                        ? 'border-apex-accent/40 bg-apex-selected text-apex-accent-on-soft font-semibold'
+                                        : 'border-transparent bg-apex-panel text-apex-muted hover:border-apex-line hover:bg-apex-soft hover:text-apex-text'
+                                  }`}
+                                  title={group}
+                                >
+                                  {group}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
 
-                    {/* 频道列表 */}
-                    <div ref={channelListRef} className='flex-1 overflow-y-auto space-y-2 pb-4'>
+                    {/* 频道滚动列表 */}
+                    <div ref={channelListRef} className='flex-1 overflow-y-auto p-3 space-y-2'>
                       {mergedChannelItems?.length > 0 ? (
                         mergedChannelItems.map(item => {
                           if (item.type === 'single') {
@@ -3041,64 +3079,67 @@ function LivePageClient() {
                             const isTesting = isTestingLineGroup(getItemChannels(item));
                             return (
                               <button
+                                type='button'
                                 key={channel.id}
                                 data-channel-id={channel.id}
+                                data-active={isActive ? 'true' : undefined}
                                 onClick={() => handlePlayLines(getItemChannels(item))}
                                 disabled={isSwitchingSource}
-                                className={`w-full p-3 rounded-lg text-left active:scale-[0.97] transition-[transform,background-color,color,border-color] duration-150 ${isSwitchingSource
-                                  ? 'opacity-50 cursor-not-allowed'
-                                  : isActive
-                                    ? 'bg-green-100 dark:bg-green-900/30 border border-green-300 dark:border-green-700'
-                                    : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                                  }`}
+                                className={`f1-tv-card w-full rounded-xl border p-2.5 text-left transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.99] ${
+                                  isSwitchingSource
+                                    ? 'cursor-not-allowed border-transparent opacity-50'
+                                    : isActive
+                                      ? 'border-apex-accent/45 bg-apex-selected/85'
+                                      : 'border-apex-line/60 bg-apex-panel/60 hover:border-apex-line hover:bg-apex-soft/70'
+                                }`}
                               >
                                 <div className='flex items-center gap-3'>
-                                  <div className='w-10 h-10 bg-gray-300 dark:bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden'>
+                                  <div className='flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border border-apex-line/60 bg-apex-surface p-1'>
                                     {channel.logo ? (
                                       <img
                                         src={getLogoUrl(channel.logo, currentSource?.key || '')}
                                         alt={channel.name}
-                                        className='w-full h-full rounded object-contain'
-                                        loading="lazy"
+                                        className='h-full w-full object-contain'
+                                        loading='lazy'
                                       />
                                     ) : (
-                                      <Tv className='w-5 h-5 text-gray-500' />
+                                      <Tv className='h-5 w-5 text-apex-muted' />
                                     )}
                                   </div>
                                   <div className='flex-1 min-w-0'>
-                                    <div className='flex items-center gap-2 min-w-0 overflow-hidden'>
-                                      <div className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate' title={channel.name}>
+                                    <div className='flex items-center justify-between gap-2'>
+                                      <div className='truncate text-sm font-semibold text-apex-text' title={channel.name}>
                                         {channel.name}
                                       </div>
+                                      <span
+                                        role='button'
+                                        aria-disabled={isTesting}
+                                        title={isTesting ? '测速中' : '测速'}
+                                        onClick={(e) => testLineGroup(e, getItemChannels(item))}
+                                        className={iconButtonClassName(isTesting)}
+                                      >
+                                        {isTesting ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Gauge className='h-3.5 w-3.5' />}
+                                      </span>
+                                    </div>
+                                    <div className='mt-1 flex items-center gap-2 min-w-0'>
+                                      <span className='truncate text-xs text-apex-muted' title={channel.group}>
+                                        {channel.group}
+                                      </span>
                                       {testLabel && (
                                         <span
                                           title={testLabel}
-                                          className={`flex-shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] leading-none ${
+                                          className={`flex-shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
                                             testResult?.status === 'ok'
-                                              ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
+                                              ? 'bg-apex-selected text-apex-accent-on-soft border border-apex-accent/25'
                                               : testResult?.status === 'fail'
-                                                ? 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300'
-                                                : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                                                ? 'bg-apex-error/10 text-apex-error'
+                                                : 'bg-apex-warning/15 text-apex-warning'
                                           }`}
                                         >
                                           {getLineTestBadge(channel)}
                                         </span>
                                       )}
                                     </div>
-                                    <div className='text-xs text-gray-500 dark:text-gray-400 mt-1 truncate' title={channel.group}>
-                                      {channel.group}
-                                    </div>
-                                  </div>
-                                  <div className='flex items-center gap-1 flex-shrink-0'>
-                                    <span
-                                      role='button'
-                                      aria-disabled={isTesting}
-                                      title={isTesting ? '测速中' : '测速'}
-                                      onClick={(e) => testLineGroup(e, getItemChannels(item))}
-                                      className={iconButtonClassName(isTesting)}
-                                    >
-                                      {isTesting ? <Loader2 className='w-4 h-4 animate-spin' /> : <Gauge className='w-4 h-4' />}
-                                    </span>
                                   </div>
                                 </div>
                               </button>
@@ -3117,100 +3158,102 @@ function LivePageClient() {
                             : '';
 
                           return (
-                            <div
-                              key={item.key}
-                              className='space-y-2'
-                            >
+                            <div key={item.key} className='space-y-1.5'>
                               <button
                                 type='button'
+                                data-active={hasActiveChild ? 'true' : undefined}
                                 onClick={() => {
                                   handlePlayLines(getItemChannels(item));
                                 }}
                                 disabled={isSwitchingSource}
-                                className={`w-full p-3 rounded-lg text-left active:scale-[0.97] transition-[transform,background-color,color,border-color] duration-150 ${isSwitchingSource
-                                  ? 'opacity-50 cursor-not-allowed'
-                                  : hasActiveChild
-                                    ? 'bg-green-100 dark:bg-green-900/30 border border-green-300 dark:border-green-700'
-                                    : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                                  }`}
+                                className={`f1-tv-card w-full rounded-xl border p-2.5 text-left transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.99] ${
+                                  isSwitchingSource
+                                    ? 'cursor-not-allowed border-transparent opacity-50'
+                                    : hasActiveChild
+                                      ? 'border-apex-accent/45 bg-apex-selected/85'
+                                      : 'border-apex-line/60 bg-apex-panel/60 hover:border-apex-line hover:bg-apex-soft/70'
+                                }`}
                               >
                                 <div className='flex items-center gap-3'>
-                                  <div className='w-10 h-10 bg-gray-300 dark:bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden'>
+                                  <div className='flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border border-apex-line/60 bg-apex-surface p-1'>
                                     {item.logo ? (
                                       <img
                                         src={getLogoUrl(item.logo, currentSource?.key || '')}
                                         alt={item.name}
-                                        className='w-full h-full rounded object-contain'
+                                        className='h-full w-full object-contain'
                                         loading='lazy'
                                       />
                                     ) : (
-                                      <Tv className='w-5 h-5 text-gray-500' />
+                                      <Tv className='h-5 w-5 text-apex-muted' />
                                     )}
                                   </div>
                                   <div className='flex-1 min-w-0'>
-                                    <div className='flex items-center gap-2 min-w-0 overflow-hidden'>
-                                      <div className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate' title={item.name}>
+                                    {/* 第一行：频道标题 + 水平紧凑操作区，标题绝不被挤压 */}
+                                    <div className='flex items-center justify-between gap-2'>
+                                      <div className='truncate text-sm font-semibold text-apex-text' title={item.name}>
                                         {item.name}
                                       </div>
+                                      <div className='flex items-center gap-1 flex-shrink-0'>
+                                        <span
+                                          role='button'
+                                          aria-disabled={isTestingLines}
+                                          title={isTestingLines ? '测速中' : '测速全部线路'}
+                                          onClick={(e) => testLineGroup(e, getItemChannels(item))}
+                                          className={iconButtonClassName(isTestingLines)}
+                                        >
+                                          {isTestingLines ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Gauge className='h-3.5 w-3.5' />}
+                                        </span>
+                                        <span
+                                          role='button'
+                                          aria-disabled={isTestingLines}
+                                          title='测速并选择推荐线路'
+                                          onClick={(e) => testAndPickLineGroup(e, getItemChannels(item), item.key)}
+                                          className={iconButtonClassName(isTestingLines)}
+                                        >
+                                          <Wand2 className='h-3.5 w-3.5' />
+                                        </span>
+                                        <span
+                                          role='button'
+                                          title={isExpanded ? '收起线路' : '展开线路'}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            toggleMergedChannel(item.key);
+                                          }}
+                                          className={iconButtonClassName(false, isExpanded)}
+                                        >
+                                          <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* 第二行：分组线路数 + 测速/推荐状态徽章 */}
+                                    <div className='mt-1 flex items-center justify-between gap-2 min-w-0'>
+                                      <span className='truncate text-xs text-apex-muted' title={item.group}>
+                                        {`${item.group} · ${item.channels.length} 条线路`}
+                                      </span>
                                       {isTestingLines ? (
-                                        <span className='flex-shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] leading-none bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'>
+                                        <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-warning/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-apex-warning'>
                                           测速中
                                         </span>
                                       ) : bestLine ? (
                                         <span
                                           title={`推荐线路${bestLineIndex + 1}${bestLineLabel ? ` ${bestLineLabel}` : ''}`}
-                                          className='flex-shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] leading-none bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
+                                          className='flex-shrink-0 whitespace-nowrap rounded-md border border-apex-accent/25 bg-apex-selected px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none tabular-nums text-apex-accent-on-soft'
                                         >
-                                          {`推荐${bestLineIndex + 1}${bestLineSpeed ? ` ${bestLineSpeed}` : ''}`}
+                                          {`推荐${bestLineIndex + 1}${bestLineSpeed ? ` · ${bestLineSpeed}` : ''}`}
                                         </span>
                                       ) : hasActiveChild ? (
-                                        <span className='flex-shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] leading-none bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'>
-                                          {`当前${activeLineIndex + 1}`}
+                                        <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-action-ink'>
+                                          {`线路${activeLineIndex + 1}`}
                                         </span>
                                       ) : null}
                                     </div>
-                                    <div className='text-xs text-gray-500 dark:text-gray-400 mt-1 truncate' title={item.group}>
-                                      {`${item.group} · ${item.channels.length} 条线路`}
-                                    </div>
-                                  </div>
-                                  <div className='flex items-center gap-1 flex-shrink-0'>
-                                    <div className='flex flex-col gap-1'>
-                                      <span
-                                        role='button'
-                                        aria-disabled={isTestingLines}
-                                        title={isTestingLines ? '测速中' : '测速'}
-                                        onClick={(e) => testLineGroup(e, getItemChannels(item))}
-                                        className={iconButtonClassName(isTestingLines)}
-                                      >
-                                        {isTestingLines ? <Loader2 className='w-4 h-4 animate-spin' /> : <Gauge className='w-4 h-4' />}
-                                      </span>
-                                      <span
-                                        role='button'
-                                        aria-disabled={isTestingLines}
-                                        title='测速并选择推荐线路'
-                                        onClick={(e) => testAndPickLineGroup(e, getItemChannels(item), item.key)}
-                                        className={iconButtonClassName(isTestingLines)}
-                                      >
-                                        <Wand2 className='w-4 h-4' />
-                                      </span>
-                                    </div>
-                                    <span
-                                      role='button'
-                                      title={isExpanded ? '收起' : '展开'}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggleMergedChannel(item.key);
-                                      }}
-                                      className={iconButtonClassName(false, isExpanded)}
-                                    >
-                                      <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-                                    </span>
                                   </div>
                                 </div>
                               </button>
 
                               {isExpanded && (
-                                <div className='ptv-content-in pl-4 space-y-2'>
+                                <div className='ptv-content-in ml-5 border-l border-apex-line pl-3 space-y-1.5 py-0.5'>
                                   {item.channels.map((channel, index) => {
                                     const isActive = channel.id === currentChannel?.id;
                                     const testLabel = getLineTestLabel(channel);
@@ -3221,44 +3264,45 @@ function LivePageClient() {
                                         key={channel.id}
                                         type='button'
                                         data-channel-id={channel.id}
+                                        data-active={isActive ? 'true' : undefined}
                                         onClick={() => handleChannelChange(channel)}
                                         disabled={isSwitchingSource}
-                                        className={`w-full p-3 rounded-lg text-left text-sm active:scale-[0.97] transition-[transform,background-color,color,border-color] duration-150 ${
+                                        className={`f1-tv-line-btn w-full rounded-lg border px-3 py-2 text-left text-xs transition-colors duration-150 active:scale-[0.99] ${
                                           isSwitchingSource
-                                            ? 'opacity-50 cursor-not-allowed'
+                                            ? 'cursor-not-allowed border-transparent opacity-50'
                                             : isActive
-                                              ? 'bg-green-100 dark:bg-green-900/30 border border-green-300 dark:border-green-700'
-                                              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                                              ? 'border-apex-accent/45 bg-apex-selected/85'
+                                              : 'border-apex-line/50 bg-apex-surface hover:border-apex-line hover:bg-apex-soft/70'
                                         }`}
                                       >
-                                        <div className='flex items-center gap-3'>
-                                          <span className='flex-shrink-0 whitespace-nowrap font-medium text-gray-900 dark:text-gray-100 flex items-center gap-2'>
-                                            <GitBranch className='w-4 h-4 text-gray-500 dark:text-gray-400' />
-                                            {`线路${index + 1}`}
+                                        <div className='flex items-center justify-between gap-2'>
+                                          <span className='flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-apex-text'>
+                                            <GitBranch className={`h-3.5 w-3.5 ${isActive ? 'text-apex-accent' : 'text-apex-muted'}`} />
+                                            <span>{`线路 ${index + 1}`}</span>
                                           </span>
-                                          <div className='flex flex-1 min-w-0 items-center justify-end gap-2 overflow-hidden text-xs'>
+                                          <div className='flex flex-1 min-w-0 items-center justify-end gap-1.5 overflow-hidden'>
                                             {testLabel && (
                                               <span
                                                 title={testLabel}
-                                                className={`min-w-0 truncate ${
+                                                className={`min-w-0 truncate font-mono text-[11px] tabular-nums ${
                                                   testResult?.status === 'ok'
-                                                    ? 'text-green-600 dark:text-green-400'
+                                                    ? 'text-apex-accent-on-soft'
                                                     : testResult?.status === 'fail'
-                                                      ? 'text-red-500 dark:text-red-400'
-                                                      : 'text-amber-600 dark:text-amber-400'
+                                                      ? 'text-apex-error'
+                                                      : 'text-apex-warning'
                                                 }`}
                                               >
                                                 {testLabel}
                                               </span>
                                             )}
                                             {isBestLine && (
-                                              <span className='flex-shrink-0 whitespace-nowrap rounded bg-green-100 px-2 py-0.5 text-green-700 dark:bg-green-900/40 dark:text-green-300'>
+                                              <span className='flex-shrink-0 whitespace-nowrap rounded-md border border-apex-accent/25 bg-apex-selected px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-accent-on-soft'>
                                                 推荐
                                               </span>
                                             )}
                                             {isActive && (
-                                              <span className='flex-shrink-0 whitespace-nowrap text-green-600 dark:text-green-400'>
-                                                当前播放
+                                              <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-action-ink'>
+                                                播放中
                                               </span>
                                             )}
                                           </div>
@@ -3273,29 +3317,17 @@ function LivePageClient() {
                         })
                       ) : (
                         <div className='flex flex-col items-center justify-center py-12 text-center'>
-                          <div className='w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4'>
+                          <div className='mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-apex-line bg-apex-soft text-apex-muted'>
                             {searchKeyword ? (
-                              <svg
-                                className='w-8 h-8 text-gray-400 dark:text-gray-600'
-                                fill='none'
-                                stroke='currentColor'
-                                viewBox='0 0 24 24'
-                              >
-                                <path
-                                  strokeLinecap='round'
-                                  strokeLinejoin='round'
-                                  strokeWidth={2}
-                                  d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'
-                                />
-                              </svg>
+                              <Search className='h-5 w-5' />
                             ) : (
-                              <Tv className='w-8 h-8 text-gray-400 dark:text-gray-600' />
+                              <Tv className='h-5 w-5' />
                             )}
                           </div>
-                          <p className='text-gray-500 dark:text-gray-400 font-medium'>
+                          <p className='text-sm font-semibold text-apex-text'>
                             {searchKeyword ? '未找到匹配的频道' : '暂无可用频道'}
                           </p>
-                          <p className='text-sm text-gray-400 dark:text-gray-500 mt-1'>
+                          <p className='mt-1 text-xs text-apex-muted'>
                             {searchKeyword ? '请尝试其他搜索关键词' : '请选择其他直播源或稍后再试'}
                           </p>
                         </div>
@@ -3306,52 +3338,60 @@ function LivePageClient() {
 
                 {/* 直播源 Tab 内容 */}
                 {activeTab === 'sources' && (
-                  <div className='ptv-content-in flex flex-col h-full mt-4'>
-                    <div className='flex-1 overflow-y-auto space-y-2 pb-20'>
+                  <div className='ptv-content-in flex flex-1 min-h-0 flex-col'>
+                    <div className='flex-1 overflow-y-auto p-3 space-y-2'>
                       {liveSources?.length > 0 ? (
                         liveSources.map((source) => {
                           const isCurrentSource = source.key === currentSource?.key;
                           return (
-                            <div
+                            <button
+                              type='button'
                               key={source.key}
+                              data-active={isCurrentSource ? 'true' : undefined}
                               onClick={() => !isCurrentSource && handleSourceChange(source)}
-                              className={`flex items-start gap-3 px-2 py-3 rounded-lg transition-all select-none duration-200 relative
-                                ${isCurrentSource
-                                  ? 'bg-green-500/10 dark:bg-green-500/20 border-green-500/30 border'
-                                  : 'hover:bg-gray-200/50 dark:hover:bg-white/10 hover:scale-[1.02] cursor-pointer'
-                                }`.trim()}
+                              className={`f1-tv-card flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors duration-150 ${
+                                isCurrentSource
+                                  ? 'border-apex-accent/45 bg-apex-selected/85'
+                                  : 'border-apex-line/60 bg-apex-panel/60 hover:border-apex-line hover:bg-apex-soft/70 cursor-pointer'
+                              }`}
                             >
-                              {/* 图标 */}
-                              <div className='w-12 h-12 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center flex-shrink-0'>
-                                <Radio className='w-6 h-6 text-gray-500' />
+                              <div
+                                className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border ${
+                                  isCurrentSource
+                                    ? 'border-apex-accent/30 bg-apex-surface text-apex-accent'
+                                    : 'border-apex-line/70 bg-apex-surface text-apex-muted'
+                                }`}
+                              >
+                                <Radio className='h-5 w-5' />
                               </div>
 
-                              {/* 信息 */}
                               <div className='flex-1 min-w-0'>
-                                <div className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate'>
-                                  {source.name}
+                                <div className='flex items-center justify-between gap-2'>
+                                  <div className='truncate text-sm font-semibold text-apex-text'>
+                                    {source.name}
+                                  </div>
+                                  {isCurrentSource && (
+                                    <span className='flex-shrink-0 rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold text-apex-action-ink'>
+                                      当前
+                                    </span>
+                                  )}
                                 </div>
-                                <div className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-                                  {!source.channelNumber || source.channelNumber === 0 ? '-' : `${source.channelNumber} 个频道`}
+                                <div className='mt-0.5 font-mono text-xs tabular-nums text-apex-muted'>
+                                  {!source.channelNumber || source.channelNumber === 0 ? '频道数未知' : `${source.channelNumber} 个频道`}
                                 </div>
                               </div>
-
-                              {/* 当前标识 */}
-                              {isCurrentSource && (
-                                <div className='absolute top-2 right-2 w-2 h-2 bg-green-500 rounded-full'></div>
-                              )}
-                            </div>
+                            </button>
                           );
                         })
                       ) : (
                         <div className='flex flex-col items-center justify-center py-12 text-center'>
-                          <div className='w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4'>
-                            <Radio className='w-8 h-8 text-gray-400 dark:text-gray-600' />
+                          <div className='mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-apex-line bg-apex-soft text-apex-muted'>
+                            <Radio className='h-5 w-5' />
                           </div>
-                          <p className='text-gray-500 dark:text-gray-400 font-medium'>
+                          <p className='text-sm font-semibold text-apex-text'>
                             暂无可用直播源
                           </p>
-                          <p className='text-sm text-gray-400 dark:text-gray-500 mt-1'>
+                          <p className='mt-1 text-xs text-apex-muted'>
                             请检查网络连接或联系管理员添加直播源
                           </p>
                         </div>
@@ -3360,65 +3400,20 @@ function LivePageClient() {
                   </div>
                 )}
               </div>
-            </div>
-        {/* 当前频道信息 */}
-        {currentChannel && (
-          <section className='f1-broadcast-channel-info' aria-label='频道信息与节目单'>
-            <div className='f1-broadcast-channel-heading flex flex-col lg:flex-row gap-4'>
-              {/* 频道图标+名称 - 在小屏幕上占100%，大屏幕占20% */}
-              <div className='w-full flex-shrink-0'>
-                <div className='flex items-center gap-4'>
-                  <div className='w-20 h-20 bg-gray-300 dark:bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden'>
-                    {currentChannel.logo ? (
-                      <img
-                        src={getLogoUrl(currentChannel.logo, currentSource?.key || '')}
-                        alt={currentChannel.name}
-                        className='w-full h-full rounded object-contain'
-                        loading="lazy"
-                      />
-                    ) : (
-                      <Tv className='w-10 h-10 text-gray-500' />
-                    )}
-                  </div>
-                  <div className='flex-1 min-w-0'>
-                    <div className='flex items-center gap-3'>
-                      <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 truncate'>
-                        {currentChannel.name}
-                      </h3>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleToggleFavorite();
-                        }}
-                        className='flex-shrink-0 hover:opacity-80 transition-opacity'
-                        title={favorited ? '取消收藏' : '收藏'}
-                      >
-                        <FavoriteIcon filled={favorited} />
-                      </button>
-                    </div>
-                    <p className='text-sm text-gray-500 dark:text-gray-400 truncate'>
-                      {currentSource?.name} {' > '} {currentChannel.group}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
+            </aside>
 
-            {/* EPG节目单 */}
-            <div className='f1-broadcast-programs'><h2>节目单</h2>
-            <EpgScrollableRow
-              programs={epgData?.programs || []}
-              currentTime={new Date()}
-              isLoading={isEpgLoading}
-              compact
-            />
-            </div>
-          </section>
-        )}
+            {/* 左列下：今日节目单（桌面端横向卡片/时间线，空态自动收紧为单行） */}
+            {currentChannel && (
+              <section className='f1-tv-epg-card' aria-label='今日节目单'>
+                <EpgScrollableRow
+                  programs={epgData?.programs || []}
+                  currentTime={new Date()}
+                  isLoading={isEpgLoading}
+                />
+              </section>
+            )}
           </div>
         </div>
-
-
       </div>
     </PageLayout>
   );
@@ -3429,14 +3424,14 @@ const FavoriteIcon = ({ filled }: { filled: boolean }) => {
   if (filled) {
     return (
       <svg
-        className='h-6 w-6'
+        className='h-4 w-4'
         viewBox='0 0 24 24'
         xmlns='http://www.w3.org/2000/svg'
       >
         <path
           d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'
-          fill="var(--ptv-error)" /* Tailwind red-500 */
-          stroke="var(--ptv-error)"
+          fill='var(--ptv-error)'
+          stroke='var(--ptv-error)'
           strokeWidth='2'
           strokeLinecap='round'
           strokeLinejoin='round'
@@ -3445,7 +3440,7 @@ const FavoriteIcon = ({ filled }: { filled: boolean }) => {
     );
   }
   return (
-    <Heart className='h-6 w-6 stroke-[1] text-gray-600 dark:text-gray-300' />
+    <Heart className='h-4 w-4 stroke-[1.75]' />
   );
 };
 
