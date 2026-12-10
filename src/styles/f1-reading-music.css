@@ -116,14 +116,17 @@
 .f1-reader-drawer-heading button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 40px; }
 .f1-reader-drawer-list { padding-top: 14px; }
 .f1-reader-tts-bar {
+  visibility: visible;
   opacity: 1;
   transform: translateY(0);
-  transition: transform 200ms var(--f1-ease-enter, var(--ptv-ease)), opacity 200ms var(--f1-ease-enter, var(--ptv-ease));
+  transition: transform 200ms var(--f1-ease-enter, var(--ptv-ease)), opacity 200ms var(--f1-ease-enter, var(--ptv-ease)), visibility 0s linear 0s;
 }
 .f1-reader-tts-bar[data-visible='false'] {
+  visibility: hidden;
   opacity: 0;
   transform: translateY(100%);
   pointer-events: none;
+  transition: transform 200ms var(--f1-ease-exit, var(--ptv-ease)), opacity 200ms var(--f1-ease-exit, var(--ptv-ease)), visibility 0s linear 200ms;
 }
 .f1-reader-tts-bar > div, .f1-reader-tts-panel > div { border-color: var(--ptv-line); background: var(--ptv-panel); color: var(--ptv-text); }
 .f1-reader-tts-panel > div { max-height: min(65vh, 38rem); overflow-y: auto; }

@@ -687,9 +687,19 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
   >(null);
   const [ttsBarVisible, setTtsBarVisible] = useState(false);
   const [ttsPanelOpen, setTtsPanelOpen] = useState(false);
+  const ttsBarRef = useRef<HTMLDivElement | null>(null);
   const tocPresence = usePresence(tocOpen, 170);
   const settingsPresence = usePresence(settingsOpen, 170);
   const ttsPanelPresence = usePresence(ttsBarVisible && ttsPanelOpen, 150);
+
+  useEffect(() => {
+    const el = ttsBarRef.current;
+    if (!el) return;
+    el.toggleAttribute('inert', !ttsBarVisible);
+    if (!ttsBarVisible && el.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
+  }, [ttsBarVisible]);
   const [ttsCurrentTime, setTtsCurrentTime] = useState(0);
   const [ttsDuration, setTtsDuration] = useState(0);
   const [ttsSeekValue, setTtsSeekValue] = useState(0);
@@ -1595,6 +1605,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
       </div>
 
       <div
+        ref={ttsBarRef}
         className='f1-reader-tts-bar absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto w-[min(94vw,34rem)]'
         data-visible={String(ttsBarVisible)}
         aria-hidden={!ttsBarVisible}
@@ -1608,6 +1619,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                   step={0.1}
                   value={Math.min(ttsSeekValue, Math.max(ttsDuration, 0))}
                   disabled={!ttsAvailable || ttsDuration <= 0}
+                  tabIndex={ttsBarVisible ? undefined : -1}
                   onPointerDown={() => setTtsSeeking(true)}
                   onChange={(e) => setTtsSeekValue(Number(e.target.value))}
                   onPointerUp={(e) => {
@@ -1626,6 +1638,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                     type='button'
                     onClick={() => void toggleTtsPlayback()}
                     disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
+                    tabIndex={ttsBarVisible ? undefined : -1}
                     className={cn(READER_PLAY_BUTTON, 'h-10 w-10')}
                   >
                     {ttsLoadingChunkIndex !== null ? (
@@ -1662,6 +1675,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                   <button
                     type='button'
                     onClick={() => setTtsPanelOpen((prev) => !prev)}
+                    tabIndex={ttsBarVisible ? undefined : -1}
                     className={cn(READER_ICON_BUTTON, 'h-9 w-9')}
                   >
                     <ChevronUp
@@ -2085,12 +2099,22 @@ export default function BookReadPage() {
   const [ttsCurrentChapterTitle, setTtsCurrentChapterTitle] = useState('');
   const [ttsBarVisible, setTtsBarVisible] = useState(false);
   const [ttsPanelOpen, setTtsPanelOpen] = useState(false);
+  const ttsBarRef = useRef<HTMLDivElement | null>(null);
   const tocPresence = usePresence(tocOpen, 170);
   const settingsPresence = usePresence(settingsOpen, 170);
   const ttsPanelPresence = usePresence(
     manifest?.format === 'epub' && ttsBarVisible && ttsPanelOpen,
     150
   );
+
+  useEffect(() => {
+    const el = ttsBarRef.current;
+    if (!el) return;
+    el.toggleAttribute('inert', !ttsBarVisible);
+    if (!ttsBarVisible && el.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
+  }, [ttsBarVisible, manifest?.format]);
   const [ttsCurrentTime, setTtsCurrentTime] = useState(0);
   const [ttsDuration, setTtsDuration] = useState(0);
   const [ttsSeekValue, setTtsSeekValue] = useState(0);
@@ -3820,6 +3844,7 @@ export default function BookReadPage() {
       {manifest.format === 'epub' ? (
         <>
           <div
+            ref={ttsBarRef}
             className='f1-reader-tts-bar absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto w-[min(94vw,34rem)]'
             data-visible={String(ttsBarVisible)}
             aria-hidden={!ttsBarVisible}
@@ -3833,6 +3858,7 @@ export default function BookReadPage() {
                   step={0.1}
                   value={Math.min(ttsSeekValue, Math.max(ttsDuration, 0))}
                   disabled={!ttsAvailable || ttsDuration <= 0}
+                  tabIndex={ttsBarVisible ? undefined : -1}
                   onPointerDown={() => setTtsSeeking(true)}
                   onMouseDown={() => setTtsSeeking(true)}
                   onTouchStart={() => setTtsSeeking(true)}
@@ -3879,6 +3905,7 @@ export default function BookReadPage() {
                     type='button'
                     onClick={() => void toggleTtsPlayback()}
                     disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
+                    tabIndex={ttsBarVisible ? undefined : -1}
                     className={cn(READER_PLAY_BUTTON, 'h-10 w-10')}
                   >
                     {ttsLoadingChunkIndex !== null ? (
@@ -3918,6 +3945,7 @@ export default function BookReadPage() {
                   <button
                     type='button'
                     onClick={() => setTtsPanelOpen((prev) => !prev)}
+                    tabIndex={ttsBarVisible ? undefined : -1}
                     className={cn(READER_ICON_BUTTON, 'h-9 w-9')}
                   >
                     <ChevronUp
