@@ -2,7 +2,19 @@
 
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
-import { AlertTriangle, ChevronDown, Download, Info, Loader2, Play, Radio, SlidersHorizontal } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronDown,
+  Download,
+  Info,
+  Loader2,
+  PanelRightClose,
+  PanelRightOpen,
+  Play,
+  Radio,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -537,36 +549,44 @@ export default function WebLivePage() {
       <div className='ptv-live-page apex-live-content f1-web-live-page'>
         <div className='f1-network-reference-main flex flex-col gap-4'>
         <LiveTabs active='web-live' />
-        <div className='f1-broadcast-page-heading flex items-center justify-between gap-4 py-1'>
-          <h1 className='text-xl font-semibold text-apex-text flex items-center gap-2.5 min-w-0 flex-1'>
-            <Radio className='w-5 h-5 text-apex-error flex-shrink-0' />
-            <div className='min-w-0 flex-1'>
-              <div className='truncate'>
-                {currentSource?.name || '网络直播'}
-              </div>
-            </div>
-          </h1>
+        <header className='f1-broadcast-page-heading flex items-center justify-between gap-4'>
+          <div className='flex items-center gap-3 min-w-0 flex-1'>
+            <span className='inline-flex items-center gap-1.5 rounded-lg border border-apex-accent/25 bg-apex-selected px-2.5 py-1 text-xs font-semibold tracking-wide text-apex-accent-on-soft flex-shrink-0'>
+              <Radio className='h-3.5 w-3.5' />
+              <span>直播</span>
+            </span>
+            <h1 className='flex items-center gap-2 text-base sm:text-lg font-semibold text-apex-text min-w-0 flex-1'>
+              <span className='truncate text-apex-muted font-medium'>
+                {currentSource ? webLivePlatformName(currentSource.platform) : '网络直播'}
+              </span>
+              {currentSource?.name && (
+                <>
+                  <span className='text-apex-line flex-shrink-0' aria-hidden='true'>/</span>
+                  <span className='truncate text-apex-text'>
+                    {currentSource.name}
+                  </span>
+                </>
+              )}
+            </h1>
+          </div>
+
           <div className='f1-broadcast-view-toggle hidden lg:flex flex-shrink-0'>
             <button
               type='button'
               onClick={() => setIsChannelListCollapsed(!isChannelListCollapsed)}
-              className='group relative inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-apex-surface hover:bg-apex-soft border border-apex-line text-apex-text transition-colors duration-150'
+              className='f1-tv-toggle-btn inline-flex items-center gap-2 rounded-xl border border-apex-line bg-apex-surface px-3.5 py-2 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
+              title={isChannelListCollapsed ? '展开房间列表' : '收起房间列表'}
+              aria-pressed={!isChannelListCollapsed}
             >
-              <svg
-                className={`w-3.5 h-3.5 text-apex-muted transition-transform duration-200 ${isChannelListCollapsed ? 'rotate-180' : 'rotate-0'}`}
-                fill='none'
-                stroke='currentColor'
-                viewBox='0 0 24 24'
-              >
-                <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M9 5l7 7-7 7' />
-              </svg>
-              <span className='text-xs font-medium'>
-                {isChannelListCollapsed ? '展开列表' : '收起列表'}
-              </span>
-              <span className={`h-1.5 w-1.5 rounded-full transition-colors ${isChannelListCollapsed ? 'bg-amber-400' : 'bg-apex-action'}`} />
+              {isChannelListCollapsed ? (
+                <PanelRightOpen className='h-4 w-4 text-apex-accent' />
+              ) : (
+                <PanelRightClose className='h-4 w-4 text-apex-muted' />
+              )}
+              <span>{isChannelListCollapsed ? '展开列表' : '收起列表'}</span>
             </button>
           </div>
-        </div>
+        </header>
 
         <nav className='f1-web-live-platform-tabs' aria-label='直播平台'>
           <button type='button' aria-pressed={!selectedPlatform} onClick={clearPlatformFilter} disabled={webLiveSync.shouldDisableControls}>全部</button>
@@ -653,9 +673,158 @@ export default function WebLivePage() {
                 </div>
               </div>
 
-              {currentSource && (
-                <WebLiveRoomDetails source={currentSource} info={streamInfo} loading={isVideoLoading} error={!!errorMessage} playerState={managedStream ? playerState : undefined} />
+              {(currentSource || (playback?.kind === 'stream' && originalVideoUrl && !webLiveSync.isInRoom)) && (
+                <div className='f1-tv-channel-bar'>
+                  {currentSource && (
+                    <WebLiveRoomDetails source={currentSource} info={streamInfo} loading={isVideoLoading} error={!!errorMessage} playerState={managedStream ? playerState : undefined} />
+                  )}
+
+                  {/* 外部播放器栏 - 与电视直播保持一致 */}
+                  {currentSource && playback?.kind === 'stream' && originalVideoUrl && !webLiveSync.isInRoom && (
+                    <div className='flex flex-col sm:flex-row sm:items-center gap-2 border-t border-apex-line/70 bg-apex-panel/60 px-4 py-2.5 sm:px-5'>
+                      <span className='text-[11px] font-medium tracking-wide text-apex-muted flex-shrink-0'>
+                        外部播放
+                      </span>
+                      <div className='flex items-center gap-1.5 overflow-x-auto scrollbar-hide sm:flex-wrap'>
+                        {/* 网页播放 */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            const roomUrl = getRoomUrl(currentSource);
+                            if (roomUrl) {
+                              window.open(roomUrl, '_blank');
+                            }
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='网页播放'
+                        >
+                          <svg
+                            className='h-3.5 w-3.5 flex-shrink-0 text-apex-muted'
+                            fill='none'
+                            stroke='currentColor'
+                            viewBox='0 0 24 24'
+                            xmlns='http://www.w3.org/2000/svg'
+                          >
+                            <path
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth={2}
+                              d='M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25'
+                            />
+                          </svg>
+                          <span>网页</span>
+                        </button>
+
+                        {/* PotPlayer */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (originalVideoUrl) {
+                              window.open(`potplayer://${originalVideoUrl}`, '_blank');
+                            }
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='PotPlayer'
+                        >
+                          <img src='/players/potplayer.png' alt='PotPlayer' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>PotPlayer</span>
+                        </button>
+
+                        {/* VLC */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (originalVideoUrl) {
+                              window.open(`vlc://${originalVideoUrl}`, '_blank');
+                            }
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='VLC'
+                        >
+                          <img src='/players/vlc.png' alt='VLC' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>VLC</span>
+                        </button>
+
+                        {/* MPV */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (originalVideoUrl) {
+                              window.open(`mpv://${originalVideoUrl}`, '_blank');
+                            }
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='MPV'
+                        >
+                          <img src='/players/mpv.png' alt='MPV' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>MPV</span>
+                        </button>
+
+                        {/* MX Player */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (originalVideoUrl) {
+                              window.open(
+                                `intent://${originalVideoUrl}#Intent;package=com.mxtech.videoplayer.ad;S.title=${encodeURIComponent(
+                                  currentSource?.name || '直播'
+                                )};end`,
+                                '_blank'
+                              );
+                            }
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='MX Player'
+                        >
+                          <img src='/players/mxplayer.png' alt='MX Player' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>MX Player</span>
+                        </button>
+
+                        {/* nPlayer */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (originalVideoUrl) {
+                              window.open(`nplayer-${originalVideoUrl}`, '_blank');
+                            }
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='nPlayer'
+                        >
+                          <img src='/players/nplayer.png' alt='nPlayer' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>nPlayer</span>
+                        </button>
+
+                        {/* IINA */}
+                        <button
+                          type='button'
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (originalVideoUrl) {
+                              window.open(
+                                `iina://weblink?url=${encodeURIComponent(originalVideoUrl)}`,
+                                '_blank'
+                              );
+                            }
+                          }}
+                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                          title='IINA'
+                        >
+                          <img src='/players/iina.png' alt='IINA' className='h-3.5 w-3.5 flex-shrink-0' />
+                          <span>IINA</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
+
               {playback?.kind === 'stream' && playback.url && playback.liveStatus !== 'offline' && (
                 managedStream && variant ? <WebLivePlaybackControls
                   variants={variants}
@@ -727,243 +896,95 @@ export default function WebLivePage() {
                 </section>
               )}
 
-              {/* 外部播放器按钮 */}
-              {currentSource && playback?.kind === 'stream' && originalVideoUrl && !webLiveSync.isInRoom && (
-                <div className='ptv-room-tools'>
-                  <span className='ptv-room-tools-label'>外部播放</span>
-                  <div className='min-w-0 overflow-x-auto'>
-                    <div className='flex w-max items-center gap-1.5'>
-                      {/* 网页播放 */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          const roomUrl = getRoomUrl(currentSource);
-                          if (roomUrl) {
-                            window.open(roomUrl, '_blank');
-                          }
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='网页播放'
-                      >
-                        <svg
-                          className='w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-200'
-                          fill='none'
-                          stroke='currentColor'
-                          viewBox='0 0 24 24'
-                          xmlns='http://www.w3.org/2000/svg'
-                        >
-                          <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25'
-                          />
-                        </svg>
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          网页播放
-                        </span>
-                      </button>
+            </div>
 
-                      {/* PotPlayer */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          if (originalVideoUrl) {
-                            window.open(`potplayer://${originalVideoUrl}`, '_blank');
-                          }
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='PotPlayer'
-                      >
-                        <img
-                          src='/players/potplayer.png'
-                          alt='PotPlayer'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          PotPlayer
+            <aside className='ptv-player-panel f1-room-panel overflow-hidden' aria-label='直播房间列表'>
+              <div className='flex h-full flex-col overflow-hidden'>
+                <div className='flex-shrink-0 border-b border-apex-line/80 px-4 py-3'>
+                  <div className='flex items-center justify-between gap-2'>
+                    <h2 className='text-sm font-semibold text-apex-text'>直播房间</h2>
+                    <span className='rounded-md bg-apex-selected px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-apex-accent-on-soft'>
+                      {filteredSources.length}
+                    </span>
+                  </div>
+                  {selectedPlatform && (
+                    <div className='mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-apex-accent/30 bg-apex-selected px-2.5 py-1.5'>
+                      <div className='flex items-center gap-1.5 min-w-0 text-xs'>
+                        <span className='text-apex-muted-on-soft'>已筛选:</span>
+                        <span className='truncate font-semibold text-apex-accent-on-soft'>
+                          {webLivePlatformName(selectedPlatform)}
                         </span>
-                      </button>
-
-                      {/* VLC */}
+                      </div>
                       <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          if (originalVideoUrl) {
-                            window.open(`vlc://${originalVideoUrl}`, '_blank');
-                          }
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='VLC'
+                        type='button'
+                        onClick={clearPlatformFilter}
+                        className='f1-tv-icon-btn inline-flex h-6 w-6 items-center justify-center rounded-md text-apex-accent-on-soft transition-colors hover:bg-apex-surface/70'
+                        title='清除平台筛选'
+                        aria-label='清除平台筛选'
                       >
-                        <img
-                          src='/players/vlc.png'
-                          alt='VLC'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          VLC
-                        </span>
-                      </button>
-
-                      {/* MPV */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          if (originalVideoUrl) {
-                            window.open(`mpv://${originalVideoUrl}`, '_blank');
-                          }
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='MPV'
-                      >
-                        <img
-                          src='/players/mpv.png'
-                          alt='MPV'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          MPV
-                        </span>
-                      </button>
-
-                      {/* MX Player */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          if (originalVideoUrl) {
-                            window.open(
-                              `intent://${originalVideoUrl}#Intent;package=com.mxtech.videoplayer.ad;S.title=${encodeURIComponent(
-                                currentSource?.name || '直播'
-                              )};end`,
-                              '_blank'
-                            );
-                          }
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='MX Player'
-                      >
-                        <img
-                          src='/players/mxplayer.png'
-                          alt='MX Player'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          MX Player
-                        </span>
-                      </button>
-
-                      {/* nPlayer */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          if (originalVideoUrl) {
-                            window.open(`nplayer-${originalVideoUrl}`, '_blank');
-                          }
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='nPlayer'
-                      >
-                        <img
-                          src='/players/nplayer.png'
-                          alt='nPlayer'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          nPlayer
-                        </span>
-                      </button>
-
-                      {/* IINA */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          if (originalVideoUrl) {
-                            window.open(
-                              `iina://weblink?url=${encodeURIComponent(originalVideoUrl)}`,
-                              '_blank'
-                            );
-                          }
-                        }}
-                        className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
-                        title='IINA'
-                      >
-                        <img
-                          src='/players/iina.png'
-                          alt='IINA'
-                          className='w-4 h-4 flex-shrink-0'
-                        />
-                        <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                          IINA
-                        </span>
+                        <X className='h-3.5 w-3.5' />
                       </button>
                     </div>
-                  </div>
+                  )}
                 </div>
-              )}
 
-            </div>
-
-            <div className='ptv-player-panel f1-room-panel overflow-hidden'>
-              <div className='px-4 py-0 h-full flex flex-col overflow-hidden'>
-                <>
-                  <div id='network-room-list' className='ptv-content-in f1-broadcast-list flex-1 overflow-y-auto space-y-2 pb-4 mt-4'>
-                    <div className='f1-broadcast-list-heading'><h2>直播房间</h2><span>{filteredSources.length} 个房间</span></div>
-                    {selectedPlatform && (
-                      <div className='mb-3 flex items-center justify-between px-2 py-2 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800'>
-                        <div className='flex items-center gap-2'>
-                          <span className='text-xs text-green-700 dark:text-green-300'>筛选平台:</span>
-                          <span className='text-sm font-medium text-green-800 dark:text-green-200'>
-                            {webLivePlatformName(selectedPlatform)}
-                          </span>
-                        </div>
+                <div id='network-room-list' className='ptv-content-in flex-1 overflow-y-auto p-3 space-y-2'>
+                  {sourcesError ? (
+                    <div role='alert' className='rounded-xl border border-apex-error/30 bg-apex-error/10 p-4 text-sm text-apex-error space-y-3'>
+                      <p>{sourcesError}</p>
+                      <button type='button' onClick={() => window.location.reload()} className='f1-manga-retry'>重试</button>
+                    </div>
+                  ) : filteredSources.length > 0 ? (
+                    filteredSources.map((source) => {
+                      const isActive = source.key === currentSource?.key;
+                      return (
                         <button
-                          onClick={clearPlatformFilter}
-                          className='text-xs text-green-700 dark:text-green-300 hover:text-green-900 dark:hover:text-green-100 underline'
+                          key={source.key}
+                          type='button'
+                          data-active={isActive ? 'true' : undefined}
+                          onClick={() => handleSourceClick(source)}
+                          disabled={webLiveSync.shouldDisableControls}
+                          aria-pressed={isActive}
+                          className={`f1-tv-card w-full rounded-xl border p-2.5 text-left transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.99] ${
+                            isActive
+                              ? 'border-apex-accent/45 bg-apex-selected/85'
+                              : 'border-apex-line/60 bg-apex-panel/60 hover:border-apex-line hover:bg-apex-soft/70'
+                          } ${webLiveSync.shouldDisableControls ? 'cursor-not-allowed opacity-50' : ''}`}
                         >
-                          清除筛选
-                        </button>
-                      </div>
-                    )}
-                    {sourcesError ? (
-                      <div role='alert' className='px-2 py-4 text-sm text-red-600 dark:text-red-400'><p>{sourcesError}</p><button type='button' onClick={() => window.location.reload()} className='f1-manga-retry'>重试</button></div>
-                    ) : filteredSources.length > 0 ? (
-                      filteredSources.map((source) => {
-                        const isActive = source.key === currentSource?.key;
-                        return (
-                          <button
-                            key={source.key}
-                            onClick={() => handleSourceClick(source)}
-                            disabled={webLiveSync.shouldDisableControls}
-                            aria-pressed={isActive}
-                            className={`f1-broadcast-room w-full p-3 rounded-lg text-left active:scale-[0.97] transition-[transform,background-color,color,border-color] duration-150 ${isActive ? 'bg-green-100 dark:bg-green-900/30 border border-green-300 dark:border-green-700' : 'hover:bg-gray-100 dark:hover:bg-gray-700'} ${webLiveSync.shouldDisableControls ? 'opacity-50 cursor-not-allowed' : ''}`}
-                          >
-                            <div className='flex items-center gap-3'>
-                              <WebLiveAvatar avatar={isActive ? streamInfo?.avatar || source.avatar : source.avatar} cover={isActive ? streamInfo?.cover || source.cover : source.cover} />
-                              <div className='flex-1 min-w-0'>
-                                <div className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate'>{source.name}</div>
-                                <div className='text-xs text-gray-500 dark:text-gray-400 mt-1'>{webLiveSourceLabel(source)}</div>
+                          <div className='flex items-center gap-3'>
+                            <WebLiveAvatar avatar={isActive ? streamInfo?.avatar || source.avatar : source.avatar} cover={isActive ? streamInfo?.cover || source.cover : source.cover} />
+                            <div className='flex-1 min-w-0'>
+                              <div className='flex items-center justify-between gap-2'>
+                                <div className='truncate text-sm font-semibold text-apex-text' title={source.name}>
+                                  {source.name}
+                                </div>
+                                {isActive && (
+                                  <span className='flex-shrink-0 rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-action-ink'>
+                                    播放中
+                                  </span>
+                                )}
+                              </div>
+                              <div className='mt-1 truncate text-xs text-apex-muted'>
+                                {webLiveSourceLabel(source)}
                               </div>
                             </div>
-                          </button>
-                        );
-                      })
-                    ) : (
-                      <div className='flex flex-col items-center justify-center py-12 text-center'>
-                        <div className='w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4'>
-                          <Radio className='w-8 h-8 text-gray-400 dark:text-gray-600' />
-                        </div>
-                        <p className='text-gray-500 dark:text-gray-400 font-medium'>
-                          {selectedPlatform ? '该平台暂无可用房间' : '暂无可用房间'}
-                        </p>
+                          </div>
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <div className='flex flex-col items-center justify-center py-12 text-center'>
+                      <div className='mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-apex-line bg-apex-soft text-apex-muted'>
+                        <Radio className='h-5 w-5' />
                       </div>
-                    )}
-                  </div>
-                </>
-
-
+                      <p className='text-sm font-semibold text-apex-text'>
+                        {selectedPlatform ? '该平台暂无可用房间' : '暂无可用房间'}
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            </aside>
           </div>
         </div>
         </div>

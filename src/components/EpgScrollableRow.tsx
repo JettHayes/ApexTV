@@ -244,39 +244,33 @@ export default function EpgScrollableRow({
   // 加载中状态
   if (isLoading) {
     return (
-      <div className={compact ? "f1-epg-compact" : "pt-4"}>
-        <div className="mb-3 flex items-center justify-between">
-          <h4 className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2">
-            <Clock className="w-3 h-3 sm:w-4 sm:h-4" />
+      <div className={compact ? 'f1-epg-compact' : ''}>
+        <div className='flex items-center justify-between gap-3 py-1'>
+          <h4 className='flex items-center gap-2 text-sm font-semibold text-apex-text'>
+            <Clock className='h-4 w-4 text-apex-accent' />
             今日节目单
           </h4>
-          <div className="w-16 sm:w-20"></div>
-        </div>
-        <div className="min-h-[100px] sm:min-h-[120px] flex items-center justify-center">
-          <div className="flex items-center gap-3 sm:gap-4 text-gray-500 dark:text-gray-400">
-            <div className="w-5 h-5 sm:w-6 sm:h-6 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin"></div>
-            <span className="text-sm sm:text-base">加载节目单...</span>
+          <div className='flex items-center gap-2 text-xs text-apex-muted'>
+            <div className='h-3.5 w-3.5 rounded-full border-2 border-apex-line border-t-apex-action animate-spin' />
+            <span>加载节目单...</span>
           </div>
         </div>
       </div>
     );
   }
 
-  // 无节目单状态
+  // 无节目单状态（紧凑单行展示，避免留出大块空白）
   if (!programs || programs.length === 0) {
     return (
-      <div className={compact ? "f1-epg-compact" : "pt-4"}>
-        <div className="mb-3 flex items-center justify-between">
-          <h4 className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2">
-            <Clock className="w-3 h-3 sm:w-4 sm:h-4" />
+      <div className={compact ? 'f1-epg-compact' : ''}>
+        <div className='flex items-center justify-between gap-3 py-0.5'>
+          <h4 className='flex items-center gap-2 text-sm font-semibold text-apex-text'>
+            <Clock className='h-4 w-4 text-apex-muted' />
             今日节目单
           </h4>
-          <div className="w-16 sm:w-20"></div>
-        </div>
-        <div className="min-h-[100px] sm:min-h-[120px] flex items-center justify-center">
-          <div className="flex items-center gap-2 sm:gap-3 text-gray-400 dark:text-gray-500">
-            <Tv className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="text-sm sm:text-base">暂无节目单数据</span>
+          <div className='inline-flex items-center gap-1.5 rounded-lg bg-apex-soft/70 px-2.5 py-1 text-xs text-apex-muted'>
+            <Tv className='h-3.5 w-3.5' />
+            <span>暂无节目单数据</span>
           </div>
         </div>
       </div>
@@ -284,51 +278,57 @@ export default function EpgScrollableRow({
   }
 
   return (
-    <div className={compact ? "f1-epg-compact" : "pt-4 mt-2"}>
-      <div className="mb-3 flex items-center justify-between">
-        <h4 className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2">
-          <Clock className="w-3 h-3 sm:w-4 sm:h-4" />
-          今日节目单
+    <div className={compact ? 'f1-epg-compact' : ''}>
+      <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
+        <h4 className='flex items-center gap-2 text-sm font-semibold text-apex-text'>
+          <Clock className='h-4 w-4 text-apex-accent' />
+          <span>今日节目单</span>
+          <span className='rounded-md bg-apex-soft px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-apex-muted'>
+            {programs.length}
+          </span>
         </h4>
-        <div className="flex items-center gap-2">
+        <div className='flex items-center gap-2'>
           {/* 视图切换按钮 */}
-          <div className="flex items-center gap-1 bg-gray-200 dark:bg-gray-800 rounded-lg p-0.5">
+          <div className='flex items-center gap-0.5 rounded-lg border border-apex-line/70 bg-apex-soft p-0.5'>
             <button
+              type='button'
               onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded transition-all duration-200 ${
+              className={`f1-epg-action-btn flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
                 viewMode === 'list'
-                  ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
+                  ? 'bg-apex-surface text-apex-text shadow-sm'
+                  : 'text-apex-muted hover:text-apex-text'
               }`}
-              title="列表视图"
+              title='列表视图'
             >
-              <List className="w-3 h-3" />
-              <span className="hidden sm:inline">列表</span>
+              <List className='h-3.5 w-3.5' />
+              <span className='hidden sm:inline'>列表</span>
             </button>
             <button
+              type='button'
               onClick={() => setViewMode('timeline')}
-              className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded transition-all duration-200 ${
+              className={`f1-epg-action-btn flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
                 viewMode === 'timeline'
-                  ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
+                  ? 'bg-apex-surface text-apex-text shadow-sm'
+                  : 'text-apex-muted hover:text-apex-text'
               }`}
-              title="时间线视图"
+              title='时间线视图'
             >
-              <BarChart3 className="w-3 h-3" />
-              <span className="hidden sm:inline">时间线</span>
+              <BarChart3 className='h-3.5 w-3.5' />
+              <span className='hidden sm:inline'>时间线</span>
             </button>
           </div>
 
           {/* 当前播放按钮 */}
           {currentPlayingIndex !== -1 && (
             <button
+              type='button'
               onClick={viewMode === 'list' ? scrollToCurrentProgram : scrollToCurrentProgramTimeline}
-              className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-2 text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 bg-gray-300/50 dark:bg-gray-800 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-green-300 dark:hover:border-green-700 transition-all duration-200"
-              title="滚动到当前播放位置"
+              className='f1-epg-action-btn flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-panel px-2.5 py-1 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
+              title='滚动到当前播放位置'
             >
-              <Target className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-              <span className="hidden sm:inline">当前播放</span>
-              <span className="sm:hidden">当前</span>
+              <Target className='h-3.5 w-3.5 text-apex-accent' />
+              <span className='hidden sm:inline'>定位当前</span>
+              <span className='sm:hidden'>当前</span>
             </button>
           )}
         </div>
@@ -343,81 +343,77 @@ export default function EpgScrollableRow({
         >
           <div
             ref={containerRef}
-            className='f1-epg-list flex overflow-x-auto scrollbar-hide py-2 pb-4 px-2 sm:px-4 min-h-[100px] sm:min-h-[120px]'
+            className='f1-epg-list flex gap-2.5 overflow-x-auto scrollbar-hide pb-1 pt-0.5'
           >
             {programs.map((program, index) => {
-            // 使用 currentPlayingIndex 来判断播放状态，确保样式能正确更新
-            const isPlaying = index === currentPlayingIndex;
-            const isFinishedProgram = index < currentPlayingIndex;
-            const isUpcomingProgram = index > currentPlayingIndex;
+              const isPlaying = index === currentPlayingIndex;
+              const isFinishedProgram = index < currentPlayingIndex;
+              const isUpcomingProgram = index > currentPlayingIndex;
 
-            return (
-              <div
-                key={index}
-                className={`f1-epg-program flex-shrink-0 w-36 sm:w-48 p-2 sm:p-3 rounded-lg border transition-all duration-200 flex flex-col min-h-[100px] sm:min-h-[120px] ${isPlaying
-                  ? 'bg-green-500/10 dark:bg-green-500/20 border-green-500/30'
-                  : isFinishedProgram
-                    ? 'bg-gray-300/50 dark:bg-gray-800 border-gray-300 dark:border-gray-700'
-                    : isUpcomingProgram
-                      ? 'bg-blue-500/10 dark:bg-blue-500/20 border-blue-500/30'
-                      : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
-                  }`}
-              >
-                {/* 时间显示在顶部 */}
-                <div className="flex items-center justify-between mb-2 sm:mb-3 flex-shrink-0">
-                  <span className={`text-xs font-medium ${isPlaying
-                    ? 'text-green-600 dark:text-green-400'
-                    : isFinishedProgram
-                      ? 'text-gray-500 dark:text-gray-400'
-                      : isUpcomingProgram
-                        ? 'text-blue-600 dark:text-blue-400'
-                        : 'text-gray-600 dark:text-gray-300'
-                    }`}>
-                    {formatTime(program.start)}
-                  </span>
-                  <span className="text-xs text-gray-400 dark:text-gray-500">
-                    {formatTime(program.end)}
-                  </span>
-                </div>
-
-                {/* 标题在中间，占据剩余空间 */}
+              return (
                 <div
-                  className={`text-xs sm:text-sm font-medium flex-1 ${isPlaying
-                    ? 'text-green-900 dark:text-green-100'
-                    : isFinishedProgram
-                      ? 'text-gray-600 dark:text-gray-400'
-                      : isUpcomingProgram
-                        ? 'text-blue-900 dark:text-blue-100'
-                        : 'text-gray-900 dark:text-gray-100'
-                    }`}
-                  style={{
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    lineHeight: '1.4',
-                    maxHeight: '2.8em'
-                  }}
-                  title={program.title}
+                  key={index}
+                  className={`f1-epg-program flex min-h-[96px] w-44 sm:w-48 flex-shrink-0 flex-col rounded-xl border p-3 transition-colors duration-150 ${
+                    isPlaying
+                      ? 'border-apex-accent/50 bg-apex-selected/85 shadow-sm'
+                      : isFinishedProgram
+                        ? 'border-apex-line/60 bg-apex-soft/50 opacity-75'
+                        : isUpcomingProgram
+                          ? 'border-apex-line bg-apex-panel hover:border-apex-accent/35'
+                          : 'border-apex-line bg-apex-panel hover:border-apex-accent/35'
+                  }`}
                 >
-                  {program.title}
-                </div>
-
-                {/* 正在播放状态在底部 */}
-                {isPlaying && (
-                  <div className="mt-auto pt-1 sm:pt-2 flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-500 rounded-full animate-pulse"></div>
-                    <span className="text-xs text-green-600 dark:text-green-400 font-medium">
-                      正在播放
+                  {/* 时间显示在顶部 */}
+                  <div className='mb-2 flex flex-shrink-0 items-center justify-between font-mono text-[11px] tabular-nums'>
+                    <span
+                      className={`font-semibold ${
+                        isPlaying
+                          ? 'text-apex-accent-on-soft'
+                          : isFinishedProgram
+                            ? 'text-apex-muted'
+                            : 'text-apex-accent'
+                      }`}
+                    >
+                      {formatTime(program.start)}
+                    </span>
+                    <span className='text-apex-muted'>
+                      {formatTime(program.end)}
                     </span>
                   </div>
-                )}
-              </div>
-            );
-          })}
+
+                  {/* 标题在中间 */}
+                  <div
+                    className={`flex-1 text-xs sm:text-[13px] font-medium ${
+                      isFinishedProgram ? 'text-apex-muted' : 'text-apex-text'
+                    }`}
+                    style={{
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      lineHeight: '1.45',
+                      maxHeight: '2.9em',
+                    }}
+                    title={program.title}
+                  >
+                    {program.title}
+                  </div>
+
+                  {/* 正在播放状态在底部 */}
+                  {isPlaying && (
+                    <div className='mt-auto flex flex-shrink-0 items-center gap-1.5 pt-2'>
+                      <span className='h-1.5 w-1.5 rounded-full bg-apex-action animate-pulse' />
+                      <span className='text-[11px] font-semibold text-apex-accent-on-soft'>
+                        正在播出
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
       )}
 
       {/* 时间线视图 */}
@@ -425,11 +421,10 @@ export default function EpgScrollableRow({
         <div className='ptv-content-in relative'>
           {/* 电脑端：横向时间线 */}
           <div className={compact ? 'hidden' : 'hidden md:block'}>
-            <div className='bg-gray-100 dark:bg-gray-800 rounded-lg p-4'>
-              {/* 时间线容器 - 可横向滚动 */}
+            <div className='rounded-xl border border-apex-line/70 bg-apex-panel p-3.5'>
               <div
                 className='relative'
-                onMouseEnter={(e) => {
+                onMouseEnter={() => {
                   const container = timelineHorizontalRef.current;
                   if (container) {
                     const handleWheel = (e: WheelEvent) => {
@@ -442,7 +437,7 @@ export default function EpgScrollableRow({
                     (container as any)._wheelHandler = handleWheel;
                   }
                 }}
-                onMouseLeave={(e) => {
+                onMouseLeave={() => {
                   const container = timelineHorizontalRef.current;
                   if (container && (container as any)._wheelHandler) {
                     container.removeEventListener('wheel', (container as any)._wheelHandler);
@@ -452,91 +447,93 @@ export default function EpgScrollableRow({
               >
                 <div
                   ref={timelineHorizontalRef}
-                  className='flex overflow-x-auto scrollbar-hide pb-2 px-2 sm:px-4 max-h-[400px]'
+                  className='flex max-h-[380px] overflow-x-auto scrollbar-hide pb-1'
                 >
-                {programs.map((program, index) => {
-                  const isPlaying = index === currentPlayingIndex;
-                  const isFinished = index < currentPlayingIndex;
-                  const duration = getProgramDuration(program);
+                  {programs.map((program, index) => {
+                    const isPlaying = index === currentPlayingIndex;
+                    const isFinished = index < currentPlayingIndex;
+                    const duration = getProgramDuration(program);
 
-                  return (
-                    <div key={index} className='flex flex-col items-center flex-shrink-0'>
-                      {/* 节目信息卡片 */}
-                      <div className={`w-48 p-3 rounded-lg border transition-all duration-200 mb-3 h-[110px] flex flex-col ${
-                        isPlaying
-                          ? 'bg-green-500/10 dark:bg-green-500/20 border-green-500/30'
-                          : isFinished
-                          ? 'bg-gray-300/50 dark:bg-gray-800 border-gray-300 dark:border-gray-700'
-                          : 'bg-blue-500/10 dark:bg-blue-500/20 border-blue-500/30'
-                      }`}>
-                        <div className='flex items-start justify-between mb-2 flex-shrink-0'>
-                          <span className={`text-xs font-medium ${
-                            isPlaying
-                              ? 'text-green-600 dark:text-green-400'
-                              : isFinished
-                              ? 'text-gray-500 dark:text-gray-400'
-                              : 'text-blue-600 dark:text-blue-400'
-                          }`}>
-                            {formatTime(program.start)}
-                          </span>
-                          <span className='text-xs text-gray-400 dark:text-gray-500'>
-                            {Math.round(duration)}分钟
-                          </span>
-                        </div>
+                    return (
+                      <div key={index} className='flex flex-shrink-0 flex-col items-center pr-3 last:pr-0'>
+                        {/* 节目信息卡片 */}
                         <div
-                          className={`text-sm font-medium flex-1 ${
+                          className={`mb-3 flex h-[106px] w-48 flex-col rounded-xl border p-3 transition-colors duration-150 ${
                             isPlaying
-                              ? 'text-green-900 dark:text-green-100'
+                              ? 'border-apex-accent/50 bg-apex-selected/85 shadow-sm'
                               : isFinished
-                              ? 'text-gray-600 dark:text-gray-400'
-                              : 'text-blue-900 dark:text-blue-100'
+                                ? 'border-apex-line/60 bg-apex-soft/50 opacity-75'
+                                : 'border-apex-line bg-apex-surface'
                           }`}
-                          style={{
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            lineHeight: '1.4'
-                          }}
                         >
-                          {program.title}
-                        </div>
-                        {isPlaying && (
-                          <div className='mt-auto pt-2 flex items-center gap-1.5 flex-shrink-0'>
-                            <div className='w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse'></div>
-                            <span className='text-xs text-green-600 dark:text-green-400 font-medium'>
-                              正在播放
+                          <div className='mb-1.5 flex flex-shrink-0 items-center justify-between font-mono text-[11px] tabular-nums'>
+                            <span
+                              className={`font-semibold ${
+                                isPlaying
+                                  ? 'text-apex-accent-on-soft'
+                                  : isFinished
+                                    ? 'text-apex-muted'
+                                    : 'text-apex-accent'
+                              }`}
+                            >
+                              {formatTime(program.start)}
+                            </span>
+                            <span className='text-apex-muted'>
+                              {Math.round(duration)}分钟
                             </span>
                           </div>
-                        )}
-                      </div>
+                          <div
+                            className={`flex-1 text-[13px] font-medium ${
+                              isFinished ? 'text-apex-muted' : 'text-apex-text'
+                            }`}
+                            style={{
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              lineHeight: '1.4',
+                            }}
+                            title={program.title}
+                          >
+                            {program.title}
+                          </div>
+                          {isPlaying && (
+                            <div className='mt-auto flex flex-shrink-0 items-center gap-1.5 pt-1.5'>
+                              <span className='h-1.5 w-1.5 rounded-full bg-apex-action animate-pulse' />
+                              <span className='text-[11px] font-semibold text-apex-accent-on-soft'>
+                                正在播出
+                              </span>
+                            </div>
+                          )}
+                        </div>
 
-                      {/* 时间线轴 */}
-                      <div className='flex items-center flex-shrink-0'>
-                        {/* 时间点 */}
-                        <div className={`w-3 h-3 rounded-full border-2 flex-shrink-0 ${
-                          isPlaying
-                            ? 'bg-green-500 border-green-500 animate-pulse'
-                            : isFinished
-                            ? 'bg-gray-400 border-gray-400'
-                            : 'bg-blue-500 border-blue-500'
-                        }`}></div>
-
-                        {/* 右侧连接线 */}
-                        {index < programs.length - 1 && (
-                          <div className={`h-0.5 w-48 ${
-                            isFinished
-                              ? 'bg-gray-300 dark:bg-gray-600'
-                              : isPlaying
-                              ? 'bg-green-300 dark:bg-green-700'
-                              : 'bg-blue-300 dark:bg-blue-700'
-                          }`}></div>
-                        )}
+                        {/* 时间线轴 */}
+                        <div className='flex w-full flex-shrink-0 items-center'>
+                          <div
+                            className={`h-2.5 w-2.5 flex-shrink-0 rounded-full border-2 ${
+                              isPlaying
+                                ? 'border-apex-action bg-apex-action animate-pulse'
+                                : isFinished
+                                  ? 'border-apex-line bg-apex-line'
+                                  : 'border-apex-accent bg-apex-surface'
+                            }`}
+                          />
+                          {index < programs.length - 1 && (
+                            <div
+                              className={`h-0.5 flex-1 ${
+                                isPlaying
+                                  ? 'bg-apex-action'
+                                  : isFinished
+                                    ? 'bg-apex-line'
+                                    : 'bg-apex-accent/35'
+                              }`}
+                            />
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -544,8 +541,7 @@ export default function EpgScrollableRow({
 
           {/* 手机端：竖向时间线 */}
           <div className={compact ? 'block' : 'md:hidden'}>
-            <div className='relative bg-gray-100 dark:bg-gray-800 rounded-lg p-4 max-h-[500px] overflow-y-auto'>
-              {/* 时间线容器 */}
+            <div className='relative max-h-[420px] overflow-y-auto rounded-xl border border-apex-line/70 bg-apex-panel p-3.5'>
               <div ref={timelineVerticalRef} className='relative'>
                 {programs.map((program, index) => {
                   const isPlaying = index === currentPlayingIndex;
@@ -553,74 +549,75 @@ export default function EpgScrollableRow({
                   const duration = getProgramDuration(program);
 
                   return (
-                    <div key={index} className='relative flex gap-3 mb-3 last:mb-0'>
+                    <div key={index} className='relative mb-2.5 flex gap-3 last:mb-0'>
                       {/* 时间线轴 */}
-                      <div className='relative flex flex-col items-center flex-shrink-0' style={{ paddingTop: '0.375rem' }}>
-                        {/* 时间点 */}
-                        <div className={`w-3 h-3 rounded-full border-2 z-10 ${
-                          isPlaying
-                            ? 'bg-green-500 border-green-500 animate-pulse'
-                            : isFinished
-                            ? 'bg-gray-400 border-gray-400'
-                            : 'bg-blue-500 border-blue-500'
-                        }`}></div>
-
-                        {/* 连接线 - 根据状态显示不同颜色 */}
+                      <div className='relative flex flex-shrink-0 flex-col items-center pt-1.5'>
+                        <div
+                          className={`z-10 h-2.5 w-2.5 rounded-full border-2 ${
+                            isPlaying
+                              ? 'border-apex-action bg-apex-action animate-pulse'
+                              : isFinished
+                                ? 'border-apex-line bg-apex-line'
+                                : 'border-apex-accent bg-apex-surface'
+                          }`}
+                        />
                         {index < programs.length - 1 && (
                           <div
                             className={`absolute w-0.5 ${
-                              isFinished
-                                ? 'bg-gray-300 dark:bg-gray-600'
-                                : isPlaying
-                                ? 'bg-green-300 dark:bg-green-700'
-                                : 'bg-blue-300 dark:bg-blue-700'
+                              isPlaying
+                                ? 'bg-apex-action'
+                                : isFinished
+                                  ? 'bg-apex-line'
+                                  : 'bg-apex-accent/35'
                             }`}
                             style={{
-                              top: '0.375rem',
+                              top: '0.5rem',
                               bottom: 'calc(-0.75rem - 100%)',
                               left: '50%',
-                              transform: 'translateX(-50%)'
+                              transform: 'translateX(-50%)',
                             }}
-                          ></div>
+                          />
                         )}
                       </div>
 
                       {/* 节目信息 */}
-                      <div className={`flex-1 p-3 rounded-lg border transition-all duration-200 ${
-                        isPlaying
-                          ? 'bg-green-500/10 dark:bg-green-500/20 border-green-500/30'
-                          : isFinished
-                          ? 'bg-gray-300/50 dark:bg-gray-800 border-gray-300 dark:border-gray-700'
-                          : 'bg-blue-500/10 dark:bg-blue-500/20 border-blue-500/30'
-                      }`}>
-                        <div className='flex items-start justify-between mb-2'>
-                          <span className={`text-xs font-medium ${
-                            isPlaying
-                              ? 'text-green-600 dark:text-green-400'
-                              : isFinished
-                              ? 'text-gray-500 dark:text-gray-400'
-                              : 'text-blue-600 dark:text-blue-400'
-                          }`}>
+                      <div
+                        className={`flex-1 rounded-xl border p-3 transition-colors duration-150 ${
+                          isPlaying
+                            ? 'border-apex-accent/50 bg-apex-selected/85'
+                            : isFinished
+                              ? 'border-apex-line/60 bg-apex-soft/50 opacity-75'
+                              : 'border-apex-line bg-apex-surface'
+                        }`}
+                      >
+                        <div className='mb-1 flex items-center justify-between font-mono text-[11px] tabular-nums'>
+                          <span
+                            className={`font-semibold ${
+                              isPlaying
+                                ? 'text-apex-accent-on-soft'
+                                : isFinished
+                                  ? 'text-apex-muted'
+                                  : 'text-apex-accent'
+                            }`}
+                          >
                             {formatTime(program.start)}
                           </span>
-                          <span className='text-xs text-gray-400 dark:text-gray-500'>
+                          <span className='text-apex-muted'>
                             {Math.round(duration)}分钟
                           </span>
                         </div>
-                        <div className={`text-sm font-medium ${
-                          isPlaying
-                            ? 'text-green-900 dark:text-green-100'
-                            : isFinished
-                            ? 'text-gray-600 dark:text-gray-400'
-                            : 'text-blue-900 dark:text-blue-100'
-                        }`}>
+                        <div
+                          className={`text-sm font-medium ${
+                            isFinished ? 'text-apex-muted' : 'text-apex-text'
+                          }`}
+                        >
                           {program.title}
                         </div>
                         {isPlaying && (
-                          <div className='mt-2 flex items-center gap-1.5'>
-                            <div className='w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse'></div>
-                            <span className='text-xs text-green-600 dark:text-green-400 font-medium'>
-                              正在播放
+                          <div className='mt-1.5 flex items-center gap-1.5'>
+                            <span className='h-1.5 w-1.5 rounded-full bg-apex-action animate-pulse' />
+                            <span className='text-[11px] font-semibold text-apex-accent-on-soft'>
+                              正在播出
                             </span>
                           </div>
                         )}
