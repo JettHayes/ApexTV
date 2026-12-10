@@ -1,21 +1,305 @@
-.apex-error-notice { display:flex; align-items:flex-start; gap:12px; min-width:0; padding:16px; border:1px solid var(--ptv-danger-line); border-radius:12px; background:var(--ptv-danger-panel); color:var(--ptv-text); font-family:inherit; font-size:14px; line-height:1.65; overflow-wrap:anywhere; }
-.apex-error-notice > svg { flex:none; margin-top:3px; color:var(--ptv-error); }
-.apex-error-copy { flex:1; min-width:0; }
-.apex-error-copy strong { font-weight:600; }
-.apex-error-copy p { margin:4px 0 0; }
-.apex-error-copy .apex-error-hint { color:var(--ptv-muted); }
-.apex-error-copy details { margin-top:8px; font-size:12px; color:var(--ptv-muted); }
-.apex-error-copy summary { cursor:pointer; color:var(--ptv-error); }
-.apex-error-copy details p { white-space:pre-wrap; }
-.apex-error-notice > button,.apex-error-home { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:8px 14px; border:1px solid var(--ptv-line); border-radius:8px; background:var(--ptv-panel); color:var(--ptv-accent); cursor:pointer; text-decoration:none; font:inherit; }
-.apex-error-notice > button:hover,.apex-error-home:hover { background:var(--ptv-soft); }
-.apex-global-error { position:fixed; z-index:2000; inset:16px 16px auto auto; width:min(440px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; border:1px solid var(--ptv-danger-line); border-radius:12px; background:var(--ptv-panel); box-shadow:var(--ptv-shadow); }
-.apex-global-error .apex-error-notice { border:0; padding-top:38px; }
-.apex-error-dismiss { position:absolute; right:4px; top:2px; display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:8px; background:transparent; color:var(--ptv-muted); cursor:pointer; }
-.apex-error-page { display:grid; place-items:center; min-height:100dvh; margin:0; padding:24px; background:var(--ptv-page); color:var(--ptv-text); box-sizing:border-box; font-family:system-ui,sans-serif; }
-.apex-error-page-inner { width:min(680px,100%); }
-.apex-error-brand { color:var(--ptv-accent); font-weight:600; }
-.apex-error-page h1 { margin:12px 0 24px; font-size:clamp(24px,4vw,32px); }
-.apex-error-home { margin-top:18px; }
-.apex-error-notice :is(button,summary):focus-visible,.apex-error-home:focus-visible,.apex-error-dismiss:focus-visible { outline:2px solid var(--ptv-accent); outline-offset:3px; }
-@media(max-width:600px) { .apex-error-notice { flex-wrap:wrap; padding:14px; } .apex-error-copy { flex-basis:calc(100% - 34px); } .apex-error-notice > button { margin-left:31px; } }
+/* ApexTV Error Notice & Global Floating Error Toast (F1 Silver Arrow Light & Carbon Pit-Wall Dark) */
+.apex-error-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid rgb(var(--apex-error-rgb, 194 39 30) / 0.28);
+  border-radius: 14px;
+  background: var(--ptv-danger-panel);
+  color: var(--ptv-text);
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.apex-error-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.apex-error-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  background: rgb(var(--apex-error-rgb, 194 39 30) / 0.14);
+  color: var(--ptv-error);
+}
+
+.apex-error-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.apex-error-title-group strong {
+  font-size: 14px;
+  font-weight: 680;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--ptv-text);
+}
+
+.apex-error-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--apex-error-rgb, 194 39 30) / 0.25);
+  background: rgb(var(--apex-error-rgb, 194 39 30) / 0.08);
+  color: var(--ptv-error);
+  font-family: var(--f1-mono);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.apex-error-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 40px;
+  min-width: 0;
+}
+
+.apex-error-reason {
+  margin: 0;
+  color: var(--ptv-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.apex-error-hint {
+  margin: 0;
+  color: var(--ptv-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.apex-error-details {
+  margin-top: 6px;
+}
+
+.apex-error-details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--ptv-error);
+  font-size: 12px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.apex-error-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.apex-error-chevron {
+  transition: transform 160ms var(--ptv-ease);
+}
+
+.apex-error-details[open] .apex-error-chevron {
+  transform: rotate(180deg);
+}
+
+.apex-error-details-body {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.72);
+  border-radius: 9px;
+  background: rgb(var(--apex-soft-rgb) / 0.65);
+  color: var(--ptv-muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.apex-error-code-line {
+  font-family: var(--f1-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ptv-text);
+  opacity: 0.85;
+}
+
+.apex-error-details-body p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.apex-error-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-left: 40px;
+}
+
+.apex-error-actions > button,
+.apex-error-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid var(--ptv-line);
+  border-radius: 9px;
+  background: var(--ptv-panel);
+  color: var(--ptv-accent);
+  cursor: pointer;
+  text-decoration: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background-color 140ms var(--ptv-ease), border-color 140ms var(--ptv-ease);
+}
+
+.apex-error-actions > button:hover,
+.apex-error-home:hover {
+  background: var(--ptv-soft);
+  border-color: rgb(var(--apex-accent-rgb) / 0.4);
+}
+
+/* Floating Top-Right Global Toast */
+.apex-global-error {
+  position: fixed;
+  z-index: 2000;
+  top: 18px;
+  right: 18px;
+  width: min(392px, calc(100vw - 32px));
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
+  border: 1px solid rgb(var(--apex-error-rgb, 194 39 30) / 0.28);
+  border-radius: 16px;
+  background: var(--f1-glass-strong, var(--ptv-elevated));
+  box-shadow: var(--f1-glass-highlight), var(--f1-shadow-lg);
+  animation: apex-toast-in 200ms var(--ptv-ease) backwards;
+}
+
+.apex-global-error::before {
+  content: '';
+  position: absolute;
+  inset: 0 24px auto;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(var(--apex-error-rgb, 194 39 30) / 0.72) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .apex-global-error {
+    backdrop-filter: blur(var(--f1-blur, 18px)) saturate(145%);
+    -webkit-backdrop-filter: blur(var(--f1-blur, 18px)) saturate(145%);
+  }
+}
+
+.apex-global-error .apex-error-notice {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 15px 16px;
+}
+
+.apex-error-dismiss {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ptv-muted);
+  cursor: pointer;
+  transition: background-color 140ms var(--ptv-ease), border-color 140ms var(--ptv-ease), color 140ms var(--ptv-ease);
+}
+
+.apex-error-dismiss:hover {
+  background: rgb(var(--apex-soft-rgb) / 0.9);
+  border-color: rgb(var(--apex-line-rgb) / 0.7);
+  color: var(--ptv-text);
+}
+
+@keyframes apex-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+    scale: 0.98;
+  }
+}
+
+.apex-error-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 24px;
+  background: var(--ptv-page);
+  color: var(--ptv-text);
+  box-sizing: border-box;
+  font-family: system-ui, sans-serif;
+}
+
+.apex-error-page-inner {
+  width: min(680px, 100%);
+}
+
+.apex-error-brand {
+  color: var(--ptv-accent);
+  font-weight: 600;
+}
+
+.apex-error-page h1 {
+  margin: 12px 0 24px;
+  font-size: clamp(24px, 4vw, 32px);
+}
+
+.apex-error-home {
+  margin-top: 18px;
+}
+
+.apex-error-notice :is(button, summary):focus-visible,
+.apex-error-home:focus-visible,
+.apex-error-dismiss:focus-visible {
+  outline: 2px solid var(--ptv-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .apex-global-error {
+    top: calc(12px + var(--safe-top, 0px));
+    right: 12px;
+    width: calc(100vw - 24px);
+  }
+
+  .apex-error-copy,
+  .apex-error-actions {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apex-global-error,
+  .apex-error-chevron {
+    animation: none;
+    transition: none;
+  }
+}

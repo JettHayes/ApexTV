@@ -912,8 +912,15 @@ export default function AIChatPanel({
     onStreamingChange?.(isStreaming);
   }, [isStreaming, onStreamingChange]);
 
-  // 弹窗模式下按 Escape 关闭
+  // 弹窗模式下按 Escape 关闭；关闭时主动移除内部焦点，避免 aria-hidden="true" 控制台无障碍警告
   useEffect(() => {
+    if (!isOpen && !embedded && typeof document !== 'undefined') {
+      const active = document.activeElement as HTMLElement | null;
+      if (active && active.closest('.f1-ai-overlay')) {
+        active.blur();
+      }
+      return;
+    }
     if (!isOpen || embedded || useDrawer) return;
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();

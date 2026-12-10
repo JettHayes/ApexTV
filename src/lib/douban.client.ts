@@ -126,7 +126,7 @@ async function fetchWithTimeout(
   proxyUrl: string
 ): Promise<Response> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000); // 10秒超时
+  const timeoutId = setTimeout(() => controller.abort(new Error('请求超时 (10s)')), 10000); // 10秒超时
 
   // 检查是否使用代理
   const finalUrl =
@@ -319,11 +319,14 @@ export async function fetchDoubanCategories(
     throw new Error('pageStart 不能小于 0');
   }
 
+  const encodedKind = encodeURIComponent(kind);
+  const encodedCategory = encodeURIComponent(category);
+  const encodedType = encodeURIComponent(type);
   const target = useTencentCDN
-    ? `https://m.douban.cmliussss.net/rexxar/api/v2/subject/recent_hot/${kind}?start=${pageStart}&limit=${pageLimit}&category=${category}&type=${type}`
+    ? `https://m.douban.cmliussss.net/rexxar/api/v2/subject/recent_hot/${encodedKind}?start=${pageStart}&limit=${pageLimit}&category=${encodedCategory}&type=${encodedType}`
     : useAliCDN
-      ? `https://m.douban.cmliussss.com/rexxar/api/v2/subject/recent_hot/${kind}?start=${pageStart}&limit=${pageLimit}&category=${category}&type=${type}`
-      : `https://m.douban.com/rexxar/api/v2/subject/recent_hot/${kind}?start=${pageStart}&limit=${pageLimit}&category=${category}&type=${type}`;
+      ? `https://m.douban.cmliussss.com/rexxar/api/v2/subject/recent_hot/${encodedKind}?start=${pageStart}&limit=${pageLimit}&category=${encodedCategory}&type=${encodedType}`
+      : `https://m.douban.com/rexxar/api/v2/subject/recent_hot/${encodedKind}?start=${pageStart}&limit=${pageLimit}&category=${encodedCategory}&type=${encodedType}`;
 
   try {
     const response = await fetchWithTimeout(
@@ -336,6 +339,9 @@ export async function fetchDoubanCategories(
     }
 
     const doubanData: DoubanCategoryApiResponse = await response.json();
+    if (!doubanData || !Array.isArray(doubanData.items)) {
+      throw new Error('豆瓣返回数据结构异常');
+    }
 
     // 转换数据格式
     const list: DoubanItem[] = doubanData.items.map((item) => ({
@@ -372,7 +378,7 @@ export async function getDoubanCategories(
       async ({ useDirectApi, requestProxyUrl, useTencentCDN, useAliCDN }) => {
         if (useDirectApi) {
           const response = await fetch(
-            `/api/douban/categories?kind=${kind}&category=${category}&type=${type}&limit=${pageLimit}&start=${pageStart}`
+            `/api/douban/categories?kind=${encodeURIComponent(kind)}&category=${encodeURIComponent(category)}&type=${encodeURIComponent(type)}&limit=${pageLimit}&start=${pageStart}`
           );
           if (!response.ok) {
             throw new Error(`HTTP error! Status: ${response.status}`);
