@@ -79,6 +79,7 @@ export default function BannerCarousel({
   const [isVisible, setIsVisible] = useState(true);
   const [isOnscreen, setIsOnscreen] = useState(true);
   const heroRef = useRef<HTMLElement>(null);
+  const railListRef = useRef<HTMLDivElement>(null);
   const [skipNextAutoPlay, setSkipNextAutoPlay] = useState(false); // 跳过下一次自动播放
   const [isYouTubeAccessible, setIsYouTubeAccessible] = useState(false); // YouTube连通性（默认false，检查后再决定）
   const [enableTrailers, setEnableTrailers] = useState(false); // 是否启用预告片（默认关闭）
@@ -526,24 +527,62 @@ export default function BannerCarousel({
     touchEndX.current = 0;
   };
 
+  // 轮播切换时仅在右侧片单容器内平滑滚到可见区域，绝不干扰主页面滚动
+  useEffect(() => {
+    const rail = railListRef.current;
+    if (!rail) return;
+    const activeEl = rail.children[currentIndex] as HTMLElement | undefined;
+    if (!activeEl) return;
+    const itemTop = activeEl.offsetTop;
+    const itemBottom = itemTop + activeEl.offsetHeight;
+    const viewTop = rail.scrollTop;
+    const viewBottom = viewTop + rail.clientHeight;
+    if (itemTop < viewTop) {
+      rail.scrollTo({ top: Math.max(0, itemTop - 8), behavior: reducedMotion ? 'auto' : 'smooth' });
+    } else if (itemBottom > viewBottom) {
+      rail.scrollTo({ top: itemBottom - rail.clientHeight + 8, behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+  }, [currentIndex, reducedMotion]);
+
   if (isLoading || !shouldLoad) {
     return (
-      <div
-        className='ptv-hero relative w-full flex flex-col gap-4 items-center justify-center'
-        data-scale={bannerHeightScale}
-        style={{ '--ptv-hero-scale': Number(bannerHeightScale) } as React.CSSProperties}
-        aria-label='正在加载精选影片'
-      >
-        <Image
-          src='/logo.svg'
-          alt=''
-          width={56}
-          height={56}
-          className='relative z-10 opacity-70'
-          priority
-          unoptimized
-        />
-        <span className='relative z-10 text-lg font-semibold tracking-wide'>{siteName}</span>
+      <div className='f1-hero-showcase'>
+        <div
+          className='ptv-hero relative w-full flex flex-col gap-4 items-center justify-center'
+          data-scale={bannerHeightScale}
+          style={{ '--ptv-hero-scale': Number(bannerHeightScale) } as React.CSSProperties}
+          aria-label='正在加载精选影片'
+        >
+          <Image
+            src='/logo.svg'
+            alt=''
+            width={56}
+            height={56}
+            className='relative z-10 opacity-70'
+            priority
+            unoptimized
+          />
+          <span className='relative z-10 text-lg font-semibold tracking-wide'>{siteName}</span>
+        </div>
+        <div className='f1-hero-rail' aria-hidden='true'>
+          <div className='f1-hero-rail-inner'>
+            <div className='f1-hero-rail-head'>
+              <span className='f1-hero-rail-title'>今日精选</span>
+              <span className='f1-hero-rail-count'>-- / --</span>
+            </div>
+            <div className='f1-hero-rail-list'>
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div key={idx} className='flex items-center gap-3 rounded-xl p-2 animate-pulse'>
+                  <div className='w-[84px] aspect-video flex-shrink-0 rounded-lg bg-apex-soft' />
+                  <div className='flex-1 space-y-2'>
+                    <div className='h-3.5 w-3/4 rounded bg-apex-soft' />
+                    <div className='h-2.5 w-1/2 rounded bg-apex-soft/70' />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -553,9 +592,19 @@ export default function BannerCarousel({
   }
 
   const currentItem = items[currentIndex];
+  const isAutoPlaying =
+    items.length > 1 &&
+    !detailsItem &&
+    !reducedMotion &&
+    !isPaused &&
+    !isAutoPlayPaused &&
+    !isFocused &&
+    isVisible &&
+    isOnscreen;
 
   return (
     <>
+    <div className='f1-hero-showcase'>
     <section
       ref={heroRef}
       data-scale={bannerHeightScale}
@@ -780,6 +829,99 @@ export default function BannerCarousel({
         ))}
       </div>
     </section>
+
+    {/* 右侧联动片单轨（>=1280px 宽屏展示，消除超宽屏中间空白并支持悬停/点击秒切） */}
+    <aside
+      className='f1-hero-rail'
+      aria-label='精选推荐片单'
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <div className='f1-hero-rail-inner'>
+        <div className='f1-hero-rail-head'>
+          <div className='flex items-center gap-2'>
+            <span className='h-2 w-2 rounded-full bg-apex-action' aria-hidden='true' />
+            <span className='f1-hero-rail-title'>今日精选</span>
+          </div>
+          <span className='f1-hero-rail-count'>
+            {String(currentIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
+          </span>
+        </div>
+
+        <div ref={railListRef} className='f1-hero-rail-list'>
+          {items.map((item, index) => {
+            const isActive = index === currentIndex;
+            const year = item.release_date?.slice(0, 4);
+            const primaryTag =
+              item.tags?.[0] ||
+              (Array.isArray(item.genres) ? item.genres[0] : '') ||
+              getGenreNames(item.genre_ids, 1)[0] ||
+              '';
+            return (
+              <button
+                key={item.id}
+                type='button'
+                data-active={isActive ? 'true' : undefined}
+                aria-current={isActive ? 'true' : undefined}
+                onMouseEnter={() => {
+                  if (index !== currentIndex) {
+                    goToSlide(index);
+                  }
+                }}
+                onClick={() => {
+                  if (index === currentIndex) {
+                    handlePlay(item.title);
+                  } else {
+                    goToSlide(index);
+                  }
+                }}
+                className='f1-hero-rail-item'
+                title={isActive ? `点击播放《${item.title}》` : `切换到《${item.title}》`}
+              >
+                <div className='f1-hero-rail-thumb'>
+                  <ProxyImage
+                    originalSrc={getImageUrl(item.backdrop_path || item.poster_path)}
+                    alt=''
+                    aria-hidden='true'
+                    className='h-full w-full object-cover object-[center_20%]'
+                    loading={index < 6 ? 'eager' : 'lazy'}
+                  />
+                  {isActive && (
+                    <span className='f1-hero-rail-playbadge' aria-hidden='true'>
+                      <Play className='h-3 w-3 fill-current' />
+                    </span>
+                  )}
+                </div>
+
+                <div className='min-w-0 flex-1'>
+                  <div className='f1-hero-rail-name'>{item.title}</div>
+                  <div className='f1-hero-rail-meta'>
+                    {item.vote_average > 0 && (
+                      <span className='f1-hero-rail-rating'>
+                        <Star className='h-3 w-3 fill-current' aria-hidden='true' />
+                        {item.vote_average.toFixed(1)}
+                      </span>
+                    )}
+                    {year && <span>{year}</span>}
+                    {primaryTag && <span className='truncate'>{primaryTag}</span>}
+                  </div>
+                </div>
+
+                {isActive && isAutoPlaying && (
+                  <span
+                    key={`progress-${currentIndex}`}
+                    className='f1-hero-rail-progress'
+                    style={{ animationDuration: `${autoPlayInterval}ms` }}
+                    aria-hidden='true'
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </aside>
+    </div>
     {detailsItem && <BannerDetails
       isOpen={true}
       onClose={() => setDetailsItem(null)}
