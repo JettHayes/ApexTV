@@ -99,6 +99,8 @@ interface ProviderAdapter {
     signal?: AbortSignal;
     /** Claude 走顶层 system / Responses 走 instructions 时使用 */
     systemPromptForRun?: string;
+    /** 末轮禁用工具调用（通过协议标准的 tool_choice=none 收口，兼容历史 tool_use/tool 消息与缓存前缀） */
+    disableTools?: boolean;
     onText: (delta: string) => void;
     onToolStart: (name: string) => void;
   }): Promise<RoundResult>;
@@ -268,15 +270,16 @@ const TOOL_BY_NAME: Record<ToolName, AgentToolDef> = {
 };
 
 /**
- * 根据当前配置构建可用的工具列表（get_current_time / douban_lookup / 用户工具 始终可用；
+ * 根据当前配置构建可用的工具列表（get_current_time / douban_lookup 始终可用；
+ * 仅在传入 username 时注册用户收藏/观看工具，避免评论生成等无用户上下文场景浪费工具 schema 与请求额度；
  * 无 web search key 时 web_search / fetch_page 不注册；无 tmdb 时 tmdb_lookup 不注册）
  */
 export function buildAgentTools(dataSources: ToolDataSources): AgentToolDef[] {
-  const tools: AgentToolDef[] = [
-    TOOL_BY_NAME.get_current_time,
-    TOOL_BY_NAME.get_user_favorites,
-    TOOL_BY_NAME.get_user_recent,
-  ];
+  const tools: AgentToolDef[] = [TOOL_BY_NAME.get_current_time];
+  if (dataSources.username) {
+    tools.push(TOOL_BY_NAME.get_user_favorites);
+    tools.push(TOOL_BY_NAME.get_user_recent);
+  }
   if (dataSources.webSearch) {
     tools.push(TOOL_BY_NAME.web_search);
     tools.push(TOOL_BY_NAME.fetch_page);
@@ -297,11 +300,12 @@ export function buildAgentSystemPrompt(opts: {
   customSystemPrompt?: string;
   context?: VideoContext;
 }): string {
-  let p = opts.customSystemPrompt ? `${opts.customSystemPrompt}\n\n` : '';
+  const custom = opts.customSystemPrompt?.trim();
+  let p = custom
+    ? `${custom}\n\n`
+    : '你是 Apex TV 的 AI 影视助手，专门帮助用户发现和了解影视内容。\n\n';
 
-  p += `你是 Apex TV 的 AI 影视助手，专门帮助用户发现和了解影视内容。
-
-## 可用工具
+  p += `## 可用工具
 你可以调用以下工具获取实时或权威数据（仅在需要时调用）：
 - get_current_time：获取当前时间（默认北京时间 UTC+8，含日期与时刻）。当问题涉及时间、年份、季节、上映/播出时段、或“最近、最新、去年、前年、上个月、今年”等相对时间表述时，务必先调用它确认当前日期时间。
 - web_search：联网搜索最新的影视资讯、上映时间、续集信息、演员近况等实时信息。Bing RSS 返回摘要和来源链接。
@@ -689,10 +693,12 @@ const openaiCompletionsAdapter: ProviderAdapter = {
     const body: any = {
       model: opts.model,
       messages: opts.transcript,
-      tools: opts.tools,
-      tool_choice: 'auto',
       stream: opts.streaming,
     };
+    if (opts.tools.length > 0) {
+      body.tools = opts.tools;
+      body.tool_choice = opts.disableTools ? 'none' : 'auto';
+    }
     if (opts.maxTokens !== undefined) body.max_tokens = opts.maxTokens;
     // OpenAI 普通协议始终支持 temperature
     if (opts.temperature !== undefined) body.temperature = opts.temperature;
@@ -941,10 +947,12 @@ const openaiResponsesAdapter: ProviderAdapter = {
       model: opts.model,
       instructions: opts.systemPromptForRun || '',
       input: opts.transcript,
-      tools: opts.tools,
-      tool_choice: 'auto',
       stream: opts.streaming,
     };
+    if (opts.tools.length > 0) {
+      body.tools = opts.tools;
+      body.tool_choice = opts.disableTools ? 'none' : 'auto';
+    }
     if (opts.maxTokens !== undefined) body.max_output_tokens = opts.maxTokens;
     if (opts.temperature !== undefined) body.temperature = opts.temperature;
 
@@ -1203,10 +1211,15 @@ const claudeAdapter: ProviderAdapter = {
         },
       ],
       messages: opts.transcript,
-      tools: opts.tools,
       max_tokens: opts.maxTokens ?? 4096,
       stream: opts.streaming,
     };
+    if (opts.tools.length > 0) {
+      body.tools = opts.tools;
+      if (opts.disableTools) {
+        body.tool_choice = { type: 'none' };
+      }
+    }
     if (supportsSamplingParams(opts.model) && opts.temperature !== undefined) {
       body.temperature = opts.temperature;
     }
@@ -1642,6 +1655,8 @@ export interface RunToolAgentOptions {
   maxContext?: number;
   /** 上下文压缩触发阈值百分比（0-100），默认 90；0=关闭 */
   compressThreshold?: number;
+  /** 可选最大轮次上限（仅调用方显式传入时生效；末轮移除 tools 强制收口输出，防止免费模型陷入死循环） */
+  maxRounds?: number;
 }
 
 export type RunToolAgentResult =
@@ -1715,19 +1730,24 @@ export async function runToolAgent(opts: RunToolAgentOptions): Promise<RunToolAg
 
   if (!opts.streaming) {
     let allText = '';
+    let roundCount = 0;
+    const maxRounds = opts.maxRounds && opts.maxRounds > 0 ? opts.maxRounds : undefined;
     while (true) {
+      roundCount += 1;
+      const isFinalAllowedRound = maxRounds !== undefined && roundCount >= maxRounds;
       await enforce();
       const round = await adapter.runRound({
         ...runOptsBase,
         transcript,
         tools: adapter.buildTools(opts.tools),
+        disableTools: isFinalAllowedRound,
         onText: () => {},
         onToolStart: () => {},
       });
       transcript.push(...round.assistantSegments);
       ctx.transcriptTokens += estimateTokens(round.assistantSegments);
       allText += round.assistantText;
-      if (round.toolCalls.length === 0) break;
+      if (round.toolCalls.length === 0 || isFinalAllowedRound) break;
       const results = await Promise.all(
         round.toolCalls.map((tc) => dispatchTool(tc.name, tc.args, opts.dataSources))
       );
