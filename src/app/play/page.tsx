@@ -113,6 +113,7 @@ import { getTMDBImageUrl } from '@/lib/tmdb.search';
 import { DanmakuFilterConfig, EpisodeFilterConfig, SearchResult } from '@/lib/types';
 import { base58Decode, getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
 import { useLocalSetting } from '@/hooks/useLocalSetting';
+import { formatAIWelcomeMessage } from '@/lib/ai-welcome';
 import { LOCAL_SETTINGS_CHANGED, readLocalSetting, writeLocalSetting } from '@/lib/local-settings';
 import { useEnableAIComments } from '@/hooks/useEnableAIComments';
 import { useEnableComments } from '@/hooks/useEnableComments';
@@ -11700,7 +11701,7 @@ function PlayPageClient() {
                 {isWideScreen && aiEnabled && detail && <div className='f1-film-side-pane f1-film-side-ai' hidden={sideTab !== 'ai'}>
                   <AIChatPanel embedded isOpen={sideTab === 'ai'} onClose={() => setSideTab('detail')}
                     context={{ title: detail.title, year: detail.year, douban_id: videoDoubanId !== 0 ? videoDoubanId : undefined, currentEpisode: currentEpisodeIndex + 1 }}
-                    welcomeMessage={aiDefaultMessageWithVideo ? aiDefaultMessageWithVideo.replace('{title}', detail.title || '') : `想了解《${detail.title}》的更多信息吗？我可以帮你查询剧情、演员、评价等。`} />
+                    welcomeMessage={formatAIWelcomeMessage(aiDefaultMessageWithVideo, detail.title, `想了解《${detail.title}》的更多信息吗？我可以帮你查询剧情、演员、评价等。`)} />
                 </div>}
                 {isWideScreen && sideTab === 'comments' && videoDoubanId !== 0 && enableComments && <div className='f1-film-side-pane'><DoubanComments doubanId={videoDoubanId} /></div>}
                 {isWideScreen && sideTab === 'pansou' && netdiskSearchEnabled && <div className='f1-film-side-pane'><PansouSearch keyword={detail?.title || ''} triggerSearch /></div>}
@@ -12072,7 +12073,7 @@ function PlayPageClient() {
             douban_id: videoDoubanId !== 0 ? videoDoubanId : undefined,
             currentEpisode: currentEpisodeIndex + 1,
           }}
-          welcomeMessage={aiDefaultMessageWithVideo ? aiDefaultMessageWithVideo.replace('{title}', detail.title || '') : `想了解《${detail.title}》的更多信息吗？我可以帮你查询剧情、演员、评价等。`}
+          welcomeMessage={formatAIWelcomeMessage(aiDefaultMessageWithVideo, detail.title, `想了解《${detail.title}》的更多信息吗？我可以帮你查询剧情、演员、评价等。`)}
           useDrawer={isLargeScreen}
           drawerWidth='w-[400px]'
         />

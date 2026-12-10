@@ -4,10 +4,10 @@ import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-erro
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 
-import { Bot, Check, ChevronDown, Copy, Loader2, Maximize2, Minimize2, RefreshCw, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { Bot, Check, ChevronDown, Cloud, Copy, History, Loader2, Maximize2, MessageSquare, Minimize2, Plus, RefreshCw, Send, Sparkles, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 
@@ -52,6 +52,72 @@ interface AIChatPanelProps {
   drawerWidth?: string;
   embedded?: boolean;
 }
+
+interface HistorySessionMeta {
+  id: string;
+  title: string;
+  contextTitle?: string;
+  contextYear?: string;
+  preview: string;
+  messageCount: number;
+  updatedAt: number;
+}
+
+interface HistorySessionRecord extends HistorySessionMeta {
+  messages: ChatMessage[];
+}
+
+const LOCAL_HISTORY_KEY = 'apextv_ai_history_v1';
+const MAX_LOCAL_SESSIONS = 30;
+
+const createSessionId = () =>
+  `s_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+
+const formatHistoryTime = (ts: number): string => {
+  if (!ts) return '';
+  const diff = Date.now() - ts;
+  if (diff < 60_000) return '刚刚';
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`;
+  const d = new Date(ts);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${mm}-${dd}`;
+};
+
+const readLocalHistory = (): HistorySessionRecord[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalHistory = (records: HistorySessionRecord[]) => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      LOCAL_HISTORY_KEY,
+      JSON.stringify(records.slice(0, MAX_LOCAL_SESSIONS))
+    );
+  } catch {
+    // 忽略本地存储空间受限
+  }
+};
+
+const toSessionMeta = (record: HistorySessionRecord): HistorySessionMeta => ({
+  id: record.id,
+  title: record.title,
+  ...(record.contextTitle ? { contextTitle: record.contextTitle } : {}),
+  ...(record.contextYear ? { contextYear: record.contextYear } : {}),
+  preview: record.preview,
+  messageCount: record.messageCount,
+  updatedAt: record.updatedAt,
+});
 
 type MarkdownSegment =
   | { type: 'markdown'; content: string }
@@ -101,7 +167,7 @@ const normalizeTableRow = (cells: string[], length: number): string[] => {
 };
 
 const splitMarkdownByTables = (content: string): MarkdownSegment[] => {
-  const lines = content.split('\n');
+  const lines = content.replace(/\r\n?/g, '\n').split('\n');
   const segments: MarkdownSegment[] = [];
   const markdownBuffer: string[] = [];
   let inFence = false;
@@ -196,11 +262,17 @@ const transformBareLinks = (line: string): string => {
   });
 };
 
+const isBlockBoundaryLine = (line: string): boolean => {
+  const trimmed = line.trim();
+  if (!trimmed) return true;
+  return /^(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s?|```|~~~|([-*_])\s*\1\s*\1)/.test(trimmed);
+};
+
 const transformLightweightGfm = (content: string): string => {
-  const lines = content.split('\n');
+  const lines = content.replace(/\r\n?/g, '\n').split('\n');
   let inFence = false;
 
-  return lines.map((line) => {
+  return lines.map((line, index) => {
     if (/^\s*(```|~~~)/.test(line)) {
       inFence = !inFence;
       return line;
@@ -208,7 +280,19 @@ const transformLightweightGfm = (content: string): string => {
 
     if (inFence) return line;
 
-    return transformBareLinks(transformStrikethrough(transformTaskList(line)));
+    const transformed = transformBareLinks(transformStrikethrough(transformTaskList(line)));
+    const nextLine = lines[index + 1];
+    // 兼容旧版纯文本与 Markdown 单换行：连续正文行保留软换行，不影响段落空行、列表、标题与引用
+    if (
+      transformed.trim() &&
+      nextLine !== undefined &&
+      !isBlockBoundaryLine(transformed) &&
+      !isBlockBoundaryLine(nextLine) &&
+      !transformed.endsWith('  ')
+    ) {
+      return `${transformed}  `;
+    }
+    return transformed;
   }).join('\n');
 };
 
@@ -269,6 +353,13 @@ export default function AIChatPanel({
   const [messages, setMessages] = useState<ChatMessage[]>([
     { role: 'assistant', content: welcomeMessage },
   ]);
+  const [sessionId, setSessionId] = useState<string>(() => createSessionId());
+  const [historySessions, setHistorySessions] = useState<HistorySessionMeta[]>([]);
+  const [historyOpen, setHistoryOpen] = useState<boolean>(false);
+  const [historySynced, setHistorySynced] = useState<boolean | null>(null);
+  const [historyLoading, setHistoryLoading] = useState<boolean>(false);
+  const [sessionLoadingId, setSessionLoadingId] = useState<string | null>(null);
+  const historyInitializedRef = useRef(false);
   const [input, setInput] = useState('');
   const [suggestionOffset, setSuggestionOffset] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -385,12 +476,30 @@ export default function AIChatPanel({
     );
   };
 
-  // 将《》包裹的影视名称转换为链接
+  // 将《》包裹的影视名称转换为安全站内链接（跳过已有链接与行内代码，兼容含特殊字符的片名）
   const convertTitleToLink = (content: string): string => {
-    return content.replace(/《([^》]+)》/g, (match, title) => {
-      const encodedTitle = encodeURIComponent(title);
+    return content.replace(/(`[^`\n]*`|\[[^\]]*\]\([^)]*\))|《([^》\n]+)》/g, (match, protectedChunk: string | undefined, title: string | undefined) => {
+      if (protectedChunk || !title) return match;
+      const rawTitle = title.replace(/\\([\\`*_{}[\]()#+\-.!~|<>])/g, '$1');
+      const encodedTitle = encodeURIComponent(rawTitle)
+        .replace(/\(/g, '%28')
+        .replace(/\)/g, '%29');
       return `[《${title}》](/play?title=${encodedTitle})`;
     });
+  };
+
+  const isSafeHref = (href?: string): boolean => {
+    if (!href) return false;
+    const trimmed = href.trim();
+    if (!trimmed) return false;
+    // 允许站内相对路径，但禁止协议相对路径 //evil.com
+    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'mailto:';
+    } catch {
+      return false;
+    }
   };
 
   const markdownComponents = useMemo(() => ({
@@ -404,20 +513,25 @@ export default function AIChatPanel({
     h5: ({ children }: any) => <h5>{renderStrikethroughNodes(children)}</h5>,
     h6: ({ children }: any) => <h6>{renderStrikethroughNodes(children)}</h6>,
     a: ({ href, children, ...props }: any) => {
+      // 严格校验链接协议，拒绝 javascript: / data: 等潜在 XSS 链接
+      if (!isSafeHref(href)) {
+        return <span>{children}</span>;
+      }
+      const safeHref = href.trim();
       // 如果是内部链接（以 / 开头），使用 Next.js Link
-      if (href?.startsWith('/')) {
+      if (safeHref.startsWith('/')) {
         // 如果当前在 /play 页面且链接也是 /play，不做处理（返回纯文本）
-        if (pathname === '/play' && href.startsWith('/play')) {
+        if (pathname === '/play' && safeHref.startsWith('/play')) {
           return <span>{children}</span>;
         }
         return (
-          <Link href={href} {...props}>
+          <Link href={safeHref} {...props}>
             {children}
           </Link>
         );
       }
       // 外部链接使用普通 a 标签
-      return <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>;
+      return <a href={safeHref} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>;
     },
   }), [pathname]);
 
@@ -559,6 +673,7 @@ export default function AIChatPanel({
       // 清除消息并重置为欢迎消息
       console.log('视频上下文变化，清除聊天记录');
       clearToolChain();
+      setSessionId(createSessionId());
       setMessages([{ role: 'assistant', content: welcomeMessage }]);
 
       // 重置加载标记，允许加载新视频的聊天记录
@@ -567,6 +682,230 @@ export default function AIChatPanel({
       prevStorageKeyRef.current = storageKey;
     }
   }, [storageKey, welcomeMessage]); // 监听 storageKey 变化
+
+  // 后台异步加载自定义默认欢迎语（支持 Markdown）后，若当前尚无用户提问则同步更新首条欢迎消息
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0]?.role === 'assistant' && prev[0].content !== welcomeMessage) {
+        return [{ role: 'assistant', content: welcomeMessage }];
+      }
+      return prev;
+    });
+  }, [welcomeMessage]);
+
+  // 拉取云端（Upstash/DB）或本地历史会话索引
+  const loadHistoryIndex = useCallback(async () => {
+    setHistoryLoading(true);
+    try {
+      const res = await fetch('/api/ai/history', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.synced) {
+          const list: HistorySessionMeta[] = Array.isArray(data.sessions) ? data.sessions : [];
+          setHistorySynced(true);
+          setHistorySessions(list);
+          if (!historyInitializedRef.current) {
+            historyInitializedRef.current = true;
+            if (!embedded && !useDrawer && typeof window !== 'undefined' && window.innerWidth >= 960 && list.length > 0) {
+              setHistoryOpen(true);
+            }
+          }
+          return;
+        }
+      }
+      // 退回本地 localStorage
+      const localList = readLocalHistory().map(toSessionMeta);
+      setHistorySynced(false);
+      setHistorySessions(localList);
+      if (!historyInitializedRef.current) {
+        historyInitializedRef.current = true;
+        if (!embedded && !useDrawer && typeof window !== 'undefined' && window.innerWidth >= 960 && localList.length > 0) {
+          setHistoryOpen(true);
+        }
+      }
+    } catch {
+      const localList = readLocalHistory().map(toSessionMeta);
+      setHistorySynced(false);
+      setHistorySessions(localList);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [embedded, useDrawer]);
+
+  useEffect(() => {
+    if (!isOpen && !embedded) return;
+    void loadHistoryIndex();
+  }, [isOpen, embedded, loadHistoryIndex]);
+
+  // 每轮回复完成后同步保存当前会话（流式过程中不写库，保护 Upstash 额度）
+  const persistSession = useCallback(
+    async (targetId: string, nextMessages: ChatMessage[]) => {
+      const cleanMessages = nextMessages.filter(
+        (m) => !m.error && typeof m.content === 'string' && m.content.trim().length > 0
+      );
+      const firstUser = cleanMessages.find((m) => m.role === 'user');
+      if (!firstUser) return;
+
+      const saveLocally = () => {
+        const oneLine = firstUser.content.replace(/\s+/g, ' ').trim();
+        const title = oneLine.length > 32 ? `${oneLine.slice(0, 32)}…` : oneLine;
+        const lastText =
+          cleanMessages[cleanMessages.length - 1]?.content
+            ?.replace(/[#*`>\-\s]+/g, ' ')
+            .trim() || '';
+        const preview = lastText.length > 56 ? `${lastText.slice(0, 56)}…` : lastText;
+        const record: HistorySessionRecord = {
+          id: targetId,
+          title,
+          ...(context?.title ? { contextTitle: context.title } : {}),
+          ...(context?.year ? { contextYear: context.year } : {}),
+          preview,
+          messageCount: cleanMessages.length,
+          updatedAt: Date.now(),
+          messages: cleanMessages.slice(-60),
+        };
+        const existing = readLocalHistory().filter((item) => item.id !== targetId);
+        const merged = [record, ...existing].slice(0, MAX_LOCAL_SESSIONS);
+        writeLocalHistory(merged);
+        setHistorySessions(merged.map(toSessionMeta));
+      };
+
+      if (historySynced === false) {
+        saveLocally();
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/ai/history', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: targetId,
+            contextTitle: context?.title,
+            contextYear: context?.year,
+            messages: cleanMessages,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.synced) {
+            setHistorySynced(true);
+            if (Array.isArray(data.sessions)) {
+              setHistorySessions(data.sessions);
+            }
+            return;
+          }
+        }
+        setHistorySynced(false);
+        saveLocally();
+      } catch {
+        setHistorySynced(false);
+        saveLocally();
+      }
+    },
+    [context?.title, context?.year, historySynced]
+  );
+
+  // 新建对话（保留旧对话在历史中）
+  const handleNewSession = () => {
+    if (isStreaming) return;
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem(storageKey);
+    }
+    setSessionId(createSessionId());
+    setCopiedContent('');
+    setCopyError('');
+    setShowSuggestionsInChat(false);
+    clearToolChain();
+    setMessages([{ role: 'assistant', content: welcomeMessage }]);
+    if (isMobile || embedded || useDrawer) {
+      setHistoryOpen(false);
+    }
+    inputRef.current?.focus();
+  };
+
+  // 切换到指定历史对话
+  const handleSelectSession = async (meta: HistorySessionMeta) => {
+    if (isStreaming) return;
+    if (meta.id === sessionId) {
+      if (isMobile || embedded || useDrawer) setHistoryOpen(false);
+      return;
+    }
+
+    setSessionLoadingId(meta.id);
+    try {
+      let loadedMessages: ChatMessage[] | null = null;
+      if (historySynced) {
+        const res = await fetch(
+          `/api/ai/history?id=${encodeURIComponent(meta.id)}`,
+          { cache: 'no-store' }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.session?.messages)) {
+            loadedMessages = data.session.messages;
+          }
+        }
+      } else {
+        const found = readLocalHistory().find((item) => item.id === meta.id);
+        if (found?.messages) loadedMessages = found.messages;
+      }
+
+      if (loadedMessages && loadedMessages.length > 0) {
+        clearToolChain();
+        setCopiedContent('');
+        setCopyError('');
+        setShowSuggestionsInChat(false);
+        setSessionId(meta.id);
+        setMessages(loadedMessages);
+        followLatestRef.current = true;
+        if (isMobile || embedded || useDrawer) setHistoryOpen(false);
+      }
+    } catch (error) {
+      reportAppError(error, '加载历史对话失败');
+    } finally {
+      setSessionLoadingId(null);
+    }
+  };
+
+  // 删除单条历史对话
+  const handleDeleteSession = async (
+    targetId: string,
+    event: React.MouseEvent
+  ) => {
+    event.stopPropagation();
+    if (isStreaming) return;
+
+    if (historySynced) {
+      try {
+        const res = await fetch(
+          `/api/ai/history?id=${encodeURIComponent(targetId)}`,
+          { method: 'DELETE' }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.sessions)) {
+            setHistorySessions(data.sessions);
+          } else {
+            setHistorySessions((prev) => prev.filter((item) => item.id !== targetId));
+          }
+        }
+      } catch (error) {
+        reportAppError(error, '删除历史对话失败');
+      }
+    } else {
+      const next = readLocalHistory().filter((item) => item.id !== targetId);
+      writeLocalHistory(next);
+      setHistorySessions(next.map(toSessionMeta));
+    }
+
+    if (targetId === sessionId) {
+      setSessionId(createSessionId());
+      setShowSuggestionsInChat(false);
+      clearToolChain();
+      setMessages([{ role: 'assistant', content: welcomeMessage }]);
+    }
+  };
 
   // 通知父组件 streaming 状态变化
   useEffect(() => {
@@ -622,7 +961,9 @@ export default function AIChatPanel({
     followLatestRef.current = true;
 
     const userMessage = isRetry ? retryMessage.trim() : input.trim();
-    const requestHistory = (isRetry ? messages.slice(0, -2) : messages).filter(
+    const baseMessages = isRetry ? messages.slice(0, -2) : messages;
+    const currentSessionId = sessionId;
+    const requestHistory = baseMessages.filter(
       (m) => m.role !== 'assistant' || m.content !== welcomeMessage
     );
     if (!isRetry) setInput('');
@@ -795,17 +1136,18 @@ export default function AIChatPanel({
           result: t.result,
           ok: t.ok,
         }));
+        const finalAssistantMsg: ChatMessage = {
+          role: 'assistant',
+          content: assistantMessage,
+          ...(finishedTools.length ? { toolCalls: finishedTools } : {}),
+          ...(compressionSummariesRef.current.length
+            ? { compressedSummaries: compressionSummariesRef.current }
+            : {}),
+        };
         if (finishedTools.length || compressionSummariesRef.current.length) {
           setMessages((prev) => {
             const newMessages = [...prev];
-            newMessages[newMessages.length - 1] = {
-              role: 'assistant',
-              content: assistantMessage,
-              ...(finishedTools.length ? { toolCalls: finishedTools } : {}),
-              ...(compressionSummariesRef.current.length
-                ? { compressedSummaries: compressionSummariesRef.current }
-                : {}),
-            };
+            newMessages[newMessages.length - 1] = finalAssistantMsg;
             return newMessages;
           });
         }
@@ -814,19 +1156,29 @@ export default function AIChatPanel({
         if (!assistantMessage.trim()) {
           throw new Error('AI服务未返回有效内容，请检查 API 密钥和服务配置');
         }
+
+        void persistSession(currentSessionId, [
+          ...baseMessages,
+          { role: 'user', content: userMessage },
+          finalAssistantMsg,
+        ]);
       } else {
         // 处理非流式响应
         const data = await readJsonResponse<any>(response, "AI 请求");
         if (data.error) throw new Error(String(data.error));
         const content = data.content || '';
+        const compressed = data.compressedSummary
+          ? `【较早对话已压缩】\n${data.compressedSummary}`
+          : undefined;
+        const finalAssistantMsg: ChatMessage = {
+          role: 'assistant',
+          content,
+          ...(compressed ? { compressedSummaries: [compressed] } : {}),
+        };
 
         // 更新最后一条消息为完整响应
         setMessages((prev) => {
           const newMessages = [...prev];
-          // 非流式压缩发生在本轮循环内，摘要随 JSON 返回
-          const compressed = data.compressedSummary
-            ? `【较早对话已压缩】\n${data.compressedSummary}`
-            : undefined;
           newMessages[newMessages.length - 1] = {
             role: 'assistant',
             content: content,
@@ -841,6 +1193,14 @@ export default function AIChatPanel({
           };
           return newMessages;
         });
+
+        if (content.trim()) {
+          void persistSession(currentSessionId, [
+            ...baseMessages,
+            { role: 'user', content: userMessage },
+            finalAssistantMsg,
+          ]);
+        }
       }
     } catch (error) {
       // 如果是主动取消的请求（切换视频或其他原因），不显示错误
@@ -877,14 +1237,15 @@ export default function AIChatPanel({
     }
   };
 
-  // 清空聊天上下文
+  // 清空当前聊天上下文并开启新会话
   const handleClearContext = () => {
     if (typeof window === 'undefined') return;
 
     // 清除sessionStorage
     sessionStorage.removeItem(storageKey);
 
-    // 重置消息为欢迎消息
+    // 重置消息为欢迎消息，并分配新会话 ID（不破坏已保存的历史记录）
+    setSessionId(createSessionId());
     setCopiedContent('');
     setCopyError('');
     setShowSuggestionsInChat(false);
@@ -930,6 +1291,7 @@ export default function AIChatPanel({
       className={embedded ? 'f1-ai-embedded' : 'f1-ai-overlay fixed inset-0 z-[1002] flex transition-[opacity,visibility] duration-200 ' + (isOpen ? 'opacity-100' : 'invisible pointer-events-none opacity-0') + (useDrawer ? ' pointer-events-none items-stretch justify-end' : ' items-center justify-center')}
       data-mode={embedded ? 'embedded' : useDrawer ? 'drawer' : 'dialog'}
       data-expanded={!embedded && !useDrawer && isExpanded ? 'true' : undefined}
+      data-history-open={historyOpen ? 'true' : undefined}
       aria-hidden={!isOpen}
       onClick={(event) => { if (!useDrawer && event.target === event.currentTarget && isOpen) onClose(); }}
     >
@@ -941,6 +1303,17 @@ export default function AIChatPanel({
       >
         <header className='f1-ai-header'>
           <div className='f1-ai-header-main'>
+            <button
+              type='button'
+              className='f1-ai-history-trigger'
+              data-active={historyOpen ? 'true' : undefined}
+              onClick={() => setHistoryOpen((prev) => !prev)}
+              aria-label={historyOpen ? '收起历史对话' : '展开历史对话'}
+              aria-expanded={historyOpen}
+              title={historyOpen ? '收起历史对话' : '历史对话'}
+            >
+              <History size={16} />
+            </button>
             <span className='f1-ai-brand-badge' aria-hidden='true'>
               <Sparkles size={16} />
             </span>
@@ -961,6 +1334,15 @@ export default function AIChatPanel({
             </div>
           </div>
           <div className='f1-ai-header-actions'>
+            <button
+              type='button'
+              onClick={handleNewSession}
+              disabled={isStreaming}
+              aria-label='新建对话'
+              title='新建对话'
+            >
+              <Plus size={17} />
+            </button>
             {!embedded && !useDrawer && (
               <button
                 type='button'
@@ -972,7 +1354,7 @@ export default function AIChatPanel({
                 {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
               </button>
             )}
-            <button type='button' onClick={handleClearContext} disabled={isStreaming} aria-label='清空聊天记录' title='清空聊天记录'>
+            <button type='button' onClick={handleClearContext} disabled={isStreaming} aria-label='清空当前对话' title='清空当前对话'>
               <Trash2 size={16} />
             </button>
             <button type='button' onClick={onClose} aria-label='关闭 AI 问片' title='关闭'>
@@ -981,149 +1363,236 @@ export default function AIChatPanel({
           </div>
         </header>
 
-        <div
-          ref={conversationRef}
-          className='f1-ai-conversation'
-          onScroll={(event) => {
-            const box = event.currentTarget;
-            followLatestRef.current = box.scrollHeight - box.clientHeight - box.scrollTop < 64;
-          }}
-        >
-          <div className='f1-ai-stream'>
-            {messages.map((message, index) => (
-              <article key={index} className={'f1-ai-turn f1-ai-turn--' + message.role}>
-                <span className='f1-ai-avatar' aria-hidden='true'>
-                  {message.role === 'user' ? userAvatarText : <Bot size={16} />}
-                </span>
-                <div className='f1-ai-bubble'>
-                  {message.role === 'user' ? (
-                    <p>{message.content}</p>
-                  ) : (
-                    <>
-                      {message.toolCalls && toolSummary(message.toolCalls as ToolChainItem[], false)}
-                      {isStreaming && index === messages.length - 1 && toolSummary(toolChain, true)}
-                      <div className='f1-ai-markdown prose prose-sm max-w-none dark:prose-invert'>
-                        {renderAssistantContent(message.content)}
-                      </div>
-                      {message.error && index === messages.length - 1 && !isStreaming && message.retryMessage && (
-                        <button type='button' className='f1-ai-retry' onClick={() => handleSendMessage(message.retryMessage)}>
-                          <RefreshCw size={14} />重试
-                        </button>
-                      )}
-                      {isStreaming && index === messages.length - 1 && !message.content && toolChain.length === 0 && (
-                        <div className='f1-ai-thinking' role='status'>
-                          <Loader2 size={15} className='animate-spin' />
-                          <span>观影领航员正在整理回复…</span>
-                        </div>
-                      )}
-                      {message.content && !(isStreaming && index === messages.length - 1) && (
-                        <div className='f1-ai-message-actions'>
-                          <button
-                            type='button'
-                            onClick={async () => {
-                              setCopyError('');
-                              try {
-                                await navigator.clipboard.writeText(message.content);
-                                setCopiedContent(message.content);
-                              } catch {
-                                setCopyError('复制失败，请选中回复文字手动复制。');
-                              }
-                            }}
-                            aria-label='复制回复'
-                          >
-                            {copiedContent === message.content ? <Check size={13} /> : <Copy size={13} />}
-                            {copiedContent === message.content ? '已复制' : '复制回复'}
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              </article>
-            ))}
-            <div className='f1-ai-scroll-end' aria-hidden='true' />
-          </div>
-        </div>
-
-        <footer ref={composerRef} className='f1-ai-composer'>
-          <div className='f1-ai-composer-inner'>
-            {shouldShowSuggestions && (
-              <div className='f1-ai-suggestions'>
-                <div className='f1-ai-suggestions-head'>
-                  <h3><Sparkles size={13} aria-hidden />推荐提问</h3>
-                  <button
-                    type='button'
-                    disabled={isStreaming}
-                    onClick={() => setSuggestionOffset((value) => (value + 3) % suggestions.length)}
-                  >
-                    <RefreshCw size={12} />换一换
-                  </button>
-                </div>
-                <div className='f1-ai-suggestions-grid'>
-                  {visibleSuggestions.map((suggestion) => (
-                    <button
-                      type='button'
-                      disabled={isStreaming}
-                      key={suggestion.question}
-                      onClick={() => {
-                        setInput(suggestion.question);
-                        setShowSuggestionsInChat(false);
-                        inputRef.current?.focus();
-                      }}
-                    >
-                      {suggestion.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className='f1-ai-input-shell'>
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={isMobile ? '向 AI 问片助手提问…' : '输入想看的题材、片名或剧情问题…'}
-                aria-label='向 AI 问片助手提问'
-                disabled={isStreaming}
-                rows={1}
-                onInput={(event) => {
-                  const field = event.currentTarget;
-                  field.style.height = 'auto';
-                  field.style.height = Math.min(field.scrollHeight, 156) + 'px';
-                }}
-              />
-              <div className='f1-ai-input-bar'>
-                <div className='f1-ai-input-meta'>
-                  {hasUserMessages && (
-                    <button
-                      type='button'
-                      className='f1-ai-suggest-toggle'
-                      data-active={showSuggestionsInChat ? 'true' : undefined}
-                      onClick={() => setShowSuggestionsInChat((prev) => !prev)}
-                      disabled={isStreaming}
-                    >
-                      <Sparkles size={12} aria-hidden />
-                      <span>{showSuggestionsInChat ? '收起灵感' : '推荐提问'}</span>
-                    </button>
-                  )}
-                  {!isMobile && <span className='f1-ai-shortcut-hint'>Enter 发送 · Shift+Enter 换行</span>}
-                </div>
+        <div className='f1-ai-workspace'>
+          {historyOpen && (
+            <aside className='f1-ai-history' aria-label='历史对话列表'>
+              <div className='f1-ai-history-top'>
                 <button
                   type='button'
-                  className='f1-ai-send'
-                  onClick={() => handleSendMessage()}
-                  disabled={!input.trim() || isStreaming}
-                  aria-label={isStreaming ? '正在生成回复' : '发送问题'}
+                  className='f1-ai-new-chat'
+                  onClick={handleNewSession}
+                  disabled={isStreaming}
                 >
-                  {isStreaming ? <Loader2 size={17} className='animate-spin' /> : <Send size={16} />}
+                  <Plus size={15} aria-hidden='true' />
+                  <span>新建对话</span>
                 </button>
               </div>
+              <div className='f1-ai-history-meta'>
+                <span>历史记录 ({historySessions.length})</span>
+                {historySynced !== null && (
+                  <span className='f1-ai-sync-tag' data-synced={historySynced ? 'true' : 'false'}>
+                    {historySynced && <Cloud size={11} aria-hidden='true' />}
+                    {historySynced ? '云端同步' : '本地保存'}
+                  </span>
+                )}
+              </div>
+              <div className='f1-ai-history-list'>
+                {historyLoading && historySessions.length === 0 ? (
+                  <div className='f1-ai-history-empty'>
+                    <Loader2 size={14} className='animate-spin' />
+                    <span>同步历史中…</span>
+                  </div>
+                ) : historySessions.length === 0 ? (
+                  <div className='f1-ai-history-empty'>
+                    <MessageSquare size={15} aria-hidden='true' />
+                    <span>发送问题后会自动保存在这里</span>
+                  </div>
+                ) : (
+                  historySessions.map((item) => {
+                    const active = item.id === sessionId;
+                    const loadingThis = sessionLoadingId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        role='button'
+                        tabIndex={0}
+                        data-active={active ? 'true' : undefined}
+                        className='f1-ai-history-item'
+                        onClick={() => void handleSelectSession(item)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            void handleSelectSession(item);
+                          }
+                        }}
+                      >
+                        <div className='f1-ai-history-item-main'>
+                          <div className='f1-ai-history-item-title'>
+                            {loadingThis ? '加载中…' : item.title}
+                          </div>
+                          <div className='f1-ai-history-item-sub'>
+                            {item.contextTitle && (
+                              <span className='f1-ai-history-film'>{item.contextTitle}</span>
+                            )}
+                            <span>{formatHistoryTime(item.updatedAt)}</span>
+                          </div>
+                        </div>
+                        <button
+                          type='button'
+                          className='f1-ai-history-delete'
+                          disabled={isStreaming}
+                          onClick={(event) => void handleDeleteSession(item.id, event)}
+                          aria-label={`删除对话：${item.title}`}
+                          title='删除此对话'
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </aside>
+          )}
+
+          <div className='f1-ai-main-pane'>
+            <div
+              ref={conversationRef}
+              className='f1-ai-conversation'
+              onScroll={(event) => {
+                const box = event.currentTarget;
+                followLatestRef.current = box.scrollHeight - box.clientHeight - box.scrollTop < 64;
+              }}
+            >
+              <div className='f1-ai-stream'>
+                {messages.map((message, index) => (
+                  <article key={index} className={'f1-ai-turn f1-ai-turn--' + message.role}>
+                    <span className='f1-ai-avatar' aria-hidden='true'>
+                      {message.role === 'user' ? userAvatarText : <Bot size={16} />}
+                    </span>
+                    <div className='f1-ai-bubble'>
+                      {message.role === 'user' ? (
+                        <p>{message.content}</p>
+                      ) : (
+                        <>
+                          {message.toolCalls && toolSummary(message.toolCalls as ToolChainItem[], false)}
+                          {isStreaming && index === messages.length - 1 && toolSummary(toolChain, true)}
+                          <div className='f1-ai-markdown prose prose-sm max-w-none dark:prose-invert'>
+                            {renderAssistantContent(message.content)}
+                          </div>
+                          {message.error && index === messages.length - 1 && !isStreaming && message.retryMessage && (
+                            <button type='button' className='f1-ai-retry' onClick={() => handleSendMessage(message.retryMessage)}>
+                              <RefreshCw size={14} />重试
+                            </button>
+                          )}
+                          {isStreaming && index === messages.length - 1 && !message.content && toolChain.length === 0 && (
+                            <div className='f1-ai-thinking' role='status'>
+                              <Loader2 size={15} className='animate-spin' />
+                              <span>观影领航员正在整理回复…</span>
+                            </div>
+                          )}
+                          {message.content &&
+                            !(isStreaming && index === messages.length - 1) &&
+                            !(index === 0 && message.content === welcomeMessage) && (
+                            <div className='f1-ai-message-actions'>
+                              <button
+                                type='button'
+                                onClick={async () => {
+                                  setCopyError('');
+                                  try {
+                                    await navigator.clipboard.writeText(message.content);
+                                    setCopiedContent(message.content);
+                                  } catch {
+                                    setCopyError('复制失败，请选中回复文字手动复制。');
+                                  }
+                                }}
+                                aria-label='复制回复'
+                              >
+                                {copiedContent === message.content ? <Check size={13} /> : <Copy size={13} />}
+                                {copiedContent === message.content ? '已复制' : '复制回复'}
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </article>
+                ))}
+                <div className='f1-ai-scroll-end' aria-hidden='true' />
+              </div>
             </div>
-            {copyError && <p className='f1-ai-copy-error' role='status'>{copyError}</p>}
+
+            <footer ref={composerRef} className='f1-ai-composer'>
+              <div className='f1-ai-composer-inner'>
+                {shouldShowSuggestions && (
+                  <div className='f1-ai-suggestions'>
+                    <div className='f1-ai-suggestions-head'>
+                      <h3><Sparkles size={13} aria-hidden />推荐提问</h3>
+                      <button
+                        type='button'
+                        disabled={isStreaming}
+                        onClick={() => setSuggestionOffset((value) => (value + 3) % suggestions.length)}
+                      >
+                        <RefreshCw size={12} />换一换
+                      </button>
+                    </div>
+                    <div className='f1-ai-suggestions-grid'>
+                      {visibleSuggestions.map((suggestion) => (
+                        <button
+                          type='button'
+                          disabled={isStreaming}
+                          key={suggestion.question}
+                          onClick={() => {
+                            setInput(suggestion.question);
+                            setShowSuggestionsInChat(false);
+                            inputRef.current?.focus();
+                          }}
+                        >
+                          {suggestion.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className='f1-ai-input-shell'>
+                  <textarea
+                    ref={inputRef}
+                    value={input}
+                    onChange={(event) => setInput(event.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder={isMobile ? '向 AI 问片助手提问…' : '输入想看的题材、片名或剧情问题…'}
+                    aria-label='向 AI 问片助手提问'
+                    disabled={isStreaming}
+                    rows={1}
+                    onInput={(event) => {
+                      const field = event.currentTarget;
+                      field.style.height = 'auto';
+                      field.style.height = Math.min(field.scrollHeight, 156) + 'px';
+                    }}
+                  />
+                  <div className='f1-ai-input-bar'>
+                    <div className='f1-ai-input-meta'>
+                      {hasUserMessages && (
+                        <button
+                          type='button'
+                          className='f1-ai-suggest-toggle'
+                          data-active={showSuggestionsInChat ? 'true' : undefined}
+                          onClick={() => setShowSuggestionsInChat((prev) => !prev)}
+                          disabled={isStreaming}
+                        >
+                          <Sparkles size={12} aria-hidden />
+                          <span>{showSuggestionsInChat ? '收起灵感' : '推荐提问'}</span>
+                        </button>
+                      )}
+                      {!isMobile && <span className='f1-ai-shortcut-hint'>Enter 发送 · Shift+Enter 换行</span>}
+                    </div>
+                    <button
+                      type='button'
+                      className='f1-ai-send'
+                      onClick={() => handleSendMessage()}
+                      disabled={!input.trim() || isStreaming}
+                      aria-label={isStreaming ? '正在生成回复' : '发送问题'}
+                    >
+                      {isStreaming ? <Loader2 size={17} className='animate-spin' /> : <Send size={16} />}
+                    </button>
+                  </div>
+                </div>
+                {copyError && <p className='f1-ai-copy-error' role='status'>{copyError}</p>}
+              </div>
+            </footer>
           </div>
-        </footer>
+        </div>
       </section>
     </div>
   );

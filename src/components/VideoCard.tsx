@@ -28,6 +28,7 @@ import React, {
 } from 'react';
 
 import { isAnimeCategoryText } from '@/lib/anime-keyword-expr';
+import { formatAIWelcomeMessage } from '@/lib/ai-welcome';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { getBangumiSubjectUrl } from '@/lib/bangumi.client';
 import {
@@ -2249,14 +2250,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               type: actualSearchType as 'movie' | 'tv',
               currentEpisode,
             }}
-            welcomeMessage={
-              aiDefaultMessageWithVideo
-                ? aiDefaultMessageWithVideo.replace(
-                    '{title}',
-                    actualTitle || ''
-                  )
-                : `想了解《${actualTitle}》的更多信息吗？我可以帮你查询剧情、演员、评价等。`
-            }
+            welcomeMessage={formatAIWelcomeMessage(
+              aiDefaultMessageWithVideo,
+              actualTitle,
+              `想了解《${actualTitle}》的更多信息吗？我可以帮你查询剧情、演员、评价等。`
+            )}
           />
         )}
 
