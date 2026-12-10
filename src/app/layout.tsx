@@ -206,6 +206,7 @@ export default async function RootLayout({
   let booksEnabled =
     process.env.OPDS_ENABLED === 'true' ||
     process.env.LEGADO_ENABLED === 'true';
+  let pansouConfigured = false;
   let musicProxyEnabled = true;
   let advancedRecommendationEnabled = false;
   let localSettingsSyncMode: 'off' | 'manual' | 'auto' = 'off';
@@ -323,6 +324,8 @@ export default async function RootLayout({
     analyticsCustomScript = config.SiteConfig?.AnalyticsCustomScript || '';
     // 音乐功能配置
     musicFeatureEnabled = config.MusicConfig?.Enabled || false;
+    // Pansou 网盘搜索配置
+    pansouConfigured = Boolean(config.SiteConfig?.PansouApiUrl?.trim());
     musicProxyEnabled = config.MusicConfig?.ProxyEnabled ?? true;
     // 漫画功能配置
     suwayomiEnabled = !!(
@@ -439,7 +442,7 @@ export default async function RootLayout({
     MUSIC_PROXY_ENABLED: musicProxyEnabled,
     SUWAYOMI_ENABLED: suwayomiEnabled && userFeatureAccess.manga,
     BOOKS_ENABLED: booksEnabled && userFeatureAccess.books,
-    NETDISK_SEARCH_ENABLED: userFeatureAccess.netdisk_search,
+    NETDISK_SEARCH_ENABLED: pansouConfigured && userFeatureAccess.netdisk_search,
     MAGNET_SEARCH_ENABLED: userFeatureAccess.magnet_search,
     MAGNET_SAVE_PRIVATE_LIBRARY_ENABLED:
       userFeatureAccess.magnet_save_private_library,
