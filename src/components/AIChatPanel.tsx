@@ -1264,21 +1264,33 @@ export default function AIChatPanel({
 
 
   const suggestions = context?.title ? [
-    { label: '这部作品讲了什么？', question: context.title + '讲的是什么故事？' },
-    { label: '这部作品的评价', question: context.title + '这部作品评价怎么样？' },
-    { label: '有没有续集？', question: context.title + '有没有续集？' },
-    { label: '分析主要角色', question: '分析' + context.title + '中主要角色的成长线。' },
-    { label: '推荐相似作品', question: '有哪些和' + context.title + '相似的电影或剧集？' },
-    { label: '梳理关键情节', question: '帮我梳理' + context.title + '的关键情节，并先提醒是否包含剧透。' },
+    { label: '无剧透看点速览', question: `不剧透的前提下，介绍一下《${context.title}》讲了什么，最值得看的亮点是什么？` },
+    { label: '真实口碑与评价', question: `《${context.title}》目前的豆瓣和全网口碑怎么样？大家主要夸什么、吐槽什么？` },
+    { label: '找 3 部同款平替', question: `如果喜欢《${context.title}》的风格和氛围，帮我推荐 3 部最相似的高分作品。` },
+    { label: '梳理人物与关系', question: `帮我梳理《${context.title}》的主要角色和人物关系，注意不要剧透后续剧情。` },
+    { label: '主创与代表作', question: `介绍一下《${context.title}》的导演、主演以及他们其他值得看的代表作。` },
+    { label: '续集与观看顺序', question: `《${context.title}》有没有续集、前传或关联作品？建议按什么顺序观看？` },
+    { label: '幕后与创作背景', question: `《${context.title}》有哪些不涉及剧透的创作背景、改编原型或观影前冷知识？` },
+    { label: '节奏与观影氛围', question: `《${context.title}》的整体节奏和情绪基调偏哪类？适合什么心情或和谁一起看？` },
+    { label: '结局与伏笔解析', question: `我已经看完了，帮我深度解析《${context.title}》的结局、伏笔和核心主题（接受剧透）。` },
+    { label: '盘点高光名场面', question: `《${context.title}》最打动人或最经典的几个转折与名场面是什么？（如含剧透请先提醒）` },
+    { label: '对比原著或前作', question: `如果《${context.title}》有原著、翻拍版本或前作，这一版在改编上有哪些亮点和取舍？` },
+    { label: '看完片荒求接档', question: `刚看完《${context.title}》意犹未尽，给我挑 3 部能无缝接档的同水准佳作。` },
   ] : [
-    { label: '推荐高分电影', question: '推荐一些高分电影' },
-    { label: '最近有什么新片？', question: '最近有什么新电影上映？' },
-    { label: '推荐一部轻松的作品', question: '推荐一部适合放松时观看的电影。' },
-    { label: '想看科幻电影', question: '推荐几部值得看的科幻电影。' },
-    { label: '适合朋友一起看', question: '推荐几部适合和朋友一起看的电影。' },
-    { label: '推荐一部悬疑剧', question: '推荐一部情节紧凑的悬疑剧。' },
+    { label: '按我喜好挑 3 部', question: '根据我的收藏和最近观看记录，避开我看过的，帮我挑 3 部最合口味的新作品。' },
+    { label: '近期口碑新片', question: '最近有哪些刚上映或上线、口碑不错的新电影或新剧？推荐 3 部。' },
+    { label: '今晚轻松下饭', question: '推荐 3 部节奏轻快、不费脑、适合晚上下饭或放松看的作品。' },
+    { label: '高分悬疑烧脑', question: '推荐 3 部豆瓣高分、反转扎实、全程紧凑的悬疑或推理佳作。' },
+    { label: '硬核科幻大片', question: '推荐 3 部世界观宏大、视听震撼的高分科幻电影。' },
+    { label: '精悍短剧/迷你剧', question: '推荐 3 部集数精悍、节奏极快、适合周末一口气刷完的高分迷你剧或短剧。' },
+    { label: '冷门高分宝藏', question: '推荐 3 部热度不高但豆瓣口碑极佳的冷门宝藏电影，避开常见榜单老面孔。' },
+    { label: '高质量口碑动漫', question: '推荐 3 部剧情扎实、画质精良、值得追的新番或完结高分动漫。' },
+    { label: '适合朋友一起看', question: '推荐 3 部节奏好、不尴尬、适合和朋友或家人一起看的口碑佳作。' },
+    { label: '温暖治愈片单', question: '最近有点累，推荐 3 部温暖治愈、看完心里很舒服的电影或剧集。' },
+    { label: '高分动作爽片', question: '推荐 3 部动作设计利落、节奏拉满的高分动作片。' },
+    { label: '高口碑下饭综艺', question: '推荐 3 档口碑好、笑点自然、适合放松刷的综艺节目。' },
   ];
-  const visibleSuggestions = Array.from({ length: 3 }, (_, index) => suggestions[(suggestionOffset + index) % suggestions.length]);
+  const visibleSuggestions = Array.from({ length: 4 }, (_, index) => suggestions[(suggestionOffset + index) % suggestions.length]);
   const hasUserMessages = messages.some((item) => item.role === 'user');
   const shouldShowSuggestions = !hasUserMessages || showSuggestionsInChat;
   const toolSummary = (items: ToolChainItem[], live: boolean) => items.length > 0 ? (
@@ -1528,7 +1540,7 @@ export default function AIChatPanel({
                       <button
                         type='button'
                         disabled={isStreaming}
-                        onClick={() => setSuggestionOffset((value) => (value + 3) % suggestions.length)}
+                        onClick={() => setSuggestionOffset((value) => (value + 4) % suggestions.length)}
                       >
                         <RefreshCw size={12} />换一换
                       </button>
