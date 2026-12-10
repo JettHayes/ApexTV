@@ -530,7 +530,7 @@
     min-height: min(56vw, 420px);
   }
 
-  .f1-room-chat {
+  .f1-room-fab-stack {
     bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 

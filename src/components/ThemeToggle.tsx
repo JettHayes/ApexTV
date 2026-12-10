@@ -11,6 +11,8 @@ import {
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 
+import { usePresence } from '@/hooks/usePresence';
+
 import { useTheme } from './ThemeProvider';
 
 type ThemePreference = 'system' | 'light' | 'dark';
@@ -52,6 +54,7 @@ export function ThemeToggle({
 }) {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const { mounted: menuMounted, closing: menuClosing } = usePresence(isOpen, 130);
   const [menuBox, setMenuBox] = useState<MenuPlacement | null>(null);
   const { setTheme, resetToSystem, preference, resolvedTheme } = useTheme();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -262,7 +265,7 @@ export function ThemeToggle({
       >
         {variant === 'pill' ? (
           <>
-            <span className='ptv-theme-icon' aria-hidden='true'>
+            <span key={activePreference} className='ptv-theme-icon ptv-fade-in' aria-hidden='true'>
               <TriggerIcon className='h-4 w-4' />
             </span>
             <span className='f1-theme-pill-label'>{shortLabel}</span>
@@ -272,24 +275,26 @@ export function ThemeToggle({
             />
           </>
         ) : (
-          <span className='ptv-theme-icon' aria-hidden='true'>
+          <span key={activePreference} className='ptv-theme-icon ptv-fade-in' aria-hidden='true'>
             <TriggerIcon className='h-5 w-5' />
           </span>
         )}
       </button>
 
-      {isOpen &&
+      {menuMounted &&
         mounted &&
         createPortal(
           <>
             <div
-              className='fixed inset-0 z-[1000] bg-transparent'
+              className={`fixed inset-0 z-[1000] bg-transparent ${
+                menuClosing ? 'pointer-events-none' : ''
+              }`}
               onClick={() => setIsOpen(false)}
             />
             <div
               role='menu'
               aria-label='外观主题'
-              className='f1-theme-menu'
+              className={`f1-theme-menu ${menuClosing ? 'ptv-pop-out' : 'ptv-pop-in'}`}
               data-placement={menuBox?.bottom != null ? 'top' : 'bottom'}
               style={
                 menuBox

@@ -26,6 +26,7 @@ import { createPortal } from 'react-dom';
 
 import './UserMenu.css';
 
+import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 
@@ -216,6 +217,11 @@ export const UserMenu: React.FC<{
     message: '',
     onConfirm: () => undefined,
   });
+
+  const { mounted: menuMounted, closing: menuClosing } = usePresence(isOpen, 130);
+  const { mounted: subscribeMounted, closing: subscribeClosing } = usePresence(isSubscribeOpen, 150);
+  const { mounted: changePasswordMounted, closing: changePasswordClosing } = usePresence(isChangePasswordOpen, 150);
+  const { mounted: confirmMounted, closing: confirmClosing } = usePresence(confirmDialog.isOpen, 150);
 
   // 修改密码相关状态
   const [newPassword, setNewPassword] = useState('');
@@ -1114,13 +1120,17 @@ export const UserMenu: React.FC<{
     <>
       {/* 背景遮罩 - 普通菜单无需模糊 */}
       <div
-        className='fixed inset-0 bg-transparent z-[1000]'
+        className={`fixed inset-0 bg-transparent z-[1000] ${
+          menuClosing ? 'pointer-events-none' : ''
+        }`}
         onClick={handleCloseMenu}
       />
 
       {/* 菜单面板 */}
       <div
-        className='ptv-menu ptv-account-menu ptv-pop-in origin-top-right fixed top-[calc(3.5rem+var(--safe-top))] right-[max(var(--ptv-gutter),env(safe-area-inset-right))] max-h-[calc(100dvh-4.5rem-var(--safe-top)-env(safe-area-inset-bottom))] bg-white dark:bg-gray-900 rounded-lg shadow-xl z-[1001] border border-gray-200/50 dark:border-gray-700/50 overflow-y-auto'
+        className={`ptv-menu ptv-account-menu ${
+          menuClosing ? 'ptv-pop-out' : 'ptv-pop-in'
+        } origin-top-right fixed top-[calc(3.5rem+var(--safe-top))] right-[max(var(--ptv-gutter),env(safe-area-inset-right))] max-h-[calc(100dvh-4.5rem-var(--safe-top)-env(safe-area-inset-bottom))] bg-white dark:bg-gray-900 rounded-lg shadow-xl z-[1001] border border-gray-200/50 dark:border-gray-700/50 overflow-y-auto`}
         style={
           accountMenuBox == null
             ? undefined
@@ -1240,7 +1250,9 @@ export const UserMenu: React.FC<{
     <>
       {/* 背景遮罩 */}
       <div
-        className='ptv-scrim-in fixed inset-0 bg-black/60 backdrop-blur-sm z-[1000]'
+        className={`${
+          subscribeClosing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+        } fixed inset-0 bg-black/60 backdrop-blur-sm z-[1000]`}
         onClick={handleCloseSubscribe}
         onTouchMove={(e) => {
           e.preventDefault();
@@ -1254,7 +1266,11 @@ export const UserMenu: React.FC<{
       />
 
       {/* 电视访问面板 */}
-      <div className='ptv-dialog ptv-modal-in ptv-tv-access fixed top-1/2 left-1/2 z-[1001] max-h-[92vh] w-full max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-2xl shadow-black/30 dark:border-white/10 dark:bg-slate-950'>
+      <div
+        className={`ptv-dialog ${
+          subscribeClosing ? 'ptv-modal-out' : 'ptv-modal-in'
+        } ptv-tv-access fixed top-1/2 left-1/2 z-[1001] max-h-[92vh] w-full max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-2xl shadow-black/30 dark:border-white/10 dark:bg-slate-950`}
+      >
         <div
           className='max-h-[92vh] overflow-y-auto p-6 sm:p-7'
           data-panel-content
@@ -1345,7 +1361,7 @@ export const UserMenu: React.FC<{
                     setTvAccessTab(item.key);
                     if (item.key !== 'web') closeTvQrScanner();
                   }}
-                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500/70 ${
+                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-black transition-[color,background-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500/70 ${
                     active
                       ? 'bg-white text-slate-950 shadow-sm dark:bg-slate-950 dark:text-white'
                       : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
@@ -1360,7 +1376,7 @@ export const UserMenu: React.FC<{
           </div>
 
           {tvAccessTab === 'tvbox' && (
-            <section className='rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-white/[0.04]'>
+            <section className='ptv-fade-in rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-white/[0.04]'>
               <div className='flex items-center justify-between gap-3'>
                 <div className='flex items-center gap-3'>
                   <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-green-500 text-white shadow-lg shadow-green-500/25'>
@@ -1402,27 +1418,27 @@ export const UserMenu: React.FC<{
                     <button
                       type='button'
                       onClick={() => setSubscribeAdFilterEnabled((prev) => !prev)}
-                      className='flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-green-400 dark:border-white/10 dark:bg-slate-900/70'
+                      className='flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-[border-color,background-color] duration-150 hover:border-green-400 dark:border-white/10 dark:bg-slate-900/70'
                     >
                       <div>
                         <div className='text-sm font-bold text-slate-800 dark:text-slate-200'>去广告</div>
                         <div className='mt-1 text-xs text-slate-500 dark:text-slate-400'>开启后通过代理处理播放链接</div>
                       </div>
-                      <span className={`h-5 w-9 rounded-full p-0.5 transition ${subscribeAdFilterEnabled ? 'bg-green-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                        <span className={`block h-4 w-4 rounded-full bg-white transition ${subscribeAdFilterEnabled ? 'translate-x-4' : ''}`} />
+                      <span className={`h-5 w-9 rounded-full p-0.5 transition-colors duration-150 ${subscribeAdFilterEnabled ? 'bg-green-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
+                        <span className={`block h-4 w-4 rounded-full bg-white transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${subscribeAdFilterEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
                       </span>
                     </button>
                     <button
                       type='button'
                       onClick={() => setSubscribeYellowFilterEnabled((prev) => !prev)}
-                      className='flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-yellow-400 dark:border-white/10 dark:bg-slate-900/70'
+                      className='flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-[border-color,background-color] duration-150 hover:border-yellow-400 dark:border-white/10 dark:bg-slate-900/70'
                     >
                       <div>
                         <div className='text-sm font-bold text-slate-800 dark:text-slate-200'>黄色过滤</div>
                         <div className='mt-1 text-xs text-slate-500 dark:text-slate-400'>过滤代理搜索中的黄色内容</div>
                       </div>
-                      <span className={`h-5 w-9 rounded-full p-0.5 transition ${subscribeYellowFilterEnabled ? 'bg-yellow-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                        <span className={`block h-4 w-4 rounded-full bg-white transition ${subscribeYellowFilterEnabled ? 'translate-x-4' : ''}`} />
+                      <span className={`h-5 w-9 rounded-full p-0.5 transition-colors duration-150 ${subscribeYellowFilterEnabled ? 'bg-yellow-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
+                        <span className={`block h-4 w-4 rounded-full bg-white transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${subscribeYellowFilterEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
                       </span>
                     </button>
                   </div>
@@ -1472,7 +1488,7 @@ export const UserMenu: React.FC<{
           )}
 
           {tvAccessTab === 'orion' && (
-            <section className='rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-white/[0.04]'>
+            <section className='ptv-fade-in rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-white/[0.04]'>
               <div className='flex items-center gap-3'>
                 <img
                   src='/icons/OrionTV.png'
@@ -1528,7 +1544,7 @@ export const UserMenu: React.FC<{
           )}
 
           {tvAccessTab === 'web' && (
-            <section className='rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-white/[0.04]'>
+            <section className='ptv-fade-in rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-white/[0.04]'>
               <div className='flex items-center gap-3'>
                 <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-500 text-white shadow-lg shadow-rose-500/25'>
                   <Monitor className='h-5 w-5' />
@@ -1606,7 +1622,9 @@ export const UserMenu: React.FC<{
     <>
       {/* 背景遮罩 */}
       <div
-        className='ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]'
+        className={`${
+          changePasswordClosing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+        } fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]`}
         onClick={handleCloseChangePassword}
         onTouchMove={(e) => {
           // 只阻止滚动，允许其他触摸事件
@@ -1622,7 +1640,11 @@ export const UserMenu: React.FC<{
       />
 
       {/* 修改密码面板 */}
-      <div className='ptv-modal-in fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] overflow-hidden'>
+      <div
+        className={`${
+          changePasswordClosing ? 'ptv-modal-out' : 'ptv-modal-in'
+        } fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] overflow-hidden`}
+      >
         {/* 内容容器 - 独立的滚动区域 */}
         <div
           className='h-full p-6'
@@ -1806,7 +1828,7 @@ export const UserMenu: React.FC<{
       )}
 
       {/* 使用 Portal 将菜单面板渲染到 document.body */}
-      {isOpen && mounted && createPortal(menuPanel, document.body)}
+      {menuMounted && mounted && createPortal(menuPanel, document.body)}
 
       <PersonalCenterPanel
         isOpen={isProfileCenterOpen}
@@ -1843,12 +1865,12 @@ export const UserMenu: React.FC<{
       />
 
       {/* 使用 Portal 将修改密码面板渲染到 document.body */}
-      {isChangePasswordOpen &&
+      {changePasswordMounted &&
         mounted &&
         createPortal(changePasswordPanel, document.body)}
 
       {/* 使用 Portal 将订阅面板渲染到 document.body */}
-      {isSubscribeOpen &&
+      {subscribeMounted &&
         mounted &&
         createPortal(subscribePanel, document.body)}
 
@@ -1859,8 +1881,7 @@ export const UserMenu: React.FC<{
       />
 
       {/* 使用 Portal 将通知面板渲染到 document.body */}
-      {isNotificationPanelOpen &&
-        mounted &&
+      {mounted &&
         createPortal(
           <NotificationPanel
             isOpen={isNotificationPanelOpen}
@@ -1934,11 +1955,19 @@ export const UserMenu: React.FC<{
       />
 
       {/* 确认对话框 */}
-      {confirmDialog.isOpen &&
+      {confirmMounted &&
         mounted &&
         createPortal(
-          <div className='ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm'>
-            <div className='ptv-modal-in bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md m-4'>
+          <div
+            className={`${
+              confirmClosing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+            } fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm`}
+          >
+            <div
+              className={`${
+                confirmClosing ? 'ptv-modal-out' : 'ptv-modal-in'
+              } bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md m-4`}
+            >
               {/* 标题 */}
               <div className='p-6 border-b border-gray-200 dark:border-gray-700'>
                 <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>

@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useWebLiveSync } from '@/hooks/useWebLiveSync';
 import { useYouTubeLiveRefresh } from '@/hooks/useYouTubeLiveRefresh';
 import { useWebLiveRecovery } from '@/hooks/useWebLiveRecovery';
+import { motionDuration } from '@/lib/motion';
 import { getWebLiveRoomUrl, isManagedWebLivePlatform, webLiveSourceLabel, type WebLivePlayback, type WebLiveRoomInfo, type WebLiveSource, type WebLiveVariant, webLivePlatformName } from '@/lib/web-live';
 import { chooseVariant, formatName, qualityName, qualityOptions, resolveVariant, variantFormat, type WebLivePreference } from '@/lib/web-live-variants';
 
@@ -85,6 +86,39 @@ export default function WebLivePage() {
   const [playerState, setPlayerState] = useState<WebLivePlayerState>('connecting');
   const [streamInfo, setStreamInfo] = useState<WebLiveRoomInfo | null>(null);
   const [isChannelListCollapsed, setIsChannelListCollapsed] = useState(false);
+  const [isPanelClosing, setIsPanelClosing] = useState(false);
+  const panelCloseTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (panelCloseTimerRef.current !== null) {
+      window.clearTimeout(panelCloseTimerRef.current);
+      panelCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const toggleChannelListCollapsed = () => {
+    if (panelCloseTimerRef.current !== null) {
+      window.clearTimeout(panelCloseTimerRef.current);
+      panelCloseTimerRef.current = null;
+    }
+    if (isChannelListCollapsed || isPanelClosing) {
+      setIsPanelClosing(false);
+      setIsChannelListCollapsed(false);
+      return;
+    }
+    const duration = motionDuration(140);
+    if (duration <= 0) {
+      setIsPanelClosing(false);
+      setIsChannelListCollapsed(true);
+      return;
+    }
+    setIsPanelClosing(true);
+    panelCloseTimerRef.current = window.setTimeout(() => {
+      panelCloseTimerRef.current = null;
+      setIsChannelListCollapsed(true);
+      setIsPanelClosing(false);
+    }, duration);
+  };
   const [isVideoLoading, setIsVideoLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [canAutoRetry, setCanAutoRetry] = useState(false);
@@ -574,17 +608,17 @@ export default function WebLivePage() {
           <div className='f1-broadcast-view-toggle hidden lg:flex flex-shrink-0'>
             <button
               type='button'
-              onClick={() => setIsChannelListCollapsed(!isChannelListCollapsed)}
-              className='f1-tv-toggle-btn inline-flex items-center gap-2 rounded-xl border border-apex-line bg-apex-surface px-3.5 py-2 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
-              title={isChannelListCollapsed ? '展开房间列表' : '收起房间列表'}
-              aria-pressed={!isChannelListCollapsed}
+              onClick={toggleChannelListCollapsed}
+              className='f1-tv-toggle-btn inline-flex items-center gap-2 rounded-xl border border-apex-line bg-apex-surface px-3.5 py-2 text-xs font-medium text-apex-text transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
+              title={isChannelListCollapsed || isPanelClosing ? '展开房间列表' : '收起房间列表'}
+              aria-pressed={!(isChannelListCollapsed || isPanelClosing)}
             >
-              {isChannelListCollapsed ? (
+              {isChannelListCollapsed || isPanelClosing ? (
                 <PanelRightOpen className='h-4 w-4 text-apex-accent' />
               ) : (
                 <PanelRightClose className='h-4 w-4 text-apex-muted' />
               )}
-              <span>{isChannelListCollapsed ? '展开列表' : '收起列表'}</span>
+              <span>{isChannelListCollapsed || isPanelClosing ? '展开列表' : '收起列表'}</span>
             </button>
           </div>
         </header>
@@ -639,8 +673,8 @@ export default function WebLivePage() {
                   </div>
                 )}
 
-                {/* 加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏时不拦截播放器点击 */}
-                <div className={`absolute inset-0 bg-black/85 backdrop-blur-sm rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30 flex items-center justify-center z-[500] transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${isVideoLoading ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                {/* 加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏态 invisible 避免阻断硬件解码合成 */}
+                <div className={`absolute inset-0 bg-black/[0.88] bg-gradient-to-b from-black/[0.86] to-black/[0.92] rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30 flex items-center justify-center z-[500] transition-[opacity,visibility] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${isVideoLoading ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}>
                   {isVideoLoading && (
                     <div className='text-center max-w-md mx-auto px-6'>
                       {/* 三种加载款式（旧版那一套各页自备） */}
@@ -864,7 +898,7 @@ export default function WebLivePage() {
                     </div>
                   )}
                   {variant && protocolTypes.length > 1 && showAdvancedPlayback && (
-                    <div id='web-live-advanced' className='ptv-live-advanced'>
+                    <div id='web-live-advanced' className='ptv-live-advanced ptv-content-in'>
                       <label className='ptv-live-field ptv-live-field--protocol'>
                         <span>播放协议</span>
                         <span className='ptv-live-select'>
@@ -893,7 +927,11 @@ export default function WebLivePage() {
 
             </div>
 
-            <aside className='ptv-player-panel f1-room-panel overflow-hidden' aria-label='直播房间列表'>
+            <aside
+              className='ptv-player-panel f1-room-panel overflow-hidden'
+              data-closing={isPanelClosing ? 'true' : undefined}
+              aria-label='直播房间列表'
+            >
               <div className='flex h-full flex-col overflow-hidden'>
                 <div className='flex-shrink-0 border-b border-apex-line bg-apex-panel/70 px-3.5 py-3'>
                   <div className='flex items-center justify-between gap-2'>
@@ -942,7 +980,7 @@ export default function WebLivePage() {
                   </nav>
                 </div>
 
-                <div id='network-room-list' className='ptv-content-in flex-1 overflow-y-auto p-3 space-y-2'>
+                <div id='network-room-list' key={selectedPlatform ?? 'all'} className='ptv-fade-in flex-1 overflow-y-auto p-3 space-y-2'>
                   {sourcesError ? (
                     <div role='alert' className='rounded-xl border border-apex-error/30 bg-apex-error/10 p-4 text-sm text-apex-error space-y-3'>
                       <p>{sourcesError}</p>

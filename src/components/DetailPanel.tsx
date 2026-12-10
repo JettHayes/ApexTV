@@ -21,6 +21,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { getBangumiSubject, getBangumiSubjectUrl } from '@/lib/bangumi.client';
+import { motionDuration, smoothScrollBehavior } from '@/lib/motion';
 import { appendSpecialSourceParam } from '@/lib/special-source.client';
 import { getTMDBImageUrl } from '@/lib/tmdb.client';
 import { processImageUrl } from '@/lib/utils';
@@ -380,30 +381,37 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
 
   // 控制动画状态
   useEffect(() => {
-    let animationId: number;
-    let timer: NodeJS.Timeout;
+    let frame1 = 0;
+    let frame2 = 0;
+    let timer: number | null = null;
 
     if (isOpen) {
       setIsVisible(true);
-      animationId = requestAnimationFrame(() => {
-        animationId = requestAnimationFrame(() => {
-          setIsAnimating(true);
+      if (motionDuration(220) <= 0) {
+        setIsAnimating(true);
+      } else {
+        frame1 = requestAnimationFrame(() => {
+          frame2 = requestAnimationFrame(() => {
+            setIsAnimating(true);
+          });
         });
-      });
+      }
     } else {
       setIsAnimating(false);
-      timer = setTimeout(() => {
+      const exitMs = motionDuration(160);
+      if (exitMs <= 0) {
         setIsVisible(false);
-      }, 200);
+      } else {
+        timer = window.setTimeout(() => {
+          setIsVisible(false);
+        }, exitMs);
+      }
     }
 
     return () => {
-      if (animationId) {
-        cancelAnimationFrame(animationId);
-      }
-      if (timer) {
-        clearTimeout(timer);
-      }
+      if (frame1) cancelAnimationFrame(frame1);
+      if (frame2) cancelAnimationFrame(frame2);
+      if (timer !== null) window.clearTimeout(timer);
     };
   }, [isOpen]);
 
@@ -1611,8 +1619,10 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     <div className='fixed inset-0 z-[9999] flex items-center justify-end pointer-events-none'>
       {/* 详情面板 - 抽屉模式 */}
       <div
-        className={`f1-detail-drawer f1-film-details relative ${drawerWidth} h-full overflow-hidden flex flex-col transition-transform ease-[cubic-bezier(.16,1,.3,1)] pointer-events-auto ${
-          isAnimating ? 'translate-x-0 duration-[280ms]' : 'translate-x-full duration-200'
+        className={`f1-detail-drawer f1-film-details relative ${drawerWidth} h-full overflow-hidden flex flex-col transition-transform motion-reduce:transition-none pointer-events-auto ${
+          isAnimating
+            ? 'translate-x-0 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+            : 'translate-x-full duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)]'
         }`}
       >
         {/* 头部 */}
@@ -1849,7 +1859,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                       className='overflow-x-auto -mx-6 px-6 cursor-grab active:cursor-grabbing'
                       style={{
                         scrollbarWidth: 'thin',
-                        scrollBehavior: isActorsDragging ? 'auto' : 'smooth',
+                        scrollBehavior: isActorsDragging ? 'auto' : smoothScrollBehavior(),
                       }}
                     >
                       <div className='flex gap-4 pb-2'>
@@ -2054,7 +2064,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                             className='overflow-x-auto -mx-6 px-6 cursor-grab active:cursor-grabbing'
                             style={{
                               scrollbarWidth: 'thin',
-                              scrollBehavior: isDragging ? 'auto' : 'smooth',
+                              scrollBehavior: isDragging ? 'auto' : smoothScrollBehavior(),
                             }}
                           >
                             <div className='flex gap-3 py-2'>
@@ -2205,27 +2215,21 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     <div className='fixed inset-0 z-[9999] flex items-center justify-center p-4'>
       {/* 背景遮罩 */}
       <div
-        className={`absolute inset-0 bg-black/50 transition-opacity duration-200 ease-out ${
-          isAnimating ? 'opacity-100' : 'opacity-0'
+        className={`absolute inset-0 bg-black/55 transition-opacity motion-reduce:transition-none ${
+          isAnimating
+            ? 'opacity-100 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+            : 'opacity-0 duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)] pointer-events-none'
         }`}
         onClick={onClose}
-        style={{
-          backdropFilter: 'blur(4px)',
-          willChange: 'opacity',
-        }}
       />
 
       {/* 详情面板 - 居中模式 */}
       <div
-        className='f1-detail-dialog f1-film-details relative w-full max-w-3xl max-h-[90dvh] overflow-hidden flex flex-col transition-[transform,opacity] duration-200 ease-out'
-        style={{
-          willChange: 'transform, opacity',
-          backfaceVisibility: 'hidden',
-          transform: isAnimating
-            ? 'scale(1) translateZ(0)'
-            : 'scale(0.95) translateZ(0)',
-          opacity: isAnimating ? 1 : 0,
-        }}
+        className={`f1-detail-dialog f1-film-details relative w-full max-w-3xl max-h-[90dvh] overflow-hidden flex flex-col transition-[transform,opacity] motion-reduce:transition-none ${
+          isAnimating
+            ? 'scale-100 opacity-100 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+            : 'scale-[0.96] opacity-0 duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)]'
+        }`}
       >
         {/* 头部 */}
         <div className='f1-detail-heading flex items-center justify-between sticky top-0 z-10'>
@@ -2458,7 +2462,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                       className='overflow-x-auto -mx-6 px-6 cursor-grab active:cursor-grabbing'
                       style={{
                         scrollbarWidth: 'thin',
-                        scrollBehavior: isActorsDragging ? 'auto' : 'smooth',
+                        scrollBehavior: isActorsDragging ? 'auto' : smoothScrollBehavior(),
                       }}
                     >
                       <div className='flex gap-4 pb-2'>
@@ -2663,7 +2667,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                             className='overflow-x-auto -mx-6 px-6 cursor-grab active:cursor-grabbing'
                             style={{
                               scrollbarWidth: 'thin',
-                              scrollBehavior: isDragging ? 'auto' : 'smooth',
+                              scrollBehavior: isDragging ? 'auto' : smoothScrollBehavior(),
                             }}
                           >
                             <div className='flex gap-3 py-2'>

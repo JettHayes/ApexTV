@@ -78,8 +78,33 @@
   .f1-auth-split .ptv-login-brand > img { display: block; }
   .f1-auth-split .ptv-auth-panel { width: min(100%, 460px); }
 }
+@keyframes f1-auth-card-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes f1-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  45% { transform: translateX(4px); }
+  70% { transform: translateX(-3px); }
+  88% { transform: translateX(2px); }
+}
+.f1-shake {
+  animation: f1-shake 220ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+.f1-auth-split .f1-auth-brand,
+.f1-auth-split .ptv-login-panel {
+  animation: f1-auth-card-in 300ms var(--f1-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+.f1-auth-split .ptv-field-control[data-invalid='true'] {
+  border-color: var(--ptv-error);
+  box-shadow: 0 0 0 3px rgb(var(--apex-error-rgb) / 0.16);
+}
+.f1-auth-split .ptv-field-control[data-invalid='true'] > svg {
+  color: var(--ptv-error);
+}
 @media (max-width: 479px) { .ls-panel { border-radius: 0; } .f1-more-page .apex-destination-grid { gap: 10px; } }
-@media (prefers-reduced-motion: reduce) { .f1-auth-brand { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .f1-auth-brand, .f1-auth-split .f1-auth-brand, .f1-auth-split .ptv-login-panel, .f1-shake { animation: none; } }
 
 /* Account tools share the same surfaces in both themes. */
 :is(.ptv-account-menu,.ptv-personal-center,.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) {

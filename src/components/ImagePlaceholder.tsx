@@ -11,13 +11,8 @@ const ImagePlaceholder = ({
   className?: string;
 }) => (
   <div
-    className={cn('w-full rounded-lg', aspectRatio, className)}
-    style={{
-      background:
-        'linear-gradient(90deg, var(--skeleton-color) 25%, var(--skeleton-highlight) 50%, var(--skeleton-color) 75%)',
-      backgroundSize: '200% 100%',
-      animation: 'shine 1.5s infinite',
-    }}
+    className={cn('apex-skeleton w-full rounded-lg', aspectRatio, className)}
+    aria-hidden='true'
   />
 );
 

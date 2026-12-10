@@ -59,21 +59,24 @@ export default function ScrollableRow({
 
   // 添加一个额外的效果来监听子组件的变化
   useEffect(() => {
-    if (containerRef.current) {
-      // 监听 DOM 变化
-      const observer = new MutationObserver(() => {
-        setTimeout(checkScroll, 100);
-      });
+    const container = containerRef.current;
+    if (!container) return;
 
-      observer.observe(containerRef.current, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['style', 'class'],
-      });
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const observer = new MutationObserver(() => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(checkScroll, 100);
+    });
 
-      return () => observer.disconnect();
-    }
+    observer.observe(container, {
+      childList: true,
+      subtree: true,
+    });
+
+    return () => {
+      if (timer) clearTimeout(timer);
+      observer.disconnect();
+    };
   }, []);
 
   const handleScrollRightClick = () => {
@@ -94,6 +97,9 @@ export default function ScrollableRow({
     }
   };
 
+  const leftArrowVisible = isHovered && showLeftScroll;
+  const rightArrowVisible = isHovered && showRightScroll;
+
   return (
     <div
       className='apex-media-rail relative'
@@ -112,9 +118,11 @@ export default function ScrollableRow({
         {children}
       </div>
       <div
-        aria-hidden={!showLeftScroll}
-        className={`hidden sm:flex absolute left-0 top-0 bottom-0 w-14 items-center justify-start pl-1.5 z-20 transition-opacity duration-200 pointer-events-none ${
-          isHovered && showLeftScroll ? 'opacity-100' : 'opacity-0'
+        aria-hidden={!leftArrowVisible}
+        className={`hidden sm:flex absolute left-0 top-0 bottom-0 w-14 items-center justify-start pl-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
+          leftArrowVisible
+            ? 'opacity-100 translate-x-0'
+            : 'opacity-0 -translate-x-1'
         }`}
       >
         <button
@@ -122,16 +130,19 @@ export default function ScrollableRow({
           onClick={handleScrollLeftClick}
           aria-label='向左滚动'
           tabIndex={showLeftScroll ? undefined : -1}
-          style={{ pointerEvents: showLeftScroll ? 'auto' : 'none' }}
-          className='f1-rail-arrow flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95'
+          className={`f1-rail-arrow flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95 ${
+            leftArrowVisible ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
         >
           <ChevronLeft className='h-5 w-5' />
         </button>
       </div>
       <div
-        aria-hidden={!showRightScroll}
-        className={`hidden sm:flex absolute right-0 top-0 bottom-0 w-14 items-center justify-end pr-1.5 z-20 transition-opacity duration-200 pointer-events-none ${
-          isHovered && showRightScroll ? 'opacity-100' : 'opacity-0'
+        aria-hidden={!rightArrowVisible}
+        className={`hidden sm:flex absolute right-0 top-0 bottom-0 w-14 items-center justify-end pr-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
+          rightArrowVisible
+            ? 'opacity-100 translate-x-0'
+            : 'opacity-0 translate-x-1'
         }`}
       >
         <button
@@ -139,8 +150,9 @@ export default function ScrollableRow({
           onClick={handleScrollRightClick}
           aria-label='向右滚动'
           tabIndex={showRightScroll ? undefined : -1}
-          style={{ pointerEvents: showRightScroll ? 'auto' : 'none' }}
-          className='f1-rail-arrow flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95'
+          className={`f1-rail-arrow flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95 ${
+            rightArrowVisible ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
         >
           <ChevronRight className='h-5 w-5' />
         </button>

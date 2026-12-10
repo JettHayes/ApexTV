@@ -85,6 +85,7 @@ import { createPortal } from 'react-dom';
 import { AdminConfig, AdminConfigResult, OpenListExtraSource } from '@/lib/admin.types';
 import { ANIME_SCHEDULE_LABELS, resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
 import { useBangumiProxyScript } from '@/hooks/useBangumiProxyScript';
+import { usePresence } from '@/hooks/usePresence';
 import { adminConfigSaveError, getAdminConfigVersion, mergePendingOrder, registerAdminConfigVersion } from '@/lib/admin-config-client';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { smoothScrollBehavior } from '@/lib/motion';
@@ -19165,6 +19166,8 @@ function AdminPageClient() {
   // 每次进入管理后台默认选中第一项「站点配置」，避免跨次停留在隐蔽靠下栏目
   const [activeKey, setActiveKey] = useState<string>('siteConfig');
   const [finderOpen, setFinderOpen] = useState(false);
+  const finderPresence = usePresence(finderOpen, 150);
+  const resetConfigPresence = usePresence(showResetConfigModal, 150);
   const [finderQuery, setFinderQuery] = useState('');
   const [finderSearch, setFinderSearch] = useState('');
   const [finderIndex, setFinderIndex] = useState(0);
@@ -19289,6 +19292,14 @@ function AdminPageClient() {
       document.body.style.overflow = previousOverflow;
     };
   }, [finderOpen, loading]);
+
+  useEffect(() => {
+    if (!finderPresence.mounted) {
+      setFinderQuery('');
+      setFinderSearch('');
+      setFinderIndex(0);
+    }
+  }, [finderPresence.mounted]);
 
   useEffect(() => {
     if (!finderOpen || !finderSearch.trim()) return;
@@ -19748,12 +19759,9 @@ function AdminPageClient() {
   const activeGroup = navigationGroups.find((group) =>
     group.items.some((item) => item.key === activeItem.key)
   );
-  const finderHits = finderOpen ? searchAdminItems(navigationGroups, finderSearch) : [];
+  const finderHits = finderPresence.mounted ? searchAdminItems(navigationGroups, finderSearch) : [];
   const closeFinder = () => {
     setFinderOpen(false);
-    setFinderQuery('');
-    setFinderSearch('');
-    setFinderIndex(0);
   };
   const clearFinder = () => {
     setFinderQuery('');
@@ -19805,15 +19813,15 @@ function AdminPageClient() {
             )}
           </div>
 
-          {finderOpen && typeof document !== 'undefined' && createPortal(
+          {finderPresence.mounted && typeof document !== 'undefined' && createPortal(
             <div
-              className='apex-admin-finder-overlay ptv-scrim-in'
+              className={`apex-admin-finder-overlay ${finderPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'}`}
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) closeFinder();
               }}
             >
               <div
-                className='apex-admin-finder ptv-modal-in'
+                className={`apex-admin-finder ${finderPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'}`}
                 ref={finderRef}
                 role='dialog'
                 aria-modal='true'
@@ -20029,14 +20037,14 @@ function AdminPageClient() {
               data-section={activeItem.key}
               aria-labelledby='admin-section-title'
             >
-              <header className='apex-admin-section-heading'>
+              <header key={`heading-${activeItem.key}`} className='apex-admin-section-heading ptv-fade-in'>
                 <span className='apex-admin-section-icon' aria-hidden>{activeItem.icon}</span>
                 <div className='apex-admin-section-title'>
                   <span className='apex-admin-section-category'>{activeGroup?.title}</span>
                   <h2 id='admin-section-title'>{activeItem.title}</h2>
                 </div>
               </header>
-              <div key={activeItem.key} className='apex-admin-content ptv-content-in'>
+              <div key={activeItem.key} className='apex-admin-content ptv-fade-in'>
                 {activeItem.render?.()}
               </div>
             </section>
@@ -20057,16 +20065,17 @@ function AdminPageClient() {
       />
 
       {/* 重置配置确认弹窗 */}
-      {showResetConfigModal &&
+      {resetConfigPresence.mounted &&
+        typeof document !== 'undefined' &&
         createPortal(
           <div
-            className='ptv-scrim-in apex-admin-overlay fixed inset-0 bg-black/60 backdrop-blur-sm z-[400] flex items-center justify-center p-4'
+            className={`${resetConfigPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} apex-admin-overlay fixed inset-0 bg-black/60 backdrop-blur-sm z-[400] flex items-center justify-center p-4`}
             onClick={() => setShowResetConfigModal(false)}
           >
             <div
               role='dialog'
               aria-modal='true'
-              className='ptv-dialog ptv-modal-in max-w-2xl w-full'
+              className={`ptv-dialog ${resetConfigPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} max-w-2xl w-full`}
               onClick={(e) => e.stopPropagation()}
             >
               <div className='p-6'>

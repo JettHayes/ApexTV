@@ -40,6 +40,7 @@ import {
   subscribeToDataUpdates,
 } from '@/lib/db.client';
 import { isDuanjuVerticalDisabled } from '@/lib/duanju.client';
+import { motionDuration } from '@/lib/motion';
 import { isNetdiskSource } from '@/lib/netdisk/source';
 import { appendSpecialSourceParam } from '@/lib/special-source.client';
 import type { TMDBVideoItem } from '@/lib/tmdb.client';
@@ -189,7 +190,9 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
     );
     const [favorited, setFavorited] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [placeholderHidden, setPlaceholderHidden] = useState(false);
     const [showMobileActions, setShowMobileActions] = useState(false);
+    const [mobileActionsLoaded, setMobileActionsLoaded] = useState(false);
     const [searchFavorited, setSearchFavorited] = useState<boolean | null>(
       null
     ); // 搜索结果的收藏状态
@@ -205,10 +208,32 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
     const [showImageViewer, setShowImageViewer] = useState(false);
     const [showUpcomingInfo, setShowUpcomingInfo] = useState(false); // 控制即将上映倒计时的显示
     const [showTrailerPicker, setShowTrailerPicker] = useState(false);
+    const [trailerPickerLoaded, setTrailerPickerLoaded] = useState(false);
+    const [animeSubscribeLoaded, setAnimeSubscribeLoaded] = useState(false);
     const [trailerLoading, setTrailerLoading] = useState(false);
     const [trailerError, setTrailerError] = useState<string | null>(null);
     const [trailerVideos, setTrailerVideos] = useState<TMDBVideoItem[]>([]);
     const [displayPoster, setDisplayPoster] = useState(processedPoster);
+
+    const openMobileActions = useCallback(() => {
+      setMobileActionsLoaded(true);
+      setShowMobileActions(true);
+    }, []);
+
+    // 图片淡入完成后再卸载骨架屏，避免 onLoad 瞬间撤掉占位层导致一帧闪白
+    useEffect(() => {
+      if (!isLoading) {
+        setPlaceholderHidden(false);
+        return;
+      }
+      const delay = motionDuration(340);
+      if (delay <= 0) {
+        setPlaceholderHidden(true);
+        return;
+      }
+      const timer = window.setTimeout(() => setPlaceholderHidden(true), delay);
+      return () => window.clearTimeout(timer);
+    }, [isLoading]);
 
     // 检查AI功能是否启用
     useEffect(() => {
@@ -591,7 +616,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       if (!showMobileActions) {
         // 防止重复触发
         // 立即显示菜单，避免等待数据加载导致动画卡顿
-        setShowMobileActions(true);
+        openMobileActions();
 
         // 异步检查收藏状态，不阻塞菜单显示
         if (
@@ -606,6 +631,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       }
     }, [
       showMobileActions,
+      openMobileActions,
       from,
       isAggregate,
       actualSource,
@@ -735,6 +761,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       setShowMobileActions(false);
       setTrailerError(null);
       setTrailerLoading(true);
+      setTrailerPickerLoaded(true);
       setShowTrailerPicker(true);
 
       try {
@@ -955,6 +982,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           onClick: () => {
             setShowMobileActions(false);
             setTimeout(() => {
+              setAnimeSubscribeLoaded(true);
               setShowAnimeSubscribe(true);
             }, 250);
           },
@@ -1018,7 +1046,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             e.stopPropagation();
 
             // 右键弹出操作菜单
-            setShowMobileActions(true);
+            openMobileActions();
 
             // 异步检查收藏状态，不阻塞菜单显示
             if (
@@ -1068,16 +1096,23 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           >
             {/* 仅图片层做圆角裁剪 */}
             <div className='absolute inset-0 overflow-hidden rounded-xl'>
-              {/* 骨架屏 */}
-              {!isLoading && !isDirectPlaySource && (
-                <ImagePlaceholder
-                  aspectRatio={
-                    orientation === 'horizontal'
-                      ? 'aspect-video'
-                      : 'aspect-[2/3]'
-                  }
-                />
-              )}
+              {/* 骨架屏：保持垫底直至图片淡入完成，避免 onLoad 瞬间闪白 */}
+              {!placeholderHidden &&
+                !isDirectPlaySource &&
+                !(
+                  isNetdiskSource(actualSource) &&
+                  !actualPoster &&
+                  displayPoster === netdiskPosterPlaceholder
+                ) && (
+                  <ImagePlaceholder
+                    className='absolute inset-0'
+                    aspectRatio={
+                      orientation === 'horizontal'
+                        ? 'aspect-video'
+                        : 'aspect-[2/3]'
+                    }
+                  />
+                )}
               {isDirectPlaySource ? (
                 <div className='absolute inset-0 flex items-center justify-center bg-apex-soft'>
                   <Link className='w-8 h-8 text-apex-accent' />
@@ -1093,7 +1128,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                   src={displayPoster}
                   alt={actualTitle}
                   fill
-                  className={`transition-opacity duration-300 ease-[cubic-bezier(.16,1,.3,1)] ${
+                  className={`transition-[opacity,transform] duration-300 ease-out group-hover:scale-[1.03] ${
                     isLoading ? 'opacity-100' : 'opacity-0'
                   } ${
                     origin === 'live'
@@ -1106,6 +1141,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                   loading='lazy'
                   onLoad={() => {
                     setIsLoading(true);
+                  }}
+                  onTransitionEnd={(e) => {
+                    if (e.propertyName === 'opacity' && isLoading) {
+                      setPlaceholderHidden(true);
+                    }
                   }}
                   onError={(e) => {
                     const img = e.currentTarget as HTMLImageElement;
@@ -1185,10 +1225,10 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             {/* 播放按钮或上映倒计时 */}
             {isUpcoming && daysUntilRelease !== null ? (
               <div
-                className={`absolute inset-0 flex items-center justify-center transition-all duration-300 ease-in-out ${
+                className={`absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
                   showUpcomingInfo
                     ? 'opacity-100 scale-100'
-                    : 'opacity-0 scale-75'
+                    : 'opacity-0 scale-90 pointer-events-none'
                 }`}
                 style={
                   {
@@ -1203,7 +1243,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                 }}
               >
                 <div
-                  className='bg-black/70 backdrop-blur-sm text-white px-4 py-2 rounded-lg text-xs md:text-sm font-medium shadow-lg'
+                  className='border border-white/15 bg-black/82 text-white px-4 py-2 rounded-lg text-xs md:text-sm font-medium shadow-md'
                   style={
                     {
                       WebkitUserSelect: 'none',
@@ -1218,7 +1258,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             ) : (
               config.showPlayButton && (
                 <div
-                  className='pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 scale-90 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.16,1,.3,1)] group-hover:opacity-100 group-hover:scale-100'
+                  className='pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 scale-90 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] group-hover:opacity-100 group-hover:scale-100'
                   style={
                     {
                       WebkitUserSelect: 'none',
@@ -1231,7 +1271,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                     return false;
                   }}
                 >
-                  <span className='f1-card-play-badge flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-md shadow-lg transition-transform duration-200 ease-out group-hover:scale-105'>
+                  <span className='f1-card-play-badge flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-black/78 text-white shadow-md transition-transform duration-200 ease-out group-hover:scale-105'>
                     <PlayCircleIcon
                       size={28}
                       strokeWidth={1.6}
@@ -1276,7 +1316,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                       type='button'
                       onClick={handleDeleteRecord}
                       aria-label='删除记录'
-                      className='inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white backdrop-blur-md transition-[color,background-color,transform] duration-200 hover:bg-black/80 hover:text-apex-error hover:scale-105'
+                      className='inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white transition-[color,background-color,transform] duration-150 hover:bg-black/92 hover:text-apex-error hover:scale-105'
                       onContextMenu={(e) => {
                         e.preventDefault();
                         return false;
@@ -1291,7 +1331,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                       onClick={handleToggleFavorite}
                       aria-label={favorited ? '取消收藏' : '加入收藏'}
                       aria-pressed={favorited}
-                      className='inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white backdrop-blur-md transition-[color,background-color,transform] duration-200 hover:bg-black/80 hover:scale-105'
+                      className='inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white transition-[color,background-color,transform] duration-150 hover:bg-black/92 hover:scale-105'
                       onContextMenu={(e) => {
                         e.preventDefault();
                         return false;
@@ -1314,7 +1354,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             {/* 季度徽章 */}
             {seasonNumber && (
               <div
-                className='absolute top-2 left-2 rounded-md border border-apex-accent/45 bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md shadow-sm transition-opacity duration-200 group-hover:opacity-95'
+                className='absolute top-2 left-2 rounded-md border border-apex-accent/45 bg-black/82 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm transition-opacity duration-200 group-hover:opacity-95'
                 style={
                   {
                     WebkitUserSelect: 'none',
@@ -1394,7 +1434,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                 </div>
               ) : (
                 <div
-                  className='ptv-poster-score absolute top-2 right-2 flex h-7 min-w-[28px] items-center justify-center rounded-full border border-white/15 bg-black/75 px-1.5 text-[11px] font-bold text-[var(--ptv-media-rating)] shadow-md backdrop-blur-sm transition-transform duration-200 group-hover:scale-105'
+                  className='ptv-poster-score absolute top-2 right-2 flex h-7 min-w-[28px] items-center justify-center rounded-full border border-white/15 bg-black/84 px-1.5 text-[11px] font-bold text-[var(--ptv-media-rating)] shadow-sm transition-transform duration-200 group-hover:scale-105'
                   style={
                     {
                       WebkitUserSelect: 'none',
@@ -1468,7 +1508,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                 >
                   {/* 集数显示 */}
                   <div
-                    className='flex items-center justify-center rounded-full border border-white/15 bg-black/65 px-2.5 py-0.5 text-[11px] font-medium text-white shadow-sm backdrop-blur-md transition-[opacity,transform] duration-200'
+                    className='flex items-center justify-center rounded-full border border-white/15 bg-black/82 px-2.5 py-0.5 text-[11px] font-medium text-white shadow-sm transition-[opacity,transform] duration-200'
                     style={
                       {
                         WebkitUserSelect: 'none',
@@ -1489,7 +1529,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                   {/* 年份显示 */}
                   {displayYear && (
                     <div
-                      className='flex items-center justify-center rounded-full border border-white/15 bg-black/65 px-2.5 py-0.5 text-[11px] font-medium text-white shadow-sm backdrop-blur-md transition-[opacity,transform] duration-200'
+                      className='flex items-center justify-center rounded-full border border-white/15 bg-black/82 px-2.5 py-0.5 text-[11px] font-medium text-white shadow-sm transition-[opacity,transform] duration-200'
                       style={
                         {
                           WebkitUserSelect: 'none',
@@ -1528,7 +1568,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                   }}
                 >
                   <span
-                    className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-tight font-medium text-white/95 bg-black/70 backdrop-blur-sm ${
+                    className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-tight font-medium text-white/95 bg-black/82 ${
                       actualSource === 'xiaoya'
                         ? 'border-apex-info/70'
                         : isNetdiskSource(actualSource)
@@ -1681,7 +1721,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                       }
                     >
                       <div
-                        className='flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white text-[11px] font-bold shadow-md backdrop-blur-md transition-[transform,background-color] duration-200 hover:bg-black/90 hover:scale-105 cursor-pointer'
+                        className='flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full border border-white/20 bg-black/85 text-white text-[11px] font-bold shadow-sm transition-[transform,background-color] duration-200 hover:bg-black/95 hover:scale-105 cursor-pointer'
                         style={
                           {
                             WebkitUserSelect: 'none',
@@ -1728,7 +1768,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
 
                         return (
                           <div
-                            className='absolute bottom-full right-0 z-[60] mb-2 -translate-x-0 opacity-0 invisible pointer-events-none transition-all duration-200 ease-out delay-100 group-hover/sources:opacity-100 group-hover/sources:visible sm:right-0 sm:translate-x-0'
+                            className='absolute bottom-full right-0 z-[60] mb-2 -translate-x-0 opacity-0 invisible pointer-events-none transition-[opacity,visibility] duration-200 ease-out delay-100 group-hover/sources:opacity-100 group-hover/sources:visible sm:right-0 sm:translate-x-0'
                             style={
                               {
                                 WebkitUserSelect: 'none',
@@ -1742,7 +1782,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                             }}
                           >
                             <div
-                              className='relative rounded-lg border border-white/10 bg-gray-800/95 p-1.5 text-xs text-white shadow-xl backdrop-blur-sm sm:p-2 sm:text-xs min-w-[100px] max-w-[140px] sm:min-w-[120px] sm:max-w-[200px]'
+                              className='relative rounded-lg border border-white/10 bg-gray-900/95 p-1.5 text-xs text-white shadow-lg sm:p-2 sm:text-xs min-w-[100px] max-w-[140px] sm:min-w-[120px] sm:max-w-[200px]'
                               style={
                                 {
                                   WebkitUserSelect: 'none',
@@ -1951,7 +1991,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                           {/* 来源 - 右侧 */}
                           {config.showSourceName && source_name && !cmsData && (
                             <span
-                              className={`inline-block rounded-md border px-1.5 py-0.5 text-[11px] leading-tight text-white/95 bg-black/55 backdrop-blur-sm ${
+                              className={`inline-block rounded-md border px-1.5 py-0.5 text-[11px] leading-tight text-white/95 bg-black/80 ${
                                 actualSource === 'xiaoya'
                                   ? 'border-apex-info/70'
                                   : isNetdiskSource(actualSource)
@@ -2018,7 +2058,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                     !cmsData && (
                       <div className='flex items-center justify-end'>
                         <span
-                          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-tight text-white/95 bg-black/55 backdrop-blur-sm ${
+                          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-tight text-white/95 bg-black/80 ${
                             origin === 'live'
                               ? 'border-apex-error/80'
                               : actualSource === 'openlist' ||
@@ -2137,7 +2177,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                   </span>
                   {/* 自定义 tooltip */}
                   <div
-                    className='absolute bottom-full left-1/2 z-[70] mb-2 w-max max-w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md bg-gray-800 px-3 py-1 text-center text-xs text-white shadow-lg opacity-0 invisible peer-hover:opacity-100 peer-hover:visible transition-all duration-200 ease-out delay-100 whitespace-normal break-words pointer-events-none'
+                    className='absolute bottom-full left-1/2 z-[70] mb-2 w-max max-w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md bg-gray-800 px-3 py-1 text-center text-xs text-white shadow-lg opacity-0 invisible peer-hover:opacity-100 peer-hover:visible transition-[opacity,visibility] duration-200 ease-out delay-100 whitespace-normal break-words pointer-events-none'
                     style={
                       {
                         WebkitUserSelect: 'none',
@@ -2180,7 +2220,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             onTouchStart={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation();
-              setShowMobileActions(true);
+              openMobileActions();
               checkSearchFavoriteStatus();
             }}
           >
@@ -2193,48 +2233,51 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           title: actualTitle, cover: actualPoster, year: actualYear || '', source_name: source_name || '',
           total_episodes: actualEpisodes || 1, search_title: query, origin, is_anime: resolvedIsAnime, is_duanju: isDuanju,
         }} onClose={() => setShowOrganizeVideo(false)} />}
-        {/* 操作菜单 - 支持右键和长按触发 */}
-        <MobileActionSheet
-          isOpen={showMobileActions}
-          onClose={() => setShowMobileActions(false)}
-          title={actualTitle}
-          poster={displayPoster}
-          actions={mobileActions}
-          sources={
-            isAggregate && dynamicSourceNames
-              ? Array.from(new Set(dynamicSourceNames))
-              : undefined
-          }
-          isAggregate={isAggregate}
-          sourceName={cmsData ? undefined : source_name}
-          directLinkUrl={directLinkUrl || undefined}
-          currentEpisode={currentEpisode}
-          totalEpisodes={actualEpisodes}
-          origin={origin}
-          description={upcomingReleaseText}
-          onPosterClick={() => {
-            setShowImageViewer(true);
-          }}
-        />
+        {/* 操作菜单 - 首次打开后再按需挂载，避免每张卡片常驻隐藏弹窗子树 */}
+        {mobileActionsLoaded && (
+          <MobileActionSheet
+            isOpen={showMobileActions}
+            onClose={() => setShowMobileActions(false)}
+            title={actualTitle}
+            poster={displayPoster}
+            actions={mobileActions}
+            sources={
+              isAggregate && dynamicSourceNames
+                ? Array.from(new Set(dynamicSourceNames))
+                : undefined
+            }
+            isAggregate={isAggregate}
+            sourceName={cmsData ? undefined : source_name}
+            directLinkUrl={directLinkUrl || undefined}
+            currentEpisode={currentEpisode}
+            totalEpisodes={actualEpisodes}
+            origin={origin}
+            description={upcomingReleaseText}
+            onPosterClick={() => {
+              setShowImageViewer(true);
+            }}
+          />
+        )}
 
-
-        <TrailerPickerDialog
-          isOpen={showTrailerPicker}
-          title={actualTitle}
-          loading={trailerLoading}
-          error={trailerError}
-          videos={trailerVideos}
-          onClose={() => setShowTrailerPicker(false)}
-          onRetry={openTrailerPicker}
-          onSelect={(video) => {
-            window.open(
-              `https://www.youtube.com/watch?v=${video.key}`,
-              '_blank',
-              'noopener,noreferrer'
-            );
-            setShowTrailerPicker(false);
-          }}
-        />
+        {trailerPickerLoaded && (
+          <TrailerPickerDialog
+            isOpen={showTrailerPicker}
+            title={actualTitle}
+            loading={trailerLoading}
+            error={trailerError}
+            videos={trailerVideos}
+            onClose={() => setShowTrailerPicker(false)}
+            onRetry={openTrailerPicker}
+            onSelect={(video) => {
+              window.open(
+                `https://www.youtube.com/watch?v=${video.key}`,
+                '_blank',
+                'noopener,noreferrer'
+              );
+              setShowTrailerPicker(false);
+            }}
+          />
+        )}
 
         {/* AI问片面板 - 只在打开或正在流式响应时渲染 */}
         {aiEnabled && (showAIChat || isAIStreaming) && (
@@ -2279,19 +2322,21 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           />
         )}
 
-        {/* 添加追番订阅（管理员） */}
-        <AnimeSubscribeModal
-          isOpen={showAnimeSubscribe}
-          onClose={() => setShowAnimeSubscribe(false)}
-          initialTitle={actualTitle}
-          initialLastEpisode={
-            from === 'playrecord' && currentEpisode ? currentEpisode : 0
-          }
-          onSuccess={() => {
-            setAnimeSubscribeToast('已添加追番订阅');
-            window.setTimeout(() => setAnimeSubscribeToast(''), 2500);
-          }}
-        />
+        {/* 添加追番订阅（管理员）- 按需挂载 */}
+        {animeSubscribeLoaded && (
+          <AnimeSubscribeModal
+            isOpen={showAnimeSubscribe}
+            onClose={() => setShowAnimeSubscribe(false)}
+            initialTitle={actualTitle}
+            initialLastEpisode={
+              from === 'playrecord' && currentEpisode ? currentEpisode : 0
+            }
+            onSuccess={() => {
+              setAnimeSubscribeToast('已添加追番订阅');
+              window.setTimeout(() => setAnimeSubscribeToast(''), 2500);
+            }}
+          />
+        )}
         {animeSubscribeToast ? (
           <div className='ptv-fade-in fixed bottom-24 left-1/2 z-[500] -translate-x-1/2 rounded-full bg-apex-action px-4 py-2 text-sm font-semibold text-apex-action-ink shadow-lg'>
             {animeSubscribeToast}

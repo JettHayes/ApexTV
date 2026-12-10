@@ -1,8 +1,11 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { smoothScrollBehavior } from '@/lib/motion';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface CapsuleSwitchProps {
   options: { label: string; value: string; icon?: React.ReactNode }[];
@@ -29,7 +32,9 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
   const [indicatorStyle, setIndicatorStyle] = useState<{
     left: number;
     width: number;
-  }>({ left: 0, width: 0 });
+    baseWidth: number;
+  }>({ left: 0, width: 0, baseWidth: 0 });
+  const [animateIndicator, setAnimateIndicator] = useState(false);
 
   const activeIndex = options.findIndex((opt) => opt.value === active);
   // 选项集合变化时需要重新定位（如联动切换后默认项回到第 0 个，activeIndex 不变）
@@ -51,11 +56,21 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
         const buttonWidth = button.offsetWidth;
 
         // 位置未变化时复用旧对象，避免滚动事件触发无效重渲染
-        setIndicatorStyle((prev) =>
-          prev.left === buttonOffsetLeft && prev.width === buttonWidth
-            ? prev
-            : { left: buttonOffsetLeft, width: buttonWidth }
-        );
+        setIndicatorStyle((prev) => {
+          const nextBaseWidth = prev.baseWidth > 0 ? prev.baseWidth : buttonWidth;
+          if (
+            prev.left === buttonOffsetLeft &&
+            prev.width === buttonWidth &&
+            prev.baseWidth === nextBaseWidth
+          ) {
+            return prev;
+          }
+          return {
+            left: buttonOffsetLeft,
+            width: buttonWidth,
+            baseWidth: nextBaseWidth,
+          };
+        });
 
         // 只在需要自动滚动时才执行
         if (autoScroll && !isScrollingRef.current) {
@@ -81,15 +96,9 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
     }
   };
 
-  // 组件挂载时立即计算初始位置并滚动到选中项
-  useEffect(() => {
-    const timeoutId = setTimeout(() => updateIndicatorPosition(true), 0);
-    return () => clearTimeout(timeoutId);
-  }, []);
-
-  // 监听选中项、选项集合或容器尺寸变化，自动定位指示条
-  useEffect(() => {
-    const timeoutId = setTimeout(() => updateIndicatorPosition(true), 0);
+  // 使用 layoutEffect 在首帧绘制前同步计算位置，避免首次渲染指示器跳动
+  useIsomorphicLayoutEffect(() => {
+    updateIndicatorPosition(true);
     const scrollContainer = scrollContainerRef.current;
     const observer =
       typeof ResizeObserver === 'undefined' || !scrollContainer
@@ -97,10 +106,18 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
         : new ResizeObserver(() => updateIndicatorPosition(false));
     if (scrollContainer) observer?.observe(scrollContainer);
     return () => {
-      clearTimeout(timeoutId);
       observer?.disconnect();
     };
   }, [activeIndex, optionsSignature]);
+
+  // 首帧定位完成后再启用过渡，屏蔽初始渲染跳动
+  useEffect(() => {
+    if (indicatorStyle.width <= 0 || animateIndicator) return;
+    const rafId = window.requestAnimationFrame(() => {
+      setAnimateIndicator(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [indicatorStyle.width, animateIndicator]);
 
   // 监听滚动事件，仅更新指示器位置
   useEffect(() => {
@@ -206,13 +223,19 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
           msOverflowStyle: 'none',
         }}
       >
-        {/* 滑动的白色背景指示器 */}
-        {indicatorStyle.width > 0 && (
+        {/* 滑动的背景指示器：仅使用 GPU transform (translateX + scaleX) 替代 width 过渡 */}
+        {indicatorStyle.width > 0 && indicatorStyle.baseWidth > 0 && (
           <div
-            className='apex-segment-indicator absolute left-0 top-0 bottom-0 transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.16,1,.3,1)] pointer-events-none'
+            className={`apex-segment-indicator absolute left-0 top-0 bottom-0 origin-left pointer-events-none ${
+              animateIndicator
+                ? 'transition-transform duration-[220ms] ease-[var(--f1-ease-enter)]'
+                : 'transition-none'
+            }`}
             style={{
-              transform: `translateX(${indicatorStyle.left}px)`,
-              width: `${indicatorStyle.width}px`,
+              width: `${indicatorStyle.baseWidth}px`,
+              transform: `translate3d(${indicatorStyle.left}px, 0, 0) scaleX(${
+                indicatorStyle.width / indicatorStyle.baseWidth
+              })`,
             }}
           />
         )}

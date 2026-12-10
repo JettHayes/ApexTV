@@ -2,16 +2,23 @@
 
 import { useEffect, useState } from 'react';
 
+import { usePresence } from '@/hooks/usePresence';
 import { normalizeAppError, reportAppError, type AppErrorInfo } from '@/lib/app-error';
 
 import ErrorNotice from './ErrorNotice';
 
 export function GlobalErrorIndicator() {
   const [error, setError] = useState<AppErrorInfo | null>(null);
+  const [open, setOpen] = useState(false);
+  const { mounted, closing } = usePresence(open, 150);
+
   useEffect(() => {
     const show = (cause: unknown, context: string) => {
       const info = reportAppError(cause, context);
-      if (!info.cancelled) setError(info);
+      if (!info.cancelled) {
+        setError(info);
+        setOpen(true);
+      }
     };
     const custom = (event: Event) => {
       const detail = (event as CustomEvent).detail || {};
@@ -32,13 +39,17 @@ export function GlobalErrorIndicator() {
     };
   }, []);
 
-  if (!error) return null;
+  if (!mounted || !error) return null;
   return (
-    <aside className='apex-global-error' aria-label='错误通知'>
+    <aside
+      className='apex-global-error'
+      data-closing={closing ? 'true' : undefined}
+      aria-label='错误通知'
+    >
       <ErrorNotice
         error={error}
         context={error.context}
-        onDismiss={() => setError(null)}
+        onDismiss={() => setOpen(false)}
       />
     </aside>
   );

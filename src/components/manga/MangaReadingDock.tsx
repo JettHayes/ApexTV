@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -118,7 +118,7 @@ export default function MangaReadingDock() {
           aria-controls='manga-resume-content'
           onClick={() => setCollapsed((value) => !value)}
         >
-          {collapsed ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+          <ChevronDown size={18} className='f1-manga-dock-chevron' aria-hidden='true' />
         </button>
         {progress !== undefined && (
           <div

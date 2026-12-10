@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { usePersonalLibrary } from '@/hooks/usePersonalLibrary';
 import {
@@ -97,6 +97,13 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
     renameId?: string;
     action: () => Promise<void>;
   } | null>(null);
+  const lastEditingRef = useRef<LibraryVideo | null>(null);
+  if (editing) lastEditingRef.current = editing;
+  const activeEditing = editing ?? lastEditingRef.current;
+
+  const lastConfirmRef = useRef(confirm);
+  if (confirm) lastConfirmRef.current = confirm;
+  const activeConfirm = confirm ?? lastConfirmRef.current;
   useEffect(() => {
     setPage(1);
     setQuery('');
@@ -380,7 +387,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
           </div>
         )}
         {notice && (
-          <p className='my-notice' role='status'>
+          <p key={notice} className='my-notice ptv-fade-in' role='status'>
             {notice}
             <button
               className='my-icon-button'
@@ -395,8 +402,13 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
           <div className='my-loading' role='status'>
             正在整理你的内容…
           </div>
-        ) : !visible.length ? (
-          <div className='my-empty'>
+        ) : (
+          <div
+            key={`${current.id}:${list}:${state}:${source}:${safePage}`}
+            className='ptv-fade-in'
+          >
+            {!visible.length ? (
+              <div className='my-empty'>
             <current.icon size={32} />
             <h2>
               {query || source || state
@@ -577,6 +589,8 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
             </section>
           ))
         )}
+          </div>
+        )}
         {totalPages > 1 && (
           <nav className='my-pagination' aria-label='个人内容分页'>
             <button
@@ -608,8 +622,12 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
           · 观看状态由你手动管理
         </p>
       </div>
-      {editing && (
-        <OrganizeVideoDialog video={editing} onClose={() => setEditing(null)} />
+      {activeEditing && (
+        <OrganizeVideoDialog
+          open={Boolean(editing)}
+          video={activeEditing}
+          onClose={() => setEditing(null)}
+        />
       )}
       <Dialog
         open={showListForm && current.id === 'favorites'}
@@ -618,9 +636,9 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
         }}
         className='my-dialog'
       >
-        <DialogBackdrop className='my-dialog-backdrop' />
+        <DialogBackdrop transition className='my-dialog-backdrop' />
         <div className='my-dialog-position'>
-          <DialogPanel className='my-list-editor'>
+          <DialogPanel transition className='my-list-editor'>
             <header>
               <div>
                 <span className='my-list-editor-kicker'>
@@ -707,12 +725,12 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
         }}
         className='my-dialog'
       >
-        <DialogBackdrop className='my-dialog-backdrop' />
+        <DialogBackdrop transition className='my-dialog-backdrop' />
         <div className='my-dialog-position'>
-          <DialogPanel className='my-confirm'>
-            <DialogTitle>{confirm?.title}</DialogTitle>
-            <p>{confirm?.copy}</p>
-            {confirm?.title === '重命名片单' && (
+          <DialogPanel transition className='my-confirm'>
+            <DialogTitle>{activeConfirm?.title}</DialogTitle>
+            <p>{activeConfirm?.copy}</p>
+            {activeConfirm?.title === '重命名片单' && (
               <input
                 aria-label='新的片单名称'
                 value={listName}

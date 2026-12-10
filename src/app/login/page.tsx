@@ -2,6 +2,7 @@
 
 import AppVersion from '@/components/AppVersion';
 import { reportAppError, formatAppError, readJsonResponse } from '@/lib/app-error';
+import { motionDuration } from '@/lib/motion';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 
@@ -50,6 +51,8 @@ function LoginPageClient() {
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [errorSeq, setErrorSeq] = useState(0);
+  const [shaking, setShaking] = useState(false);
   const [loading, setLoading] = useState(false);
   const [shouldAskUsername, setShouldAskUsername] = useState(false);
   const [rememberPassword, setRememberPassword] = useState(false);
@@ -63,6 +66,27 @@ function LoginPageClient() {
   const [telegramLoginHint, setTelegramLoginHint] = useState<string | null>(null);
 
   const { siteName } = useSite();
+
+  const triggerError = (message: string) => {
+    setError(message);
+    setErrorSeq((seq) => seq + 1);
+  };
+
+  useEffect(() => {
+    if (errorSeq === 0) return;
+    const duration = motionDuration(240);
+    if (duration <= 0) {
+      setShaking(false);
+      return;
+    }
+    setShaking(false);
+    const frameId = window.requestAnimationFrame(() => setShaking(true));
+    const timerId = window.setTimeout(() => setShaking(false), duration);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(timerId);
+    };
+  }, [errorSeq]);
 
   // 处理URL中的error参数
   useEffect(() => {
@@ -133,7 +157,7 @@ function LoginPageClient() {
 
     // 检查Turnstile验证
     if (siteConfig?.LoginRequireTurnstile && !turnstileToken) {
-      setError('请完成人机验证');
+      triggerError('请完成人机验证');
       return;
     }
 
@@ -173,10 +197,10 @@ function LoginPageClient() {
         }
 
         if (res.status === 401) {
-          setError('密码错误');
+          triggerError('密码错误');
         } else {
           const data = await readJsonResponse<any>(res, "账户登录");
-          setError(formatAppError(data.error ?? '服务器错误', "账户登录"));
+          triggerError(formatAppError(data.error ?? '服务器错误', "账户登录"));
         }
       }
     } catch (error) {
@@ -185,7 +209,7 @@ function LoginPageClient() {
         turnstileRef.current?.reset();
         setTurnstileToken(null);
       }
-      setError(formatAppError(reportAppError(error, '账户请求'), '账户请求'));
+      triggerError(formatAppError(reportAppError(error, '账户请求'), '账户请求'));
     } finally {
       setLoading(false);
     }
@@ -203,7 +227,7 @@ function LoginPageClient() {
         const configDetail = createData.config
           ? `（enabled=${String(createData.config.enabled)}, loginEnabled=${String(createData.config.loginEnabled)}, hasBotToken=${String(createData.config.hasBotToken)}, hasBotUsername=${String(createData.config.hasBotUsername)}, botUsername=${createData.config.botUsername || '-'}）`
           : `（HTTP ${createRes.status}）`;
-        setError(`${createData.error || 'Telegram 登录接口不可用'}${configDetail}`);
+        triggerError(`${createData.error || 'Telegram 登录接口不可用'}${configDetail}`);
         return;
       }
 
@@ -216,7 +240,7 @@ function LoginPageClient() {
           window.clearInterval(timer);
           setTelegramLoginLoading(false);
           setTelegramLoginHint(null);
-          setError('Telegram 登录已超时，请重试');
+          triggerError('Telegram 登录已超时，请重试');
           return;
         }
 
@@ -230,16 +254,16 @@ function LoginPageClient() {
           window.clearInterval(timer);
           setTelegramLoginLoading(false);
           setTelegramLoginHint(null);
-          setError('已拒绝 Telegram 登录');
+          triggerError('已拒绝 Telegram 登录');
         } else if (statusData.status === 'expired') {
           window.clearInterval(timer);
           setTelegramLoginLoading(false);
           setTelegramLoginHint(null);
-          setError('Telegram 登录已过期');
+          triggerError('Telegram 登录已过期');
         }
       }, 2000);
     } catch (error) {
-      setError(formatAppError(reportAppError(error, 'Telegram 登录'), 'Telegram 登录'));
+      triggerError(formatAppError(reportAppError(error, 'Telegram 登录'), 'Telegram 登录'));
       setTelegramLoginLoading(false);
       setTelegramLoginHint(null);
     }
@@ -290,13 +314,17 @@ function LoginPageClient() {
               <label htmlFor='username' className='ptv-field-label'>
                 <span>01</span>用户名
               </label>
-              <div className='ptv-field-control'>
+              <div
+                className={shaking ? 'ptv-field-control f1-shake' : 'ptv-field-control'}
+                data-invalid={error ? 'true' : undefined}
+              >
                 <User aria-hidden='true' />
                 <input
                   id='username'
                   type='text'
                   autoComplete='username'
                   placeholder='输入用户名'
+                  aria-invalid={error ? true : undefined}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                 />
@@ -308,13 +336,17 @@ function LoginPageClient() {
             <label htmlFor='password' className='ptv-field-label'>
               <span>{shouldAskUsername ? '02' : '01'}</span>密码
             </label>
-            <div className='ptv-field-control'>
+            <div
+              className={shaking ? 'ptv-field-control f1-shake' : 'ptv-field-control'}
+              data-invalid={error ? 'true' : undefined}
+            >
               <Lock aria-hidden='true' />
               <input
                 id='password'
                 type={showPassword ? 'text' : 'password'}
                 autoComplete='current-password'
                 placeholder='输入访问密码'
+                aria-invalid={error ? true : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -344,7 +376,11 @@ function LoginPageClient() {
           )}
 
           {error && (
-            <p role='alert' className='ptv-login-error ptv-content-in'>
+            <p
+              key={errorSeq}
+              role='alert'
+              className={errorSeq > 0 ? 'ptv-login-error f1-shake' : 'ptv-login-error ptv-content-in'}
+            >
               <AlertCircle className='mt-0.5 h-4 w-4 shrink-0' aria-hidden='true' />
               <span>{error}</span>
             </p>

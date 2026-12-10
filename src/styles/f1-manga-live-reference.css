@@ -415,15 +415,39 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .f1-manga-card-action {
+  .f1-manga-card-action,
+  .f1-manga-dock-space,
+  .f1-manga-reading-dock,
+  .f1-manga-dock-link,
+  .f1-manga-dock-cover,
+  .f1-manga-dock-copy,
+  .f1-manga-dock-kicker,
+  .f1-manga-dock-copy strong,
+  .f1-manga-dock-meta,
+  .f1-manga-dock-cta,
+  .f1-manga-dock-toggle,
+  .f1-manga-dock-chevron,
+  .f1-manga-dock-progress > span {
+    animation: none;
     transition: none;
   }
 }
 /* Web live styles consolidated into f1-broadcast.css */
 
 /* Resume reading stays within reach while browsing long manga lists. */
+@keyframes f1-manga-dock-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
 .f1-manga-dock-space {
   height: 104px;
+  transition: height 220ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 .f1-manga-dock-space[data-collapsed='true'] {
   height: 72px;
@@ -444,6 +468,8 @@
   background: var(--f1-glass-strong, var(--ptv-elevated));
   color: var(--ptv-text);
   box-shadow: var(--f1-glass-highlight), var(--f1-shadow-lg);
+  animation: f1-manga-dock-in var(--f1-dur-enter, 220ms) var(--f1-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+  transition: width 240ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)), box-shadow 180ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 @supports (backdrop-filter: blur(12px)) {
   .f1-manga-reading-dock {
@@ -458,6 +484,7 @@
   gap: 14px;
   min-width: 0;
   padding: 12px 16px;
+  transition: gap 220ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)), padding 220ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 .f1-manga-dock-cover {
   display: grid;
@@ -469,6 +496,7 @@
   border-radius: 5px;
   background: var(--ptv-soft);
   color: var(--ptv-accent);
+  transition: width 220ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)), height 220ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
   --ptv-muted: var(--ptv-muted-on-soft);
   --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
   --ptv-accent: var(--ptv-accent-on-soft);
@@ -485,11 +513,16 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+  transition: gap 200ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 .f1-manga-dock-kicker {
   color: var(--ptv-accent);
   font-size: 10px;
   font-weight: 500;
+  max-height: 18px;
+  overflow: hidden;
+  opacity: 1;
+  transition: max-height 200ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)), opacity 160ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 .f1-manga-dock-copy strong {
   overflow: hidden;
@@ -499,6 +532,7 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
+  transition: font-size 200ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 .f1-manga-dock-meta {
   overflow: hidden;
@@ -506,6 +540,9 @@
   white-space: nowrap;
   color: var(--ptv-muted);
   font-size: 12px;
+  max-height: 20px;
+  opacity: 1;
+  transition: max-height 200ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)), opacity 160ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 .f1-manga-dock-cta {
   display: flex;
@@ -513,13 +550,22 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
+  max-width: 124px;
   min-height: 40px;
   padding: 9px 14px;
+  overflow: hidden;
+  white-space: nowrap;
   border-radius: 7px;
   background: var(--ptv-action);
   color: var(--ptv-action-ink);
   font-size: 13px;
   font-weight: 600;
+  opacity: 1;
+  transition:
+    max-width 220ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    padding 220ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    opacity 160ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    filter 150ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 .f1-manga-dock-toggle {
   display: grid;
@@ -530,6 +576,16 @@
   margin-right: 12px;
   border-radius: 7px;
   color: var(--ptv-muted);
+  transition: background-color 150ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)), color 150ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)), transform 140ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+.f1-manga-dock-toggle:active {
+  transform: scale(0.94);
+}
+.f1-manga-dock-chevron {
+  transition: transform 200ms var(--f1-ease-enter, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.f1-manga-reading-dock[data-collapsed='true'] .f1-manga-dock-chevron {
+  transform: rotate(180deg);
 }
 .f1-manga-dock-link:focus-visible {
   outline: 2px solid var(--ptv-accent);
@@ -551,6 +607,7 @@
   display: block;
   height: 100%;
   background: var(--ptv-accent);
+  transition: width 240ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 .f1-manga-reading-dock[data-collapsed='true'] {
   width: min(280px, calc(100% - var(--ptv-sidebar-width, 240px) - 40px));
@@ -563,9 +620,20 @@
   width: 26px;
   height: 34px;
 }
-.f1-manga-reading-dock[data-collapsed='true']
-  :is(.f1-manga-dock-kicker, .f1-manga-dock-meta, .f1-manga-dock-cta) {
-  display: none;
+.f1-manga-reading-dock[data-collapsed='true'] .f1-manga-dock-copy {
+  gap: 0;
+}
+.f1-manga-reading-dock[data-collapsed='true'] :is(.f1-manga-dock-kicker, .f1-manga-dock-meta) {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.f1-manga-reading-dock[data-collapsed='true'] .f1-manga-dock-cta {
+  max-width: 0;
+  min-height: 0;
+  padding-inline: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 .f1-manga-reading-dock[data-collapsed='true'] .f1-manga-dock-copy strong {
   font-size: 12px;
