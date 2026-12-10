@@ -59,7 +59,6 @@ function HomeClient() {
     BangumiCalendarData[]
   >([]);
   const [loading, setLoading] = useState(true);
-  const [homeError, setHomeError] = useState('');
   const { announcement, announcementDisplayMode } = useSite();
   // 首页模块配置状态
   const [homeModules, setHomeModules] = useState<HomeModule[]>([
@@ -427,7 +426,6 @@ function HomeClient() {
               type: '全部',
             }).catch((error) => {
               reportAppError(error, '获取热门电影数据');
-              setHomeError(formatAppError(error, '获取热门电影数据'));
               return null;
             }),
             getDoubanCategories({
@@ -436,7 +434,6 @@ function HomeClient() {
               type: 'tv',
             }).catch((error) => {
               reportAppError(error, '获取热门剧集数据');
-              setHomeError(formatAppError(error, '获取热门剧集数据'));
               return null;
             }),
             getDoubanCategories({
@@ -445,12 +442,10 @@ function HomeClient() {
               type: 'show',
             }).catch((error) => {
               reportAppError(error, '获取热门综艺数据');
-              setHomeError(formatAppError(error, '获取热门综艺数据'));
               return null;
             }),
             GetBangumiCalendarData().catch((error) => {
               reportAppError(error, '获取新番放送数据');
-              setHomeError(formatAppError(error, '获取新番放送数据'));
               return [];
             }),
           ]);
@@ -516,7 +511,6 @@ function HomeClient() {
           setLoading(false);
         } catch (error) {
           reportAppError(error, '获取推荐数据');
-          setHomeError(formatAppError(error, '获取推荐数据'));
           setDuanjuStatus('短剧内容暂时获取失败，请稍后刷新重试');
           setUpcomingStatus('即将上映内容暂时获取失败，请稍后刷新重试');
           setLoading(false);
@@ -878,7 +872,6 @@ function HomeClient() {
 
   return (
     <PageLayout>
-      {homeError && <p role='alert' className='text-apex-error px-4 py-2 text-sm'>{homeError}</p>}
       <FireworksCanvas />
       {/* TMDB 热门轮播图 */}
       {homeBannerEnabled && (

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+
 import { normalizeAppError, reportAppError, type AppErrorInfo } from '@/lib/app-error';
+
 import ErrorNotice from './ErrorNotice';
 
 export function GlobalErrorIndicator() {
@@ -30,13 +31,25 @@ export function GlobalErrorIndicator() {
       window.removeEventListener('unhandledrejection', rejected);
     };
   }, []);
+
   if (!error) return null;
-  return <aside className='apex-global-error' aria-label='错误通知'>
-    <button className='apex-error-dismiss' type='button' onClick={() => setError(null)} aria-label='关闭错误提示'><X size={18} aria-hidden /></button>
-    <ErrorNotice error={error} context={error.context} />
-  </aside>;
+  return (
+    <aside className='apex-global-error' aria-label='错误通知'>
+      <ErrorNotice
+        error={error}
+        context={error.context}
+        onDismiss={() => setError(null)}
+      />
+    </aside>
+  );
 }
 
 export function triggerGlobalError(error: unknown, context = '数据操作') {
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('globalError', { detail: { error: normalizeAppError(error, context), context } }));
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('globalError', {
+        detail: { error: normalizeAppError(error, context), context },
+      })
+    );
+  }
 }

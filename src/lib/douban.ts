@@ -6,17 +6,21 @@
 export async function fetchDoubanData<T>(url: string): Promise<T> {
   // 添加超时控制
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000); // 10秒超时
+  const timeoutId = setTimeout(() => controller.abort(new Error('请求超时 (10s)')), 10000); // 10秒超时
+
+  const isMobileApi = url.includes('m.douban.') || url.includes('/rexxar/');
+  const referer = isMobileApi ? 'https://m.douban.com/' : 'https://movie.douban.com/';
+  const origin = isMobileApi ? 'https://m.douban.com' : 'https://movie.douban.com';
 
   // 设置请求选项，包括信号和头部
   const fetchOptions = {
     signal: controller.signal,
     headers: {
       'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
-      Referer: 'https://movie.douban.com/',
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      Referer: referer,
       Accept: 'application/json, text/plain, */*',
-      Origin: 'https://movie.douban.com',
+      Origin: origin,
     },
   };
 
