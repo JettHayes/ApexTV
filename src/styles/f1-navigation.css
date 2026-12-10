@@ -933,11 +933,11 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
     flex: none;
     width: max-content;
     max-width: 100%;
-    gap: 2px;
-    padding: 4px;
-    border-radius: 12px;
-    background: rgb(var(--apex-soft-rgb) / 0.55);
-    border: 1px solid rgb(var(--apex-line-rgb) / 0.55);
+    gap: 4px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    border: 0;
   }
 
   .f1-site-header[data-playback='true'] .f1-channel-actions {
@@ -948,8 +948,8 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   .f1-site-header[data-playback='true'] .f1-site-link,
   .f1-site-header[data-playback='true'] .f1-site-dropdown > summary {
     min-height: 36px;
-    padding: 6px 12px;
-    border-radius: var(--f1-radius-sm, 8px);
+    padding: 6px 13px;
+    border-radius: 10px;
   }
 }
 

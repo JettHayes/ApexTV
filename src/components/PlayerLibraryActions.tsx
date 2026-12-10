@@ -20,8 +20,10 @@ const OrganizeVideoDialog = dynamic(() => import('./OrganizeVideoDialog'), {
 
 export default function PlayerLibraryActions({
   video,
+  inline = false,
 }: {
   video: LibraryVideo;
+  inline?: boolean;
 }) {
   const [planned, setPlanned] = useState(false),
     [busy, setBusy] = useState(false),
@@ -68,6 +70,55 @@ export default function PlayerLibraryActions({
       setBusy(false);
     }
   }
+  if (inline) {
+    return (
+      <>
+        <button
+          type='button'
+          className={
+            'f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0' +
+            (planned ? ' my-planned' : '')
+          }
+          aria-pressed={planned}
+          disabled={busy}
+          onClick={toggleLater}
+          title={planned ? '点击移出稍后观看' : '加入稍后观看'}
+        >
+          {planned ? <Check size={15} aria-hidden='true' /> : <Bookmark size={15} aria-hidden='true' />}
+          <span className='whitespace-nowrap'>{busy ? '保存中…' : planned ? '已加入稍后' : '稍后观看'}</span>
+        </button>
+        <button
+          type='button'
+          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
+          disabled={busy}
+          onClick={() => setShowLists(true)}
+          title='加入自建片单'
+        >
+          <FolderPlus size={15} aria-hidden='true' />
+          <span className='whitespace-nowrap'>加入片单</span>
+        </button>
+        {message && (
+          <span className='f1-tool-inline-feedback' role='status'>
+            {message}
+          </span>
+        )}
+        {error && (
+          <span className='f1-tool-inline-error' role='alert'>
+            {error}
+          </span>
+        )}
+        <span className='f1-tool-inline-divider' aria-hidden='true' />
+        {showLists && (
+          <OrganizeVideoDialog
+            video={video}
+            mode='lists'
+            onClose={() => setShowLists(false)}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <div className='my-play-actions' aria-label='影片收藏与观看计划'>
       <span className='my-play-actions-label'>观看计划</span>
