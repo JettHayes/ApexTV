@@ -530,6 +530,7 @@ export default function BannerCarousel({
     return (
       <div
         className='ptv-hero relative w-full flex flex-col gap-4 items-center justify-center'
+        data-scale={bannerHeightScale}
         style={{ '--ptv-hero-scale': Number(bannerHeightScale) } as React.CSSProperties}
         aria-label='正在加载精选影片'
       >
@@ -557,6 +558,7 @@ export default function BannerCarousel({
     <>
     <section
       ref={heroRef}
+      data-scale={bannerHeightScale}
       style={{ '--ptv-hero-scale': Number(bannerHeightScale) } as React.CSSProperties}
       className={`ptv-hero ptv-fade-in relative w-full ${bannerHeightClassMap[bannerHeightScale]} overflow-hidden group`}
       onMouseEnter={() => setIsPaused(true)}
@@ -621,15 +623,28 @@ export default function BannerCarousel({
                 />
               </div>
             ) : (
-              /* 显示图片 */
-              <ProxyImage
-                originalSrc={getImageUrl(
-                  item.backdrop_path || item.poster_path
-                )}
-                alt={item.title}
-                className='absolute inset-0 w-full h-full object-cover'
-                loading={index === 0 ? 'eager' : 'lazy'}
-              />
+              /* 显示图片：桌面宽屏采用同图氛围底 + 右侧完整 16:9 羽化主画幅，避免标准高度下上下大幅裁切 */
+              <div className='f1-hero-media absolute inset-0 overflow-hidden'>
+                <ProxyImage
+                  originalSrc={getImageUrl(
+                    item.backdrop_path || item.poster_path
+                  )}
+                  alt=''
+                  aria-hidden='true'
+                  className='f1-hero-backdrop-ambient'
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                />
+                <div className='f1-hero-backdrop-stage'>
+                  <ProxyImage
+                    originalSrc={getImageUrl(
+                      item.backdrop_path || item.poster_path
+                    )}
+                    alt={item.title}
+                    className='f1-hero-backdrop-main'
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                  />
+                </div>
+              </div>
             )}
             {/* 单层精细电影定向遮罩由 .ptv-hero::after 统一绘制 */}
           </div>

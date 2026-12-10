@@ -6,11 +6,86 @@
 }
 
 .f1-home-hero .ptv-hero {
-  height: calc(clamp(340px, 31vw, 480px) * var(--ptv-hero-scale, 1));
+  height: clamp(360px, 31vw, 480px);
   border: 1px solid rgb(var(--apex-line-rgb) / 0.72);
   border-radius: var(--f1-radius-xl, 20px);
   box-shadow: var(--f1-shadow-lg);
   isolation: isolate;
+}
+
+/* Well-proportioned height tiers — prevent 1.5x / 2x from overflowing the viewport */
+.f1-home-hero .ptv-hero[data-scale='1.5'] {
+  height: clamp(420px, 40vw, min(62dvh, 580px));
+}
+
+.f1-home-hero .ptv-hero[data-scale='2'] {
+  height: clamp(480px, 48vw, min(74dvh, 680px));
+}
+
+/* Hero image framing: mobile/tablet full-bleed with upper focal point to avoid cutting heads */
+.f1-home-hero .f1-hero-backdrop-ambient {
+  display: none;
+}
+
+.f1-home-hero .f1-hero-backdrop-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.f1-home-hero .f1-hero-backdrop-main {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+/* Desktop widescreen: ambient blurred backdrop + uncropped 16:9 feathered right stage */
+@media (min-width: 1024px) {
+  .f1-home-hero .f1-hero-backdrop-ambient {
+    display: block;
+    position: absolute;
+    inset: -16px;
+    width: calc(100% + 32px);
+    height: calc(100% + 32px);
+    object-fit: cover;
+    object-position: center;
+    filter: blur(36px) saturate(1.18) brightness(0.42);
+    transform: scale(1.06);
+    pointer-events: none;
+  }
+
+  .f1-home-hero .f1-hero-backdrop-stage {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgb(0 0 0 / 0.65) 14%,
+      #000 28%,
+      #000 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgb(0 0 0 / 0.65) 14%,
+      #000 28%,
+      #000 100%
+    );
+  }
+
+  .f1-home-hero .f1-hero-backdrop-main {
+    object-position: center 20%;
+  }
 }
 
 /* Single sculpted cinematic directional scrim (left + bottom cinema vignette) */
@@ -23,17 +98,36 @@
   background:
     linear-gradient(
       90deg,
-      rgb(11 16 19 / 0.92) 0%,
-      rgb(11 16 19 / 0.72) 34%,
-      rgb(11 16 19 / 0.24) 64%,
-      transparent 100%
+      rgb(11 16 19 / 0.88) 0%,
+      rgb(11 16 19 / 0.62) 34%,
+      rgb(11 16 19 / 0.14) 58%,
+      transparent 78%
     ),
     linear-gradient(
       0deg,
-      rgb(11 16 19 / 0.88) 0%,
-      rgb(11 16 19 / 0.28) 38%,
-      transparent 72%
+      rgb(11 16 19 / 0.82) 0%,
+      rgb(11 16 19 / 0.22) 32%,
+      transparent 64%
     );
+}
+
+@media (min-width: 1024px) {
+  .f1-home-hero .ptv-hero::after {
+    background:
+      linear-gradient(
+        90deg,
+        rgb(11 16 19 / 0.78) 0%,
+        rgb(11 16 19 / 0.42) 32%,
+        rgb(11 16 19 / 0.06) 54%,
+        transparent 72%
+      ),
+      linear-gradient(
+        0deg,
+        rgb(11 16 19 / 0.72) 0%,
+        rgb(11 16 19 / 0.16) 28%,
+        transparent 56%
+      );
+  }
 }
 
 .f1-home-hero .ptv-hero-content {
@@ -635,8 +729,17 @@
   }
 
   .f1-home-hero .ptv-hero {
-    height: calc(clamp(280px, 64vw, 360px) * var(--ptv-hero-scale, 1));
+    min-height: 280px;
+    height: clamp(280px, 60vw, 350px);
     border-radius: 16px;
+  }
+
+  .f1-home-hero .ptv-hero[data-scale='1.5'] {
+    height: clamp(340px, 74vw, min(56dvh, 430px));
+  }
+
+  .f1-home-hero .ptv-hero[data-scale='2'] {
+    height: clamp(390px, 86vw, min(66dvh, 510px));
   }
 
   .f1-home-hero .ptv-hero-content {
