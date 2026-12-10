@@ -1,8 +1,10 @@
 'use client';
 
-import { ArrowDownWideNarrow, ArrowUpDown,ArrowUpNarrowWide } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpDown, ArrowUpNarrowWide } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
+import { usePresence } from '@/hooks/usePresence';
 
 export type SearchFilterKey = 'source' | 'title' | 'year' | 'yearOrder';
 
@@ -32,9 +34,15 @@ const DEFAULTS: Record<SearchFilterKey, string> = {
 
 const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, values, onChange }) => {
   const [activeCategory, setActiveCategory] = useState<SearchFilterKey | null>(null);
+  const [renderedCategory, setRenderedCategory] = useState<SearchFilterKey | null>(null);
+  const { mounted: dropdownMounted, closing: dropdownClosing } = usePresence(
+    activeCategory !== null,
+    130
+  );
   const [dropdownPosition, setDropdownPosition] = useState<{ x: number; y: number; width: number }>({ x: 0, y: 0, width: 0 });
   const categoryRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const displayCategory = activeCategory ?? renderedCategory;
 
   const mergedValues = useMemo(() => {
     return {
@@ -78,6 +86,7 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
     if (activeCategory === categoryKey) {
       setActiveCategory(null);
     } else {
+      setRenderedCategory(categoryKey);
       setActiveCategory(categoryKey);
       calculateDropdownPosition(categoryKey);
     }
@@ -150,8 +159,9 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
         {categories.map((category) => (
           <div key={category.key} ref={(el) => { categoryRefs.current[category.key] = el; }} className='relative'>
             <button
+              type='button'
               onClick={() => handleCategoryClick(category.key)}
-              className={`relative z-10 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-4 md:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${activeCategory === category.key
+              className={`relative z-10 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-4 md:py-2 text-xs sm:text-sm font-medium rounded-full transition-colors duration-150 whitespace-nowrap ${activeCategory === category.key
                 ? isDefaultValue(category.key)
                   ? 'text-gray-900 dark:text-gray-100 cursor-default'
                   : 'text-green-600 dark:text-green-400 cursor-default'
@@ -161,7 +171,7 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
                 }`}
             >
               <span>{getDisplayText(category.key)}</span>
-              <svg className={`inline-block w-2.5 h-2.5 sm:w-3 sm:h-3 ml-0.5 sm:ml-1 transition-transform duration-200 ${activeCategory === category.key ? 'rotate-180' : ''}`} fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+              <svg className={`inline-block w-2.5 h-2.5 sm:w-3 sm:h-3 ml-0.5 sm:ml-1 transition-transform duration-150 ${activeCategory === category.key ? 'rotate-180' : ''}`} fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                 <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 9l-7 7-7-7' />
               </svg>
             </button>
@@ -187,7 +197,7 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
               }
               onChange({ ...mergedValues, yearOrder: next });
             }}
-            className={`relative z-10 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-4 md:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${mergedValues.yearOrder === 'none'
+            className={`relative z-10 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-4 md:py-2 text-xs sm:text-sm font-medium rounded-full transition-colors duration-150 whitespace-nowrap ${mergedValues.yearOrder === 'none'
               ? 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
               : 'text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 cursor-pointer'
               }`}
@@ -205,25 +215,26 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
         </div>
       </div>
 
-      {activeCategory && createPortal(
+      {dropdownMounted && displayCategory && typeof document !== 'undefined' && createPortal(
         <div
           ref={dropdownRef}
-          className='ptv-pop-in fixed z-[9999] bg-white/95 dark:bg-gray-800/95 rounded-xl border border-gray-200/50 dark:border-gray-700/50 backdrop-blur-sm max-h-[50vh] flex flex-col'
+          className={`${dropdownClosing ? 'ptv-pop-out' : 'ptv-pop-in'} fixed z-[9999] bg-white/95 dark:bg-gray-800/95 rounded-xl border border-gray-200/50 dark:border-gray-700/50 max-h-[50vh] flex flex-col shadow-lg`}
           style={{
             left: `${dropdownPosition.x}px`,
             top: `${dropdownPosition.y}px`,
-            ...(typeof window !== 'undefined' && window.innerWidth < 768 ? { width: `${dropdownPosition.width}px` } : { minWidth: `${Math.max(dropdownPosition.width, activeCategory === 'title' ? 400 : 240)}px` }),
+            ...(typeof window !== 'undefined' && window.innerWidth < 768 ? { width: `${dropdownPosition.width}px` } : { minWidth: `${Math.max(dropdownPosition.width, displayCategory === 'title' ? 400 : 240)}px` }),
             maxWidth: '600px',
             position: 'fixed',
           }}
         >
           <div className='p-2 sm:p-4 overflow-y-auto flex-1 min-h-0'>
             <div className='grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-1 sm:gap-2'>
-              {categories.find((cat) => cat.key === activeCategory)?.options.map((option) => (
+              {categories.find((cat) => cat.key === displayCategory)?.options.map((option) => (
                 <button
                   key={option.value}
-                  onClick={() => handleOptionSelect(activeCategory, option.value)}
-                  className={`px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm rounded-lg transition-all duration-200 text-left ${isOptionSelected(activeCategory, option.value)
+                  type='button'
+                  onClick={() => handleOptionSelect(displayCategory, option.value)}
+                  className={`px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm rounded-lg transition-colors duration-150 text-left ${isOptionSelected(displayCategory, option.value)
                     ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border border-green-200 dark:border-green-700'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-gray-700/80'
                     }`}

@@ -8,12 +8,12 @@
 .f1-search-source-tabs button[aria-pressed='true'] { color: var(--ptv-accent); }
 .f1-search-page[data-search-state='results'] .apex-search-results { margin-top: 24px; }
 .f1-search-view-switch { display: inline-flex; align-items: center; padding: 3px; border: 1px solid var(--ptv-line); border-radius: 8px; background: var(--ptv-panel); }
-.f1-search-view-switch button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 5px; color: var(--ptv-muted); }
+.f1-search-view-switch button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 5px; color: var(--ptv-muted); transition: background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease), color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease); }
 .f1-search-view-switch button[aria-pressed='true'] { background: var(--ptv-selected); color: var(--ptv-accent); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .f1-search-list-row { min-width: 0; padding: 20px 0; border-bottom: 1px solid var(--ptv-line); }
 .f1-search-list-main { display: flex; align-items: center; gap: 24px; border-radius: 10px; }
 .f1-search-list-content { flex: 1; min-width: 0; }
-.f1-search-list-content h3 { font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
+.f1-search-list-content h3 { font-size: 19px; font-weight: 650; letter-spacing: -.02em; transition: color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease); }
 .f1-search-list-content p { max-width: 90ch; -webkit-line-clamp: 2; line-height: 1.7; }
 .f1-search-list-poster { width: 94px; height: 132px; border-radius: 10px; }
 .f1-search-list-play { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 18px; border-radius: var(--f1-radius-sm, 8px); background: var(--ptv-action); color: var(--ptv-action-ink); font-size: 13px; font-weight: 700; box-shadow: var(--f1-shadow-accent); transition: background-color 150ms, transform 140ms var(--ptv-ease); }
@@ -47,7 +47,7 @@
 .f1-search-page .ptv-video-card-title { padding-right: 0; }
 .f1-search-page .ptv-video-card-menu:hover { background: var(--ptv-action); color: var(--ptv-action-ink); }
 @media (hover: hover) and (pointer: fine) {
-  .f1-search-page .ptv-video-card-menu { opacity: 0; pointer-events: none; transition: opacity 160ms; }
+  .f1-search-page .ptv-video-card-menu { opacity: 0; pointer-events: none; transition: opacity 160ms var(--f1-ease-standard, ease), background-color 150ms var(--f1-ease-standard, ease), color 150ms var(--f1-ease-standard, ease); }
   .f1-search-page .ptv-video-card:is(:hover, :focus-within) .ptv-video-card-menu { opacity: 1; pointer-events: auto; }
 }
 @media (pointer: coarse) {
@@ -67,7 +67,9 @@
   flex: none; min-width: 108px; border-radius: 10px;
   background: var(--ptv-action); color: var(--ptv-action-ink); font-size: 14px; font-weight: 700;
   box-shadow: var(--f1-shadow-accent);
+  transition: background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease), transform var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease);
 }
+.f1-search-page .ptv-search-submit:active { transform: scale(0.98); }
 .f1-search-page .ptv-search-submit:hover { background: var(--ptv-action-hover) !important; }
 .f1-search-history-dropdown {
   position: absolute; z-index: var(--z-popover, 200); top: calc(100% + 8px); left: 0; right: 0;
@@ -83,13 +85,13 @@
 }
 .f1-search-history-dropdown header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
 .f1-search-history-dropdown h2 { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 650; }
-.f1-search-history-dropdown header > button { min-height: 32px; padding: 4px 8px; color: var(--ptv-muted); font-size: 12px; }
+.f1-search-history-dropdown header > button { min-height: 32px; padding: 4px 8px; color: var(--ptv-muted); font-size: 12px; transition: color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease); }
 .f1-search-history-dropdown ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; max-height: 280px; overflow: auto; }
-.f1-search-history-dropdown li { display: flex; align-items: center; min-width: 0; border-radius: 6px; }
-.f1-history-query { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; min-height: 40px; padding: 8px; text-align: left; font-size: 13px; }
+.f1-search-history-dropdown li { display: flex; align-items: center; min-width: 0; border-radius: 6px; transition: background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease); }
+.f1-history-query { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; min-height: 40px; padding: 8px; text-align: left; font-size: 13px; transition: color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease); }
 .f1-history-query svg { flex: none; color: var(--ptv-muted); }
 .f1-history-query span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.f1-history-remove { display: flex; align-items: center; justify-content: center; flex: none; width: 36px; min-height: 36px; border-radius: 6px; color: var(--ptv-muted); }
+.f1-history-remove { display: flex; align-items: center; justify-content: center; flex: none; width: 36px; min-height: 36px; border-radius: 6px; color: var(--ptv-muted); transition: color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease); }
 .f1-search-history-dropdown li:focus-within, .f1-search-history-dropdown li:hover { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .f1-search-history-dropdown :is(.f1-history-remove, header > button):hover { color: var(--ptv-error); }
 .f1-history-expand { min-height: 36px; width: 100%; margin-top: 8px; border-top: 1px solid var(--ptv-line); padding-top: 8px; color: var(--ptv-accent); font-size: 12px; }

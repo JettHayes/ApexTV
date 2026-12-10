@@ -109,7 +109,7 @@
 }
 
 .apex-error-chevron {
-  transition: transform 160ms var(--ptv-ease);
+  transition: transform var(--f1-dur-base, 180ms) var(--f1-ease-enter, var(--ptv-ease));
 }
 
 .apex-error-details[open] .apex-error-chevron {
@@ -164,7 +164,9 @@
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  transition: background-color 140ms var(--ptv-ease), border-color 140ms var(--ptv-ease);
+  transition:
+    background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, var(--ptv-ease)),
+    border-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, var(--ptv-ease));
 }
 
 .apex-error-actions > button:hover,
@@ -186,7 +188,12 @@
   border-radius: 16px;
   background: var(--f1-glass-strong, var(--ptv-elevated));
   box-shadow: var(--f1-glass-highlight), var(--f1-shadow-lg);
-  animation: apex-toast-in 200ms var(--ptv-ease) backwards;
+  animation: apex-toast-in var(--f1-dur-enter, 220ms) var(--f1-ease-enter, var(--ptv-ease)) backwards;
+}
+
+.apex-global-error[data-closing='true'] {
+  animation: apex-toast-out var(--f1-dur-exit, 150ms) var(--f1-ease-exit, ease-in) forwards;
+  pointer-events: none;
 }
 
 .apex-global-error::before {
@@ -229,7 +236,10 @@
   background: transparent;
   color: var(--ptv-muted);
   cursor: pointer;
-  transition: background-color 140ms var(--ptv-ease), border-color 140ms var(--ptv-ease), color 140ms var(--ptv-ease);
+  transition:
+    background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, var(--ptv-ease)),
+    border-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, var(--ptv-ease)),
+    color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, var(--ptv-ease));
 }
 
 .apex-error-dismiss:hover {
@@ -242,6 +252,14 @@
   from {
     opacity: 0;
     translate: 0 -8px;
+    scale: 0.98;
+  }
+}
+
+@keyframes apex-toast-out {
+  to {
+    opacity: 0;
+    translate: 0 -6px;
     scale: 0.98;
   }
 }
@@ -298,6 +316,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .apex-global-error,
+  .apex-global-error[data-closing='true'],
   .apex-error-chevron {
     animation: none;
     transition: none;

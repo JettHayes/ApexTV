@@ -70,7 +70,16 @@ html[data-moontvplus] {
   --ptv-section-gap: clamp(28px, 3vw, 44px);
   --ptv-title-size: clamp(24px, 2.1vw, 32px);
   --ptv-sidebar-collapsed-width: 80px;
-  --ptv-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Standardized F1 2.0 Motion Tokens (GPU-first transform / opacity) */
+  --f1-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --f1-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --f1-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --f1-dur-fast: 140ms;
+  --f1-dur-base: 180ms;
+  --f1-dur-enter: 220ms;
+  --f1-dur-exit: 150ms;
+  --ptv-ease: var(--f1-ease-enter);
 
   --f1-radius-xs: 6px;
   --f1-radius-sm: 8px;

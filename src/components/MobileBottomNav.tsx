@@ -26,7 +26,7 @@ const MobileBottomNav = ({ activePath }: { activePath?: string }) => {
         {items.map(({ icon: Icon, label, href, active }) => (
           <li key={href} className='min-w-0 flex-1'>
             <Link href={href} prefetch={false} aria-current={active ? 'page' : undefined} data-active={active}
-              className='ptv-mobile-nav-link ptv-nav-link relative flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium [&_svg]:transition-transform [&_svg]:duration-150 active:[&_svg]:scale-90'>
+              className='ptv-mobile-nav-link ptv-nav-link relative flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-[color,transform] duration-150 active:scale-95 [&_svg]:transition-transform [&_svg]:duration-[180ms] [&_svg]:ease-[cubic-bezier(0.16,1,0.3,1)] data-[active=true]:[&_svg]:-translate-y-[1px]'>
               <Icon className='h-5 w-5' aria-hidden='true' /><span>{label}</span>
             </Link>
           </li>

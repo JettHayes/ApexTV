@@ -22,6 +22,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, isRequestCancelled, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { saveBookReadRecord } from '@/lib/book.db.client';
 import {
@@ -686,6 +687,9 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
   >(null);
   const [ttsBarVisible, setTtsBarVisible] = useState(false);
   const [ttsPanelOpen, setTtsPanelOpen] = useState(false);
+  const tocPresence = usePresence(tocOpen, 170);
+  const settingsPresence = usePresence(settingsOpen, 170);
+  const ttsPanelPresence = usePresence(ttsBarVisible && ttsPanelOpen, 150);
   const [ttsCurrentTime, setTtsCurrentTime] = useState(0);
   const [ttsDuration, setTtsDuration] = useState(0);
   const [ttsSeekValue, setTtsSeekValue] = useState(0);
@@ -1321,14 +1325,20 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
       className='f1-book-reader f1-book-reader--chapters relative book-reader-height overflow-hidden'
       style={{ backgroundColor: palette.panelBg, color: palette.bodyColor }}
     >
-      {tocOpen && typeof document !== 'undefined'
+      {tocPresence.mounted && typeof document !== 'undefined'
         ? createPortal(
             <div
-              className='ptv-scrim-in fixed inset-0 z-40 bg-black/30'
+              className={cn(
+                'f1-reader-drawer-overlay fixed inset-0 z-40 bg-black/30',
+                tocPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+              )}
               onClick={() => setTocOpen(false)}
             >
               <div
-                className='ptv-drawer-in absolute right-0 top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-[22rem] pb-[env(safe-area-inset-bottom)] max-w-[88vw] overflow-y-auto border-l border-library-edge bg-library-card shadow-xl dark:border-library-night-edge dark:bg-library-night-card'
+                className={cn(
+                  'f1-reader-drawer absolute right-0 top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-[22rem] pb-[env(safe-area-inset-bottom)] max-w-[88vw] overflow-y-auto border-l border-library-edge bg-library-card shadow-xl dark:border-library-night-edge dark:bg-library-night-card',
+                  tocPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
+                )}
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className='space-y-2 p-4'>
@@ -1360,17 +1370,24 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
           )
         : null}
 
-      {settingsOpen && typeof document !== 'undefined'
+      {settingsPresence.mounted && typeof document !== 'undefined'
         ? createPortal(
             <div
-              className='f1-reader-settings-overlay ptv-scrim-in fixed inset-0 z-40 flex bg-black/40'
+              className={cn(
+                'f1-reader-settings-overlay fixed inset-0 z-40 flex bg-black/40',
+                settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+              )}
               onClick={() => setSettingsOpen(false)}
             >
               <div
                 role='dialog'
                 aria-modal='true'
                 aria-label='阅读设置'
-                className={cn(READER_SHEET, 'f1-reader-settings ptv-modal-in max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]')}
+                className={cn(
+                  READER_SHEET,
+                  'f1-reader-settings max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]',
+                  settingsPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
+                )}
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className='f1-reader-settings-header mb-4'>
@@ -1577,10 +1594,12 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
         ) : null}
       </div>
 
-      {ttsBarVisible ? (
-        <>
-          <div className='absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto w-[min(94vw,34rem)]'>
-            <div className={cn(READER_SHEET, 'overflow-hidden')}>
+      <div
+        className='f1-reader-tts-bar absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto w-[min(94vw,34rem)]'
+        data-visible={String(ttsBarVisible)}
+        aria-hidden={!ttsBarVisible}
+      >
+        <div className={cn(READER_SHEET, 'overflow-hidden')}>
               <div className='px-2 pt-2'>
                 <input
                   type='range'
@@ -1662,8 +1681,13 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               </div>
             </div>
           </div>
-          {ttsPanelOpen ? (
-            <div className='ptv-content-in absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(94vw,34rem)]'>
+          {ttsPanelPresence.mounted ? (
+            <div
+              className={cn(
+                'f1-reader-tts-panel absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(94vw,34rem)]',
+                ttsPanelPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'
+              )}
+            >
               <div className={cn(READER_SHEET, 'p-4 shadow-2xl')}>
                 <div className='mb-3 flex items-center justify-between'>
                   <div className='flex items-center gap-2 text-sm font-medium text-library-ink dark:text-library-night-ink'>
@@ -1829,8 +1853,6 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               </div>
             </div>
           ) : null}
-        </>
-      ) : null}
     </div>
   );
 }
@@ -2063,6 +2085,12 @@ export default function BookReadPage() {
   const [ttsCurrentChapterTitle, setTtsCurrentChapterTitle] = useState('');
   const [ttsBarVisible, setTtsBarVisible] = useState(false);
   const [ttsPanelOpen, setTtsPanelOpen] = useState(false);
+  const tocPresence = usePresence(tocOpen, 170);
+  const settingsPresence = usePresence(settingsOpen, 170);
+  const ttsPanelPresence = usePresence(
+    manifest?.format === 'epub' && ttsBarVisible && ttsPanelOpen,
+    150
+  );
   const [ttsCurrentTime, setTtsCurrentTime] = useState(0);
   const [ttsDuration, setTtsDuration] = useState(0);
   const [ttsSeekValue, setTtsSeekValue] = useState(0);
@@ -3594,14 +3622,20 @@ export default function BookReadPage() {
         </div>
       ) : null}
 
-      {tocOpen && typeof document !== 'undefined'
+      {tocPresence.mounted && typeof document !== 'undefined'
         ? createPortal(
             <div
-              className='f1-reader-drawer-overlay ptv-scrim-in fixed inset-0 z-40 bg-black/30'
+              className={cn(
+                'f1-reader-drawer-overlay fixed inset-0 z-40 bg-black/30',
+                tocPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+              )}
               onClick={() => setTocOpen(false)}
             >
               <div
-                className='f1-reader-drawer ptv-drawer-in absolute right-0 top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-[22rem] pb-[env(safe-area-inset-bottom)] max-w-[88vw] overflow-y-auto border-l border-library-edge bg-library-card shadow-xl dark:border-library-night-edge dark:bg-library-night-card'
+                className={cn(
+                  'f1-reader-drawer absolute right-0 top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-[22rem] pb-[env(safe-area-inset-bottom)] max-w-[88vw] overflow-y-auto border-l border-library-edge bg-library-card shadow-xl dark:border-library-night-edge dark:bg-library-night-card',
+                  tocPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
+                )}
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className='p-4'>
@@ -3622,17 +3656,24 @@ export default function BookReadPage() {
           )
         : null}
 
-      {settingsOpen && typeof document !== 'undefined'
+      {settingsPresence.mounted && typeof document !== 'undefined'
         ? createPortal(
             <div
-              className='f1-reader-settings-overlay ptv-scrim-in fixed inset-0 z-40 flex bg-black/40'
+              className={cn(
+                'f1-reader-settings-overlay fixed inset-0 z-40 flex bg-black/40',
+                settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+              )}
               onClick={() => setSettingsOpen(false)}
             >
               <div
                 role='dialog'
                 aria-modal='true'
                 aria-label='阅读设置'
-                className={cn(READER_SHEET, 'f1-reader-settings ptv-modal-in max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]')}
+                className={cn(
+                  READER_SHEET,
+                  'f1-reader-settings max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]',
+                  settingsPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
+                )}
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className='f1-reader-settings-header mb-4'>
@@ -3776,9 +3817,13 @@ export default function BookReadPage() {
           )
         : null}
 
-      {manifest.format === 'epub' && ttsBarVisible ? (
+      {manifest.format === 'epub' ? (
         <>
-          <div className='f1-reader-tts-bar absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto w-[min(94vw,34rem)]'>
+          <div
+            className='f1-reader-tts-bar absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto w-[min(94vw,34rem)]'
+            data-visible={String(ttsBarVisible)}
+            aria-hidden={!ttsBarVisible}
+          >
             <div className={cn(READER_SHEET, 'overflow-hidden')}>
               <div className='px-2 pt-2'>
                 <input
@@ -3893,8 +3938,13 @@ export default function BookReadPage() {
             </div>
           </div>
 
-          {ttsPanelOpen ? (
-            <div className='f1-reader-tts-panel ptv-content-in absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(94vw,34rem)]'>
+          {ttsPanelPresence.mounted ? (
+            <div
+              className={cn(
+                'f1-reader-tts-panel absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(94vw,34rem)]',
+                ttsPanelPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'
+              )}
+            >
               <div className={cn(READER_SHEET, 'p-4 shadow-2xl')}>
                 <div className='mb-3 flex items-center justify-between'>
                   <div className='flex items-center gap-2 text-sm font-medium text-library-ink dark:text-library-night-ink'>

@@ -255,6 +255,9 @@ export function LocalSettingsPanel({
     message: string;
     action: () => void;
   } | null>(null);
+  const lastConfirmRef = useRef(confirm);
+  if (confirm) lastConfirmRef.current = confirm;
+  const activeConfirm = confirm ?? lastConfirmRef.current;
   const scrollRef = useRef<HTMLDivElement>(null);
   const sync = useLocalSettingsSync(open);
   const current = categories.find((item) => item.id === category)!;
@@ -478,9 +481,9 @@ export function LocalSettingsPanel({
 
   return (
     <Dialog open={open} onClose={close} className='ls-dialog'>
-      <DialogBackdrop className='ls-backdrop' />
+      <DialogBackdrop transition className='ls-backdrop' />
       <div className='ls-position'>
-        <DialogPanel className='ls-panel'>
+        <DialogPanel transition className='ls-panel'>
           <header className='ls-header'>
             <div>
               <DialogTitle>本地设置</DialogTitle>
@@ -515,7 +518,7 @@ export function LocalSettingsPanel({
                 <span>恢复默认</span>
               </button>
             </nav>
-            <div ref={scrollRef} className='ls-content' key={category}>
+            <div ref={scrollRef} className='ls-content ptv-fade-in' key={category}>
               <div className='ls-content-heading'>
                 <h2>{current.name}</h2>
                 <p>{current.description}</p>
@@ -1167,11 +1170,11 @@ export function LocalSettingsPanel({
             onClose={() => setConfirm(null)}
             className='ls-confirm-dialog'
           >
-            <DialogBackdrop className='ls-backdrop' />
+            <DialogBackdrop transition className='ls-backdrop' />
             <div className='ls-position'>
-              <DialogPanel className='ls-confirm'>
-                <DialogTitle>{confirm?.title}</DialogTitle>
-                <p>{confirm?.message}</p>
+              <DialogPanel transition className='ls-confirm'>
+                <DialogTitle>{activeConfirm?.title}</DialogTitle>
+                <p>{activeConfirm?.message}</p>
                 <div className='ls-inline-actions'>
                   <button
                     className='ls-button'

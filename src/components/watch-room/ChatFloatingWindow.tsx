@@ -4,8 +4,9 @@
 import { AlertCircle,Check, Copy, Crown, Info, Link, LogOut, Maximize2, MessageCircle, Mic, MicOff, Minimize2, Send, Smile, Users, Volume2, VolumeX, X, XCircle } from 'lucide-react';
 import { useEffect, useRef,useState } from 'react';
 
-import { smoothScrollBehavior } from '@/lib/motion';
+import { usePresence } from '@/hooks/usePresence';
 import { useVoiceChat } from '@/hooks/useVoiceChat';
+import { smoothScrollBehavior } from '@/lib/motion';
 
 import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 
@@ -31,6 +32,12 @@ export default function ChatFloatingWindow() {
   const [isSpeakerEnabled, setIsSpeakerEnabled] = useState(true);
   const [isReconnecting, setIsReconnecting] = useState(false);
 
+  const hasRoom = Boolean(watchRoom?.currentRoom);
+  const chatOpen = hasRoom && isOpen && !isMinimized;
+  const chatPresence = usePresence(chatOpen, 150);
+  const roomInfoPresence = usePresence(hasRoom && showRoomInfo, 150);
+  const emojiPresence = usePresence(chatOpen && showEmojiPicker, 130);
+
   // 使用语音聊天hook
   const voiceChat = useVoiceChat({
     socket: watchRoom?.socket || null,
@@ -55,6 +62,7 @@ export default function ChatFloatingWindow() {
       setUnreadCount(0);
       setIsOpen(false);
       setIsMinimized(false);
+      setShowRoomInfo(false);
     }
   }, [watchRoom?.currentRoom?.id]);
 
@@ -125,11 +133,11 @@ export default function ChatFloatingWindow() {
     // 重连失败时显示重连按钮
     if (watchRoom?.reconnectFailed) {
       return (
-        <div className="fixed bottom-20 right-4 z-[700] flex flex-col gap-3 md:bottom-4">
+        <div className="f1-room-fab-stack fixed bottom-20 right-4 z-[700] flex flex-col items-end gap-3 md:bottom-4">
           <button
             onClick={handleReconnect}
             disabled={isReconnecting}
-            className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-red-500 text-white shadow-2xl transition-all hover:scale-110 active:scale-95 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed motion-safe:animate-pulse"
+            className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-red-500 text-white shadow-2xl transition-[background-color,transform] duration-150 hover:scale-105 active:scale-95 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed motion-safe:animate-pulse"
             aria-label="连接失败，点击重连"
             title="连接失败，点击重连"
           >
@@ -188,239 +196,187 @@ export default function ChatFloatingWindow() {
     }
   };
 
-  // 悬浮按钮组
-  if (!isOpen && !showRoomInfo) {
-    return (
-      <div className="fixed bottom-20 right-4 z-[700] flex flex-col gap-3 md:bottom-4">
-        {/* 重连失败提示气泡 */}
-        {watchRoom?.reconnectFailed && (
-          <button
-            onClick={handleReconnect}
-            disabled={isReconnecting}
-            className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-red-500 text-white shadow-2xl transition-all hover:scale-110 active:scale-95 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed motion-safe:animate-pulse"
-            aria-label="连接失败，点击重连"
-            title="连接失败，点击重连"
-          >
-            <AlertCircle className="h-6 w-6" />
-            {isReconnecting && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="h-10 w-10 animate-spin rounded-full border-4 border-white border-t-transparent"></div>
-              </div>
-            )}
-          </button>
-        )}
-
-        {/* 房间信息按钮 */}
-        <button
-          type='button'
-          onClick={() => setShowRoomInfo(true)}
-          className="flex h-12 w-12 items-center justify-center rounded-full border border-apex-line bg-apex-elevated text-apex-text shadow-lg transition-transform hover:scale-105 hover:border-apex-accent hover:text-apex-accent active:scale-95"
-          aria-label="房间信息"
-        >
-          <Info className="h-5 w-5" />
-        </button>
-
-        {/* 聊天按钮 */}
-        <button
-          type='button'
-          onClick={() => setIsOpen(true)}
-          className="relative flex h-12 w-12 items-center justify-center rounded-full bg-apex-action text-apex-action-ink shadow-lg transition-transform hover:scale-105 hover:bg-apex-action-hover active:scale-95"
-          aria-label="打开聊天"
-        >
-          <MessageCircle className="h-5 w-5" />
-          {unreadCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-apex-danger-fill px-1 text-[11px] font-bold text-white">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          )}
-        </button>
-      </div>
-    );
-  }
-
-  // 房间信息模态框
-  if (showRoomInfo) {
-    return (
-      <>
-        {/* 背景遮罩 */}
-        <div
-          className='ptv-scrim-in fixed inset-0 bg-black/60 backdrop-blur-sm z-[400]'
-          onClick={() => setShowRoomInfo(false)}
-          onTouchMove={(e) => {
-            e.preventDefault();
-          }}
-          onWheel={(e) => {
-            e.preventDefault();
-          }}
-          style={{
-            touchAction: 'none',
-          }}
-        />
-
-        {/* 房间信息面板 */}
-        <div role='dialog' aria-modal='true' className='ptv-dialog ptv-modal-in fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(28rem,calc(100vw-2rem))] z-[410] overflow-hidden'>
+  return (
+    <>
+      {/* 房间信息模态框 */}
+      {roomInfoPresence.mounted && (
+        <>
+          {/* 背景遮罩 */}
           <div
-            className='h-full p-6'
-            data-panel-content
+            className={`${roomInfoPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 bg-black/60 z-[750]`}
+            onClick={() => setShowRoomInfo(false)}
             onTouchMove={(e) => {
-              e.stopPropagation();
+              e.preventDefault();
+            }}
+            onWheel={(e) => {
+              e.preventDefault();
             }}
             style={{
-              touchAction: 'auto',
+              touchAction: 'none',
             }}
-          >
-            {/* 标题栏 */}
-            <div className='flex items-center justify-between mb-6'>
-              <div className='flex items-center gap-3'>
-                <Info className='h-5 w-5 text-apex-accent' />
-                <h3 className='text-lg font-bold text-apex-text'>房间信息</h3>
+          />
+
+          {/* 房间信息面板 */}
+          <div role='dialog' aria-modal='true' className={`ptv-dialog ${roomInfoPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(28rem,calc(100vw-2rem))] z-[760] overflow-hidden`}>
+            <div
+              className='h-full p-6'
+              data-panel-content
+              onTouchMove={(e) => {
+                e.stopPropagation();
+              }}
+              style={{
+                touchAction: 'auto',
+              }}
+            >
+              {/* 标题栏 */}
+              <div className='flex items-center justify-between mb-6'>
+                <div className='flex items-center gap-3'>
+                  <Info className='h-5 w-5 text-apex-accent' />
+                  <h3 className='text-lg font-bold text-apex-text'>房间信息</h3>
+                </div>
+                <button
+                  onClick={() => setShowRoomInfo(false)}
+                  className='rounded-full p-1.5 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
+                  aria-label='关闭'
+                >
+                  <X className='h-5 w-5' />
+                </button>
               </div>
-              <button
-                onClick={() => setShowRoomInfo(false)}
-                className='rounded-full p-1.5 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
-                aria-label='关闭'
-              >
-                <X className='h-5 w-5' />
-              </button>
-            </div>
 
-            {/* 内容 */}
-            <div className='space-y-4'>
-              {/* 房间基本信息 */}
-              <div className='space-y-3'>
-                <div className='flex items-center justify-between rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
-                  <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>房间名称</span>
-                  <span className='text-sm font-semibold text-gray-900 dark:text-gray-100'>{currentRoom.name}</span>
-                </div>
-
-                <div className='flex items-center justify-between rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
-                  <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>房间号</span>
-                  <span className='text-lg font-mono font-bold text-gray-900 dark:text-gray-100'>{currentRoom.id}</span>
-                </div>
-
-                {currentRoom.description && (
-                  <div className='rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
-                    <span className='text-sm font-medium text-gray-600 dark:text-gray-400 block mb-2'>房间描述</span>
-                    <p className='text-sm text-gray-700 dark:text-gray-300'>{currentRoom.description}</p>
+              {/* 内容 */}
+              <div className='space-y-4'>
+                {/* 房间基本信息 */}
+                <div className='space-y-3'>
+                  <div className='flex items-center justify-between rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
+                    <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>房间名称</span>
+                    <span className='text-sm font-semibold text-gray-900 dark:text-gray-100'>{currentRoom.name}</span>
                   </div>
-                )}
 
-                <div className='flex items-center justify-between rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
-                  <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>房主</span>
-                  <span className='text-sm font-semibold text-gray-900 dark:text-gray-100'>{currentRoom.ownerName}</span>
-                </div>
-              </div>
+                  <div className='flex items-center justify-between rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
+                    <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>房间号</span>
+                    <span className='text-lg font-mono font-bold text-gray-900 dark:text-gray-100'>{currentRoom.id}</span>
+                  </div>
 
-              {/* 一键加入链接 */}
-              <div className='rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
-                <div className='flex items-center gap-2 mb-2'>
-                  <Link className='h-4 w-4 text-gray-600 dark:text-gray-400' />
-                  <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>一键加入链接</span>
-                </div>
-                <div className='flex items-center gap-2'>
-                  <input
-                    readOnly
-                    value={inviteUrl}
-                    onFocus={(e) => e.target.select()}
-                    className='flex-1 min-w-0 rounded-md border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 px-2 py-1.5 text-xs text-gray-600 dark:text-gray-300 truncate focus:outline-none'
-                    aria-label='邀请链接'
-                  />
-                  <button
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(inviteUrl);
-                        setInviteCopied(true);
-                        setTimeout(() => setInviteCopied(false), 2000);
-                      } catch {
-                        // 剪贴板不可用时回退到手动选择输入框
-                      }
-                    }}
-                    className='flex-shrink-0 flex items-center gap-1 rounded-lg bg-apex-action hover:bg-apex-action-hover px-3 py-1.5 text-xs font-semibold text-apex-action-ink transition-colors'
-                  >
-                    {inviteCopied ? (
-                      <>
-                        <Check className='h-3.5 w-3.5' />
-                        已复制
-                      </>
-                    ) : (
-                      <>
-                        <Copy className='h-3.5 w-3.5' />
-                        复制
-                      </>
-                    )}
-                  </button>
-                </div>
-                <p className='mt-2 text-xs text-gray-400 dark:text-gray-500'>
-                  好友打开链接后即可自动加入房间（密码房仍需输入密码）
-                </p>
-              </div>
-
-              {/* 成员列表 */}
-              <div className='rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
-                <div className='flex items-center gap-2 mb-3'>
-                  <Users className='h-4 w-4 text-gray-600 dark:text-gray-400' />
-                  <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>成员列表 ({members.length})</span>
-                </div>
-                <div className='space-y-2 max-h-40 overflow-y-auto'>
-                  {members.map((member) => (
-                    <div
-                      key={member.id}
-                      className='flex items-center justify-between bg-white dark:bg-gray-700 rounded-lg p-3 border border-gray-200 dark:border-gray-600'
-                    >
-                      <div className='flex items-center gap-3'>
-                        <div className="w-8 h-8 rounded-full bg-apex-action flex items-center justify-center text-apex-action-ink font-bold text-sm">
-                          {member.name.charAt(0).toUpperCase()}
-                        </div>
-                        <span className='text-sm font-medium text-gray-900 dark:text-gray-100'>{member.name}</span>
-                      </div>
-                      {member.isOwner && (
-                        <span className='text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-2 py-1 rounded-full font-bold'>
-                          房主
-                        </span>
-                      )}
+                  {currentRoom.description && (
+                    <div className='rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
+                      <span className='text-sm font-medium text-gray-600 dark:text-gray-400 block mb-2'>房间描述</span>
+                      <p className='text-sm text-gray-700 dark:text-gray-300'>{currentRoom.description}</p>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  )}
 
-              {/* 操作按钮 */}
-              <button
-                onClick={handleLeaveRoom}
-                className={`w-full flex items-center justify-center gap-2 rounded-lg py-3 font-medium transition-colors ${
-                  isOwner
-                    ? 'bg-red-500 hover:bg-red-600 text-white'
-                    : 'bg-gray-600 hover:bg-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 text-white'
-                }`}
-              >
-                {isOwner ? (
-                  <>
-                    <XCircle className='h-5 w-5' />
-                    解散房间
-                  </>
-                ) : (
-                  <>
-                    <LogOut className='h-5 w-5' />
-                    退出房间
-                  </>
-                )}
-              </button>
+                  <div className='flex items-center justify-between rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
+                    <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>房主</span>
+                    <span className='text-sm font-semibold text-gray-900 dark:text-gray-100'>{currentRoom.ownerName}</span>
+                  </div>
+                </div>
+
+                {/* 一键加入链接 */}
+                <div className='rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
+                  <div className='flex items-center gap-2 mb-2'>
+                    <Link className='h-4 w-4 text-gray-600 dark:text-gray-400' />
+                    <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>一键加入链接</span>
+                  </div>
+                  <div className='flex items-center gap-2'>
+                    <input
+                      readOnly
+                      value={inviteUrl}
+                      onFocus={(e) => e.target.select()}
+                      className='flex-1 min-w-0 rounded-md border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 px-2 py-1.5 text-xs text-gray-600 dark:text-gray-300 truncate focus:outline-none'
+                      aria-label='邀请链接'
+                    />
+                    <button
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(inviteUrl);
+                          setInviteCopied(true);
+                          setTimeout(() => setInviteCopied(false), 2000);
+                        } catch {
+                          // 剪贴板不可用时回退到手动选择输入框
+                        }
+                      }}
+                      className='flex-shrink-0 flex items-center gap-1 rounded-lg bg-apex-action hover:bg-apex-action-hover active:scale-[0.97] px-3 py-1.5 text-xs font-semibold text-apex-action-ink transition-[background-color,transform] duration-150'
+                    >
+                      {inviteCopied ? (
+                        <>
+                          <Check className='h-3.5 w-3.5' />
+                          已复制
+                        </>
+                      ) : (
+                        <>
+                          <Copy className='h-3.5 w-3.5' />
+                          复制
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className='mt-2 text-xs text-gray-400 dark:text-gray-500'>
+                    好友打开链接后即可自动加入房间（密码房仍需输入密码）
+                  </p>
+                </div>
+
+                {/* 成员列表 */}
+                <div className='rounded-lg bg-gray-50 dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700'>
+                  <div className='flex items-center gap-2 mb-3'>
+                    <Users className='h-4 w-4 text-gray-600 dark:text-gray-400' />
+                    <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>成员列表 ({members.length})</span>
+                  </div>
+                  <div className='space-y-2 max-h-40 overflow-y-auto'>
+                    {members.map((member) => (
+                      <div
+                        key={member.id}
+                        className='flex items-center justify-between bg-white dark:bg-gray-700 rounded-lg p-3 border border-gray-200 dark:border-gray-600'
+                      >
+                        <div className='flex items-center gap-3'>
+                          <div className="w-8 h-8 rounded-full bg-apex-action flex items-center justify-center text-apex-action-ink font-bold text-sm">
+                            {member.name.charAt(0).toUpperCase()}
+                          </div>
+                          <span className='text-sm font-medium text-gray-900 dark:text-gray-100'>{member.name}</span>
+                        </div>
+                        {member.isOwner && (
+                          <span className='text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-2 py-1 rounded-full font-bold'>
+                            房主
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 操作按钮 */}
+                <button
+                  onClick={handleLeaveRoom}
+                  className={`w-full flex items-center justify-center gap-2 rounded-lg py-3 font-medium active:scale-[0.98] transition-[background-color,transform] duration-150 ${
+                    isOwner
+                      ? 'bg-red-500 hover:bg-red-600 text-white'
+                      : 'bg-gray-600 hover:bg-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 text-white'
+                  }`}
+                >
+                  {isOwner ? (
+                    <>
+                      <XCircle className='h-5 w-5' />
+                      解散房间
+                    </>
+                  ) : (
+                    <>
+                      <LogOut className='h-5 w-5' />
+                      退出房间
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </>
-    );
-  }
+        </>
+      )}
 
-  // 最小化状态
-  if (isMinimized) {
-    return (
-      <>
+      {/* 统一右下角悬浮锚点栈：重连气泡 + 房间信息按钮 + 聊天入口/最小化条/聊天窗口，消除切换硬跳位 */}
+      <div className="f1-room-fab-stack fixed bottom-20 right-4 z-[700] flex flex-col items-end gap-3 md:bottom-4 pointer-events-none">
         {/* 重连失败提示气泡 */}
         {watchRoom?.reconnectFailed && (
           <button
             onClick={handleReconnect}
             disabled={isReconnecting}
-            className="fixed bottom-[13.5rem] right-4 z-[700] group relative flex h-12 w-12 items-center justify-center rounded-full bg-red-500 text-white shadow-2xl transition-all hover:scale-110 active:scale-95 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed motion-safe:animate-pulse md:bottom-[11rem]"
+            className="pointer-events-auto group relative flex h-12 w-12 items-center justify-center rounded-full bg-red-500 text-white shadow-2xl transition-[background-color,transform] duration-150 hover:scale-105 active:scale-95 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed motion-safe:animate-pulse"
             aria-label="连接失败，点击重连"
             title="连接失败，点击重连"
           >
@@ -437,247 +393,231 @@ export default function ChatFloatingWindow() {
         <button
           type='button'
           onClick={() => setShowRoomInfo(true)}
-          className="fixed bottom-36 right-4 z-[350] flex h-12 w-12 items-center justify-center rounded-full border border-apex-line bg-apex-elevated text-apex-text shadow-lg transition-transform hover:scale-105 hover:border-apex-accent hover:text-apex-accent active:scale-95 md:bottom-20"
+          className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border border-apex-line bg-apex-elevated text-apex-text shadow-lg transition-[transform,border-color,color] duration-150 hover:scale-105 hover:border-apex-accent hover:text-apex-accent active:scale-95"
           aria-label="房间信息"
         >
           <Info className="h-5 w-5" />
         </button>
 
-        {/* 最小化的聊天窗口 */}
-        <div className="fixed bottom-20 right-4 z-[700] flex items-center gap-2 rounded-lg bg-gray-800 px-4 py-2 shadow-2xl md:bottom-4">
-          <MessageCircle className="h-5 w-5 text-white" />
-          <span className="text-sm text-white">聊天室</span>
-          <button
-            onClick={() => setIsMinimized(false)}
-            className="ml-2 rounded p-1 text-gray-400 transition-colors hover:bg-gray-700 hover:text-white"
-            aria-label="展开"
-          >
-            <Maximize2 className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => setIsOpen(false)}
-            className="rounded p-1 text-gray-400 transition-colors hover:bg-gray-700 hover:text-white"
-            aria-label="关闭"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      </>
-    );
-  }
+        {/* 完整聊天窗口（含退场动画） */}
+        {chatPresence.mounted ? (
+          <div className={`f1-room-chat pointer-events-auto ${chatPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} origin-bottom-right flex w-[min(20rem,calc(100vw-2rem))] flex-col rounded-2xl bg-[var(--ptv-elevated)] shadow-2xl md:w-96`}>
+            {/* 头部 */}
+            <div className="f1-room-chat-heading rounded-t-2xl">
+              {/* 第一行: 标题和窗口控制 */}
+              <div className="flex items-center justify-between px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <MessageCircle className="h-5 w-5 text-[var(--ptv-text)]" />
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--ptv-text)]">聊天室</h3>
+                    <p className="text-xs text-[var(--ptv-muted)]">{members.length} 人在线</p>
+                  </div>
+                </div>
+                <div className="flex gap-1">
+                  <button
+                    onClick={() => setIsMinimized(true)}
+                    className="rounded p-1 text-[var(--ptv-muted)] transition-colors hover:bg-white/20 hover:text-[var(--ptv-text)]"
+                    aria-label="最小化"
+                  >
+                    <Minimize2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={() => setIsOpen(false)}
+                    className="rounded p-1 text-[var(--ptv-muted)] transition-colors hover:bg-white/20 hover:text-[var(--ptv-text)]"
+                    aria-label="关闭"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
 
-  // 完整聊天窗口
-  return (
-    <>
-      {/* 重连失败提示气泡 */}
-      {watchRoom?.reconnectFailed && (
-        <button
-          onClick={handleReconnect}
-          disabled={isReconnecting}
-          className="fixed bottom-[32.5rem] right-4 z-[700] group relative flex h-12 w-12 items-center justify-center rounded-full bg-red-500 text-[var(--ptv-text)] shadow-2xl transition-all hover:scale-110 active:scale-95 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed motion-safe:animate-pulse md:bottom-[30rem]"
-          aria-label="连接失败，点击重连"
-          title="连接失败，点击重连"
-        >
-          <AlertCircle className="h-5 w-5" />
-          {isReconnecting && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-white border-t-transparent"></div>
+              {/* 第二行: 语音控制按钮 */}
+              <div className="f1-room-chat-toolbar border-t">
+                <div className="flex items-center justify-center gap-3 mb-1">
+                  {/* 麦克风按钮 */}
+                  <button
+                    type='button'
+                    onClick={() => setIsMicEnabled(!isMicEnabled)}
+                    disabled={voiceChat.isConnecting}
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium active:scale-[0.97] transition-[background-color,border-color,color,transform] duration-150 ${
+                      isMicEnabled
+                        ? 'border-apex-accent bg-apex-selected text-apex-accent'
+                        : 'border-apex-line bg-apex-soft text-apex-muted hover:text-apex-text'
+                    } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    aria-label={isMicEnabled ? '关闭麦克风' : '开启麦克风'}
+                  >
+                    {isMicEnabled ? (
+                      <Mic className="h-4 w-4" />
+                    ) : (
+                      <MicOff className="h-4 w-4" />
+                    )}
+                    <span>{isMicEnabled ? '麦克风开' : '麦克风关'}</span>
+                  </button>
+
+                  {/* 喇叭按钮 */}
+                  <button
+                    type='button'
+                    onClick={() => setIsSpeakerEnabled(!isSpeakerEnabled)}
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium active:scale-[0.97] transition-[background-color,border-color,color,transform] duration-150 ${
+                      isSpeakerEnabled
+                        ? 'border-apex-accent bg-apex-selected text-apex-accent'
+                        : 'border-apex-line bg-apex-soft text-apex-muted hover:text-apex-text'
+                    }`}
+                    aria-label={isSpeakerEnabled ? '关闭喇叭' : '开启喇叭'}
+                  >
+                    {isSpeakerEnabled ? (
+                      <Volume2 className="h-4 w-4" />
+                    ) : (
+                      <VolumeX className="h-4 w-4" />
+                    )}
+                    <span>{isSpeakerEnabled ? '喇叭开' : '喇叭关'}</span>
+                  </button>
+                </div>
+
+                {/* 状态指示 */}
+                <div className="text-center text-xs text-[var(--ptv-muted)]">
+                  {voiceChat.isConnecting && '正在连接...'}
+                  {voiceChat.error && (
+                    <span className="text-red-300">{voiceChat.error}</span>
+                  )}
+                  {!voiceChat.isConnecting && !voiceChat.error && isMicEnabled && (
+                    <span>
+                      {voiceChat.strategy === 'webrtc-fallback' ? 'WebRTC模式' : '服务器中转模式'}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
-          )}
-        </button>
-      )}
 
-      {/* 房间信息按钮 */}
-      <button
-        type='button'
-        onClick={() => setShowRoomInfo(true)}
-        className="fixed bottom-[30rem] right-4 z-[350] flex h-12 w-12 items-center justify-center rounded-full border border-apex-line bg-apex-elevated text-apex-text shadow-lg transition-transform hover:scale-105 hover:border-apex-accent hover:text-apex-accent active:scale-95 md:bottom-[28rem]"
-        aria-label="房间信息"
-      >
-        <Info className="h-5 w-5" />
-      </button>
+            {/* 消息列表 */}
+            <div className="f1-room-messages flex-1 space-y-3 overflow-y-auto p-4">
+              {chatMessages.length === 0 ? (
+                <div className="flex h-full items-center justify-center text-center">
+                  <div>
+                    <MessageCircle className="mx-auto mb-2 h-12 w-12 text-[var(--ptv-muted)]" />
+                    <p className="text-sm text-[var(--ptv-muted)]">还没有消息</p>
+                    <p className="text-xs text-[var(--ptv-muted)]">发送第一条消息吧</p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {chatMessages.map((msg) => (
+                    <div key={msg.id} className="ptv-fade-in flex flex-col gap-1">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-xs font-semibold text-apex-accent">{msg.userName}</span>
+                        <span className="text-xs text-[var(--ptv-muted)]">{formatTime(msg.timestamp)}</span>
+                      </div>
+                      <div
+                        className={`max-w-[80%] rounded-lg px-3 py-2 ${
+                          msg.type === 'emoji'
+                            ? 'text-3xl'
+                            : 'bg-[var(--ptv-soft)] text-[var(--ptv-text)]'
+                        }`}
+                      >
+                        {msg.content}
+                      </div>
+                    </div>
+                  ))}
+                  <div ref={messagesEndRef} />
+                </>
+              )}
+            </div>
 
-      {/* 聊天窗口 */}
-      <div className="f1-room-chat ptv-modal-in origin-bottom-right fixed bottom-20 right-4 z-[350] flex w-[min(20rem,calc(100vw-2rem))] flex-col rounded-2xl bg-[var(--ptv-elevated)] shadow-2xl md:bottom-4 md:w-96">
-      {/* 头部 */}
-      <div className="f1-room-chat-heading rounded-t-2xl">
-        {/* 第一行: 标题和窗口控制 */}
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <MessageCircle className="h-5 w-5 text-[var(--ptv-text)]" />
-            <div>
-              <h3 className="text-sm font-bold text-[var(--ptv-text)]">聊天室</h3>
-              <p className="text-xs text-[var(--ptv-muted)]">{members.length} 人在线</p>
+            {/* 输入区域 */}
+            <div className="border-t border-[var(--ptv-line)] p-3">
+              {/* 表情选择器 */}
+              {emojiPresence.mounted && (
+                <div className={`${emojiPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-bottom mb-2 grid grid-cols-6 gap-2 rounded-lg bg-[var(--ptv-soft)] p-2`}>
+                  {EMOJI_LIST.map((emoji) => (
+                    <button
+                      key={emoji}
+                      onClick={() => handleSendEmoji(emoji)}
+                      className="rounded p-1 text-2xl transition-colors hover:bg-gray-600"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                  className="rounded-lg bg-[var(--ptv-soft)] p-2 text-gray-300 transition-colors hover:bg-gray-600 hover:text-[var(--ptv-text)]"
+                  aria-label="表情"
+                >
+                  <Smile className="h-5 w-5" />
+                </button>
+                <input
+                  type="text"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="输入消息..."
+                  className="flex-1 rounded-lg bg-[var(--ptv-soft)] px-3 py-2 text-sm text-[var(--ptv-text)] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-apex-accent"
+                  maxLength={200}
+                />
+                <button
+                  type='button'
+                  onClick={handleSendMessage}
+                  disabled={!message.trim()}
+                  className="rounded-lg bg-apex-action p-2 text-apex-action-ink active:scale-[0.95] transition-[background-color,transform] duration-150 hover:bg-apex-action-hover disabled:opacity-45"
+                  aria-label="发送"
+                >
+                  <Send className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* 房间信息提示 */}
+            <div className="rounded-b-2xl border-t border-apex-line bg-apex-soft/70 px-4 py-2 text-center text-xs text-[var(--ptv-muted)]">
+              {isOwner ? (
+                <span className="inline-flex items-center gap-1.5 font-medium text-apex-warning">
+                  <Crown className='h-3.5 w-3.5' aria-hidden='true' />
+                  您是房主
+                </span>
+              ) : (
+                <span>房间: {watchRoom.currentRoom.name}</span>
+              )}
             </div>
           </div>
-          <div className="flex gap-1">
+        ) : isOpen && isMinimized ? (
+          /* 最小化的聊天窗口 */
+          <div className="ptv-pop-in pointer-events-auto flex items-center gap-2 rounded-lg bg-gray-800 px-4 py-2 shadow-2xl">
+            <MessageCircle className="h-5 w-5 text-white" />
+            <span className="text-sm text-white">聊天室</span>
             <button
-              onClick={() => setIsMinimized(true)}
-              className="rounded p-1 text-[var(--ptv-muted)] transition-colors hover:bg-white/20 hover:text-[var(--ptv-text)]"
-              aria-label="最小化"
+              onClick={() => setIsMinimized(false)}
+              className="ml-2 rounded p-1 text-gray-400 transition-colors hover:bg-gray-700 hover:text-white"
+              aria-label="展开"
             >
-              <Minimize2 className="h-4 w-4" />
+              <Maximize2 className="h-4 w-4" />
             </button>
             <button
               onClick={() => setIsOpen(false)}
-              className="rounded p-1 text-[var(--ptv-muted)] transition-colors hover:bg-white/20 hover:text-[var(--ptv-text)]"
+              className="rounded p-1 text-gray-400 transition-colors hover:bg-gray-700 hover:text-white"
               aria-label="关闭"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
-        </div>
-
-        {/* 第二行: 语音控制按钮 */}
-        <div className="f1-room-chat-toolbar border-t">
-          <div className="flex items-center justify-center gap-3 mb-1">
-            {/* 麦克风按钮 */}
-            <button
-              type='button'
-              onClick={() => setIsMicEnabled(!isMicEnabled)}
-              disabled={voiceChat.isConnecting}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                isMicEnabled
-                  ? 'border-apex-accent bg-apex-selected text-apex-accent'
-                  : 'border-apex-line bg-apex-soft text-apex-muted hover:text-apex-text'
-              } disabled:opacity-50 disabled:cursor-not-allowed`}
-              aria-label={isMicEnabled ? '关闭麦克风' : '开启麦克风'}
-            >
-              {isMicEnabled ? (
-                <Mic className="h-4 w-4" />
-              ) : (
-                <MicOff className="h-4 w-4" />
-              )}
-              <span>{isMicEnabled ? '麦克风开' : '麦克风关'}</span>
-            </button>
-
-            {/* 喇叭按钮 */}
-            <button
-              type='button'
-              onClick={() => setIsSpeakerEnabled(!isSpeakerEnabled)}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                isSpeakerEnabled
-                  ? 'border-apex-accent bg-apex-selected text-apex-accent'
-                  : 'border-apex-line bg-apex-soft text-apex-muted hover:text-apex-text'
-              }`}
-              aria-label={isSpeakerEnabled ? '关闭喇叭' : '开启喇叭'}
-            >
-              {isSpeakerEnabled ? (
-                <Volume2 className="h-4 w-4" />
-              ) : (
-                <VolumeX className="h-4 w-4" />
-              )}
-              <span>{isSpeakerEnabled ? '喇叭开' : '喇叭关'}</span>
-            </button>
-          </div>
-
-          {/* 状态指示 */}
-          <div className="text-center text-xs text-[var(--ptv-muted)]">
-            {voiceChat.isConnecting && '正在连接...'}
-            {voiceChat.error && (
-              <span className="text-red-300">{voiceChat.error}</span>
-            )}
-            {!voiceChat.isConnecting && !voiceChat.error && isMicEnabled && (
-              <span>
-                {voiceChat.strategy === 'webrtc-fallback' ? 'WebRTC模式' : '服务器中转模式'}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 消息列表 */}
-      <div className="f1-room-messages flex-1 space-y-3 overflow-y-auto p-4">
-        {chatMessages.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-center">
-            <div>
-              <MessageCircle className="mx-auto mb-2 h-12 w-12 text-[var(--ptv-muted)]" />
-              <p className="text-sm text-[var(--ptv-muted)]">还没有消息</p>
-              <p className="text-xs text-[var(--ptv-muted)]">发送第一条消息吧</p>
-            </div>
-          </div>
         ) : (
-          <>
-            {chatMessages.map((msg) => (
-              <div key={msg.id} className="ptv-fade-in flex flex-col gap-1">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-xs font-semibold text-apex-accent">{msg.userName}</span>
-                  <span className="text-xs text-[var(--ptv-muted)]">{formatTime(msg.timestamp)}</span>
-                </div>
-                <div
-                  className={`max-w-[80%] rounded-lg px-3 py-2 ${
-                    msg.type === 'emoji'
-                      ? 'text-3xl'
-                      : 'bg-[var(--ptv-soft)] text-[var(--ptv-text)]'
-                  }`}
-                >
-                  {msg.content}
-                </div>
-              </div>
-            ))}
-            <div ref={messagesEndRef} />
-          </>
-        )}
-      </div>
-
-      {/* 输入区域 */}
-      <div className="border-t border-[var(--ptv-line)] p-3">
-        {/* 表情选择器 */}
-        {showEmojiPicker && (
-          <div className="ptv-pop-in origin-bottom mb-2 grid grid-cols-6 gap-2 rounded-lg bg-[var(--ptv-soft)] p-2">
-            {EMOJI_LIST.map((emoji) => (
-              <button
-                key={emoji}
-                onClick={() => handleSendEmoji(emoji)}
-                className="rounded p-1 text-2xl transition-colors hover:bg-gray-600"
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="flex gap-2">
-          <button
-            onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-            className="rounded-lg bg-[var(--ptv-soft)] p-2 text-gray-300 transition-colors hover:bg-gray-600 hover:text-[var(--ptv-text)]"
-            aria-label="表情"
-          >
-            <Smile className="h-5 w-5" />
-          </button>
-          <input
-            type="text"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="输入消息..."
-            className="flex-1 rounded-lg bg-[var(--ptv-soft)] px-3 py-2 text-sm text-[var(--ptv-text)] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-apex-accent"
-            maxLength={200}
-          />
+          /* 聊天按钮 */
           <button
             type='button'
-            onClick={handleSendMessage}
-            disabled={!message.trim()}
-            className="rounded-lg bg-apex-action p-2 text-apex-action-ink transition-colors hover:bg-apex-action-hover disabled:opacity-45"
-            aria-label="发送"
+            onClick={() => setIsOpen(true)}
+            className="ptv-pop-in pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-full bg-apex-action text-apex-action-ink shadow-lg transition-[transform,background-color] duration-150 hover:scale-105 hover:bg-apex-action-hover active:scale-95"
+            aria-label="打开聊天"
           >
-            <Send className="h-5 w-5" />
+            <MessageCircle className="h-5 w-5" />
+            {unreadCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-apex-danger-fill px-1 text-[11px] font-bold text-white">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
           </button>
-        </div>
-      </div>
-
-      {/* 房间信息提示 */}
-      <div className="rounded-b-2xl border-t border-apex-line bg-apex-soft/70 px-4 py-2 text-center text-xs text-[var(--ptv-muted)]">
-        {isOwner ? (
-          <span className="inline-flex items-center gap-1.5 font-medium text-apex-warning">
-            <Crown className='h-3.5 w-3.5' aria-hidden='true' />
-            您是房主
-          </span>
-        ) : (
-          <span>房间: {watchRoom.currentRoom.name}</span>
         )}
       </div>
-    </div>
     </>
   );
 }

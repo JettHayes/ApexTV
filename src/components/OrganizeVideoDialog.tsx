@@ -9,7 +9,9 @@ import {
   DialogTitle,
 } from '@headlessui/react';
 import { Check, Plus, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+import { motionDuration } from '@/lib/motion';
 
 import { libraryKey, WATCH_STATES } from '@/lib/personal-library';
 import type {
@@ -29,11 +31,49 @@ export default function OrganizeVideoDialog({
   video,
   onClose,
   mode = 'organize',
+  open,
 }: {
   video: LibraryVideo;
   onClose: () => void;
   mode?: 'organize' | 'lists';
+  open?: boolean;
 }) {
+  const controlled = open !== undefined;
+  const [internalOpen, setInternalOpen] = useState(controlled ? open : false);
+  const closeTimerRef = useRef<number | null>(null);
+  const isOpen = controlled ? open : internalOpen;
+
+  useEffect(() => {
+    if (controlled) return;
+    const frameId = window.requestAnimationFrame(() => setInternalOpen(true));
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [controlled]);
+
+  const requestClose = () => {
+    if (busy) return;
+    if (controlled) {
+      onClose();
+      return;
+    }
+    if (!internalOpen) return;
+    setInternalOpen(false);
+    const delay = motionDuration(150);
+    if (delay <= 0) {
+      onClose();
+      return;
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      onClose();
+    }, delay);
+  };
+
   const [library, setLibrary] = useState<PersonalLibrary>({
     entries: {},
     lists: [],
@@ -45,7 +85,10 @@ export default function OrganizeVideoDialog({
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   useEffect(() => {
+    if (!isOpen) return;
     let active = true;
+    setReady(false);
+    setError('');
     loadPersonalLibrary()
       .then((data) => {
         if (!active) return;
@@ -64,7 +107,7 @@ export default function OrganizeVideoDialog({
     return () => {
       active = false;
     };
-  }, [video.source, video.id]);
+  }, [isOpen, video.source, video.id]);
   async function createList() {
     if (!name.trim() || busy) return;
     setBusy(true);
@@ -94,7 +137,20 @@ export default function OrganizeVideoDialog({
     setError('');
     try {
       await organizeVideo(video, { status, lists });
-      onClose();
+      if (controlled) {
+        onClose();
+      } else {
+        setInternalOpen(false);
+        const delay = motionDuration(150);
+        if (delay <= 0) {
+          onClose();
+        } else {
+          closeTimerRef.current = window.setTimeout(() => {
+            closeTimerRef.current = null;
+            onClose();
+          }, delay);
+        }
+      }
     } catch (error) {
       setError(formatAppError(error, "内容操作"));
     } finally {
@@ -103,15 +159,13 @@ export default function OrganizeVideoDialog({
   }
   return (
     <Dialog
-      open
-      onClose={() => {
-        if (!busy) onClose();
-      }}
+      open={isOpen}
+      onClose={requestClose}
       className='my-dialog'
     >
-      <DialogBackdrop className='my-dialog-backdrop' />
+      <DialogBackdrop transition className='my-dialog-backdrop' />
       <div className='my-dialog-position'>
-        <DialogPanel className='my-organizer'>
+        <DialogPanel transition className='my-organizer'>
           <header>
             <div>
               <DialogTitle>
@@ -121,7 +175,7 @@ export default function OrganizeVideoDialog({
             </div>
             <button
               className='my-icon-button'
-              onClick={onClose}
+              onClick={requestClose}
               disabled={busy}
               aria-label='关闭'
             >

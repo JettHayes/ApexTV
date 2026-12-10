@@ -53,6 +53,7 @@ import CapsuleSwitch from '@/components/CapsuleSwitch';
 import ContinueWatching from '@/components/ContinueWatching';
 import ImageViewer from '@/components/ImageViewer';
 import { useLocalSetting } from '@/hooks/useLocalSetting';
+import { usePresence } from '@/hooks/usePresence';
 import { LOCAL_SETTINGS_CHANGED, readLocalSetting } from '@/lib/local-settings';
 import PageLayout from '@/components/PageLayout';
 import PansouSearch, { CLOUD_TYPE_NAMES } from '@/components/PansouSearch';
@@ -129,6 +130,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [showHistoryDropdown, setShowHistoryDropdown] = useState(false);
+  const historyDropdownPresence = usePresence(showHistoryDropdown, 130);
   const searchFieldRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -169,6 +171,8 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
   // 精确搜索开关
   const exactSearch = useLocalSetting('exactSearch');
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedPresence = usePresence(advancedOpen, 130);
+  const pansouCloudFilterPresence = usePresence(pansouCloudFilterOpen, 130);
   const [privateLibraryOnly, setPrivateLibraryOnly] = useState(false);
   const [privateLibraryOnlyReady, setPrivateLibraryOnlyReady] = useState(false);
   const privateLibraryOnlyLoadedRef = useRef(false);
@@ -1155,41 +1159,30 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
       }
     );
 
-    // 获取滚动位置的函数 - 专门针对 body 滚动
+    // 获取滚动位置的函数（兼容 body 与 window 滚动容器）
     const getScrollTop = () => {
-      return document.body.scrollTop || 0;
+      return (
+        document.body.scrollTop ||
+        document.documentElement.scrollTop ||
+        window.scrollY ||
+        0
+      );
     };
 
-    // 使用 requestAnimationFrame 持续检测滚动位置
-    let isRunning = false;
-    const checkScrollPosition = () => {
-      if (!isRunning) return;
-
-      const scrollTop = getScrollTop();
-      const shouldShow = scrollTop > 300;
-      setShowBackToTop(shouldShow);
-
-      requestAnimationFrame(checkScrollPosition);
-    };
-
-    // 启动持续检测
-    isRunning = true;
-    checkScrollPosition();
-
-    // 监听 body 元素的滚动事件
+    // 仅通过 passive scroll 监听更新回到顶部按钮显隐
     const handleScroll = () => {
-      const scrollTop = getScrollTop();
-      setShowBackToTop(scrollTop > 300);
+      const shouldShow = getScrollTop() > 300;
+      setShowBackToTop((prev) => (prev === shouldShow ? prev : shouldShow));
     };
 
+    handleScroll();
     document.body.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {
       unsubscribe();
-      isRunning = false; // 停止 requestAnimationFrame 循环
-
-      // 移除 body 滚动事件监听器
       document.body.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
@@ -1778,7 +1771,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
             }
             setPansouCloudFilterOpen((prev) => !prev);
           }}
-          className={`relative z-10 rounded-full px-3 py-1 text-xs font-medium transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900 ${
+          className={`relative z-10 rounded-full px-3 py-1 text-xs font-medium transition-colors duration-150 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-apex-accent focus:ring-offset-2 dark:focus:ring-offset-gray-900 ${
             hasFilter
               ? 'cursor-pointer text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300'
               : 'cursor-pointer text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
@@ -1928,8 +1921,8 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                   }
                 }}
               />
-              {showHistoryDropdown && (
-                <section id='search-history-dropdown' className='f1-search-history-dropdown ptv-pop-in' aria-label='搜索历史'>
+              {historyDropdownPresence.mounted && (
+                <section id='search-history-dropdown' className={`f1-search-history-dropdown ${historyDropdownPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'}`} aria-label='搜索历史'>
                   <header>
                     <h2><History size={16} aria-hidden />搜索历史</h2>
                     {searchHistory.length > 0 && <button type='button' onClick={() => { clearSearchHistory(); setShowAllHistory(false); }}>清空历史</button>}
@@ -2040,12 +2033,12 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                     }`}
                   />
                 </button>
-                {advancedOpen && (
+                {advancedPresence.mounted && (
                   <div
                     ref={(el) => {
                       if (el) advancedDropdownRefs.current[0] = el;
                     }}
-                    className='ptv-popover ptv-pop-in origin-top-right absolute right-0 z-[200] mt-2 w-56 p-3'
+                    className={`ptv-popover ${advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-right absolute right-0 z-[200] mt-2 w-56 p-3`}
                   >
                     <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
                       <span className='text-sm text-apex-text'>
@@ -2094,11 +2087,12 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
 
 
 
-        {pansouCloudFilterOpen &&
+        {pansouCloudFilterPresence.mounted &&
+          typeof document !== 'undefined' &&
           createPortal(
             <div
               ref={pansouCloudFilterDropdownRef}
-              className='ptv-popover ptv-pop-in origin-top-left fixed z-[200] max-h-[50vh] overflow-y-auto p-2'
+              className={`ptv-popover ${pansouCloudFilterPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-left fixed z-[200] max-h-[50vh] overflow-y-auto p-2`}
               style={{
                 left: `${pansouCloudFilterPosition.x}px`,
                 top: `${pansouCloudFilterPosition.y}px`,
@@ -2253,12 +2247,12 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                           }`}
                         />
                       </button>
-                      {advancedOpen && (
+                      {advancedPresence.mounted && (
                         <div
                           ref={(el) => {
                             if (el) advancedDropdownRefs.current[1] = el;
                           }}
-                          className='ptv-pop-in origin-top-right absolute right-0 top-full z-[70] mt-2 w-56 rounded-xl border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-700 dark:bg-gray-900'
+                          className={`${advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-right absolute right-0 top-full z-[70] mt-2 w-56 rounded-xl border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-700 dark:bg-gray-900`}
                         >
                           <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1 py-2'>
                             <span className='text-sm text-gray-700 dark:text-gray-300'>
@@ -2469,27 +2463,29 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                               );
                             });
 
-                      if (useVirtualGrid) {
-                        return (
-                          <VirtualScrollableGrid
-                            key={`search-results-virtual-${viewMode}`}
-                            gridClassName={gridClassName}
-                          >
-                            {resultChildren}
-                          </VirtualScrollableGrid>
-                        );
-                      }
-
                       return (
                         <div
                           key={`search-results-${submittedSearchQuery}-${viewMode}-${resultDisplayMode}`}
-                          className={`ptv-content-in ${
-                            resultDisplayMode === 'list'
-                              ? listClassName
-                              : gridClassName
-                          }`}
+                          className='ptv-content-in'
                         >
-                          {resultChildren}
+                          {useVirtualGrid ? (
+                            <VirtualScrollableGrid
+                              key={`search-results-virtual-${viewMode}`}
+                              gridClassName={gridClassName}
+                            >
+                              {resultChildren}
+                            </VirtualScrollableGrid>
+                          ) : (
+                            <div
+                              className={
+                                resultDisplayMode === 'list'
+                                  ? listClassName
+                                  : gridClassName
+                              }
+                            >
+                              {resultChildren}
+                            </div>
+                          )}
                         </div>
                       );
                     })()
@@ -2548,15 +2544,16 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
 
       {/* 返回顶部悬浮按钮 */}
       <button
+        type='button'
         onClick={scrollToTop}
-        className={`fixed bottom-20 md:bottom-6 right-6 z-[500] w-12 h-12 bg-green-500/90 hover:bg-green-500 text-white rounded-full shadow-lg backdrop-blur-sm transition-all duration-300 ease-in-out flex items-center justify-center group ${
+        className={`fixed bottom-20 md:bottom-6 right-6 z-[500] w-12 h-12 rounded-full border border-apex-action/30 bg-apex-action text-apex-action-ink shadow-lg transition-[opacity,transform,background-color,border-color] duration-200 ease-[var(--f1-ease-enter)] hover:bg-apex-action-hover hover:border-apex-action-hover active:scale-95 flex items-center justify-center group ${
           showBackToTop
-            ? 'opacity-100 translate-y-0 pointer-events-auto'
-            : 'opacity-0 translate-y-4 pointer-events-none'
+            ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+            : 'opacity-0 translate-y-3 scale-95 pointer-events-none'
         }`}
         aria-label='返回顶部'
       >
-        <ChevronUp className='w-6 h-6 transition-transform group-hover:scale-110' />
+        <ChevronUp className='w-6 h-6 transition-transform duration-150 group-hover:-translate-y-0.5' />
       </button>
     </PageLayout>
   );

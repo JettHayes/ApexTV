@@ -35,7 +35,7 @@ import {
   savePlayRecord,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
-import { smoothScrollBehavior } from '@/lib/motion';
+import { motionDuration, smoothScrollBehavior } from '@/lib/motion';
 import { parseCustomTimeFormat } from '@/lib/time';
 import { useLiveSync } from '@/hooks/useLiveSync';
 
@@ -196,6 +196,39 @@ function LivePageClient() {
 
   // 频道列表收起状态
   const [isChannelListCollapsed, setIsChannelListCollapsed] = useState(false);
+  const [isPanelClosing, setIsPanelClosing] = useState(false);
+  const panelCloseTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (panelCloseTimerRef.current !== null) {
+      window.clearTimeout(panelCloseTimerRef.current);
+      panelCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const toggleChannelListCollapsed = () => {
+    if (panelCloseTimerRef.current !== null) {
+      window.clearTimeout(panelCloseTimerRef.current);
+      panelCloseTimerRef.current = null;
+    }
+    if (isChannelListCollapsed || isPanelClosing) {
+      setIsPanelClosing(false);
+      setIsChannelListCollapsed(false);
+      return;
+    }
+    const duration = motionDuration(140);
+    if (duration <= 0) {
+      setIsPanelClosing(false);
+      setIsChannelListCollapsed(true);
+      return;
+    }
+    setIsPanelClosing(true);
+    panelCloseTimerRef.current = window.setTimeout(() => {
+      panelCloseTimerRef.current = null;
+      setIsChannelListCollapsed(true);
+      setIsPanelClosing(false);
+    }, duration);
+  };
 
   // 过滤后的频道列表
   const [filteredChannels, setFilteredChannels] = useState<LiveChannel[]>([]);
@@ -2612,21 +2645,19 @@ function LivePageClient() {
           <div className='f1-broadcast-view-toggle hidden lg:flex flex-shrink-0'>
             <button
               type='button'
-              onClick={() =>
-                setIsChannelListCollapsed(!isChannelListCollapsed)
-              }
-              className='f1-tv-toggle-btn inline-flex items-center gap-2 rounded-xl border border-apex-line bg-apex-surface px-3.5 py-2 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
+              onClick={toggleChannelListCollapsed}
+              className='f1-tv-toggle-btn inline-flex items-center gap-2 rounded-xl border border-apex-line bg-apex-surface px-3.5 py-2 text-xs font-medium text-apex-text transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
               title={
-                isChannelListCollapsed ? '显示频道列表' : '隐藏频道列表'
+                isChannelListCollapsed || isPanelClosing ? '显示频道列表' : '隐藏频道列表'
               }
-              aria-pressed={!isChannelListCollapsed}
+              aria-pressed={!(isChannelListCollapsed || isPanelClosing)}
             >
-              {isChannelListCollapsed ? (
+              {isChannelListCollapsed || isPanelClosing ? (
                 <PanelRightOpen className='h-4 w-4 text-apex-accent' />
               ) : (
                 <PanelRightClose className='h-4 w-4 text-apex-muted' />
               )}
-              <span>{isChannelListCollapsed ? '展开频道' : '收起频道'}</span>
+              <span>{isChannelListCollapsed || isPanelClosing ? '展开频道' : '收起频道'}</span>
             </button>
           </div>
         </header>
@@ -2644,7 +2675,7 @@ function LivePageClient() {
 
                 {/* 不支持的直播类型提示 */}
                 {unsupportedType && (
-                  <div className='absolute inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-[600] p-6 transition-all duration-200'>
+                  <div className='ptv-fade-in absolute inset-0 bg-black/90 flex items-center justify-center z-[600] p-6'>
                     <div className='text-center max-w-md mx-auto'>
                       <div className='mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-apex-warning/40 bg-apex-warning/15 text-apex-warning'>
                         <AlertTriangle className='h-7 w-7' />
@@ -2667,8 +2698,8 @@ function LivePageClient() {
                   </div>
                 )}
 
-                {/* 视频加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏时不拦截播放器点击 */}
-                <div className={`absolute inset-0 bg-black/85 backdrop-blur-sm overflow-hidden flex items-center justify-center z-[500] transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${isVideoLoading ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                {/* 视频加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏态 invisible 避免阻断硬件解码合成 */}
+                <div className={`absolute inset-0 bg-black/[0.88] bg-gradient-to-b from-black/[0.86] to-black/[0.92] overflow-hidden flex items-center justify-center z-[500] transition-[opacity,visibility] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${isVideoLoading ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}>
                   {isVideoLoading && (
                     <div className='text-center max-w-md mx-auto px-6'>
                       {/* 三种加载款式（旧版那一套各页自备） */}
@@ -2919,7 +2950,11 @@ function LivePageClient() {
             </div>
 
             {/* 右列：宽裕的频道与直播源控制面板 */}
-            <aside className='ptv-player-panel f1-channel-panel overflow-hidden' aria-label='频道与直播源列表'>
+            <aside
+              className='ptv-player-panel f1-channel-panel overflow-hidden'
+              data-closing={isPanelClosing ? 'true' : undefined}
+              aria-label='频道与直播源列表'
+            >
               <div className='flex h-full flex-col overflow-hidden'>
                 {/* 顶部平铺贴边 Tab 切换栏（无双重边框与多余边距） */}
                 <div className='grid flex-shrink-0 grid-cols-2 border-b border-apex-line bg-apex-panel'>
@@ -2945,9 +2980,6 @@ function LivePageClient() {
                         {mergedChannelItems.length}
                       </span>
                     )}
-                    {activeTab === 'channels' && (
-                      <span className='absolute inset-x-0 bottom-0 h-0.5 bg-apex-accent' />
-                    )}
                   </button>
                   <button
                     type='button'
@@ -2970,9 +3002,6 @@ function LivePageClient() {
                       >
                         {liveSources.length}
                       </span>
-                    )}
-                    {activeTab === 'sources' && (
-                      <span className='absolute inset-x-0 bottom-0 h-0.5 bg-apex-accent' />
                     )}
                   </button>
                 </div>
@@ -3072,7 +3101,8 @@ function LivePageClient() {
                     </div>
 
                     {/* 频道滚动列表 */}
-                    <div ref={channelListRef} className='flex-1 overflow-y-auto p-3 space-y-2'>
+                    <div ref={channelListRef} className='flex-1 overflow-y-auto p-3'>
+                      <div key={selectedGroup || 'all'} className='ptv-fade-in space-y-2'>
                       {mergedChannelItems?.length > 0 ? (
                         mergedChannelItems.map(item => {
                           if (item.type === 'single') {
@@ -3336,6 +3366,7 @@ function LivePageClient() {
                           </p>
                         </div>
                       )}
+                      </div>
                     </div>
                   </div>
                 )}
