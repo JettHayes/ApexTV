@@ -169,7 +169,7 @@ const EpisodeButton: React.FC<EpisodeButtonProps> = ({
         ${isActive
           ? 'bg-[var(--ptv-action)] text-[color:var(--ptv-action-ink)] border-transparent cursor-default'
           : isWatched
-            ? "bg-apex-selected text-apex-accent-on-soft border-apex-line hover:bg-apex-selected hover:scale-105 dark:bg-apex-selected/20 dark:text-apex-accent-on-soft dark:border-apex-accent/60 dark:hover:bg-apex-selected/30"
+            ? "bg-apex-selected text-apex-accent-on-soft border-apex-line hover:bg-apex-selected dark:bg-apex-selected/20 dark:text-apex-accent-on-soft dark:border-apex-accent/60 dark:hover:bg-apex-selected/30"
             : inactiveEpisodeClass
         }`.trim()}
       style={
@@ -334,7 +334,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   const inactiveTabClass = 'text-[color:var(--ptv-muted)] bg-[var(--ptv-soft)] hover:text-[color:var(--ptv-accent)]';
   const inactiveActionTextClass = 'text-[color:var(--ptv-muted)] hover:text-[color:var(--ptv-accent)]';
   const iconButtonClass = 'text-[color:var(--ptv-muted)] hover:text-[color:var(--ptv-accent)] hover:bg-[var(--ptv-soft)]';
-  const inactiveEpisodeClass = 'bg-[var(--ptv-soft)] text-[color:var(--ptv-text)] border-transparent hover:bg-[var(--ptv-surface)] hover:scale-105';
+  const inactiveEpisodeClass = 'bg-[var(--ptv-soft)] text-[color:var(--ptv-text)] border-transparent hover:bg-[var(--ptv-surface)]';
   const inactiveEpisodeRowClass = 'bg-[var(--ptv-soft)] text-[color:var(--ptv-text)] border-transparent hover:bg-[var(--ptv-surface)]';
   const sourceTitleClass = 'text-[color:var(--ptv-text)]';
   const sourcePillTextClass = 'text-[color:var(--ptv-text)]';
@@ -1017,7 +1017,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             disabled={isRoomMember}
             aria-pressed={activeTab === 'episodes'}
             onClick={() => setActiveTab('episodes')}
-            className={`flex-1 py-3 px-3 text-center transition-all duration-200 font-medium relative border-b-2
+            className={`flex-1 py-3 px-3 text-center transition-colors duration-200 font-medium relative border-b-2
               ${isRoomMember ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
               ${activeTab === 'episodes'
                 ? 'text-[color:var(--ptv-accent)] bg-[var(--ptv-selected)] border-[var(--ptv-accent)]'
@@ -1035,7 +1035,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           disabled={isRoomMember}
           aria-pressed={activeTab === 'sources'}
           onClick={handleSourceTabClick}
-          className={`flex-1 py-3 px-3 text-center transition-all duration-200 font-medium relative border-b-2
+          className={`flex-1 py-3 px-3 text-center transition-colors duration-200 font-medium relative border-b-2
             ${isRoomMember ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
             ${activeTab === 'sources'
               ? 'text-[color:var(--ptv-accent)] bg-[var(--ptv-selected)] border-[var(--ptv-accent)]'
@@ -1052,7 +1052,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           type='button'
           aria-pressed={activeTab === 'danmaku'}
           onClick={() => setActiveTab('danmaku')}
-          className={`flex-1 py-3 px-3 text-center cursor-pointer transition-all duration-200 font-medium border-b-2
+          className={`flex-1 py-3 px-3 text-center cursor-pointer transition-colors duration-200 font-medium border-b-2
             ${activeTab === 'danmaku'
               ? 'text-[color:var(--ptv-accent)] bg-[var(--ptv-selected)] border-[var(--ptv-accent)]'
               : `${inactiveTabClass} border-transparent`
@@ -1115,14 +1115,14 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             {/* 向上/向下按钮 */}
             <button
               aria-label={descending ? '切换为正序' : '切换为倒序'}
-              className={`f1-episode-icon flex-shrink-0 flex items-center justify-center ${iconButtonClass} transition-colors`}
+              className={`f1-episode-icon flex-shrink-0 flex items-center justify-center ${iconButtonClass} transition-[color,background-color,transform] duration-150 active:scale-[0.95]`}
               onClick={() => {
                 // 切换集数排序（正序/倒序）
                 setDescending((prev) => !prev);
               }}
             >
               <svg
-                className='w-4 h-4'
+                className={`w-4 h-4 transition-transform duration-200 ${descending ? 'rotate-180' : 'rotate-0'}`}
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
@@ -1206,7 +1206,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
 
           {/* 集数列表（列表视图）/ 网格 */}
           {episodeViewMode === 'list' ? (
-            <div className='flex flex-col gap-2 overflow-y-auto flex-1 content-start pb-4'>
+            <div
+              key={`list-${currentPage}-${descending ? 'desc' : 'asc'}`}
+              className='ptv-fade-in flex flex-col gap-2 overflow-y-auto flex-1 content-start pb-4'
+            >
               {(() => {
                 const episodes = descending
                   ? [...currentEpisodeGroup.episodes].reverse()
@@ -1235,7 +1238,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
               })()}
             </div>
           ) : (
-            <div className='grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2 overflow-y-auto flex-1 content-start pb-4'>
+            <div
+              key={`grid-${currentPage}-${descending ? 'desc' : 'asc'}`}
+              className='ptv-fade-in grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2 overflow-y-auto flex-1 content-start pb-4'
+            >
               {(() => {
                 const episodes = descending
                   ? [...currentEpisodeGroup.episodes].reverse()
@@ -1393,7 +1399,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                               </h3>
                               {/* 标题级别的 tooltip - 第一个元素不显示 */}
                               {index !== 0 && (
-                                <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-md shadow-lg opacity-0 invisible group-hover/title:opacity-100 group-hover/title:visible transition-all duration-200 ease-out delay-100 whitespace-nowrap z-[500] pointer-events-none'>
+                                <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-md shadow-lg opacity-0 invisible group-hover/title:opacity-100 group-hover/title:visible transition-[opacity,visibility] duration-200 ease-out delay-100 whitespace-nowrap z-[500] pointer-events-none'>
                                   {source.title}
                                   <div className='absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800'></div>
                                 </div>
@@ -1577,7 +1583,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className='fixed z-[1000] px-3 py-2 bg-gray-800 dark:bg-gray-900 text-white text-sm rounded-lg shadow-xl pointer-events-none max-w-[min(80vw,20rem)]'
+            className='ptv-pop-in fixed z-[1000] px-3 py-2 bg-gray-800 dark:bg-gray-900 text-white text-sm rounded-lg shadow-xl pointer-events-none max-w-[min(80vw,20rem)]'
             style={{
               left: episodeNamePopup.x,
               top: episodeNamePopup.y,

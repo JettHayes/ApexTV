@@ -26,6 +26,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { usePresence } from '@/hooks/usePresence';
 import { formatAppError,readJsonResponse, reportAppError } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
 import { smoothScrollBehavior } from '@/lib/motion';
@@ -489,6 +490,20 @@ export default function MusicClient({ children: _children }: { children?: React.
     onConfirm: () => { /* No active confirmation. */ },
     onCancel: () => { /* No active confirmation. */ },
   });
+
+  const lyricsPresence = usePresence(showLyrics && Boolean(currentSong), 150);
+  const lastLyricSongRef = useRef<Song | null>(null);
+  if (currentSong) lastLyricSongRef.current = currentSong;
+  const activeLyricSong = currentSong ?? lastLyricSongRef.current;
+
+  const playlistPresence = usePresence(showPlaylist, 170);
+  const sleepTimerPresence = usePresence(showSleepTimerMenu, 170);
+  const audioEffectsPresence = usePresence(showAudioEffectsMenu, 170);
+  const qualityMenuPresence = usePresence(showQualityMenu, 170);
+  const confirmModalPresence = usePresence(confirmModal.isOpen, 150);
+  const lastConfirmModalRef = useRef(confirmModal);
+  if (confirmModal.isOpen) lastConfirmModalRef.current = confirmModal;
+  const activeConfirmModal = confirmModal.isOpen ? confirmModal : lastConfirmModalRef.current;
 
   // PiP 相关状态
   const [showPiPLyrics, setShowPiPLyrics] = useState(false);
@@ -2720,9 +2735,12 @@ export default function MusicClient({ children: _children }: { children?: React.
       <audio ref={audioRef} className="hidden" />
 
       {/* Lyrics Modal */}
-      {showLyrics && currentSong && (
+      {lyricsPresence.mounted && activeLyricSong && (
         <div
-          className="f1-listening-scrim ptv-fade-in fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+          className={cn(
+            'f1-listening-scrim fixed inset-0 z-[100] flex items-center justify-center p-4',
+            lyricsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+          )}
           onClick={(e) => {
             // 点击背景关闭音量条
             if (e.target === e.currentTarget) {
@@ -2731,7 +2749,10 @@ export default function MusicClient({ children: _children }: { children?: React.
           }}
         >
           <div
-            className="f1-listening-room relative w-full h-[90vh] supports-[height:100dvh]:h-[90dvh] overflow-hidden flex flex-col"
+            className={cn(
+              'f1-listening-room relative w-full h-[90vh] supports-[height:100dvh]:h-[90dvh] overflow-hidden flex flex-col',
+              lyricsPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
+            )}
             onClick={() => setShowVolumeSlider(false)}
           >
             <header className="f1-listening-heading">
@@ -2750,13 +2771,14 @@ export default function MusicClient({ children: _children }: { children?: React.
             <div className="f1-listening-stage flex flex-1 min-h-0 flex-col md:flex-row">
               {/* Cover / Meta */}
               <div className="f1-listening-art relative shrink-0 overflow-hidden">
-                {currentSong.pic && (
-                  <div className="absolute inset-0">
+                {activeLyricSong.pic && (
+                  <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
                     <img
-                      src={currentSong.pic}
-                      alt={currentSong.name}
-                      className="w-full h-full object-cover opacity-30 blur-xl"
+                      src={activeLyricSong.pic}
+                      alt=""
+                      className="w-full h-full object-cover opacity-20 scale-105"
                     />
+                    <div className="f1-listening-art-veil absolute inset-0" />
                   </div>
                 )}
                 <div className="relative h-full flex flex-col items-center justify-center p-4 md:p-6 lg:p-8">
@@ -2769,10 +2791,10 @@ export default function MusicClient({ children: _children }: { children?: React.
                     }}
                     className="w-16 h-16 md:hidden rounded-xl overflow-hidden shadow-2xl mb-2"
                   >
-                    {currentSong.pic ? (
+                    {activeLyricSong.pic ? (
                       <img
-                        src={currentSong.pic}
-                        alt={currentSong.name}
+                        src={activeLyricSong.pic}
+                        alt={activeLyricSong.name}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -2784,29 +2806,30 @@ export default function MusicClient({ children: _children }: { children?: React.
                     )}
                   </button>
                   <div className="hidden md:block w-full">
-                    <VinylTurntable cover={currentSong.pic} title={currentSong.name} isPlaying={isPlaying} />
+                    <VinylTurntable cover={activeLyricSong.pic} title={activeLyricSong.name} isPlaying={isPlaying} />
                   </div>
                   <div className="mb-1 flex min-w-0 items-center justify-center gap-1.5">
-                    <h2 className="min-w-0 truncate text-center text-base md:text-xl lg:text-2xl font-bold text-white">{currentSong.name}</h2>
-                    <SourcePill source={currentSong.platform} variant="accent" />
+                    <h2 className="min-w-0 truncate text-center text-base md:text-xl lg:text-2xl font-bold text-white">{activeLyricSong.name}</h2>
+                    <SourcePill source={activeLyricSong.platform} variant="accent" />
                   </div>
-                  <p className="pb-px text-center text-xs leading-5 text-zinc-400 line-clamp-1 md:text-sm md:leading-6 lg:text-base lg:leading-7">{currentSong.artist}</p>
+                  <p className="pb-px text-center text-xs leading-5 text-zinc-400 line-clamp-1 md:text-sm md:leading-6 lg:text-base lg:leading-7">{activeLyricSong.artist}</p>
                 </div>
               </div>
 
               {mobileLyricsView === 'vinyl' && (
                 <div className="relative md:hidden flex-1 min-h-0 overflow-hidden bg-gradient-to-b from-zinc-800 to-zinc-900">
-                  {currentSong.pic && (
-                    <div className="absolute inset-0">
+                  {activeLyricSong.pic && (
+                    <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
                       <img
-                        src={currentSong.pic}
-                        alt={currentSong.name}
-                        className="w-full h-full object-cover opacity-30 blur-xl"
+                        src={activeLyricSong.pic}
+                        alt=""
+                        className="w-full h-full object-cover opacity-20 scale-105"
                       />
+                      <div className="f1-listening-art-veil absolute inset-0" />
                     </div>
                   )}
                   <div className="relative h-full flex items-center justify-center p-4">
-                    <VinylTurntable cover={currentSong.pic} title={currentSong.name} isPlaying={isPlaying} />
+                    <VinylTurntable cover={activeLyricSong.pic} title={activeLyricSong.name} isPlaying={isPlaying} />
                   </div>
                 </div>
               )}
@@ -2822,12 +2845,12 @@ export default function MusicClient({ children: _children }: { children?: React.
                         data-index={index}
                         data-current={index === currentLyricIndex}
                         onClick={() => seekToLyric(line, index)}
-                        className={`block min-h-11 w-full appearance-none border-0 bg-transparent p-0 text-center text-base md:text-lg transition-[color,transform] duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-music-theme ${
+                        className={`block min-h-11 w-full appearance-none border-0 bg-transparent p-0 text-center text-base md:text-lg font-semibold transition-[color,opacity,transform] duration-300 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-music-theme ${
                           index === currentLyricIndex
-                            ? 'text-white font-bold scale-[1.15]'
+                            ? 'text-music-accent dark:text-music-night-accent opacity-100 scale-[1.06]'
                             : index === currentLyricIndex - 1 || index === currentLyricIndex + 1
-                            ? 'text-zinc-400'
-                            : 'text-zinc-600'
+                            ? 'text-zinc-400 opacity-75 scale-100'
+                            : 'text-zinc-500 opacity-45 scale-100'
                         }`}
                       >
                         <div>{line.text}</div>
@@ -3104,9 +3127,20 @@ export default function MusicClient({ children: _children }: { children?: React.
       )}
 
       {/* Playlist Modal */}
-      {showPlaylist && (
-        <div className="ptv-scrim-in fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-          <div className={cn('ptv-sheet-in f1-music-queue', MUSIC_QUEUE_SHELL)}>
+      {playlistPresence.mounted && (
+        <div
+          className={cn(
+            'fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] flex items-center justify-center p-4',
+            playlistPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+          )}
+        >
+          <div
+            className={cn(
+              playlistPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in',
+              'f1-music-queue',
+              MUSIC_QUEUE_SHELL
+            )}
+          >
             <div className={MUSIC_QUEUE_HEAD}>
               <div className="flex items-center gap-2.5">
                 <h2 className={MUSIC_QUEUE_TITLE}>播放列表</h2>
@@ -3181,13 +3215,19 @@ export default function MusicClient({ children: _children }: { children?: React.
       )}
 
       {/* Sleep Timer Menu */}
-      {showSleepTimerMenu && (
+      {sleepTimerPresence.mounted && (
         <div
-          className="ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[110] flex items-end justify-center"
+          className={cn(
+            'fixed inset-0 bg-black/50 backdrop-blur-sm z-[110] flex items-end justify-center',
+            sleepTimerPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+          )}
           onClick={() => setShowSleepTimerMenu(false)}
         >
           <div
-            className="ptv-sheet-in w-full max-w-md bg-zinc-900 rounded-t-2xl border-t border-white/10 shadow-2xl"
+            className={cn(
+              'w-full max-w-md bg-zinc-900 rounded-t-2xl border-t border-white/10 shadow-2xl',
+              sleepTimerPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
+            )}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative p-4 border-b border-white/10">
@@ -3326,9 +3366,21 @@ export default function MusicClient({ children: _children }: { children?: React.
         </div>
       )}
 
-      {showAudioEffectsMenu && (
-        <div className="ptv-scrim-in fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4" onClick={() => setShowAudioEffectsMenu(false)}>
-          <div className="ptv-sheet-in f1-music-effects relative w-full max-w-5xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] bg-zinc-900 rounded-2xl border border-white/10 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      {audioEffectsPresence.mounted && (
+        <div
+          className={cn(
+            'fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4',
+            audioEffectsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+          )}
+          onClick={() => setShowAudioEffectsMenu(false)}
+        >
+          <div
+            className={cn(
+              'f1-music-effects relative w-full max-w-5xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] bg-zinc-900 rounded-2xl border border-white/10 shadow-2xl overflow-hidden',
+              audioEffectsPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
+            )}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="p-5 border-b border-white/10 flex items-center justify-between"><div><h3 className="text-lg font-bold text-white">均衡器与音效调节</h3></div><button onClick={() => setShowAudioEffectsMenu(false)} className="w-8 h-8 rounded-lg text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink hover:bg-music-card-2 dark:hover:bg-music-night-card-2">✕</button></div>
             <div className="p-5 overflow-y-auto max-h-[calc(90vh-80px)] supports-[height:100dvh]:max-h-[calc(90dvh-80px)]"><div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8">
               <section><div className="flex items-center justify-between mb-4"><div><h4 className="text-sm font-bold text-white">10 段均衡器</h4></div><label className="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={equalizerEnabled} onChange={(e) => setEqualizerEnabled(e.target.checked)} className="h-4 w-4 accent-music-accent dark:accent-music-night-accent" />启用 EQ</label></div>
@@ -3346,13 +3398,19 @@ export default function MusicClient({ children: _children }: { children?: React.
       )}
 
       {/* Quality Selection Menu */}
-      {showQualityMenu && (
+      {qualityMenuPresence.mounted && (
         <div
-          className="ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-end justify-center"
+          className={cn(
+            'fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-end justify-center',
+            qualityMenuPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+          )}
           onClick={() => setShowQualityMenu(false)}
         >
           <div
-            className="ptv-sheet-in w-full max-w-md bg-zinc-900 rounded-t-2xl border-t border-white/10 shadow-2xl"
+            className={cn(
+              'w-full max-w-md bg-zinc-900 rounded-t-2xl border-t border-white/10 shadow-2xl',
+              qualityMenuPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
+            )}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -3502,24 +3560,31 @@ export default function MusicClient({ children: _children }: { children?: React.
       {toast && <Toast {...toast} />}
 
       {/* Confirm Modal */}
-      {confirmModal.isOpen &&
+      {confirmModalPresence.mounted &&
+        typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="ptv-scrim-in music-theme-portal fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+            className={cn(
+              'music-theme-portal fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4',
+              confirmModalPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+            )}
             style={{ zIndex: 99999 }}
-            onClick={confirmModal.onCancel}
+            onClick={activeConfirmModal.onCancel}
           >
             <div
-              className="ptv-modal-in bg-zinc-900 rounded-xl max-w-md w-full border border-white/10"
+              className={cn(
+                'bg-zinc-900 rounded-xl max-w-md w-full border border-white/10',
+                confirmModalPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
+              )}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-white">
-                    {confirmModal.title}
+                    {activeConfirmModal.title}
                   </h3>
                   <button
-                    onClick={confirmModal.onCancel}
+                    onClick={activeConfirmModal.onCancel}
                     className="text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors"
                   >
                     <svg
@@ -3540,19 +3605,19 @@ export default function MusicClient({ children: _children }: { children?: React.
 
                 <div className="mb-6">
                   <p className="text-sm text-zinc-400">
-                    {confirmModal.message}
+                    {activeConfirmModal.message}
                   </p>
                 </div>
 
                 <div className="flex justify-end space-x-3">
                   <button
-                    onClick={confirmModal.onCancel}
+                    onClick={activeConfirmModal.onCancel}
                     className="px-4 py-2 bg-zinc-700 hover:bg-zinc-600 text-white rounded-lg transition-colors"
                   >
                     取消
                   </button>
                   <button
-                    onClick={confirmModal.onConfirm}
+                    onClick={activeConfirmModal.onConfirm}
                     className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors flex items-center gap-2"
                   >
                     确定

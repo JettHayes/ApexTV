@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { usePresence } from '@/hooks/usePresence';
 import {
   BangumiCalendarData,
   GetBangumiCalendarData,
@@ -86,6 +87,8 @@ function HomeClient() {
   const [directPlayUrl, setDirectPlayUrl] = useState('');
   const [directPlaySubmitting, setDirectPlaySubmitting] = useState(false);
   const [toast, setToast] = useState<ToastProps | null>(null);
+  const announcementPresence = usePresence(showAnnouncement, 150);
+  const directPlayPresence = usePresence(showDirectPlayDialog, 150);
 
   const detectNetdiskLink = (
     url: string
@@ -529,7 +532,7 @@ function HomeClient() {
     switch (moduleId) {
       case 'hotMovies':
         return (
-          <section key='hotMovies' className='mb-8'>
+          <section key='hotMovies' className='ptv-content-in mb-8'>
             <div className='mb-4 flex items-center justify-between'>
               <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
                 热门电影
@@ -576,9 +579,9 @@ function HomeClient() {
         );
 
       case 'hotDuanju':
-        if (hotDuanju.length === 0) return <div className='f1-home-empty' role='status'><strong>热播短剧</strong><p>{duanjuStatus}</p></div>;
+        if (hotDuanju.length === 0) return <div key='hotDuanju-empty' className='f1-home-empty ptv-content-in' role='status'><strong>热播短剧</strong><p>{duanjuStatus}</p></div>;
         return (
-          <section key='hotDuanju' className='mb-8'>
+          <section key='hotDuanju' className='ptv-content-in mb-8'>
             <div className='mb-4 flex items-center justify-between'>
               <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
                 热播短剧
@@ -634,7 +637,7 @@ function HomeClient() {
 
       case 'bangumiCalendar':
         return (
-          <section key='bangumiCalendar' className='mb-8'>
+          <section key='bangumiCalendar' className='ptv-content-in mb-8'>
             <div className='mb-4 flex items-center justify-between'>
               <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
                 新番放送
@@ -708,7 +711,7 @@ function HomeClient() {
 
       case 'hotTvShows':
         return (
-          <section key='hotTvShows' className='mb-8'>
+          <section key='hotTvShows' className='ptv-content-in mb-8'>
             <div className='mb-4 flex items-center justify-between'>
               <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
                 热门剧集
@@ -756,7 +759,7 @@ function HomeClient() {
 
       case 'hotVarietyShows':
         return (
-          <section key='hotVarietyShows' className='mb-8'>
+          <section key='hotVarietyShows' className='ptv-content-in mb-8'>
             <div className='mb-4 flex items-center justify-between'>
               <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
                 热门综艺
@@ -805,9 +808,9 @@ function HomeClient() {
         );
 
       case 'upcomingContent':
-        if (upcomingContent.length === 0) return <div className='f1-home-empty' role='status'><strong>即将上映</strong><p>{upcomingStatus}</p></div>;
+        if (upcomingContent.length === 0) return <div key='upcomingContent-empty' className='f1-home-empty ptv-content-in' role='status'><strong>即将上映</strong><p>{upcomingStatus}</p></div>;
         return (
-          <section key='upcomingContent' className='mb-8'>
+          <section key='upcomingContent' className='ptv-content-in mb-8'>
             <div className='mb-4 flex items-center justify-between'>
               <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
                 即将上映
@@ -932,7 +935,7 @@ function HomeClient() {
             {homePicks.length > 0 && (
               <section className='f1-home-picks-section' aria-label='为你推荐'>
                 <h2>为你推荐</h2>
-                <ScrollableRow key={visibleHomeModule?.id ?? 'home-picks'} scrollDistance={640} bottomPadding='pb-1'>
+                <ScrollableRow scrollDistance={640} bottomPadding='pb-1'>
                   {homePicks.map(({ item, kind }) => (
                     <Link key={item.id + kind} href={{ pathname: '/play', query: { title: item.title, year: item.year, stype: kind } }} prefetch={false} className='f1-home-pick'>
                       <img src={processImageUrl(item.poster)} alt='' loading='lazy' />
@@ -963,13 +966,13 @@ function HomeClient() {
       )}
 
       {/* 公告弹窗 */}
-      {showAnnouncement && createPortal(
-        <div className='ptv-scrim-in fixed inset-0 bg-black/60 backdrop-blur-sm z-[400] flex items-center justify-center p-4'>
+      {announcementPresence.mounted && typeof document !== 'undefined' && createPortal(
+        <div className={`${announcementPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 bg-black/60 z-[400] flex items-center justify-center p-4`}>
           <div
             role='dialog'
             aria-modal='true'
             aria-labelledby='home-announcement-title'
-            className='ptv-dialog ptv-modal-in max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6'
+            className={`ptv-dialog ${announcementPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6`}
           >
             <h3 id='home-announcement-title' className='text-lg font-semibold text-apex-text mb-3'>
               公告
@@ -989,15 +992,15 @@ function HomeClient() {
         document.body
       )}
 
-      {showDirectPlayDialog && (
+      {directPlayPresence.mounted && (
         <div
-          className='ptv-scrim-in fixed inset-0 bg-black/60 backdrop-blur-sm z-[400] flex items-center justify-center p-4'
+          className={`${directPlayPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 bg-black/60 z-[400] flex items-center justify-center p-4`}
           onClick={() => setShowDirectPlayDialog(false)}
         >
           <div
             role='dialog'
             aria-modal='true'
-            className='ptv-dialog ptv-modal-in w-full max-w-lg overflow-hidden'
+            className={`ptv-dialog ${directPlayPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} w-full max-w-lg overflow-hidden`}
             onClick={(event) => event.stopPropagation()}
           >
             <div className='flex items-center justify-between px-5 py-4 border-b border-apex-line'>

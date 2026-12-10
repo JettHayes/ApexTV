@@ -70,7 +70,7 @@ const Sidebar = ({ onToggle }: { onToggle?: (collapsed: boolean) => void; active
     return (
       <Link key={href} href={href} prefetch={false} title={isCollapsed ? label : undefined}
         aria-label={label} aria-current={active ? 'page' : undefined} data-active={active}
-        className='ptv-nav-link flex min-h-11 items-center gap-3 rounded-lg px-4 text-sm font-medium transition-colors'>
+        className='ptv-nav-link flex min-h-11 items-center gap-3 rounded-lg px-4 text-sm font-medium'>
         <Icon className='h-5 w-5 shrink-0' aria-hidden='true' />
         <span className='ptv-nav-label truncate'>{label}</span>
       </Link>
@@ -83,7 +83,7 @@ const Sidebar = ({ onToggle }: { onToggle?: (collapsed: boolean) => void; active
         <aside data-sidebar data-collapsed={isCollapsed} data-animate={animate} className='ptv-sidebar fixed left-0 top-0 z-40 h-dvh border-r'>
           <div className='flex h-full flex-col'>
             <div className='ptv-sidebar-brand'>
-              <BrandLogo compact={isCollapsed} />
+              <BrandLogo />
               <button type='button' onClick={handleToggle} aria-label={isCollapsed ? '展开导航' : '收起导航'} aria-expanded={!isCollapsed}
                 className='ptv-sidebar-toggle flex shrink-0 items-center justify-center rounded-lg'>
                 <Menu className='h-5 w-5' />

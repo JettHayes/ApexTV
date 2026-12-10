@@ -353,6 +353,7 @@ export default function AIChatPanel({
   const [messages, setMessages] = useState<ChatMessage[]>([
     { role: 'assistant', content: welcomeMessage },
   ]);
+  const [animatedFromIndex, setAnimatedFromIndex] = useState<number>(Number.MAX_SAFE_INTEGER);
   const [sessionId, setSessionId] = useState<string>(() => createSessionId());
   const [historySessions, setHistorySessions] = useState<HistorySessionMeta[]>([]);
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
@@ -635,6 +636,7 @@ export default function AIChatPanel({
       try {
         const parsed = JSON.parse(savedMessages);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          setAnimatedFromIndex(Number.MAX_SAFE_INTEGER);
           setMessages(parsed);
         }
       } catch (error) {
@@ -674,6 +676,7 @@ export default function AIChatPanel({
       console.log('视频上下文变化，清除聊天记录');
       clearToolChain();
       setSessionId(createSessionId());
+      setAnimatedFromIndex(Number.MAX_SAFE_INTEGER);
       setMessages([{ role: 'assistant', content: welcomeMessage }]);
 
       // 重置加载标记，允许加载新视频的聊天记录
@@ -704,12 +707,7 @@ export default function AIChatPanel({
           const list: HistorySessionMeta[] = Array.isArray(data.sessions) ? data.sessions : [];
           setHistorySynced(true);
           setHistorySessions(list);
-          if (!historyInitializedRef.current) {
-            historyInitializedRef.current = true;
-            if (!embedded && !useDrawer && typeof window !== 'undefined' && window.innerWidth >= 960 && list.length > 0) {
-              setHistoryOpen(true);
-            }
-          }
+          historyInitializedRef.current = true;
           return;
         }
       }
@@ -717,12 +715,7 @@ export default function AIChatPanel({
       const localList = readLocalHistory().map(toSessionMeta);
       setHistorySynced(false);
       setHistorySessions(localList);
-      if (!historyInitializedRef.current) {
-        historyInitializedRef.current = true;
-        if (!embedded && !useDrawer && typeof window !== 'undefined' && window.innerWidth >= 960 && localList.length > 0) {
-          setHistoryOpen(true);
-        }
-      }
+      historyInitializedRef.current = true;
     } catch {
       const localList = readLocalHistory().map(toSessionMeta);
       setHistorySynced(false);
@@ -730,7 +723,7 @@ export default function AIChatPanel({
     } finally {
       setHistoryLoading(false);
     }
-  }, [embedded, useDrawer]);
+  }, []);
 
   useEffect(() => {
     if (!isOpen && !embedded) return;
@@ -817,10 +810,9 @@ export default function AIChatPanel({
     setCopyError('');
     setShowSuggestionsInChat(false);
     clearToolChain();
+    setAnimatedFromIndex(Number.MAX_SAFE_INTEGER);
     setMessages([{ role: 'assistant', content: welcomeMessage }]);
-    if (isMobile || embedded || useDrawer) {
-      setHistoryOpen(false);
-    }
+    setHistoryOpen(false);
     inputRef.current?.focus();
   };
 
@@ -828,7 +820,7 @@ export default function AIChatPanel({
   const handleSelectSession = async (meta: HistorySessionMeta) => {
     if (isStreaming) return;
     if (meta.id === sessionId) {
-      if (isMobile || embedded || useDrawer) setHistoryOpen(false);
+      setHistoryOpen(false);
       return;
     }
 
@@ -857,9 +849,10 @@ export default function AIChatPanel({
         setCopyError('');
         setShowSuggestionsInChat(false);
         setSessionId(meta.id);
+        setAnimatedFromIndex(Number.MAX_SAFE_INTEGER);
         setMessages(loadedMessages);
         followLatestRef.current = true;
-        if (isMobile || embedded || useDrawer) setHistoryOpen(false);
+        setHistoryOpen(false);
       }
     } catch (error) {
       reportAppError(error, '加载历史对话失败');
@@ -903,6 +896,7 @@ export default function AIChatPanel({
       setSessionId(createSessionId());
       setShowSuggestionsInChat(false);
       clearToolChain();
+      setAnimatedFromIndex(Number.MAX_SAFE_INTEGER);
       setMessages([{ role: 'assistant', content: welcomeMessage }]);
     }
   };
@@ -987,6 +981,7 @@ export default function AIChatPanel({
     compressionSummariesRef.current = [];
 
     // 重试时移除原来的用户消息和错误消息，避免历史记录重复。
+    setAnimatedFromIndex((prev) => Math.min(prev, baseMessages.length));
     setMessages((prev) => [
       ...(isRetry ? prev.slice(0, -2) : prev),
       { role: 'user', content: userMessage },
@@ -1266,6 +1261,7 @@ export default function AIChatPanel({
     setCopyError('');
     setShowSuggestionsInChat(false);
     clearToolChain();
+    setAnimatedFromIndex(Number.MAX_SAFE_INTEGER);
     setMessages([{ role: 'assistant', content: welcomeMessage }]);
 
     console.log('已清空聊天上下文');
@@ -1302,6 +1298,15 @@ export default function AIChatPanel({
   const visibleSuggestions = Array.from({ length: 4 }, (_, index) => suggestions[(suggestionOffset + index) % suggestions.length]);
   const hasUserMessages = messages.some((item) => item.role === 'user');
   const shouldShowSuggestions = !hasUserMessages || showSuggestionsInChat;
+
+  // 推荐提问区折叠时移除内部焦点，避免 aria-hidden="true" 无障碍警告
+  useEffect(() => {
+    if (shouldShowSuggestions || typeof document === 'undefined') return;
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active.closest('.f1-ai-suggestions')) {
+      active.blur();
+    }
+  }, [shouldShowSuggestions]);
   const toolSummary = (items: ToolChainItem[], live: boolean) => items.length > 0 ? (
     <details className='f1-ai-tools' open={live}>
       <summary>
@@ -1316,8 +1321,15 @@ export default function AIChatPanel({
 
   const modalContent = (
     <div
-      className={embedded ? 'f1-ai-embedded' : 'f1-ai-overlay fixed inset-0 z-[1002] flex transition-[opacity,visibility] duration-200 ' + (isOpen ? 'opacity-100' : 'invisible pointer-events-none opacity-0') + (useDrawer ? ' pointer-events-none items-stretch justify-end' : ' items-center justify-center')}
+      className={
+        embedded
+          ? 'f1-ai-embedded'
+          : useDrawer
+            ? 'f1-ai-overlay fixed inset-0 z-[1002] flex pointer-events-none items-stretch justify-end transition-[opacity,visibility] duration-200 ' + (isOpen ? 'opacity-100' : 'invisible opacity-0')
+            : 'f1-ai-overlay fixed inset-0 z-[1002] flex items-center justify-center'
+      }
       data-mode={embedded ? 'embedded' : useDrawer ? 'drawer' : 'dialog'}
+      data-open={isOpen ? 'true' : 'false'}
       data-expanded={!embedded && !useDrawer && isExpanded ? 'true' : undefined}
       data-history-open={historyOpen ? 'true' : undefined}
       aria-hidden={!isOpen}
@@ -1538,7 +1550,10 @@ export default function AIChatPanel({
             >
               <div className='f1-ai-stream'>
                 {messages.map((message, index) => (
-                  <article key={index} className={'f1-ai-turn f1-ai-turn--' + message.role}>
+                  <article
+                    key={`${sessionId}-${index}`}
+                    className={`f1-ai-turn f1-ai-turn--${message.role}${index >= animatedFromIndex ? ' ptv-content-in' : ''}`}
+                  >
                     <span className='f1-ai-avatar' aria-hidden='true'>
                       {message.role === 'user' ? userAvatarText : <Bot size={16} />}
                     </span>
@@ -1558,7 +1573,7 @@ export default function AIChatPanel({
                             </button>
                           )}
                           {isStreaming && index === messages.length - 1 && !message.content && toolChain.length === 0 && (
-                            <div className='f1-ai-thinking' role='status'>
+                            <div className='f1-ai-thinking ptv-fade-in' role='status'>
                               <Loader2 size={15} className='animate-spin' />
                               <span>观影领航员正在整理回复…</span>
                             </div>
@@ -1566,7 +1581,7 @@ export default function AIChatPanel({
                           {message.content &&
                             !(isStreaming && index === messages.length - 1) &&
                             !(index === 0 && message.content === welcomeMessage) && (
-                            <div className='f1-ai-message-actions'>
+                            <div className='f1-ai-message-actions ptv-fade-in'>
                               <button
                                 type='button'
                                 onClick={async () => {
@@ -1596,36 +1611,44 @@ export default function AIChatPanel({
 
             <footer ref={composerRef} className='f1-ai-composer'>
               <div className='f1-ai-composer-inner'>
-                {shouldShowSuggestions && (
-                  <div className='f1-ai-suggestions'>
-                    <div className='f1-ai-suggestions-head'>
-                      <h3><Sparkles size={13} aria-hidden />推荐提问</h3>
-                      <button
-                        type='button'
-                        disabled={isStreaming}
-                        onClick={() => setSuggestionOffset((value) => (value + 4) % suggestions.length)}
-                      >
-                        <RefreshCw size={12} />换一换
-                      </button>
-                    </div>
-                    <div className='f1-ai-suggestions-grid'>
-                      {visibleSuggestions.map((suggestion) => (
+                <div
+                  className='f1-ai-suggestions'
+                  data-open={shouldShowSuggestions ? 'true' : 'false'}
+                  aria-hidden={!shouldShowSuggestions}
+                >
+                  <div className='f1-ai-suggestions-collapse'>
+                    <div className='f1-ai-suggestions-body'>
+                      <div className='f1-ai-suggestions-head'>
+                        <h3><Sparkles size={13} aria-hidden />推荐提问</h3>
                         <button
                           type='button'
+                          tabIndex={shouldShowSuggestions ? 0 : -1}
                           disabled={isStreaming}
-                          key={suggestion.question}
-                          onClick={() => {
-                            setInput(suggestion.question);
-                            setShowSuggestionsInChat(false);
-                            inputRef.current?.focus();
-                          }}
+                          onClick={() => setSuggestionOffset((value) => (value + 4) % suggestions.length)}
                         >
-                          {suggestion.label}
+                          <RefreshCw size={12} />换一换
                         </button>
-                      ))}
+                      </div>
+                      <div key={suggestionOffset} className='f1-ai-suggestions-grid ptv-fade-in'>
+                        {visibleSuggestions.map((suggestion) => (
+                          <button
+                            type='button'
+                            tabIndex={shouldShowSuggestions ? 0 : -1}
+                            disabled={isStreaming}
+                            key={suggestion.question}
+                            onClick={() => {
+                              setInput(suggestion.question);
+                              setShowSuggestionsInChat(false);
+                              inputRef.current?.focus();
+                            }}
+                          >
+                            {suggestion.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                )}
+                </div>
 
                 <div className='f1-ai-input-shell'>
                   <textarea

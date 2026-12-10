@@ -3,6 +3,8 @@ import Image from 'next/image';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { usePresence } from '@/hooks/usePresence';
+
 export interface ActionItem {
   id: string;
   label: string;
@@ -45,9 +47,9 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
   onPosterClick,
   description = '选择操作',
 }) => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const { mounted: presenceMounted, closing } = usePresence(isOpen, 170);
+  const isVisible = mounted && presenceMounted;
   const [isTitleOverflowing, setIsTitleOverflowing] = useState(false);
   const backdropPressStarted = useRef(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -55,13 +57,17 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isVisible) return;
+    backdropPressStarted.current = false;
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !mounted) return;
     const previousFocus = document.activeElement as HTMLElement | null;
     dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
     return () => {
       if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
-  }, [isVisible]);
+  }, [isOpen, mounted]);
 
   // 操作区可滚动：有可用播放源最多显示 4 项，否则最多 6 项
   const hasPlaySources = Boolean(isAggregate && sources && sources.length > 0);
@@ -74,87 +80,24 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
     setMounted(true);
   }, []);
 
-  // 控制动画状态
+  // 阻止背景滚动（使用 overflow: hidden 避免 position: fixed 导致的跳滚）
   useEffect(() => {
-    let animationId: number;
-    let timer: NodeJS.Timeout;
+    if (!isVisible) return;
+    const body = document.body;
+    const html = document.documentElement;
+    const scrollBarWidth = window.innerWidth - html.clientWidth;
+    const originalOverflow = body.style.overflow;
+    const originalPaddingRight = body.style.paddingRight;
 
-    if (isOpen) {
-      backdropPressStarted.current = false;
-      setIsVisible(true);
-      // 使用双重 requestAnimationFrame 确保DOM完全渲染
-      animationId = requestAnimationFrame(() => {
-        animationId = requestAnimationFrame(() => {
-          setIsAnimating(true);
-        });
-      });
-    } else {
-      backdropPressStarted.current = false;
-      setIsAnimating(false);
-      // 等待动画完成后隐藏组件
-      timer = setTimeout(() => {
-        setIsVisible(false);
-      }, 180);
+    body.style.overflow = 'hidden';
+    if (scrollBarWidth > 0) {
+      body.style.paddingRight = `${scrollBarWidth}px`;
     }
 
     return () => {
-      if (animationId) {
-        cancelAnimationFrame(animationId);
-      }
-      if (timer) {
-        clearTimeout(timer);
-      }
+      body.style.overflow = originalOverflow;
+      body.style.paddingRight = originalPaddingRight;
     };
-  }, [isOpen]);
-
-  // 阻止背景滚动
-  useEffect(() => {
-    if (isVisible) {
-      // 保存当前滚动位置
-      const scrollY = window.scrollY;
-      const scrollX = window.scrollX;
-      const body = document.body;
-      const html = document.documentElement;
-
-      // 获取滚动条宽度
-      const scrollBarWidth = window.innerWidth - html.clientWidth;
-
-      // 保存原始样式
-      const originalBodyStyle = {
-        position: body.style.position,
-        top: body.style.top,
-        left: body.style.left,
-        right: body.style.right,
-        width: body.style.width,
-        paddingRight: body.style.paddingRight,
-        overflow: body.style.overflow,
-      };
-
-      // 设置body样式来阻止滚动，但保持原位置
-      body.style.position = 'fixed';
-      body.style.top = `-${scrollY}px`;
-      body.style.left = `-${scrollX}px`;
-      body.style.right = '0';
-      body.style.width = '100%';
-      body.style.overflow = 'hidden';
-      body.style.paddingRight = `${scrollBarWidth}px`;
-
-      return () => {
-        // 恢复所有原始样式
-        body.style.position = originalBodyStyle.position;
-        body.style.top = originalBodyStyle.top;
-        body.style.left = originalBodyStyle.left;
-        body.style.right = originalBodyStyle.right;
-        body.style.width = originalBodyStyle.width;
-        body.style.paddingRight = originalBodyStyle.paddingRight;
-        body.style.overflow = originalBodyStyle.overflow;
-
-        // 使用 requestAnimationFrame 确保样式恢复后再滚动
-        requestAnimationFrame(() => {
-          window.scrollTo(scrollX, scrollY);
-        });
-      };
-    }
   }, [isVisible]);
 
   useEffect(() => {
@@ -277,8 +220,9 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
     >
       {/* 背景遮罩 */}
       <div
-        className={`absolute inset-0 bg-black/50 transition-opacity ease-[cubic-bezier(.16,1,.3,1)] ${isAnimating ? 'opacity-100 duration-[240ms]' : 'opacity-0 duration-[180ms]'
-          }`}
+        className={`absolute inset-0 bg-black/60 ${
+          closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+        }`}
         onPointerDown={armBackdropClose}
         onTouchStart={armBackdropClose}
         onClick={handleBackdropClick}
@@ -291,8 +235,6 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
           e.preventDefault();
         }}
         style={{
-          backdropFilter: 'blur(4px)',
-          willChange: 'opacity',
           touchAction: 'none', // 禁用所有触摸操作
         }}
       />
@@ -316,19 +258,15 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
             first?.focus();
           }
         }}
-        className={`ptv-action-sheet relative w-full max-w-lg mx-4 mb-4 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl transition-[transform,opacity] ease-[cubic-bezier(.16,1,.3,1)] ${isAnimating ? 'duration-[240ms]' : 'duration-[180ms]'}`}
+        className={`ptv-action-sheet relative w-full max-w-lg mx-4 mb-4 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl ${
+          closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
+        }`}
         onTouchMove={(e) => {
           // 允许操作表单内部滚动，阻止事件冒泡到外层
           e.stopPropagation();
         }}
         style={{
           marginBottom: 'calc(1rem + env(safe-area-inset-bottom))',
-          willChange: 'transform, opacity',
-          backfaceVisibility: 'hidden', // 避免闪烁
-          transform: isAnimating
-            ? 'translateY(0) translateZ(0)'
-            : 'translateY(100%) translateZ(0)', // 组合变换保持滑入效果和硬件加速
-          opacity: isAnimating ? 1 : 0,
           touchAction: 'auto', // 允许操作表单内的正常触摸操作
         }}
       >
@@ -362,7 +300,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
                     {title}
                   </h3>
                   {isTitleOverflowing && (
-                    <div className="absolute bottom-full left-1/2 z-10 mb-2 w-max max-w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-lg bg-gray-800 px-3 py-2 text-center text-sm text-white shadow-xl opacity-0 invisible transition-all duration-200 ease-out whitespace-normal break-words pointer-events-none group-hover/title:opacity-100 group-hover/title:visible dark:bg-gray-900">
+                    <div className="absolute bottom-full left-1/2 z-10 mb-2 w-max max-w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-lg bg-gray-800 px-3 py-2 text-center text-sm text-white shadow-xl opacity-0 invisible transition-[opacity,visibility] duration-200 ease-out whitespace-normal break-words pointer-events-none group-hover/title:opacity-100 group-hover/title:visible dark:bg-gray-900">
                       {title}
                       <div className="absolute top-full left-1/2 h-0 w-0 -translate-x-1/2 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800 dark:border-t-gray-900"></div>
                     </div>

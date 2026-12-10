@@ -2,9 +2,10 @@
 'use client';
 
 import { AlertTriangle, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { usePresence } from '@/hooks/usePresence';
 import type { PlayRecord } from '@/lib/db.client';
 import {
   clearAllPlayRecords,
@@ -12,6 +13,7 @@ import {
   getCachedPlayRecordsSnapshot,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
+import { motionDuration } from '@/lib/motion';
 
 import PlayRecordsPanel from '@/components/PlayRecordsPanel';
 import VideoCard from '@/components/VideoCard';
@@ -30,6 +32,45 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
   const [loading, setLoading] = useState(true);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [showPlayRecordsPanel, setShowPlayRecordsPanel] = useState(false);
+  const [removingKeys, setRemovingKeys] = useState<Record<string, boolean>>({});
+  const removeTimersRef = useRef<Map<string, number>>(new Map());
+  const playRecordsRef = useRef<PlayRecordItem[]>([]);
+  playRecordsRef.current = playRecords;
+
+  const confirmPresence = usePresence(showConfirmDialog, 150);
+
+  const clearRemoveTimers = () => {
+    removeTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+    removeTimersRef.current.clear();
+  };
+
+  const scheduleCardRemoval = (recordKey: string) => {
+    const delay = motionDuration(150);
+    if (delay <= 0) {
+      setPlayRecords((prev) => prev.filter((item) => item.key !== recordKey));
+      return;
+    }
+    if (removeTimersRef.current.has(recordKey)) return;
+
+    setRemovingKeys((prev) => ({ ...prev, [recordKey]: true }));
+    const timerId = window.setTimeout(() => {
+      removeTimersRef.current.delete(recordKey);
+      setRemovingKeys((prev) => {
+        if (!prev[recordKey]) return prev;
+        const next = { ...prev };
+        delete next[recordKey];
+        return next;
+      });
+      setPlayRecords((prev) => prev.filter((item) => item.key !== recordKey));
+    }, delay);
+    removeTimersRef.current.set(recordKey, timerId);
+  };
+
+  useEffect(() => {
+    return () => {
+      clearRemoveTimers();
+    };
+  }, []);
 
   const updatePlayRecords = (
     allRecords: Record<string, PlayRecord>,
@@ -59,6 +100,41 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
     const unsubscribe = subscribeToDataUpdates(
       'playRecordsUpdated',
       (newRecords: Record<string, PlayRecord>) => {
+        const nextKeys = new Set(Object.keys(newRecords));
+        const currentList = playRecordsRef.current;
+
+        if (nextKeys.size === 0 || motionDuration(150) <= 0) {
+          clearRemoveTimers();
+          setRemovingKeys({});
+          updatePlayRecords(newRecords);
+          setLoading(false);
+          return;
+        }
+
+        const removedItems = currentList.filter(
+          (item) => !nextKeys.has(item.key)
+        );
+        if (removedItems.length > 0 && removedItems.length < currentList.length) {
+          const nextEntries = Object.entries(newRecords).map(([key, record]) => ({
+            ...record,
+            key,
+          }));
+          const nextMap = new Map(nextEntries.map((item) => [item.key, item]));
+          const mergedList = currentList
+            .map((item) => nextMap.get(item.key) ?? item)
+            .concat(
+              nextEntries.filter(
+                (item) => !currentList.some((existing) => existing.key === item.key)
+              )
+            )
+            .sort((a, b) => b.save_time - a.save_time);
+
+          setPlayRecords(mergedList);
+          setLoading(false);
+          removedItems.forEach((item) => scheduleCardRemoval(item.key));
+          return;
+        }
+
         updatePlayRecords(newRecords);
         setLoading(false);
       }
@@ -85,7 +161,12 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
     return unsubscribe;
   }, [cachedDisplayLimit]);
 
-  if (!loading && playRecords.length === 0) {
+  if (
+    !loading &&
+    playRecords.length === 0 &&
+    !confirmPresence.mounted &&
+    !showPlayRecordsPanel
+  ) {
     return null;
   }
 
@@ -107,6 +188,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
 
   return (
     <>
+      {(loading || playRecords.length > 0) && (
       <section className={`ptv-continue f1-continue mb-8 ${className || ''}`}>
         <div className='mb-4 flex items-center justify-between'>
           <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
@@ -155,7 +237,11 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
                 return (
                   <div
                     key={record.key}
-                    className='f1-continue-item min-w-[180px] w-48 sm:min-w-[200px] sm:w-52'
+                    className={`f1-continue-item min-w-[180px] w-48 sm:min-w-[200px] sm:w-52 transition-[opacity,transform] duration-150 ease-[var(--f1-ease-exit)] ${
+                      removingKeys[record.key]
+                        ? 'opacity-0 scale-95 pointer-events-none'
+                        : 'opacity-100 scale-100'
+                    }`}
                     style={{ position: 'relative' }}
                   >
                     <VideoCard
@@ -170,11 +256,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
                       currentEpisode={record.index}
                       query={record.search_title}
                       from='playrecord'
-                      onDelete={() =>
-                        setPlayRecords((prev) =>
-                          prev.filter((item) => item.key !== record.key)
-                        )
-                      }
+                      onDelete={() => scheduleCardRemoval(record.key)}
                       type={record.total_episodes > 1 ? 'tv' : ''}
                       origin={record.origin}
                       orientation='horizontal'
@@ -230,17 +312,23 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
           </div>
         )}
       </section>
+      )}
 
-      {showConfirmDialog &&
+      {confirmPresence.mounted &&
+        typeof document !== 'undefined' &&
         createPortal(
           <div
-            className='ptv-scrim-in fixed inset-0 z-[400] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4'
+            className={`${
+              confirmPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+            } fixed inset-0 z-[400] flex items-center justify-center bg-black/60 p-4`}
             onClick={() => setShowConfirmDialog(false)}
           >
             <div
               role='dialog'
               aria-modal='true'
-              className='ptv-dialog ptv-modal-in max-w-md w-full'
+              className={`ptv-dialog ${
+                confirmPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
+              } max-w-md w-full`}
               onClick={(event) => event.stopPropagation()}
             >
               <div className='p-6'>

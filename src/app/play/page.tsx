@@ -5,7 +5,8 @@
 import { formatAppError, reportAppError } from '@/lib/app-error';
 
 import { readThemeColorAsHex } from '@/lib/theme-colors';
-import { AlertCircle, AlertTriangle, ArrowLeft, Calendar, Cloud, FileText, Film, Heart, Keyboard, Link2, Loader2, Play, RefreshCw, Router, Search, Sparkles, Star, Tv, Users, X } from 'lucide-react';
+import { motionDuration } from '@/lib/motion';
+import { AlertCircle, AlertTriangle, ArrowLeft, Calendar, Check, Cloud, FileText, Film, Heart, Keyboard, Link2, Loader2, Play, RefreshCw, Router, Search, Sparkles, Star, Tv, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -421,7 +422,7 @@ function PlayPageClient() {
   // 抽屉管理：打开指定抽屉时关闭其他抽屉
   const openDrawer = (drawerName: 'pansou' | 'aiChat' | 'correct' | 'detail') => {
     if (isWideScreen && (drawerName === 'pansou' || drawerName === 'aiChat')) {
-      setIsEpisodeSelectorCollapsed(false);
+      expandEpisodeSelector();
       setSideTab(drawerName === 'pansou' ? 'pansou' : 'ai');
       return;
     }
@@ -2392,6 +2393,54 @@ function PlayPageClient() {
   // 折叠状态（仅在 lg 及以上屏幕有效）
   const [isEpisodeSelectorCollapsed, setIsEpisodeSelectorCollapsed] =
     useState(false);
+  const [isPanelClosing, setIsPanelClosing] = useState(false);
+  const panelCloseTimerRef = useRef<number | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyFeedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (panelCloseTimerRef.current !== null) {
+      window.clearTimeout(panelCloseTimerRef.current);
+      panelCloseTimerRef.current = null;
+    }
+    if (copyFeedbackTimerRef.current !== null) {
+      window.clearTimeout(copyFeedbackTimerRef.current);
+      copyFeedbackTimerRef.current = null;
+    }
+  }, []);
+
+  const expandEpisodeSelector = () => {
+    if (panelCloseTimerRef.current !== null) {
+      window.clearTimeout(panelCloseTimerRef.current);
+      panelCloseTimerRef.current = null;
+    }
+    setIsPanelClosing(false);
+    setIsEpisodeSelectorCollapsed(false);
+  };
+
+  const toggleEpisodeSelectorCollapsed = () => {
+    if (panelCloseTimerRef.current !== null) {
+      window.clearTimeout(panelCloseTimerRef.current);
+      panelCloseTimerRef.current = null;
+    }
+    if (isEpisodeSelectorCollapsed || isPanelClosing) {
+      setIsPanelClosing(false);
+      setIsEpisodeSelectorCollapsed(false);
+      return;
+    }
+    const duration = motionDuration(140);
+    if (duration <= 0) {
+      setIsPanelClosing(false);
+      setIsEpisodeSelectorCollapsed(true);
+      return;
+    }
+    setIsPanelClosing(true);
+    panelCloseTimerRef.current = window.setTimeout(() => {
+      panelCloseTimerRef.current = null;
+      setIsEpisodeSelectorCollapsed(true);
+      setIsPanelClosing(false);
+    }, duration);
+  };
 
   // 下载选集面板显示状态
   const [showDownloadSelector, setShowDownloadSelector] = useState(false);
@@ -10637,13 +10686,12 @@ function PlayPageClient() {
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
-            filter: 'blur(5px) brightness(0.7)',
           }}
         />
       )}
       {/* 弹幕源选择对话框 */}
       {showDanmakuSourceSelector && danmakuMatches.length > 0 && (
-        <div className='ptv-scrim-in fixed inset-0 z-[400] flex items-center justify-center bg-black/65 backdrop-blur-sm p-4'>
+        <div className='ptv-scrim-in fixed inset-0 z-[400] flex items-center justify-center bg-black/65 p-4'>
           <div className='ptv-dialog ptv-modal-in relative w-full max-w-2xl max-h-[82vh] overflow-hidden flex flex-col'>
             {/* 标题栏 */}
             <div className='sticky top-0 z-10 border-b border-apex-line bg-apex-elevated px-6 py-4'>
@@ -10777,16 +10825,14 @@ function PlayPageClient() {
           <div className='f1-player-panel-toggle flex'>
             <button
               type='button'
-              onClick={() =>
-                setIsEpisodeSelectorCollapsed(!isEpisodeSelectorCollapsed)
-              }
-              className='group relative inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-apex-surface hover:bg-apex-soft border border-apex-line text-apex-text transition-colors duration-150'
+              onClick={toggleEpisodeSelectorCollapsed}
+              className='group relative inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-apex-surface hover:bg-apex-soft border border-apex-line text-apex-text transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97]'
               title={
-                isEpisodeSelectorCollapsed ? '显示选集面板' : '隐藏选集面板'
+                isEpisodeSelectorCollapsed || isPanelClosing ? '显示选集面板' : '隐藏选集面板'
               }
             >
               <svg
-                className={`w-3.5 h-3.5 text-apex-muted transition-transform duration-200 ${isEpisodeSelectorCollapsed ? 'rotate-180' : 'rotate-0'
+                className={`w-3.5 h-3.5 text-apex-muted transition-transform duration-200 ${isEpisodeSelectorCollapsed || isPanelClosing ? 'rotate-180' : 'rotate-0'
                   }`}
                 fill='none'
                 stroke='currentColor'
@@ -10800,10 +10846,10 @@ function PlayPageClient() {
                 />
               </svg>
               <span className='text-xs font-medium'>
-                {isEpisodeSelectorCollapsed ? '展开选集' : '影院模式'}
+                {isEpisodeSelectorCollapsed || isPanelClosing ? '展开选集' : '影院模式'}
               </span>
               <span
-                className={`h-1.5 w-1.5 rounded-full transition-colors ${isEpisodeSelectorCollapsed
+                className={`h-1.5 w-1.5 rounded-full transition-colors ${isEpisodeSelectorCollapsed || isPanelClosing
                   ? 'bg-amber-400'
                   : 'bg-apex-action'
                   }`}
@@ -10827,8 +10873,8 @@ function PlayPageClient() {
                   className='bg-black w-full h-full rounded-xl overflow-hidden shadow-lg'
                 ></div>
 
-                {/* 换源加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏时不拦截播放器点击 */}
-                <div className={`absolute inset-0 bg-black/85 backdrop-blur-sm rounded-xl flex items-center justify-center z-30 transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${(isVideoLoading || videoError) ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                {/* 换源加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏态 invisible 避免阻断硬件解码合成 */}
+                <div className={`absolute inset-0 bg-black/[0.88] bg-gradient-to-b from-black/[0.86] to-black/[0.92] rounded-xl flex items-center justify-center z-30 transition-[opacity,visibility] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${(isVideoLoading || videoError) ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}>
                   {(isVideoLoading || videoError) && (
                     <div className='text-center max-w-md mx-auto px-6'>
                       {videoError ? (
@@ -10936,13 +10982,13 @@ function PlayPageClient() {
                 {(isRefreshingUrl || danmakuLoading) && (
                   <div className='f1-player-status-stack absolute top-3 right-3 z-20 flex flex-col items-end gap-2 pointer-events-none'>
                     {isRefreshingUrl && (
-                      <div className='ptv-fade-in flex items-center gap-2 rounded-lg border border-apex-action/35 bg-black/75 px-3 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-md'>
+                      <div className='ptv-fade-in flex items-center gap-2 rounded-lg border border-apex-action/35 bg-black/[0.82] px-3 py-1.5 text-xs font-medium text-white shadow-lg'>
                         <Loader2 className='h-3.5 w-3.5 animate-spin text-apex-action' aria-hidden='true' />
                         <span>正在刷新链接...</span>
                       </div>
                     )}
                     {danmakuLoading && (
-                      <div className='ptv-fade-in flex items-center gap-2 rounded-lg border border-apex-action/35 bg-black/75 px-3 py-1.5 text-xs font-medium text-apex-media-accent shadow-lg backdrop-blur-md'>
+                      <div className='ptv-fade-in flex items-center gap-2 rounded-lg border border-apex-action/35 bg-black/[0.82] px-3 py-1.5 text-xs font-medium text-apex-media-accent shadow-lg'>
                         {danmakuCount > 0 ? (
                           <>
                             <svg
@@ -10995,7 +11041,7 @@ function PlayPageClient() {
               {/* 第三方应用与观看计划合并工具栏 - 观影室同步状态下隐藏 */}
               {videoUrl && !playSync.isInRoom && (
                 <div className='ptv-player-tools mt-3 px-2 lg:flex-shrink-0'>
-                  <div className='bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-lg p-2 border border-gray-200/50 dark:border-gray-700/50 w-full lg:w-auto overflow-x-auto'>
+                  <div className='bg-white/90 dark:bg-gray-800/90 rounded-lg p-2 border border-gray-200/50 dark:border-gray-700/50 w-full lg:w-auto overflow-visible'>
                     <div className='ptv-tool-stack'>
                       <div className='ptv-tool-row ptv-tool-primary'>
                         {currentSource && currentId && detail && (
@@ -11021,7 +11067,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             setShowDownloadSelector(true);
                           }}
-                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
+                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
                           title='下载视频'
                         >
                           <svg
@@ -11042,6 +11088,8 @@ function PlayPageClient() {
 
                         {/* 复制视频链接按钮 */}
                         <button
+                          type='button'
+                          aria-pressed={linkCopied || undefined}
                           onClick={(e) => {
                             e.preventDefault();
                             // 如果当前是代理播放模式，使用原始 URL；否则使用当前 videoUrl
@@ -11063,6 +11111,14 @@ function PlayPageClient() {
 
                             // 复制到剪贴板
                             navigator.clipboard.writeText(finalUrl).then(() => {
+                              setLinkCopied(true);
+                              if (copyFeedbackTimerRef.current !== null) {
+                                window.clearTimeout(copyFeedbackTimerRef.current);
+                              }
+                              copyFeedbackTimerRef.current = window.setTimeout(() => {
+                                copyFeedbackTimerRef.current = null;
+                                setLinkCopied(false);
+                              }, 1800);
                               setToast({
                                 message: '视频链接已复制到剪贴板',
                                 type: 'success',
@@ -11077,23 +11133,27 @@ function PlayPageClient() {
                               });
                             });
                           }}
-                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
-                          title='复制视频链接'
+                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
+                          title={linkCopied ? '已复制链接' : '复制视频链接'}
                         >
-                          <svg
-                            className='w-4 h-4 flex-shrink-0'
-                            fill='none'
-                            stroke='currentColor'
-                            viewBox='0 0 24 24'
-                          >
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth='2'
-                              d='M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'
-                            />
-                          </svg>
-                          <span className='whitespace-nowrap'>复制链接</span>
+                          {linkCopied ? (
+                            <Check className='w-4 h-4 flex-shrink-0' aria-hidden='true' />
+                          ) : (
+                            <svg
+                              className='w-4 h-4 flex-shrink-0'
+                              fill='none'
+                              stroke='currentColor'
+                              viewBox='0 0 24 24'
+                            >
+                              <path
+                                strokeLinecap='round'
+                                strokeLinejoin='round'
+                                strokeWidth='2'
+                                d='M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'
+                              />
+                            </svg>
+                          )}
+                          <span className='whitespace-nowrap'>{linkCopied ? '已复制' : '复制链接'}</span>
                         </button>
 
                         {/* App打开 */}
@@ -11109,7 +11169,7 @@ function PlayPageClient() {
                             link.remove();
                             setToast({ message: '已交给 ApexTV App。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
                           }}
-                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
+                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
                           title='App打开'
                         >
                           <svg
@@ -11141,7 +11201,7 @@ function PlayPageClient() {
                             link.remove();
                             setToast({ message: '已交给 ApexTV 电脑客户端。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
                           }}
-                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
+                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
                           title='PC Client打开'
                         >
                           <svg
@@ -11170,7 +11230,7 @@ function PlayPageClient() {
                             }}
                             disabled={isCreatingRoom}
                             data-state={isCreatingRoom ? 'loading' : undefined}
-                            className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0 disabled:opacity-60 disabled:cursor-wait'
+                            className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0 disabled:opacity-60 disabled:cursor-wait'
                             title='创建观影室'
                           >
                             {isCreatingRoom ? (
@@ -11192,7 +11252,7 @@ function PlayPageClient() {
                             }}
                             disabled={isTranscoding}
                             data-state={isTranscoding ? 'loading' : undefined}
-                            className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex-shrink-0'
+                            className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] flex-shrink-0'
                             title='转码播放'
                           >
                             {isTranscoding ? (
@@ -11227,7 +11287,7 @@ function PlayPageClient() {
                                 if (fileName) params.set('fileName', fileName);
                                 router.push(`/duanju/play?${params.toString()}`);
                               }}
-                              className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
+                              className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
                               title='切换到短剧竖屏模式'
                               aria-label='切换到短剧竖屏模式'
                             >
@@ -11253,7 +11313,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             setShowShortcutDialog(true);
                           }}
-                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
+                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
                           title='快捷键说明'
                           aria-label='查看播放快捷键说明'
                         >
@@ -11270,7 +11330,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             launchExternal((url) => `potplayer://${url}`, 'PotPlayer');
                           }}
-                          className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
                           title='PotPlayer'
                         >
                           <img
@@ -11278,7 +11338,7 @@ function PlayPageClient() {
                             alt='PotPlayer'
                             className='w-4 h-4 flex-shrink-0'
                           />
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
+                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
                             PotPlayer
                           </span>
                         </button>
@@ -11289,7 +11349,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             launchExternal((url) => `vlc://${url}`, 'VLC');
                           }}
-                          className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
                           title='VLC'
                         >
                           <img
@@ -11297,7 +11357,7 @@ function PlayPageClient() {
                             alt='VLC'
                             className='w-4 h-4 flex-shrink-0'
                           />
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
+                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
                             VLC
                           </span>
                         </button>
@@ -11308,7 +11368,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             launchExternal((url) => `mpv://${url}`, 'MPV');
                           }}
-                          className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
                           title='MPV'
                         >
                           <img
@@ -11316,7 +11376,7 @@ function PlayPageClient() {
                             alt='MPV'
                             className='w-4 h-4 flex-shrink-0'
                           />
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
+                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
                             MPV
                           </span>
                         </button>
@@ -11330,7 +11390,7 @@ function PlayPageClient() {
                               'MX Player'
                             );
                           }}
-                          className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
                           title='MX Player'
                         >
                           <img
@@ -11338,7 +11398,7 @@ function PlayPageClient() {
                             alt='MX Player'
                             className='w-4 h-4 flex-shrink-0'
                           />
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
+                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
                             MX Player
                           </span>
                         </button>
@@ -11349,7 +11409,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             launchExternal((url) => `nplayer-${url}`, 'nPlayer');
                           }}
-                          className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
                           title='nPlayer'
                         >
                           <img
@@ -11357,7 +11417,7 @@ function PlayPageClient() {
                             alt='nPlayer'
                             className='w-4 h-4 flex-shrink-0'
                           />
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
+                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
                             nPlayer
                           </span>
                         </button>
@@ -11368,7 +11428,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             launchExternal((url) => `iina://weblink?url=${encodeURIComponent(url)}`, 'IINA');
                           }}
-                          className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
                           title='IINA'
                         >
                           <img
@@ -11376,7 +11436,7 @@ function PlayPageClient() {
                             alt='IINA'
                             className='w-4 h-4 flex-shrink-0'
                           />
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
+                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
                             IINA
                           </span>
                         </button>
@@ -11386,7 +11446,7 @@ function PlayPageClient() {
                       <button
                         onClick={toggleToolbarAdBlock}
                         aria-pressed={externalPlayerAdBlock}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer border flex-shrink-0 ${externalPlayerAdBlock
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${externalPlayerAdBlock
                           ? "bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-apex-action-ink border-blue-400"
                           : 'bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600'
                           }`}
@@ -11431,7 +11491,7 @@ function PlayPageClient() {
                             )
                           }
                           aria-pressed={harmonyHlsPlaybackMode === 'hlsjs'}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer border flex-shrink-0 ${harmonyHlsPlaybackMode === 'hlsjs'
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${harmonyHlsPlaybackMode === 'hlsjs'
                             ? "bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-apex-action-ink border-blue-400"
                             : 'bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600'
                             }`}
@@ -11481,7 +11541,7 @@ function PlayPageClient() {
                               )
                             }
                             aria-pressed={netdiskHlsPlaybackMode === 'native'}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer border flex-shrink-0 ${netdiskHlsPlaybackMode === 'native'
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${netdiskHlsPlaybackMode === 'native'
                               ? "bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-apex-action-ink border-apex-accent"
                               : 'bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600'
                               }`}
@@ -11525,6 +11585,7 @@ function PlayPageClient() {
             {/* 选集和换源 - 在移动端始终显示，在 lg 及以上可折叠 */}
             <div
               className='ptv-player-panel f1-film-panel relative z-10 h-[350px] overflow-hidden'
+              data-closing={isPanelClosing ? 'true' : undefined}
             >
               <div className='f1-film-side-content'>
                 {isWideScreen && <nav className='f1-film-side-tabs' aria-label='播放辅助面板'>
@@ -11533,12 +11594,17 @@ function PlayPageClient() {
                   {videoDoubanId !== 0 && enableComments && <button type='button' aria-pressed={sideTab === 'comments'} onClick={() => setSideTab('comments')}>评论</button>}
                   {netdiskSearchEnabled && <button type='button' aria-pressed={sideTab === 'pansou'} onClick={() => setSideTab('pansou')}>网盘搜索</button>}
                 </nav>}
-                <section hidden={isWideScreen && sideTab !== 'detail'} className='f1-film-side-info' aria-label='影片信息'>
+                <section
+                  hidden={isWideScreen && sideTab !== 'detail'}
+                  data-active={!isWideScreen || sideTab === 'detail' ? 'true' : undefined}
+                  className='f1-film-side-info'
+                  aria-label='影片信息'
+                >
                   <h2 className='f1-film-title'><span className={doubanAka.length > 0 ? 'relative group cursor-help' : ''}>
                       {videoTitle || '影片标题'}
                       {/* aka 悬浮提示 */}
                       {doubanAka.length > 0 && (
-                        <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 dark:bg-gray-900 text-white text-sm rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ease-out whitespace-nowrap z-[100] pointer-events-none'>
+                        <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 dark:bg-gray-900 text-white text-sm rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-[opacity,visibility] duration-200 ease-out whitespace-nowrap z-[100] pointer-events-none'>
                           <div className='font-semibold text-xs text-gray-400 mb-1'>又名：</div>
                           {doubanAka.map((name, index) => (
                             <div key={index} className='text-sm'>
@@ -11695,7 +11761,11 @@ function PlayPageClient() {
 
                   </div>
                 </section>
-                <div hidden={isWideScreen && sideTab !== 'detail'} className='f1-film-side-episodes'>
+                <div
+                  hidden={isWideScreen && sideTab !== 'detail'}
+                  data-active={!isWideScreen || sideTab === 'detail' ? 'true' : undefined}
+                  className='f1-film-side-episodes'
+                >
               <EpisodeSelector
                 totalEpisodes={totalEpisodes}
                 episodes_titles={detail?.episodes_titles || []}
@@ -11724,13 +11794,13 @@ function PlayPageClient() {
                 }}
               />
                 </div>
-                {isWideScreen && aiEnabled && detail && <div className='f1-film-side-pane f1-film-side-ai' hidden={sideTab !== 'ai'}>
+                {isWideScreen && aiEnabled && detail && <div className='f1-film-side-pane f1-film-side-ai' hidden={sideTab !== 'ai'} data-active={sideTab === 'ai' ? 'true' : undefined}>
                   <AIChatPanel embedded isOpen={sideTab === 'ai'} onClose={() => setSideTab('detail')}
                     context={{ title: detail.title, year: detail.year, douban_id: videoDoubanId !== 0 ? videoDoubanId : undefined, currentEpisode: currentEpisodeIndex + 1 }}
                     welcomeMessage={formatAIWelcomeMessage(aiDefaultMessageWithVideo, detail.title, `想了解《${detail.title}》的更多信息吗？我可以帮你查询剧情、演员、评价等。`)} />
                 </div>}
-                {isWideScreen && sideTab === 'comments' && videoDoubanId !== 0 && enableComments && <div className='f1-film-side-pane'><DoubanComments doubanId={videoDoubanId} /></div>}
-                {isWideScreen && sideTab === 'pansou' && netdiskSearchEnabled && <div className='f1-film-side-pane'><PansouSearch keyword={detail?.title || ''} triggerSearch /></div>}
+                {isWideScreen && sideTab === 'comments' && videoDoubanId !== 0 && enableComments && <div className='f1-film-side-pane ptv-content-in'><DoubanComments doubanId={videoDoubanId} /></div>}
+                {isWideScreen && sideTab === 'pansou' && netdiskSearchEnabled && <div className='f1-film-side-pane ptv-content-in'><PansouSearch keyword={detail?.title || ''} triggerSearch /></div>}
               </div>
             </div>
           </div>
@@ -11766,7 +11836,7 @@ function PlayPageClient() {
                         {detail.source_name}
                         {/* 视频信息悬浮提示 */}
                         {currentSourceVideoInfo && (
-                          <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 dark:bg-gray-900 text-white text-sm rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ease-out whitespace-nowrap z-[100] pointer-events-none'>
+                          <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 dark:bg-gray-900 text-white text-sm rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-[opacity,visibility] duration-200 ease-out whitespace-nowrap z-[100] pointer-events-none'>
                             <div className='text-sm'>
                               <div>分辨率: {currentSourceVideoInfo.quality}</div>
                               <div>码率: {currentSourceVideoInfo.bitrate}</div>
@@ -11859,7 +11929,7 @@ function PlayPageClient() {
             {/* 豆瓣评论区域 */}
             {videoDoubanId !== 0 && enableComments && (
               <div className='mt-6 -mx-3 md:mx-0 md:px-4'>
-                <div className='bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-xl border border-gray-200/50 dark:border-gray-700/50 overflow-hidden'>
+                <div className='bg-white/90 dark:bg-gray-800/90 rounded-xl border border-gray-200/50 dark:border-gray-700/50 overflow-hidden'>
                   {/* 标题 */}
                   <div className='px-3 md:px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
                     <h3 className='text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2'>
@@ -11881,7 +11951,7 @@ function PlayPageClient() {
             {/* AI评论区域 */}
             {videoTitle && enableAIComments && (
               <div className='mt-6 -mx-3 md:mx-0 md:px-4'>
-                <div className='bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-xl border border-blue-200/50 dark:border-blue-700/50 overflow-hidden'>
+                <div className='bg-white/90 dark:bg-gray-800/90 rounded-xl border border-blue-200/50 dark:border-blue-700/50 overflow-hidden'>
                   {/* 标题 */}
                   <div className='px-3 md:px-6 py-4 border-b border-blue-200 dark:border-blue-700'>
                     <h3 className='text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2'>
@@ -11960,7 +12030,7 @@ function PlayPageClient() {
       {/* 快捷键说明弹窗 */}
       {showShortcutDialog && (
         <div
-          className='ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 px-4 py-6 backdrop-blur-sm'
+          className='ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center bg-black/55 px-4 py-6'
           onClick={() => setShowShortcutDialog(false)}
         >
           <div

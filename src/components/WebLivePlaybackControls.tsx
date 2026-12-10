@@ -53,7 +53,7 @@ export default function WebLivePlaybackControls({ variants, selected, notice, ex
         <SlidersHorizontal aria-hidden='true' />高级选项<ChevronDown aria-hidden='true' className='ptv-live-disclosure-arrow' />
       </button>}
     </div>
-    {expanded && formats.length > 1 && <div id='web-live-advanced' className='ptv-live-advanced'>
+    {expanded && formats.length > 1 && <div id='web-live-advanced' className='ptv-live-advanced ptv-content-in'>
       <label className='ptv-live-field ptv-live-field--protocol'>
         <span>播放格式</span>
         <span className='ptv-live-select'>
