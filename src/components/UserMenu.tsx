@@ -1739,7 +1739,9 @@ export const UserMenu: React.FC<{
               <span className='f1-dock-name'>{currentUsername}</span>
               {currentRoleText && <span className='f1-dock-role'>{currentRoleText}</span>}
             </span>
-            <ChevronsUpDown className='f1-dock-chevron' size={15} aria-hidden='true' />
+            <span className='f1-dock-chevron-badge' aria-hidden='true'>
+              <ChevronsUpDown className='f1-dock-chevron' size={13} />
+            </span>
           </button>
 
           <div className='f1-dock-controls'>

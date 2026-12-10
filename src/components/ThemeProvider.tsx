@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -15,7 +16,6 @@ import { readThemeColorAsHex } from '@/lib/theme-colors';
 import {
   INITIAL_DARK_THEME_COLOR,
   INITIAL_THEME_COLOR,
-  THEME_STORAGE_KEY,
 } from '@/styles/theme-meta';
 
 type Theme = 'light' | 'dark';
@@ -34,17 +34,6 @@ export function useTheme() {
   const context = useContext(ThemeContext);
   if (!context) throw new Error('useTheme must be used within ThemeProvider');
   return context;
-}
-
-function readStoredPreference(): ThemePreference {
-  if (typeof window === 'undefined') return 'system';
-  try {
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    // localStorage 不可用时安全回落为跟随系统
-  }
-  return 'system';
 }
 
 function resolveSystemTheme(): Theme {
@@ -70,8 +59,10 @@ function applyThemeToDocument(theme: Theme) {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreference] = useState<ThemePreference>('system');
   const [resolvedTheme, setResolvedTheme] = useState<Theme>('light');
+  const preferenceRef = useRef<ThemePreference>('system');
 
   const syncTheme = useCallback((nextPref: ThemePreference) => {
+    preferenceRef.current = nextPref;
     const nextResolved: Theme =
       nextPref === 'system' ? resolveSystemTheme() : nextPref;
     applyThemeToDocument(nextResolved);
@@ -81,46 +72,28 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback(
     (theme: Theme) => {
-      try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-      } catch {
-        // 忽略存储写入受限
-      }
       syncTheme(theme);
     },
     [syncTheme]
   );
 
   const resetToSystem = useCallback(() => {
-    try {
-      window.localStorage.removeItem(THEME_STORAGE_KEY);
-    } catch {
-      // 忽略存储移除受限
-    }
     syncTheme('system');
   }, [syncTheme]);
 
   useEffect(() => {
-    const stored = readStoredPreference();
-    syncTheme(stored);
+    syncTheme('system');
 
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const handleMediaChange = () => {
-      if (readStoredPreference() === 'system') {
+      if (preferenceRef.current === 'system') {
         syncTheme('system');
-      }
-    };
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === THEME_STORAGE_KEY || event.key === null) {
-        syncTheme(readStoredPreference());
       }
     };
 
     media.addEventListener('change', handleMediaChange);
-    window.addEventListener('storage', handleStorage);
     return () => {
       media.removeEventListener('change', handleMediaChange);
-      window.removeEventListener('storage', handleStorage);
     };
   }, [syncTheme]);
 

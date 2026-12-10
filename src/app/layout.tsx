@@ -43,7 +43,6 @@ import { THEME_STYLESHEET_REVISION } from '@/styles/themes';
 import {
   INITIAL_DARK_THEME_COLOR,
   INITIAL_THEME_COLOR,
-  THEME_STORAGE_KEY,
 } from '@/styles/theme-meta';
 
 import { StartupCacheCleanup } from '../components/DanmakuCacheCleanup';
@@ -461,10 +460,10 @@ export default async function RootLayout({
     >
       <head>
         <meta name='theme-color' content={INITIAL_THEME_COLOR} />
-        {/* 首屏防闪烁：优先读取用户保存偏好，否则默认跟随系统明暗模式。 */}
+        {/* 首屏防闪烁：每次进入默认跟随系统明暗模式。 */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(()=>{try{const root=document.documentElement;const saved=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});const isDark=saved==='dark'||(saved!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);root.classList.toggle('dark',isDark);root.classList.toggle('light',!isDark);root.style.colorScheme=isDark?'dark':'light';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',isDark?${JSON.stringify(INITIAL_DARK_THEME_COLOR)}:${JSON.stringify(INITIAL_THEME_COLOR)});}catch(e){}})()`,
+            __html: `(()=>{try{const root=document.documentElement;const isDark=window.matchMedia('(prefers-color-scheme: dark)').matches;root.classList.toggle('dark',isDark);root.classList.toggle('light',!isDark);root.style.colorScheme=isDark?'dark':'light';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',isDark?${JSON.stringify(INITIAL_DARK_THEME_COLOR)}:${JSON.stringify(INITIAL_THEME_COLOR)});}catch(e){}})()`,
           }}
         />
         {/* 配套 moontvplus-extension 识别指纹；仅本项目部署站应带此标记 */}

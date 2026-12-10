@@ -907,7 +907,7 @@ export default function BannerCarousel({
                   }
                 }}
                 className='f1-hero-rail-item'
-                title={isActive ? `点击播放《${item.title}》` : `切换到《${item.title}》`}
+                aria-label={isActive ? `播放《${item.title}》` : `切换到《${item.title}》`}
               >
                 <div className='f1-hero-rail-thumb'>
                   <ProxyImage
