@@ -308,6 +308,29 @@ html[data-moontvplus] #djplayer.f1-duanju-player .drawer { border-top: 1px solid
   row-gap: 10px;
 }
 
+.f1-tool-inline-divider {
+  display: inline-block;
+  width: 1px;
+  height: 20px;
+  margin-inline: 2px;
+  background: rgb(var(--apex-line-rgb) / 0.8);
+  flex-shrink: 0;
+}
+
+.f1-tool-inline-feedback {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ptv-accent);
+  white-space: nowrap;
+}
+
+.f1-tool-inline-error {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ptv-error);
+  white-space: nowrap;
+}
+
 .f1-cinema-page .ptv-player-grid > .f1-film-panel {
   border: 1px solid var(--ptv-line);
   border-radius: 14px;

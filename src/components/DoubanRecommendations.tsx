@@ -109,7 +109,11 @@ export default function DoubanRecommendations({ doubanId }: DoubanRecommendation
         {recommendations.map((rec) => (
           <div
             key={rec.doubanId}
-            className='min-w-[96px] w-24 sm:min-w-[140px] sm:w-[140px]'
+            className={
+              recommendations.length <= 10
+                ? 'flex-none min-w-[96px] w-24 sm:flex-1 sm:w-auto sm:min-w-[140px] sm:max-w-[200px]'
+                : 'flex-none min-w-[96px] w-24 sm:min-w-[140px] sm:w-[140px]'
+            }
           >
             <VideoCard
               title={rec.title}

@@ -10977,17 +10977,43 @@ function PlayPageClient() {
 
               </div>
 
-              {currentSource && currentId && detail && <PlayerLibraryActions key={currentSource + '+' + currentId} video={{
-                source: currentSource, id: currentId, title: videoTitle || detail.title,
-                cover: detail.poster || '', year: detail.year || '', source_name: detail.source_name || '',
-                total_episodes: detail.episodes.length || 1, search_title: searchTitle,
-              }} />}
-              {/* 第三方应用打开按钮 - 观影室同步状态下隐藏 */}
+              {currentSource && currentId && detail && !(videoUrl && !playSync.isInRoom) && (
+                <PlayerLibraryActions
+                  key={currentSource + '+' + currentId}
+                  video={{
+                    source: currentSource,
+                    id: currentId,
+                    title: videoTitle || detail.title,
+                    cover: detail.poster || '',
+                    year: detail.year || '',
+                    source_name: detail.source_name || '',
+                    total_episodes: detail.episodes.length || 1,
+                    search_title: searchTitle,
+                  }}
+                />
+              )}
+              {/* 第三方应用与观看计划合并工具栏 - 观影室同步状态下隐藏 */}
               {videoUrl && !playSync.isInRoom && (
                 <div className='ptv-player-tools mt-3 px-2 lg:flex-shrink-0'>
                   <div className='bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-lg p-2 border border-gray-200/50 dark:border-gray-700/50 w-full lg:w-auto overflow-x-auto'>
                     <div className='ptv-tool-stack'>
                       <div className='ptv-tool-row ptv-tool-primary'>
+                        {currentSource && currentId && detail && (
+                          <PlayerLibraryActions
+                            key={currentSource + '+' + currentId}
+                            inline
+                            video={{
+                              source: currentSource,
+                              id: currentId,
+                              title: videoTitle || detail.title,
+                              cover: detail.poster || '',
+                              year: detail.year || '',
+                              source_name: detail.source_name || '',
+                              total_episodes: detail.episodes.length || 1,
+                              search_title: searchTitle,
+                            }}
+                          />
+                        )}
                         {/* 下载按钮 */}
                         <button
                           type='button'
