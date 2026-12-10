@@ -567,16 +567,16 @@ export default function BannerCarousel({
         <div className='f1-hero-rail' aria-hidden='true'>
           <div className='f1-hero-rail-inner'>
             <div className='f1-hero-rail-head'>
-              <span className='f1-hero-rail-title'>今日精选</span>
+              <span className='f1-hero-rail-title'>精选片单</span>
               <span className='f1-hero-rail-count'>-- / --</span>
             </div>
             <div className='f1-hero-rail-list'>
               {Array.from({ length: 5 }).map((_, idx) => (
-                <div key={idx} className='flex items-center gap-3 rounded-xl p-2 animate-pulse'>
-                  <div className='w-[84px] aspect-video flex-shrink-0 rounded-lg bg-apex-soft' />
+                <div key={idx} className='flex flex-shrink-0 items-center gap-3 rounded-xl p-2 animate-pulse'>
+                  <div className='w-[92px] aspect-video flex-shrink-0 rounded-lg bg-white/10' />
                   <div className='flex-1 space-y-2'>
-                    <div className='h-3.5 w-3/4 rounded bg-apex-soft' />
-                    <div className='h-2.5 w-1/2 rounded bg-apex-soft/70' />
+                    <div className='h-3.5 w-3/4 rounded bg-white/10' />
+                    <div className='h-2.5 w-1/2 rounded bg-white/5' />
                   </div>
                 </div>
               ))}
@@ -830,7 +830,7 @@ export default function BannerCarousel({
       </div>
     </section>
 
-    {/* 右侧联动片单轨（>=1280px 宽屏展示，消除超宽屏中间空白并支持悬停/点击秒切） */}
+    {/* 右侧融合暗场精选片单（>=1280px 宽屏与左主图共处同一影院容器内，彻底消除割裂感与中间空白） */}
     <aside
       className='f1-hero-rail'
       aria-label='精选推荐片单'
@@ -840,12 +840,27 @@ export default function BannerCarousel({
       <div className='f1-hero-rail-inner'>
         <div className='f1-hero-rail-head'>
           <div className='flex items-center gap-2'>
-            <span className='h-2 w-2 rounded-full bg-apex-action' aria-hidden='true' />
-            <span className='f1-hero-rail-title'>今日精选</span>
+            <span className='h-1.5 w-1.5 rounded-full bg-apex-action' aria-hidden='true' />
+            <span className='f1-hero-rail-title'>精选片单</span>
           </div>
-          <span className='f1-hero-rail-count'>
-            {String(currentIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
-          </span>
+          <div className='flex items-center gap-2'>
+            <span className='f1-hero-rail-count'>
+              {String(currentIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
+            </span>
+            <button
+              type='button'
+              className='f1-hero-rail-pause'
+              aria-label={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'}
+              aria-pressed={isAutoPlayPaused}
+              onClick={(event) => {
+                event.stopPropagation();
+                setIsAutoPlayPaused((value) => !value);
+              }}
+              title={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'}
+            >
+              {isAutoPlayPaused ? <Play className='h-3.5 w-3.5' /> : <Pause className='h-3.5 w-3.5' />}
+            </button>
+          </div>
         </div>
 
         <div ref={railListRef} className='f1-hero-rail-list'>
