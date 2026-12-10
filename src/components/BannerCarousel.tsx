@@ -80,6 +80,8 @@ export default function BannerCarousel({
   const [isOnscreen, setIsOnscreen] = useState(true);
   const heroRef = useRef<HTMLElement>(null);
   const railListRef = useRef<HTMLDivElement>(null);
+  const isRailHoveredRef = useRef(false);
+  const skipRailAutoScrollRef = useRef(false);
   const [skipNextAutoPlay, setSkipNextAutoPlay] = useState(false); // 跳过下一次自动播放
   const [isYouTubeAccessible, setIsYouTubeAccessible] = useState(false); // YouTube连通性（默认false，检查后再决定）
   const [enableTrailers, setEnableTrailers] = useState(false); // 是否启用预告片（默认关闭）
@@ -527,8 +529,14 @@ export default function BannerCarousel({
     touchEndX.current = 0;
   };
 
-  // 轮播切换时仅在右侧片单容器内平滑滚到可见区域，绝不干扰主页面滚动
+  // 轮播自动切换或主舞台切换时，在右侧片单容器内平滑滚到可见区域；
+  // 鼠标悬停/交互在片单内部时不自动滚动，完全交由鼠标滚轮或手指滑动控制，避免悬停底边触发无限连锁滚屏
   useEffect(() => {
+    if (skipRailAutoScrollRef.current) {
+      skipRailAutoScrollRef.current = false;
+      return;
+    }
+    if (isRailHoveredRef.current) return;
     const rail = railListRef.current;
     if (!rail) return;
     const activeEl = rail.children[currentIndex] as HTMLElement | undefined;
@@ -834,8 +842,14 @@ export default function BannerCarousel({
     <aside
       className='f1-hero-rail'
       aria-label='精选推荐片单'
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onMouseEnter={() => {
+        isRailHoveredRef.current = true;
+        setIsPaused(true);
+      }}
+      onMouseLeave={() => {
+        isRailHoveredRef.current = false;
+        setIsPaused(false);
+      }}
     >
       <div className='f1-hero-rail-inner'>
         <div className='f1-hero-rail-head'>
@@ -880,6 +894,7 @@ export default function BannerCarousel({
                 aria-current={isActive ? 'true' : undefined}
                 onMouseEnter={() => {
                   if (index !== currentIndex) {
+                    skipRailAutoScrollRef.current = true;
                     goToSlide(index);
                   }
                 }}
@@ -887,6 +902,7 @@ export default function BannerCarousel({
                   if (index === currentIndex) {
                     handlePlay(item.title);
                   } else {
+                    skipRailAutoScrollRef.current = true;
                     goToSlide(index);
                   }
                 }}

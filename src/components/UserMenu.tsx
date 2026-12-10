@@ -82,7 +82,14 @@ export const UserMenu: React.FC<{ quickActions?: boolean }> = ({ quickActions = 
   const [tvQrScannerStatus, setTvQrScannerStatus] = useState('');
   const [tvQrScannerError, setTvQrScannerError] = useState('');
   const accountTriggerRef = useRef<HTMLButtonElement>(null);
-  const [accountMenuBox, setAccountMenuBox] = useState<{ top: number; right: number } | null>(null);
+  const [accountMenuBox, setAccountMenuBox] = useState<{
+    top?: number;
+    bottom?: number;
+    left?: number;
+    right?: number;
+    maxHeight: number;
+    origin: string;
+  } | null>(null);
   const tvQrVideoRef = useRef<HTMLVideoElement | null>(null);
   const tvQrStreamRef = useRef<MediaStream | null>(null);
   const tvQrScanStopRef = useRef(false);
@@ -93,10 +100,32 @@ export const UserMenu: React.FC<{ quickActions?: boolean }> = ({ quickActions = 
     const place = () => {
       const rect = accountTriggerRef.current?.getBoundingClientRect();
       if (!rect) return;
-      setAccountMenuBox({
-        top: rect.bottom + 12,
-        right: Math.max(8, window.innerWidth - rect.right),
-      });
+      const openUpward = rect.top > window.innerHeight * 0.55;
+      const alignLeft = rect.left < window.innerWidth * 0.45;
+      const next: {
+        top?: number;
+        bottom?: number;
+        left?: number;
+        right?: number;
+        maxHeight: number;
+        origin: string;
+      } = {
+        maxHeight: openUpward
+          ? Math.max(220, rect.top - 24)
+          : Math.max(220, window.innerHeight - (rect.bottom + 12) - 16),
+        origin: `${openUpward ? 'bottom' : 'top'} ${alignLeft ? 'left' : 'right'}`,
+      };
+      if (openUpward) {
+        next.bottom = Math.max(12, window.innerHeight - rect.top + 10);
+      } else {
+        next.top = rect.bottom + 12;
+      }
+      if (alignLeft) {
+        next.left = Math.max(12, rect.left);
+      } else {
+        next.right = Math.max(8, window.innerWidth - rect.right);
+      }
+      setAccountMenuBox(next);
     };
     place();
     window.addEventListener('resize', place);
@@ -1085,7 +1114,21 @@ export const UserMenu: React.FC<{ quickActions?: boolean }> = ({ quickActions = 
       />
 
       {/* 菜单面板 */}
-      <div className='ptv-menu ptv-account-menu ptv-pop-in origin-top-right fixed top-[calc(3.5rem+var(--safe-top))] right-[max(var(--ptv-gutter),env(safe-area-inset-right))] max-h-[calc(100dvh-4.5rem-var(--safe-top)-env(safe-area-inset-bottom))] bg-white dark:bg-gray-900 rounded-lg shadow-xl z-[1001] border border-gray-200/50 dark:border-gray-700/50 overflow-y-auto' style={accountMenuBox == null ? undefined : { top: accountMenuBox.top, right: accountMenuBox.right, maxHeight: `calc(100dvh - ${accountMenuBox.top}px - 16px - env(safe-area-inset-bottom))` }}>
+      <div
+        className='ptv-menu ptv-account-menu ptv-pop-in origin-top-right fixed top-[calc(3.5rem+var(--safe-top))] right-[max(var(--ptv-gutter),env(safe-area-inset-right))] max-h-[calc(100dvh-4.5rem-var(--safe-top)-env(safe-area-inset-bottom))] bg-white dark:bg-gray-900 rounded-lg shadow-xl z-[1001] border border-gray-200/50 dark:border-gray-700/50 overflow-y-auto'
+        style={
+          accountMenuBox == null
+            ? undefined
+            : {
+                top: accountMenuBox.top ?? 'auto',
+                bottom: accountMenuBox.bottom ?? 'auto',
+                left: accountMenuBox.left ?? 'auto',
+                right: accountMenuBox.right ?? 'auto',
+                maxHeight: `min(${accountMenuBox.maxHeight}px, calc(100dvh - 24px - env(safe-area-inset-bottom)))`,
+                transformOrigin: accountMenuBox.origin,
+              }
+        }
+      >
         {/* 用户信息区域 */}
         <div className='ptv-account-header'>
             <button

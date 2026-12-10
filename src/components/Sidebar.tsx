@@ -9,6 +9,8 @@ import { SPECIAL_SOURCE_PATH } from '@/lib/special-source.client';
 
 import BrandLogo from './BrandLogo';
 import { navigationActive, useNavigationItems } from './NavigationItems';
+import { ThemeToggle } from './ThemeToggle';
+import { UserMenu } from './UserMenu';
 
 interface SidebarContextType {
   isCollapsed: boolean;
@@ -110,6 +112,12 @@ const Sidebar = ({ onToggle }: { onToggle?: (collapsed: boolean) => void; active
                 </div>
               )}
             </nav>
+            <div className='ptv-sidebar-footer'>
+              <div className='ptv-sidebar-utilities'>
+                <ThemeToggle />
+                <UserMenu quickActions />
+              </div>
+            </div>
           </div>
         </aside>
         <div className='sidebar-offset' />

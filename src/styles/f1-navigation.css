@@ -1,4 +1,4 @@
-/* F1 2.0 Navigation Shell — Frosted Pit-Wall top bar, quick-search trigger, dropdowns & sidebar rhythm. */
+/* F1 2.0 Navigation Shell — Frosted Pit-Wall top bar, theme menu, sidebar utility dock & dropdowns. */
 
 .f1-site-header {
   --f1-nav-font-size: 14.5px;
@@ -33,62 +33,172 @@
   height: 30px;
 }
 
-/* Quick-Search Command Trigger inside Desktop Sidebar Header */
-.f1-site-quick-search-wrap {
-  display: flex;
-  align-items: center;
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 400px;
-}
-
-.f1-quick-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 40px;
-  padding: 0 10px 0 14px;
+/* 3-State Appearance Theme Dropdown Menu (Portal) */
+.f1-theme-menu {
+  position: fixed;
+  z-index: 1001;
+  display: grid;
+  gap: 2px;
+  min-width: 176px;
+  padding: 6px;
   border: 1px solid var(--ptv-line);
-  border-radius: var(--f1-radius-pill, 999px);
-  background: var(--ptv-panel);
+  border-radius: 14px;
+  background: var(--f1-glass-strong, var(--ptv-elevated));
+  box-shadow: var(--f1-glass-highlight), var(--f1-shadow-lg);
+  animation: ptv-drop 160ms var(--ptv-ease) backwards;
+}
+
+.f1-theme-menu[data-placement='top'] {
+  animation-name: f1-rise;
+}
+
+@keyframes f1-rise {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+    scale: 0.98;
+  }
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .f1-theme-menu {
+    backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+  }
+}
+
+.f1-theme-menu-heading {
+  padding: 5px 10px 6px;
   color: var(--ptv-muted);
+  font-family: var(--f1-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.f1-theme-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--f1-radius-sm, 8px);
+  background: transparent;
+  color: var(--ptv-text);
   font-size: 13.5px;
-  text-decoration: none;
-  box-shadow: var(--f1-shadow-xs);
-  transition:
-    border-color var(--f1-fast, 150ms) var(--ptv-ease),
-    background-color var(--f1-fast, 150ms) var(--ptv-ease),
-    box-shadow var(--f1-fast, 150ms) var(--ptv-ease),
-    color var(--f1-fast, 150ms) var(--ptv-ease);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--ptv-ease), color 140ms var(--ptv-ease);
 }
 
-.f1-quick-search-icon {
-  flex-shrink: 0;
+.f1-theme-menu-item svg {
   color: var(--ptv-muted);
-  transition: color var(--f1-fast, 150ms) var(--ptv-ease);
 }
 
-.f1-quick-search-placeholder {
+.f1-theme-menu-item[data-active='true'] {
+  background: var(--ptv-selected);
+  color: var(--ptv-accent);
+  font-weight: 600;
+  --ptv-muted: var(--ptv-muted-on-soft);
+  --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
+  --ptv-accent: var(--ptv-accent-on-soft);
+  --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
+}
+
+.f1-theme-menu-item[data-active='true'] svg {
+  color: inherit;
+}
+
+.f1-theme-menu-label {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.f1-quick-search-badge {
-  flex-shrink: 0;
-  padding: 3px 8px;
-  border: 1px solid var(--ptv-line);
-  border-radius: var(--f1-radius-pill, 999px);
-  background: var(--ptv-soft);
-  color: var(--ptv-muted-on-soft);
-  font-family: var(--f1-mono);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
+.f1-theme-menu-hint {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(var(--apex-line-rgb) / 0.45);
+  color: var(--ptv-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.f1-theme-menu-item[data-active='true'] .f1-theme-menu-hint {
+  background: rgb(var(--apex-accent-rgb) / 0.14);
+  color: var(--ptv-accent);
+}
+
+.f1-theme-menu-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Sidebar Bottom Fixed Utility Dock (Theme Dropdown + Notifications + Account) */
+.ptv-sidebar-footer {
+  flex: none;
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgb(var(--apex-line-rgb) / 0.55);
+  background: linear-gradient(180deg, transparent 0%, rgb(var(--apex-soft-rgb) / 0.28) 100%);
+}
+
+.ptv-sidebar-utilities {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.65);
+  border-radius: 12px;
+  background: rgb(var(--apex-soft-rgb) / 0.55);
+}
+
+.ptv-sidebar-utilities :is(.ptv-theme-toggle, .f1-icon-button, .ptv-account-trigger) {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--f1-radius-sm, 8px);
+  color: var(--ptv-muted);
+}
+
+.ptv-sidebar-utilities .ptv-account-trigger {
+  border-radius: 50%;
+}
+
+.ptv-sidebar-utilities :is(.ptv-theme-toggle, .f1-icon-button) svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+}
+
+.ptv-sidebar-utilities .ptv-theme-toggle[data-open='true'],
+.f1-channel-actions .ptv-theme-toggle[data-open='true'] {
+  background: var(--ptv-selected);
+  border-color: rgb(var(--apex-accent-rgb) / 0.28);
+  color: var(--ptv-accent);
+}
+
+.ptv-sidebar[data-collapsed='true'] .ptv-sidebar-footer {
+  padding: 10px 10px 12px;
+}
+
+.ptv-sidebar[data-collapsed='true'] .ptv-sidebar-utilities {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 4px;
 }
 
 /* Primary Horizontal Navigation (Playback & Workspace Top Layout) */
@@ -325,7 +435,8 @@
   transform: scale(0.94);
 }
 
-html.dark .f1-channel-actions .ptv-theme-toggle {
+html.dark .f1-channel-actions .ptv-theme-toggle,
+html.dark .ptv-sidebar-utilities .ptv-theme-toggle {
   color: var(--ptv-muted);
 }
 
@@ -473,7 +584,7 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   }
 
   .ptv-page[data-layout='sidebar'][data-page='home'] .ptv-page-main {
-    padding-top: 12px;
+    padding-top: 20px;
   }
 
   .ptv-page[data-layout='sidebar'] .ptv-page-main .apex-page {
@@ -656,15 +767,9 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .f1-quick-search:hover {
-    border-color: rgb(var(--apex-accent-rgb) / 0.45);
-    background: var(--ptv-surface);
+  .f1-theme-menu-item:hover:not([data-active='true']) {
+    background: var(--ptv-soft);
     color: var(--ptv-text);
-    box-shadow: var(--f1-shadow-sm);
-  }
-
-  .f1-quick-search:hover .f1-quick-search-icon {
-    color: var(--ptv-accent);
   }
 
   .f1-site-link:hover,
@@ -686,8 +791,11 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
 
   .f1-channel-actions .ptv-theme-toggle:hover,
   html.dark .f1-channel-actions .ptv-theme-toggle:hover,
-  .f1-channel-actions .f1-icon-button:hover {
-    background: var(--ptv-soft);
+  .f1-channel-actions .f1-icon-button:hover,
+  .ptv-sidebar-utilities .ptv-theme-toggle:hover,
+  html.dark .ptv-sidebar-utilities .ptv-theme-toggle:hover,
+  .ptv-sidebar-utilities .f1-icon-button:hover {
+    background: var(--ptv-panel);
     border-color: var(--ptv-line);
     color: var(--ptv-text);
   }
@@ -699,7 +807,8 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .f1-quick-search,
+  .f1-theme-menu,
+  .f1-theme-menu-item,
   .f1-site-link,
   .f1-site-dropdown > summary,
   .f1-site-dropdown > summary svg,
