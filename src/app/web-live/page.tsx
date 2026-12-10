@@ -945,7 +945,7 @@ export default function WebLivePage() {
                           onClick={() => handleSourceClick(source)}
                           disabled={webLiveSync.shouldDisableControls}
                           aria-pressed={isActive}
-                          className={`f1-tv-card w-full rounded-xl border p-2.5 text-left transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.99] ${
+                          className={`f1-broadcast-item block w-full rounded-xl border p-2.5 text-left transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.99] ${
                             isActive
                               ? 'border-apex-accent/45 bg-apex-selected/85'
                               : 'border-apex-line/60 bg-apex-panel/60 hover:border-apex-line hover:bg-apex-soft/70'
