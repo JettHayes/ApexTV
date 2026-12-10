@@ -181,7 +181,94 @@
   color: var(--ptv-accent);
 }
 
-/* Split Workspace (Collapsible History Sidebar + Main Conversation Pane) */
+/* Play Page Embedded Companion Bar (slim, clean, zero redundant modal chrome) */
+.f1-ai-embedded-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgb(var(--apex-line-rgb) / 0.55);
+  background: var(--ptv-surface);
+}
+
+.f1-ai-embedded-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.f1-ai-embedded-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.72);
+  border-radius: 9px;
+  background: var(--ptv-panel);
+  color: var(--ptv-text);
+  font-size: 12px;
+  font-weight: 580;
+  cursor: pointer;
+  transition: background-color 150ms var(--ptv-ease), border-color 150ms var(--ptv-ease), color 150ms var(--ptv-ease);
+}
+
+.f1-ai-embedded-pill:hover:not(:disabled),
+.f1-ai-embedded-pill[data-active='true'] {
+  border-color: rgb(var(--apex-accent-rgb) / 0.45);
+  background: var(--ptv-selected);
+  color: var(--ptv-accent);
+}
+
+.f1-ai-embedded-pill--accent {
+  border-color: rgb(var(--apex-accent-rgb) / 0.36);
+  background: var(--ptv-selected);
+  color: var(--ptv-accent);
+}
+
+.f1-ai-embedded-pill--accent:hover:not(:disabled) {
+  border-color: var(--ptv-accent);
+  background: rgb(var(--apex-accent-rgb) / 0.16);
+}
+
+.f1-ai-embedded-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgb(var(--apex-accent-rgb) / 0.14);
+  color: var(--ptv-accent);
+  font-family: var(--f1-mono);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.f1-ai-embedded-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ptv-muted);
+  cursor: pointer;
+  transition: background-color 140ms var(--ptv-ease), border-color 140ms var(--ptv-ease), color 140ms var(--ptv-ease);
+}
+
+.f1-ai-embedded-icon:hover:not(:disabled) {
+  background: var(--ptv-soft);
+  border-color: rgb(var(--apex-line-rgb) / 0.7);
+  color: var(--ptv-text);
+}
+
+/* Split Workspace (Animated Collapsible History Sidebar + Main Conversation Pane) */
 .f1-ai-workspace {
   position: relative;
   display: flex;
@@ -199,14 +286,62 @@
   min-height: 0;
 }
 
+.f1-ai-history-backdrop {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgb(11 16 19 / 0.34);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ptv-ease);
+}
+
 .f1-ai-history {
+  display: flex;
+  flex: none;
+  width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid transparent;
+  background: var(--ptv-surface);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    width 260ms var(--ptv-ease),
+    opacity 200ms var(--ptv-ease),
+    border-color 220ms var(--ptv-ease),
+    visibility 0s linear 260ms;
+}
+
+.f1-ai-history[data-open='true'] {
+  width: 248px;
+  border-right-color: rgb(var(--apex-line-rgb) / 0.65);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    width 260ms var(--ptv-ease),
+    opacity 200ms var(--ptv-ease),
+    border-color 220ms var(--ptv-ease),
+    visibility 0s linear 0s;
+}
+
+.f1-ai-history-inner {
   display: flex;
   flex-direction: column;
   width: 248px;
-  flex: none;
+  min-width: 248px;
+  height: 100%;
   min-height: 0;
-  border-right: 1px solid rgb(var(--apex-line-rgb) / 0.65);
-  background: var(--ptv-surface);
+  transform: translateX(-10px);
+  transition: transform 260ms var(--ptv-ease);
+}
+
+.f1-ai-history[data-open='true'] .f1-ai-history-inner {
+  transform: translateX(0);
 }
 
 .f1-ai-history-top {
@@ -382,14 +517,54 @@
   color: var(--ptv-error);
 }
 
-/* Narrow / Drawer / Embedded: History sidebar overlays main pane cleanly */
+/* Narrow / Drawer / Embedded: History sidebar smoothly slides over main pane with backdrop */
+.f1-ai-embedded .f1-ai-history-backdrop,
+.f1-ai-overlay[data-mode='drawer'] .f1-ai-history-backdrop {
+  display: block;
+}
+
+.f1-ai-embedded .f1-ai-history-backdrop[data-open='true'],
+.f1-ai-overlay[data-mode='drawer'] .f1-ai-history-backdrop[data-open='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .f1-ai-embedded .f1-ai-history,
 .f1-ai-overlay[data-mode='drawer'] .f1-ai-history {
   position: absolute;
   inset: 0 auto 0 0;
   z-index: 5;
-  width: min(260px, 84%);
+  width: min(264px, 84%);
+  border-right: 1px solid rgb(var(--apex-line-rgb) / 0.72);
   box-shadow: var(--f1-shadow-lg);
+  transform: translateX(-100%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 260ms var(--ptv-ease),
+    opacity 200ms var(--ptv-ease),
+    visibility 0s linear 260ms;
+}
+
+.f1-ai-embedded .f1-ai-history[data-open='true'],
+.f1-ai-overlay[data-mode='drawer'] .f1-ai-history[data-open='true'] {
+  width: min(264px, 84%);
+  transform: translateX(0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    transform 260ms var(--ptv-ease),
+    opacity 200ms var(--ptv-ease),
+    visibility 0s linear 0s;
+}
+
+.f1-ai-embedded .f1-ai-history-inner,
+.f1-ai-overlay[data-mode='drawer'] .f1-ai-history-inner {
+  width: 100%;
+  min-width: 0;
+  transform: none;
 }
 
 /* Conversation Reading Canvas */
@@ -840,10 +1015,11 @@
   transform: scale(0.985);
 }
 
-/* Unified Focus-Ring Input Box */
+/* Unified Focus-Ring Input Box (overflow:hidden + transparent textarea prevents .ptv-page bg clipping top corners) */
 .f1-ai-input-shell {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   border: 1px solid rgb(var(--apex-line-rgb) / 0.85);
   border-radius: 16px;
   background: var(--ptv-panel);
@@ -856,6 +1032,7 @@
   box-shadow: 0 0 0 3px rgb(var(--apex-accent-rgb) / 0.14);
 }
 
+html[data-moontvplus] .f1-ai-input-shell textarea,
 .f1-ai-input-shell textarea {
   width: 100%;
   min-height: 44px;
@@ -863,8 +1040,11 @@
   resize: none;
   padding: 12px 15px 6px;
   border: 0;
+  border-radius: 0;
   outline: none;
   background: transparent;
+  background-color: transparent;
+  box-shadow: none;
   color: var(--ptv-text);
   font-size: 14px;
   line-height: 1.55;
@@ -967,17 +1147,27 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
   font-size: 12px;
 }
 
-/* Compact Embedded / Narrow Drawer Overrides */
-.f1-ai-embedded .f1-ai-header {
-  padding: 12px 16px;
+/* Dedicated Play-Page Embedded Companion Polish */
+.f1-ai-embedded .f1-ai-conversation {
+  padding: 14px 14px 18px;
 }
 
-.f1-ai-embedded .f1-ai-conversation {
-  padding: 16px;
+.f1-ai-embedded .f1-ai-turn {
+  gap: 0;
+  margin-bottom: 16px;
+}
+
+.f1-ai-embedded .f1-ai-turn--assistant .f1-ai-avatar {
+  display: none;
+}
+
+.f1-ai-embedded .f1-ai-markdown {
+  font-size: 13.5px;
+  line-height: 1.72;
 }
 
 .f1-ai-embedded .f1-ai-composer {
-  padding: 10px 14px 14px;
+  padding: 10px 12px 12px;
 }
 
 .f1-ai-embedded .f1-ai-suggestions-grid,
@@ -985,17 +1175,69 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.f1-ai-embedded .f1-ai-suggestions-grid > button {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.f1-ai-embedded .f1-ai-input-shell {
+  border-radius: 14px;
+}
+
+.f1-ai-embedded .f1-ai-input-shell textarea {
+  min-height: 40px;
+  padding: 10px 12px 4px;
+  font-size: 13.5px;
+}
+
 .f1-ai-embedded .f1-ai-shortcut-hint {
   display: none;
 }
 
 @media (max-width: 767px) {
+  .f1-ai-history-backdrop {
+    display: block;
+  }
+
+  .f1-ai-history-backdrop[data-open='true'] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
   .f1-ai-history {
     position: absolute;
     inset: 0 auto 0 0;
     z-index: 5;
     width: min(268px, 84%);
+    border-right: 1px solid rgb(var(--apex-line-rgb) / 0.72);
     box-shadow: var(--f1-shadow-lg);
+    transform: translateX(-100%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 260ms var(--ptv-ease),
+      opacity 200ms var(--ptv-ease),
+      visibility 0s linear 260ms;
+  }
+
+  .f1-ai-history[data-open='true'] {
+    width: min(268px, 84%);
+    transform: translateX(0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform 260ms var(--ptv-ease),
+      opacity 200ms var(--ptv-ease),
+      visibility 0s linear 0s;
+  }
+
+  .f1-ai-history-inner {
+    width: 100%;
+    min-width: 0;
+    transform: none;
   }
 
   .f1-ai-history-delete {
@@ -1058,6 +1300,9 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
 @media (prefers-reduced-motion: reduce) {
   .f1-ai-overlay,
   .f1-ai-overlay .f1-ai-reference,
+  .f1-ai-history,
+  .f1-ai-history-inner,
+  .f1-ai-history-backdrop,
   .f1-ai-tools-chevron {
     transition: none;
   }

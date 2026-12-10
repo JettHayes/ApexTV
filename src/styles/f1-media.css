@@ -329,34 +329,57 @@ html[data-moontvplus] #djplayer.f1-duanju-player .drawer { border-top: 1px solid
   display: flex;
   flex: none;
   width: 100%;
-  gap: 4px;
-  padding: 6px;
+  gap: 2px;
+  padding: 6px 10px 0;
   overflow-x: auto;
-  background: var(--ptv-soft);
-  border-bottom: 1px solid var(--ptv-line);
-  --ptv-muted: var(--ptv-muted-on-soft);
-  --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
-  --ptv-accent: var(--ptv-accent-on-soft);
-  --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
+  background: var(--ptv-panel);
+  border-bottom: 1px solid rgb(var(--apex-line-rgb) / 0.72);
 }
 
 .f1-film-side-tabs button {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
-  min-height: 38px;
-  padding: 8px;
+  min-height: 40px;
+  padding: 8px 10px 10px;
   border: 0;
-  border-radius: var(--f1-radius-sm, 8px);
+  border-radius: 8px 8px 0 0;
+  background: transparent;
   color: var(--ptv-muted);
   font-size: 13px;
   font-weight: 600;
-  transition: background-color 150ms, color 150ms, box-shadow 150ms;
+  cursor: pointer;
+  transition: color 150ms var(--ptv-ease), background-color 150ms var(--ptv-ease);
+}
+
+.f1-film-side-tabs button::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--ptv-accent);
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 200ms var(--ptv-ease), opacity 160ms var(--ptv-ease);
+}
+
+.f1-film-side-tabs button:hover:not([aria-pressed='true']) {
+  color: var(--ptv-text);
+  background: rgb(var(--apex-soft-rgb) / 0.45);
 }
 
 .f1-film-side-tabs button[aria-pressed='true'] {
-  background: var(--ptv-surface);
+  background: transparent;
   color: var(--ptv-accent);
-  box-shadow: var(--f1-shadow-xs);
+  box-shadow: none;
+}
+
+.f1-film-side-tabs button[aria-pressed='true']::after {
+  transform: scaleX(1);
+  opacity: 1;
 }
 
 .f1-film-side-info[hidden],
