@@ -4,7 +4,7 @@ import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-erro
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 
-import { Bot, ChevronDown, Copy, Loader2, RefreshCw, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { Bot, Check, ChevronDown, Copy, Loader2, Maximize2, Minimize2, RefreshCw, Send, Sparkles, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -271,6 +271,8 @@ export default function AIChatPanel({
   ]);
   const [input, setInput] = useState('');
   const [suggestionOffset, setSuggestionOffset] = useState(0);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [showSuggestionsInChat, setShowSuggestionsInChat] = useState(false);
   const [copiedContent, setCopiedContent] = useState('');
   const [copyError, setCopyError] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -435,46 +437,38 @@ export default function AIChatPanel({
       }
 
       return (
-        <div
-          key={segmentIndex}
-          className='not-prose overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm ring-1 ring-black/5 dark:border-gray-700 dark:bg-gray-900 dark:ring-white/10'
-        >
-          <div className='overflow-x-auto'>
-            <table className='m-0 min-w-full border-separate border-spacing-0 text-left text-sm'>
+        <div key={segmentIndex} className='f1-ai-table-wrap not-prose'>
+          <div className='f1-ai-table-scroll'>
+            <table className='f1-ai-table'>
               <thead>
-                <tr className="bg-apex-selected dark:bg-apex-selected/40">
-                {segment.header.map((cell, cellIndex) => (
-                  <th
-                    key={cellIndex}
-                    className='whitespace-nowrap border-b border-gray-200 px-4 py-3 font-semibold text-gray-800 first:rounded-tl-xl last:rounded-tr-xl dark:border-gray-700 dark:text-gray-100'
-                    style={{ textAlign: segment.align[cellIndex] }}
-                  >
-                    <ReactMarkdown components={inlineMarkdownComponents}>
-                      {transformLightweightGfm(convertTitleToLink(cell))}
-                    </ReactMarkdown>
-                  </th>
-                ))}
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-100 dark:divide-gray-800'>
-              {segment.rows.map((row, rowIndex) => (
-                <tr
-                  key={rowIndex}
-                  className="transition-colors odd:bg-white even:bg-gray-50/70 hover:bg-apex-selected/70 dark:odd:bg-gray-900 dark:even:bg-gray-800/40 dark:hover:bg-apex-selected/25"
-                >
-                  {row.map((cell, cellIndex) => (
-                    <td
+                <tr>
+                  {segment.header.map((cell, cellIndex) => (
+                    <th
                       key={cellIndex}
-                      className='px-4 py-3 align-top leading-relaxed text-gray-700 dark:text-gray-200'
                       style={{ textAlign: segment.align[cellIndex] }}
                     >
                       <ReactMarkdown components={inlineMarkdownComponents}>
                         {transformLightweightGfm(convertTitleToLink(cell))}
                       </ReactMarkdown>
-                    </td>
+                    </th>
                   ))}
                 </tr>
-              ))}
+              </thead>
+              <tbody>
+                {segment.rows.map((row, rowIndex) => (
+                  <tr key={rowIndex}>
+                    {row.map((cell, cellIndex) => (
+                      <td
+                        key={cellIndex}
+                        style={{ textAlign: segment.align[cellIndex] }}
+                      >
+                        <ReactMarkdown components={inlineMarkdownComponents}>
+                          {transformLightweightGfm(convertTitleToLink(cell))}
+                        </ReactMarkdown>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -578,6 +572,16 @@ export default function AIChatPanel({
   useEffect(() => {
     onStreamingChange?.(isStreaming);
   }, [isStreaming, onStreamingChange]);
+
+  // 弹窗模式下按 Escape 关闭
+  useEffect(() => {
+    if (!isOpen || embedded || useDrawer) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isOpen, embedded, useDrawer, onClose]);
 
   // 自动聚焦输入框和防止背景滚动
   useEffect(() => {
@@ -883,6 +887,7 @@ export default function AIChatPanel({
     // 重置消息为欢迎消息
     setCopiedContent('');
     setCopyError('');
+    setShowSuggestionsInChat(false);
     clearToolChain();
     setMessages([{ role: 'assistant', content: welcomeMessage }]);
 
@@ -906,75 +911,218 @@ export default function AIChatPanel({
     { label: '推荐一部悬疑剧', question: '推荐一部情节紧凑的悬疑剧。' },
   ];
   const visibleSuggestions = Array.from({ length: 3 }, (_, index) => suggestions[(suggestionOffset + index) % suggestions.length]);
+  const hasUserMessages = messages.some((item) => item.role === 'user');
+  const shouldShowSuggestions = !hasUserMessages || showSuggestionsInChat;
   const toolSummary = (items: ToolChainItem[], live: boolean) => items.length > 0 ? (
-    <details className='f1-ai-tools' open>
-      <summary><Sparkles size={14} aria-hidden /><span>调用工具</span><small>{items.length} 项</small><ChevronDown size={14} aria-hidden /></summary>
+    <details className='f1-ai-tools' open={live}>
+      <summary>
+        <Sparkles size={13} aria-hidden />
+        <span>{live ? '正在调用工具' : '已调用工具'}</span>
+        <small>{items.length} 项</small>
+        <ChevronDown size={13} className='f1-ai-tools-chevron' aria-hidden />
+      </summary>
       <div>{renderToolChain(items, live)}</div>
     </details>
   ) : null;
 
   const modalContent = (
-    <div className={embedded ? 'f1-ai-embedded' : 'f1-ai-overlay fixed inset-0 z-[1002] flex transition-[opacity,visibility] duration-200 ' + (isOpen ? 'opacity-100' : 'invisible pointer-events-none opacity-0') + (useDrawer ? ' pointer-events-none items-stretch justify-end' : ' items-center justify-center')}
-      data-mode={embedded ? 'embedded' : useDrawer ? 'drawer' : 'dialog'} aria-hidden={!isOpen}
-      onClick={(event) => { if (!useDrawer && event.target === event.currentTarget && isOpen) onClose(); }}>
-      <section role={embedded ? undefined : 'dialog'} aria-modal={embedded ? undefined : !useDrawer} aria-label='AI 问片助手'
-        className={'f1-ai-panel f1-ai-reference pointer-events-auto flex flex-col overflow-hidden ' + (useDrawer ? drawerWidth : '') + (useDrawer && !isOpen ? ' translate-x-full' : '')}>
+    <div
+      className={embedded ? 'f1-ai-embedded' : 'f1-ai-overlay fixed inset-0 z-[1002] flex transition-[opacity,visibility] duration-200 ' + (isOpen ? 'opacity-100' : 'invisible pointer-events-none opacity-0') + (useDrawer ? ' pointer-events-none items-stretch justify-end' : ' items-center justify-center')}
+      data-mode={embedded ? 'embedded' : useDrawer ? 'drawer' : 'dialog'}
+      data-expanded={!embedded && !useDrawer && isExpanded ? 'true' : undefined}
+      aria-hidden={!isOpen}
+      onClick={(event) => { if (!useDrawer && event.target === event.currentTarget && isOpen) onClose(); }}
+    >
+      <section
+        role={embedded ? undefined : 'dialog'}
+        aria-modal={embedded ? undefined : !useDrawer}
+        aria-label='AI 问片助手'
+        className={'f1-ai-panel f1-ai-reference pointer-events-auto flex flex-col overflow-hidden ' + (useDrawer ? drawerWidth : '') + (useDrawer && !isOpen ? ' translate-x-full' : '')}
+      >
         <header className='f1-ai-header'>
-          <div className='f1-ai-heading'><Sparkles size={19} aria-hidden /><h2>AI 问片助手</h2></div>
-          <div className='f1-ai-header-actions'>
-            <button type='button' onClick={handleClearContext} disabled={isStreaming} aria-label='清空聊天记录' title='清空聊天记录'><Trash2 size={17} /></button>
-            <button type='button' onClick={onClose} aria-label='关闭 AI 问片'><X size={19} /></button>
-          </div>
-          <p>{context?.title ? '正在讨论：' + context.title + (context.year ? ' (' + context.year + ')' : '') : '为你解答剧情、角色与观影问题'}</p>
-        </header>
-        <div ref={conversationRef} className='f1-ai-conversation' onScroll={(event) => {
-          const box = event.currentTarget;
-          followLatestRef.current = box.scrollHeight - box.clientHeight - box.scrollTop < 64;
-        }}>
-          {messages.map((message, index) => (
-            <article key={index} className={'f1-ai-turn f1-ai-turn--' + message.role}>
-              <span className='f1-ai-avatar' aria-hidden='true'>{message.role === 'user' ? userAvatarText : <Bot size={17} />}</span>
-              <div className='f1-ai-bubble'>
-                {message.role === 'user' ? <p>{message.content}</p> : <>
-                  {message.toolCalls && toolSummary(message.toolCalls as ToolChainItem[], false)}
-                  {isStreaming && index === messages.length - 1 && toolSummary(toolChain, true)}
-                  <div className='f1-ai-markdown prose prose-sm max-w-none dark:prose-invert'>{renderAssistantContent(message.content)}</div>
-                  {message.error && index === messages.length - 1 && !isStreaming && message.retryMessage && (
-                    <button type='button' className='f1-ai-retry' onClick={() => handleSendMessage(message.retryMessage)}><RefreshCw size={14} />重试</button>
-                  )}
-                  {isStreaming && index === messages.length - 1 && !message.content && toolChain.length === 0 && (
-                    <div className='f1-ai-thinking' role='status'><Loader2 size={16} className='animate-spin' /><span>AI 正在思考…</span></div>
-                  )}
-                  {message.content && !(isStreaming && index === messages.length - 1) && (
-                    <div className='f1-ai-message-actions'>
-                      <button type='button' onClick={async () => {
-                        setCopyError('');
-                        try { await navigator.clipboard.writeText(message.content); setCopiedContent(message.content); }
-                        catch { setCopyError('复制失败，请选中回复文字手动复制。'); }
-                      }} aria-label='复制回复'><Copy size={14} />{copiedContent === message.content ? '已复制' : '复制'}</button>
-                    </div>
-                  )}
-                </>}
+          <div className='f1-ai-header-main'>
+            <span className='f1-ai-brand-badge' aria-hidden='true'>
+              <Sparkles size={16} />
+            </span>
+            <div className='f1-ai-header-copy'>
+              <div className='f1-ai-heading'>
+                <h2>AI 问片助手</h2>
+                {context?.title && (
+                  <span className='f1-ai-context-pill' title={context.title}>
+                    {context.title}{context.year ? ` (${context.year})` : ''}
+                  </span>
+                )}
               </div>
-            </article>
-          ))}
-          <div className='f1-ai-scroll-end' aria-hidden='true' />
-        </div>
-        <footer ref={composerRef} className='f1-ai-composer'>
-          <div className='f1-ai-suggestions'>
-            <div><h3><Sparkles size={13} aria-hidden />推荐提问</h3><button type='button' disabled={isStreaming} onClick={() => setSuggestionOffset((value) => (value + 3) % suggestions.length)}><RefreshCw size={12} />换一换</button></div>
-            <div>{visibleSuggestions.map((suggestion) => <button type='button' disabled={isStreaming} key={suggestion.question} onClick={() => { setInput(suggestion.question); inputRef.current?.focus(); }}>{suggestion.label}</button>)}</div>
+              <p>
+                {context?.title
+                  ? '观影领航员已就位 · 剧情解析、角色梳理与同款推荐'
+                  : '观影领航员 · 为你精准选片、解答剧情与影视情报'}
+              </p>
+            </div>
           </div>
-          <div className='f1-ai-input-row'>
-            <textarea ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={handleKeyDown}
-              placeholder={isMobile ? '向 AI 问片助手提问…' : '向 AI 问片助手提问…（Shift+Enter 换行）'}
-              aria-label='向 AI 问片助手提问' disabled={isStreaming} rows={1}
-              onInput={(event) => { const field = event.currentTarget; field.style.height = 'auto'; field.style.height = Math.min(field.scrollHeight, 120) + 'px'; }} />
-            <button type='button' className='f1-ai-send' onClick={() => handleSendMessage()} disabled={!input.trim() || isStreaming} aria-label={isStreaming ? '正在生成回复' : '发送问题'}>
-              {isStreaming ? <Loader2 size={19} className='animate-spin' /> : <Send size={19} />}
+          <div className='f1-ai-header-actions'>
+            {!embedded && !useDrawer && (
+              <button
+                type='button'
+                className='f1-ai-expand-btn'
+                onClick={() => setIsExpanded((prev) => !prev)}
+                aria-label={isExpanded ? '恢复标准窗口' : '切换宽屏阅读'}
+                title={isExpanded ? '恢复标准窗口' : '切换宽屏阅读'}
+              >
+                {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              </button>
+            )}
+            <button type='button' onClick={handleClearContext} disabled={isStreaming} aria-label='清空聊天记录' title='清空聊天记录'>
+              <Trash2 size={16} />
+            </button>
+            <button type='button' onClick={onClose} aria-label='关闭 AI 问片' title='关闭'>
+              <X size={18} />
             </button>
           </div>
-          {copyError && <p className='f1-ai-copy-error' role='status'>{copyError}</p>}
+        </header>
+
+        <div
+          ref={conversationRef}
+          className='f1-ai-conversation'
+          onScroll={(event) => {
+            const box = event.currentTarget;
+            followLatestRef.current = box.scrollHeight - box.clientHeight - box.scrollTop < 64;
+          }}
+        >
+          <div className='f1-ai-stream'>
+            {messages.map((message, index) => (
+              <article key={index} className={'f1-ai-turn f1-ai-turn--' + message.role}>
+                <span className='f1-ai-avatar' aria-hidden='true'>
+                  {message.role === 'user' ? userAvatarText : <Bot size={16} />}
+                </span>
+                <div className='f1-ai-bubble'>
+                  {message.role === 'user' ? (
+                    <p>{message.content}</p>
+                  ) : (
+                    <>
+                      {message.toolCalls && toolSummary(message.toolCalls as ToolChainItem[], false)}
+                      {isStreaming && index === messages.length - 1 && toolSummary(toolChain, true)}
+                      <div className='f1-ai-markdown prose prose-sm max-w-none dark:prose-invert'>
+                        {renderAssistantContent(message.content)}
+                      </div>
+                      {message.error && index === messages.length - 1 && !isStreaming && message.retryMessage && (
+                        <button type='button' className='f1-ai-retry' onClick={() => handleSendMessage(message.retryMessage)}>
+                          <RefreshCw size={14} />重试
+                        </button>
+                      )}
+                      {isStreaming && index === messages.length - 1 && !message.content && toolChain.length === 0 && (
+                        <div className='f1-ai-thinking' role='status'>
+                          <Loader2 size={15} className='animate-spin' />
+                          <span>观影领航员正在整理回复…</span>
+                        </div>
+                      )}
+                      {message.content && !(isStreaming && index === messages.length - 1) && (
+                        <div className='f1-ai-message-actions'>
+                          <button
+                            type='button'
+                            onClick={async () => {
+                              setCopyError('');
+                              try {
+                                await navigator.clipboard.writeText(message.content);
+                                setCopiedContent(message.content);
+                              } catch {
+                                setCopyError('复制失败，请选中回复文字手动复制。');
+                              }
+                            }}
+                            aria-label='复制回复'
+                          >
+                            {copiedContent === message.content ? <Check size={13} /> : <Copy size={13} />}
+                            {copiedContent === message.content ? '已复制' : '复制回复'}
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </article>
+            ))}
+            <div className='f1-ai-scroll-end' aria-hidden='true' />
+          </div>
+        </div>
+
+        <footer ref={composerRef} className='f1-ai-composer'>
+          <div className='f1-ai-composer-inner'>
+            {shouldShowSuggestions && (
+              <div className='f1-ai-suggestions'>
+                <div className='f1-ai-suggestions-head'>
+                  <h3><Sparkles size={13} aria-hidden />推荐提问</h3>
+                  <button
+                    type='button'
+                    disabled={isStreaming}
+                    onClick={() => setSuggestionOffset((value) => (value + 3) % suggestions.length)}
+                  >
+                    <RefreshCw size={12} />换一换
+                  </button>
+                </div>
+                <div className='f1-ai-suggestions-grid'>
+                  {visibleSuggestions.map((suggestion) => (
+                    <button
+                      type='button'
+                      disabled={isStreaming}
+                      key={suggestion.question}
+                      onClick={() => {
+                        setInput(suggestion.question);
+                        setShowSuggestionsInChat(false);
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      {suggestion.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className='f1-ai-input-shell'>
+              <textarea
+                ref={inputRef}
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={isMobile ? '向 AI 问片助手提问…' : '输入想看的题材、片名或剧情问题…'}
+                aria-label='向 AI 问片助手提问'
+                disabled={isStreaming}
+                rows={1}
+                onInput={(event) => {
+                  const field = event.currentTarget;
+                  field.style.height = 'auto';
+                  field.style.height = Math.min(field.scrollHeight, 156) + 'px';
+                }}
+              />
+              <div className='f1-ai-input-bar'>
+                <div className='f1-ai-input-meta'>
+                  {hasUserMessages && (
+                    <button
+                      type='button'
+                      className='f1-ai-suggest-toggle'
+                      data-active={showSuggestionsInChat ? 'true' : undefined}
+                      onClick={() => setShowSuggestionsInChat((prev) => !prev)}
+                      disabled={isStreaming}
+                    >
+                      <Sparkles size={12} aria-hidden />
+                      <span>{showSuggestionsInChat ? '收起灵感' : '推荐提问'}</span>
+                    </button>
+                  )}
+                  {!isMobile && <span className='f1-ai-shortcut-hint'>Enter 发送 · Shift+Enter 换行</span>}
+                </div>
+                <button
+                  type='button'
+                  className='f1-ai-send'
+                  onClick={() => handleSendMessage()}
+                  disabled={!input.trim() || isStreaming}
+                  aria-label={isStreaming ? '正在生成回复' : '发送问题'}
+                >
+                  {isStreaming ? <Loader2 size={17} className='animate-spin' /> : <Send size={16} />}
+                </button>
+              </div>
+            </div>
+            {copyError && <p className='f1-ai-copy-error' role='status'>{copyError}</p>}
+          </div>
         </footer>
       </section>
     </div>
