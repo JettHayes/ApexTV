@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.0.0-007D78?style=flat-square" alt="Apex TV 3.0.0"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.1.0-007D78?style=flat-square" alt="Apex TV 3.1.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-14-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18-007D78?style=flat-square&amp;logo=react" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-4.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
@@ -51,7 +51,7 @@ Apex TV 是一个可自行部署的媒体聚合播放器，基于 [MoonTVPlus](h
 | 音乐空间 | 搜索、榜单、歌单、歌词、播放队列与悬浮播放控制 |
 | 电子书馆 | OPDS 书库与兼容的 Legado 书源，支持搜索、目录、阅读、书架、历史及听书 |
 | 漫画书库 | 推荐、搜索、详情、章节阅读、书架与阅读记录 |
-| AI 与观影室 | AI 问片、共同观影、音乐同步及屏幕共享，按需连接对应服务 |
+| AI 与观影室 | 宽屏 AI 问片（支持多端云同步历史对话）、AI 评论生成、共同观影、音乐同步及屏幕共享，按需连接对应服务 |
 | 管理后台 | 用户权限、内容来源、站点外观、服务接入与通知设置 |
 
 功能入口由站点开关和账号权限控制。持久化存储可让收藏、播放记录等账号数据在多台设备间使用；个人偏好和阅读设置按各功能的设置范围保存。
@@ -60,9 +60,9 @@ Apex TV 是一个可自行部署的媒体聚合播放器，基于 [MoonTVPlus](h
 
 ## 🎨 界面与设备
 
-首页采用电影级轮播主舞台、继续观看与分栏推荐轨，搜索使用独立工作台；桌面侧栏顶栏提供快捷搜索入口，播放与直播页使用专注影院布局。桌面端按浏览与播放场景安排侧栏或顶栏；手机使用磨砂底部导航，平板根据屏幕宽度调整列表、面板与播放器布局。Web TV 提供大屏页面与遥控器导航。
+首页采用一体式暗场轮播展台（含右侧联动片单）、继续观看与分栏推荐轨，搜索使用独立工作台；桌面浏览页收起冗余顶栏，将账号身份卡片、三态外观菜单与通知整合至侧边栏底部，播放与直播页采用双栏专注影院／导播台布局。手机使用磨砂底部导航，平板根据屏幕宽度调整列表、面板与播放器布局，Web TV 提供大屏页面与遥控器导航。
 
-主界面默认跟随系统浅色／深色模式，并支持手动切换与本地持久化保存（首屏零闪烁）。两套主题共用佩特罗纳斯青绿强调色与 `Chakra Petch`、`Plus Jakarta Sans`、`JetBrains Mono` 及 `MiSans` 排版体系，阅读器保留独立的纸色和排版设置。支持的浏览器使用整页主题切换动画，并尊重“减少动态效果”设置。
+主界面每次进入默认跟随系统浅色／深色模式（首屏零闪烁），并支持通过三态下拉菜单在当前会话内随时切换跟随系统、浅色或深色。两套主题共用佩特罗纳斯青绿强调色与 `Chakra Petch`、`Plus Jakarta Sans`、`JetBrains Mono` 及 `MiSans` 排版体系，阅读器保留独立的纸色和排版设置。支持的浏览器使用整页主题切换动画，并尊重“减少动态效果”设置。
 
 视频编码、自动播放、画中画、超分和外部播放器唤起能力取决于设备与浏览器。PWA 可安装到设备，但安装本身不会下载媒体内容。
 

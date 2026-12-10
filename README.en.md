@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.0.0-007D78?style=flat-square" alt="Apex TV 3.0.0"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.1.0-007D78?style=flat-square" alt="Apex TV 3.1.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-14-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18-007D78?style=flat-square&amp;logo=react" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-4.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
@@ -51,7 +51,7 @@ The project primarily targets Vercel deployment. Its redesigned F1 2.0 visual sy
 | Music | Search, charts, playlists, lyrics, a playback queue, and floating playback controls |
 | E-books | OPDS and compatible Legado sources, with search, chapters, reading, shelves, history, and read-aloud controls |
 | Manga | Recommendations, search, details, chapter reading, shelves, and reading history |
-| AI and watch rooms | An AI media assistant, shared viewing, music synchronization, and screen sharing through configured services |
+| AI and watch rooms | Wide-screen AI media assistant with cloud-synced multi-device history, AI comment generation, shared viewing, music synchronization, and screen sharing through configured services |
 | Administration | Users, permissions, content sources, appearance, connected services, and notifications |
 
 Entries depend on site settings and account permissions. Persistent storage makes account data such as favorites and playback history available across devices. Preferences and reading settings follow the storage scope of each feature.
@@ -60,9 +60,9 @@ Entries depend on site settings and account permissions. Persistent storage make
 
 ## 🎨 Interface and devices
 
-The home page features a cinematic hero stage, continue watching, and tabbed discovery rails, while search lives on its own workspace with a quick-search pill in the desktop sidebar header. Desktop layouts switch between side and top navigation for browsing and playback; phones use frosted bottom navigation, tablets adapt lists, panels, and players to available width, and Web TV provides a 10-foot interface with remote navigation.
+The home page features a unified obsidian hero showcase with a linked playlist rail, continue watching, and tabbed discovery rails, while search lives on its own workspace. Desktop browsing pages remove the redundant top bar and anchor the profile card, three-state theme menu, and notifications cleanly at the bottom of the sidebar, while playback and live pages use focused dual-column cinema/broadcast layouts. Phones use frosted bottom navigation, tablets adapt lists, panels, and players to available width, and Web TV provides a 10-foot interface with remote navigation.
 
-The main interface follows the system light/dark appearance by default and persists manual theme toggles locally without initial paint flash. Both themes share Petronas teal accents and a refined typographic stack (`Chakra Petch`, `Plus Jakarta Sans`, `JetBrains Mono`, and `MiSans`), while the reader keeps its own paper colors and typography settings. Supported browsers use a full-page theme transition and respect reduced-motion preferences.
+The main interface follows the system light/dark appearance on every visit without initial paint flash, with a three-state dropdown (`System` / `Light` / `Dark`) for per-session switching. Both themes share Petronas teal accents and a refined typographic stack (`Chakra Petch`, `Plus Jakarta Sans`, `JetBrains Mono`, and `MiSans`), while the reader keeps its own paper colors and typography settings. Supported browsers use a full-page theme transition and respect reduced-motion preferences.
 
 Codec support, autoplay, picture-in-picture, upscaling, and external player links vary by device and browser. The PWA can be installed, but installation does not download media.
 
