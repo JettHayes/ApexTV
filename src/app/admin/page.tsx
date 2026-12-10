@@ -17661,7 +17661,7 @@ const AIConfigComponent = ({
               className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100'
             />
             <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
-              当用户在首页或没有视频上下文时打开AI问片，将显示此默认消息
+              当用户在首页或没有视频上下文时打开AI问片，将显示此默认消息（支持 Markdown 格式与 Emoji，兼容纯文本换行）
             </p>
           </div>
 
@@ -17677,7 +17677,7 @@ const AIConfigComponent = ({
               className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100'
             />
             <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
-              当用户在视频卡片或播放页打开AI问片时，将显示此默认消息。支持使用{' '}
+              当用户在视频卡片或播放页打开AI问片时，将显示此默认消息（支持 Markdown 格式与 Emoji）。支持使用{' '}
               <code className='px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono'>
                 {'{title}'}
               </code>{' '}
@@ -19162,11 +19162,8 @@ function AdminPageClient() {
   const [error, setError] = useState<string | null>(null);
   const [role, setRole] = useState<'owner' | 'admin' | null>(null);
   const [showResetConfigModal, setShowResetConfigModal] = useState(false);
-  // 所有屏幕共用当前区块，保存刷新后仍停留在原区块。
-  const [activeKey, setActiveKey] = useState<string>(() => {
-    if (typeof window === 'undefined') return 'siteConfig';
-    return localStorage.getItem('admin_active_section') || 'siteConfig';
-  });
+  // 每次进入管理后台默认选中第一项「站点配置」，避免跨次停留在隐蔽靠下栏目
+  const [activeKey, setActiveKey] = useState<string>('siteConfig');
   const [finderOpen, setFinderOpen] = useState(false);
   const [finderQuery, setFinderQuery] = useState('');
   const [finderSearch, setFinderSearch] = useState('');
@@ -19347,9 +19344,6 @@ function AdminPageClient() {
   const selectSection = (key: string, find?: string) => {
     setActiveKey(key);
     setFindRequest(find ? { text: find, nonce: Date.now() } : null);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('admin_active_section', key);
-    }
     // 首次进入用户管理时懒加载用户列表
     if (key === 'userConfig' && !usersV2) {
       fetchUsersV2();
@@ -19776,19 +19770,17 @@ function AdminPageClient() {
     <PageLayout activePath='/admin' navigationMode='workspace'>
       <div className='apex-admin-page'>
         <div className='apex-admin-container'>
-          {/* 标题与维护操作 */}
+          {/* 精简单行工作区顶栏 */}
           <div className='apex-admin-header'>
             <div className='apex-admin-heading'>
-              <span className='apex-admin-eyebrow'><Settings size={14} aria-hidden />管理后台</span>
               <div className='apex-admin-title-row'>
-                <h1 className='apex-admin-title'>管理员设置</h1>
+                <h1 className='apex-admin-title'>控制台</h1>
+                <span className='apex-admin-role'>{role === 'owner' ? '站长' : '管理员'}</span>
                 <AppVersion variant='badge' />
               </div>
-              <p className='apex-admin-context'><span className='apex-admin-role'>{role === 'owner' ? '站长' : '管理员'}</span><span>{sections.length} 个配置视图</span></p>
             </div>
             {config && role === 'owner' && (
               <div className='apex-admin-maintenance'>
-                <p className='apex-admin-maintenance-label'>配置维护</p>
                 <div className='apex-admin-maintenance-actions'>
                   <button
                     type='button'
@@ -19796,7 +19788,7 @@ function AdminPageClient() {
                     className='apex-admin-maintain apex-admin-maintain--danger'
                     disabled={isLoading('resetConfig')}
                   >
-                    <RotateCcw size={16} aria-hidden />
+                    <RotateCcw size={15} aria-hidden />
                     重置配置
                   </button>
                   <button
@@ -19805,7 +19797,7 @@ function AdminPageClient() {
                     className='apex-admin-maintain apex-admin-maintain--reload'
                     disabled={isLoading('reloadConfig')}
                   >
-                    <RefreshCw size={16} aria-hidden />
+                    <RefreshCw size={15} aria-hidden />
                     {isLoading('reloadConfig') ? '重载中' : '重载配置'}
                   </button>
                 </div>
