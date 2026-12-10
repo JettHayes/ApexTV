@@ -2,9 +2,22 @@
 /* AI Ask Assistant — Spacious Editorial Workspace (dialog / wide / drawer / embedded) */
 .f1-ai-overlay[data-mode='dialog'] {
   padding: 20px;
-  background: var(--f1-scrim);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgb(9 14 17 / 0.68);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--f1-dur-exit, 150ms) var(--f1-ease-exit, ease-in),
+    visibility 0s linear var(--f1-dur-exit, 150ms);
+}
+
+.f1-ai-overlay[data-mode='dialog'][data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 210ms var(--f1-ease-enter, var(--ptv-ease)),
+    visibility 0s linear 0s;
 }
 
 .f1-ai-reference {
@@ -17,7 +30,6 @@
   background: var(--ptv-elevated);
   color: var(--ptv-text);
   box-shadow: var(--f1-shadow-lg);
-  transition: width 220ms var(--ptv-ease), height 220ms var(--ptv-ease), border-radius 220ms var(--ptv-ease);
 }
 
 .f1-ai-overlay[data-mode='dialog'] .f1-ai-reference::before {
@@ -33,10 +45,19 @@
 
 .f1-ai-overlay[data-mode='dialog'] .f1-ai-reference {
   width: min(860px, calc(100vw - 48px));
+  opacity: 0;
+  transform: translateY(8px) scale(0.975);
+  transition:
+    transform var(--f1-dur-exit, 150ms) var(--f1-ease-exit, ease-in),
+    opacity var(--f1-dur-exit, 150ms) var(--f1-ease-exit, ease-in);
 }
 
-.f1-ai-overlay[data-mode='dialog'][data-history-open='true'] .f1-ai-reference {
-  width: min(1060px, calc(100vw - 48px));
+.f1-ai-overlay[data-mode='dialog'][data-open='true'] .f1-ai-reference {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 210ms var(--f1-ease-enter, var(--ptv-ease)),
+    opacity 210ms var(--f1-ease-enter, var(--ptv-ease));
 }
 
 .f1-ai-overlay[data-mode='dialog'][data-expanded='true'] {
@@ -52,7 +73,7 @@
   max-width: 100%;
   height: 100dvh;
   border-radius: 18px 0 0 18px;
-  transition: transform 240ms var(--ptv-ease);
+  transition: transform 240ms var(--f1-ease-enter, var(--ptv-ease));
 }
 
 /* Header */
@@ -287,61 +308,61 @@
 }
 
 .f1-ai-history-backdrop {
-  display: none;
+  display: block;
   position: absolute;
   inset: 0;
   z-index: 4;
   background: rgb(11 16 19 / 0.34);
-  backdrop-filter: blur(2px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 220ms var(--ptv-ease);
+  transition: opacity var(--f1-dur-base, 180ms) var(--f1-ease-standard, ease);
+}
+
+.f1-ai-history-backdrop[data-open='true'] {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .f1-ai-history {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 5;
   display: flex;
   flex: none;
-  width: 0;
+  width: min(268px, 84%);
   min-height: 0;
   overflow: hidden;
-  border-right: 1px solid transparent;
+  border-right: 1px solid rgb(var(--apex-line-rgb) / 0.72);
   background: var(--ptv-surface);
+  box-shadow: var(--f1-shadow-lg);
+  transform: translateX(-100%);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition:
-    width 260ms var(--ptv-ease),
-    opacity 200ms var(--ptv-ease),
-    border-color 220ms var(--ptv-ease),
-    visibility 0s linear 260ms;
+    transform var(--f1-dur-exit, 150ms) var(--f1-ease-exit, ease-in),
+    opacity var(--f1-dur-exit, 150ms) var(--f1-ease-exit, ease-in),
+    visibility 0s linear var(--f1-dur-exit, 150ms);
 }
 
 .f1-ai-history[data-open='true'] {
-  width: 248px;
-  border-right-color: rgb(var(--apex-line-rgb) / 0.65);
+  transform: translateX(0);
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transition:
-    width 260ms var(--ptv-ease),
-    opacity 200ms var(--ptv-ease),
-    border-color 220ms var(--ptv-ease),
+    transform var(--f1-dur-enter, 220ms) var(--f1-ease-enter, var(--ptv-ease)),
+    opacity var(--f1-dur-base, 180ms) var(--f1-ease-enter, var(--ptv-ease)),
     visibility 0s linear 0s;
 }
 
 .f1-ai-history-inner {
   display: flex;
   flex-direction: column;
-  width: 248px;
-  min-width: 248px;
+  width: 100%;
+  min-width: 0;
   height: 100%;
   min-height: 0;
-  transform: translateX(-10px);
-  transition: transform 260ms var(--ptv-ease);
-}
-
-.f1-ai-history[data-open='true'] .f1-ai-history-inner {
-  transform: translateX(0);
 }
 
 .f1-ai-history-top {
@@ -517,54 +538,10 @@
   color: var(--ptv-error);
 }
 
-/* Narrow / Drawer / Embedded: History sidebar smoothly slides over main pane with backdrop */
-.f1-ai-embedded .f1-ai-history-backdrop,
-.f1-ai-overlay[data-mode='drawer'] .f1-ai-history-backdrop {
-  display: block;
-}
-
-.f1-ai-embedded .f1-ai-history-backdrop[data-open='true'],
-.f1-ai-overlay[data-mode='drawer'] .f1-ai-history-backdrop[data-open='true'] {
-  opacity: 1;
-  pointer-events: auto;
-}
-
+/* Narrow / Drawer / Embedded share the same GPU overlay slide-in without reflow */
 .f1-ai-embedded .f1-ai-history,
 .f1-ai-overlay[data-mode='drawer'] .f1-ai-history {
-  position: absolute;
-  inset: 0 auto 0 0;
-  z-index: 5;
   width: min(264px, 84%);
-  border-right: 1px solid rgb(var(--apex-line-rgb) / 0.72);
-  box-shadow: var(--f1-shadow-lg);
-  transform: translateX(-100%);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    transform 260ms var(--ptv-ease),
-    opacity 200ms var(--ptv-ease),
-    visibility 0s linear 260ms;
-}
-
-.f1-ai-embedded .f1-ai-history[data-open='true'],
-.f1-ai-overlay[data-mode='drawer'] .f1-ai-history[data-open='true'] {
-  width: min(264px, 84%);
-  transform: translateX(0);
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transition:
-    transform 260ms var(--ptv-ease),
-    opacity 200ms var(--ptv-ease),
-    visibility 0s linear 0s;
-}
-
-.f1-ai-embedded .f1-ai-history-inner,
-.f1-ai-overlay[data-mode='drawer'] .f1-ai-history-inner {
-  width: 100%;
-  min-width: 0;
-  transform: none;
 }
 
 /* Conversation Reading Canvas */
@@ -947,7 +924,40 @@
 
 .f1-ai-suggestions {
   flex: none;
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-bottom: 0;
+  transition:
+    grid-template-rows var(--f1-dur-enter, 220ms) var(--f1-ease-enter, var(--ptv-ease)),
+    margin-bottom var(--f1-dur-enter, 220ms) var(--f1-ease-enter, var(--ptv-ease));
+}
+
+.f1-ai-suggestions[data-open='true'] {
+  grid-template-rows: 1fr;
   margin-bottom: 12px;
+}
+
+.f1-ai-suggestions-collapse {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.f1-ai-suggestions-body {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition:
+    opacity var(--f1-dur-exit, 150ms) var(--f1-ease-exit, ease-in),
+    transform var(--f1-dur-exit, 150ms) var(--f1-ease-exit, ease-in);
+}
+
+.f1-ai-suggestions[data-open='true'] .f1-ai-suggestions-body {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  transition:
+    opacity var(--f1-dur-base, 180ms) var(--f1-ease-enter, var(--ptv-ease)) 30ms,
+    transform var(--f1-dur-enter, 220ms) var(--f1-ease-enter, var(--ptv-ease));
 }
 
 .f1-ai-suggestions-head {
@@ -1196,50 +1206,6 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
 }
 
 @media (max-width: 767px) {
-  .f1-ai-history-backdrop {
-    display: block;
-  }
-
-  .f1-ai-history-backdrop[data-open='true'] {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .f1-ai-history {
-    position: absolute;
-    inset: 0 auto 0 0;
-    z-index: 5;
-    width: min(268px, 84%);
-    border-right: 1px solid rgb(var(--apex-line-rgb) / 0.72);
-    box-shadow: var(--f1-shadow-lg);
-    transform: translateX(-100%);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      transform 260ms var(--ptv-ease),
-      opacity 200ms var(--ptv-ease),
-      visibility 0s linear 260ms;
-  }
-
-  .f1-ai-history[data-open='true'] {
-    width: min(268px, 84%);
-    transform: translateX(0);
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transition:
-      transform 260ms var(--ptv-ease),
-      opacity 200ms var(--ptv-ease),
-      visibility 0s linear 0s;
-  }
-
-  .f1-ai-history-inner {
-    width: 100%;
-    min-width: 0;
-    transform: none;
-  }
-
   .f1-ai-history-delete {
     opacity: 0.85;
   }
@@ -1303,13 +1269,15 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
   .f1-ai-history,
   .f1-ai-history-inner,
   .f1-ai-history-backdrop,
+  .f1-ai-suggestions,
+  .f1-ai-suggestions-body,
   .f1-ai-tools-chevron {
     transition: none;
   }
 }
 
 /* Photo 9: source-aware episode selection. Size, quota and quality alternatives are never fabricated. */
-.f1-download-overlay { position: fixed; inset: 0; z-index: var(--z-modal, 400); display: flex; align-items: center; justify-content: center; padding: 18px; background: var(--f1-scrim); backdrop-filter: blur(6px); }
+.f1-download-overlay { position: fixed; inset: 0; z-index: var(--z-modal, 400); display: flex; align-items: center; justify-content: center; padding: 18px; background: var(--f1-scrim); }
 .f1-download-reference { display: flex; flex-direction: column; width: min(580px,100%); max-height: calc(100dvh - 36px); overflow: hidden; border: 1px solid var(--ptv-line); border-radius: 16px; background: var(--ptv-elevated); color: var(--ptv-text); box-shadow: var(--f1-shadow-lg); }
 .f1-download-heading { display: flex; justify-content: space-between; gap: 16px; padding: 20px; border-bottom: 1px solid var(--ptv-line); }
 .f1-download-heading h2 { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 650; }
@@ -1346,7 +1314,8 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
 .f1-download-pages button { min-height: 34px; padding: 5px 10px; border-radius: 6px; color: var(--ptv-muted); font-size: 11px; white-space: nowrap; }
 .f1-download-pages button[aria-current='page'] { background: var(--ptv-selected); color: var(--ptv-accent); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .f1-download-episode-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
-.f1-download-episode-grid > button { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px; border: 1px solid var(--ptv-line); border-radius: 7px; color: var(--ptv-text); background: var(--ptv-soft); text-align: left; font-size: 11px; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-download-episode-grid > button { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px; border: 1px solid var(--ptv-line); border-radius: 7px; color: var(--ptv-text); background: var(--ptv-soft); text-align: left; font-size: 11px; transition: background-color 150ms, border-color 150ms, transform 150ms var(--f1-ease-enter, var(--ptv-ease)); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-download-episode-grid > button:active { transform: scale(0.97); }
 .f1-download-episode-grid > button > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .f1-download-episode-grid > button[aria-pressed='true'] { border-color: var(--ptv-accent); background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .f1-download-episode-grid > button[data-current='true'] { box-shadow: inset 0 -2px var(--ptv-accent); }

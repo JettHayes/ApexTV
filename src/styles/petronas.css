@@ -444,24 +444,36 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 .ptv-hero-content { animation: ptv-reveal 460ms var(--ptv-ease) both; }
 
 /* 公共进出场：用独立的 scale/translate 属性，不覆盖 Tailwind 的 -translate-x-1/2 居中。
-   *-out 为对应入场的反向播放，需配合延迟卸载使用。 */
+   进场使用加速减速 (--f1-ease-enter)，退场使用干脆收束 (--f1-ease-exit)，避免 expo-out reverse 发黏。 */
 @keyframes ptv-fade { from { opacity: 0; } }
+@keyframes ptv-fade-out { to { opacity: 0; } }
 @keyframes ptv-rise { from { opacity: 0; translate: 0 6px; } }
-@keyframes ptv-pop { from { opacity: 0; scale: .96; } }
+@keyframes ptv-pop { from { opacity: 0; scale: .96; translate: 0 4px; } }
+@keyframes ptv-pop-out { to { opacity: 0; scale: .97; translate: 0 3px; } }
 @keyframes ptv-drop { from { opacity: 0; translate: 0 -4px; scale: .98; } }
+@keyframes ptv-drop-out { to { opacity: 0; translate: 0 -3px; scale: .985; } }
 @keyframes ptv-sheet { from { translate: 0 100%; } }
+@keyframes ptv-sheet-out { to { translate: 0 100%; } }
 @keyframes ptv-drawer { from { translate: 100% 0; } }
-.ptv-fade-in { animation: ptv-fade 220ms var(--ptv-ease) backwards; }
-.ptv-content-in { animation: ptv-rise 200ms var(--ptv-ease) backwards; }
-.ptv-scrim-in { animation: ptv-fade 180ms var(--ptv-ease) backwards; }
-.ptv-scrim-out { animation: ptv-fade 140ms var(--ptv-ease) reverse both; }
-.ptv-modal-in { animation: ptv-pop 220ms var(--ptv-ease) backwards; }
-.ptv-modal-out { animation: ptv-pop 160ms var(--ptv-ease) reverse both; }
-.ptv-pop-in { animation: ptv-drop 160ms var(--ptv-ease) backwards; }
-.ptv-drawer-in { animation: ptv-drawer 280ms var(--ptv-ease) backwards; }
-.ptv-drawer-out { animation: ptv-drawer 200ms var(--ptv-ease) reverse both; }
-.ptv-sheet-in { animation: ptv-pop 220ms var(--ptv-ease) backwards; }
-@media (max-width: 639px) { .ptv-sheet-in { animation: ptv-sheet 260ms var(--ptv-ease) backwards; } }
+@keyframes ptv-drawer-exit { to { translate: 100% 0; } }
+@keyframes ptv-panel-in { from { opacity: 0; translate: 12px 0; } }
+@keyframes ptv-panel-out { to { opacity: 0; translate: 10px 0; } }
+.ptv-fade-in { animation: ptv-fade var(--f1-dur-base, 180ms) var(--f1-ease-enter, var(--ptv-ease)) backwards; }
+.ptv-content-in { animation: ptv-rise 200ms var(--f1-ease-enter, var(--ptv-ease)) backwards; }
+.ptv-scrim-in { animation: ptv-fade var(--f1-dur-base, 180ms) var(--f1-ease-enter, var(--ptv-ease)) backwards; }
+.ptv-scrim-out { animation: ptv-fade-out var(--f1-dur-fast, 140ms) var(--f1-ease-exit, ease-in) forwards; pointer-events: none; }
+.ptv-modal-in { animation: ptv-pop var(--f1-dur-enter, 220ms) var(--f1-ease-enter, var(--ptv-ease)) backwards; }
+.ptv-modal-out { animation: ptv-pop-out var(--f1-dur-exit, 150ms) var(--f1-ease-exit, ease-in) forwards; pointer-events: none; }
+.ptv-pop-in { animation: ptv-drop 160ms var(--f1-ease-enter, var(--ptv-ease)) backwards; }
+.ptv-pop-out { animation: ptv-drop-out 130ms var(--f1-ease-exit, ease-in) forwards; pointer-events: none; }
+.ptv-drawer-in { animation: ptv-drawer 240ms var(--f1-ease-enter, var(--ptv-ease)) backwards; }
+.ptv-drawer-out { animation: ptv-drawer-exit 160ms var(--f1-ease-exit, ease-in) forwards; pointer-events: none; }
+.ptv-sheet-in { animation: ptv-pop var(--f1-dur-enter, 220ms) var(--f1-ease-enter, var(--ptv-ease)) backwards; }
+.ptv-sheet-out { animation: ptv-pop-out var(--f1-dur-exit, 150ms) var(--f1-ease-exit, ease-in) forwards; pointer-events: none; }
+@media (max-width: 639px) {
+  .ptv-sheet-in { animation: ptv-sheet 240ms var(--f1-ease-enter, var(--ptv-ease)) backwards; }
+  .ptv-sheet-out { animation: ptv-sheet-out 170ms var(--f1-ease-exit, ease-in) forwards; pointer-events: none; }
+}
 
 @media (hover: hover) and (pointer: fine) {
   .ptv-nav-link:not([aria-current='page']):not([data-active='true']):hover { background: var(--ptv-soft); color: var(--ptv-text); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
@@ -502,7 +514,8 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 @media (min-width: 768px) and (max-width: 1199px) { .ptv-page .mtv-load-overlay { left: var(--ptv-sidebar-width, 240px); } html[data-sidebar-collapsed] .ptv-page .mtv-load-overlay { left: var(--ptv-sidebar-collapsed-width, 80px); } }
 @media (min-width: 1024px) {
   .ptv-player-grid-collapsed > .ptv-player-panel { display: none; }
-  .ptv-player-grid:not(.ptv-player-grid-collapsed) > .ptv-player-panel { animation: ptv-fade 200ms var(--ptv-ease) backwards; }
+  .ptv-player-grid:not(.ptv-player-grid-collapsed) > .ptv-player-panel { animation: ptv-panel-in 200ms var(--f1-ease-enter, var(--ptv-ease)) backwards; }
+  .ptv-player-grid > .ptv-player-panel[data-closing='true'] { animation: ptv-panel-out 140ms var(--f1-ease-exit, ease-in) forwards; pointer-events: none; }
 }
 @media (min-width: 1200px) {
   .ptv-media-grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
@@ -534,13 +547,19 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
   .ptv-page input:not([type='checkbox']):not([type='radio']), .ptv-page select { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ptv-page *, .ptv-page *::before, .ptv-page *::after, .ptv-action-sheet, .ptv-auth *, .ptv-auth *::before, .ptv-auth *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  /* 全站统一兜底（含挂载到 document.body 的所有 Portal 弹层、Toast、抽屉与观影室浮窗） */
+  html[data-moontvplus],
+  html[data-moontvplus] *,
+  html[data-moontvplus] *::before,
+  html[data-moontvplus] *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
   .ptv-video-card:hover, .ptv-video-card:active { transform: none !important; }
   html[data-theme-switching]::view-transition-new(root) { animation: none; }
   .ptv-sidebar, .ptv-sidebar *, .sidebar-offset { transition-duration: .01ms !important; animation: none !important; }
-  /* portal 到 body 的弹层、书库/漫画外壳、TV 端都不在 .ptv-page 内 */
-  :is(.ptv-dialog, .ptv-popover, .ptv-menu, .ptv-library, .ptv-tv), :is(.ptv-dialog, .ptv-popover, .ptv-menu, .ptv-library, .ptv-tv) *, :is(.ptv-dialog, .ptv-popover, .ptv-menu, .ptv-library, .ptv-tv) *::before, :is(.ptv-dialog, .ptv-popover, .ptv-menu, .ptv-library, .ptv-tv) *::after,
-  :is(.ptv-fade-in, .ptv-content-in, .ptv-scrim-in, .ptv-scrim-out, .ptv-modal-in, .ptv-modal-out, .ptv-pop-in, .ptv-drawer-in, .ptv-drawer-out, .ptv-sheet-in) { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
 /* Semantic action surfaces keep readable foregrounds even with legacy utility variants. */

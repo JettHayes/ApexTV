@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 
 import { getEpisodeFilterConfig, saveEpisodeFilterConfig } from '@/lib/db.client';
 import { normalizeEpisodeFilterConfig } from '@/lib/episode-filter';
+import { motionDuration } from '@/lib/motion';
 import { EpisodeFilterConfig, EpisodeFilterRule } from '@/lib/types';
 
 interface EpisodeFilterSettingsProps {
@@ -56,7 +57,7 @@ export default function EpisodeFilterSettings({
       // 等待动画完成后隐藏组件
       timer = setTimeout(() => {
         setIsVisible(false);
-      }, 300);
+      }, motionDuration(200));
     }
 
     return () => {
@@ -264,7 +265,7 @@ export default function EpisodeFilterSettings({
     >
       {/* 背景遮罩 */}
       <div
-        className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ease-out ${
+        className={`absolute inset-0 bg-black/55 transition-opacity duration-200 ease-out ${
           isAnimating ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={onClose}
@@ -277,22 +278,19 @@ export default function EpisodeFilterSettings({
           e.preventDefault();
         }}
         style={{
-          backdropFilter: 'blur(4px)',
-          willChange: 'opacity',
           touchAction: 'none', // 禁用所有触摸操作
         }}
       />
 
       {/* 弹窗主体 */}
       <div
-        className="relative w-full bg-white dark:bg-gray-900 rounded-t-3xl shadow-2xl transition-all duration-300 ease-out max-h-[85vh] flex flex-col"
+        className="ptv-dialog relative w-full bg-white dark:bg-gray-900 rounded-t-3xl shadow-2xl transition-[transform,opacity] duration-200 ease-out max-h-[85vh] flex flex-col"
         onTouchMove={(e) => {
           // 允许弹窗内部滚动，阻止事件冒泡到外层
           e.stopPropagation();
         }}
         style={{
           marginBottom: 'calc(0rem + env(safe-area-inset-bottom))',
-          willChange: 'transform, opacity',
           backfaceVisibility: 'hidden', // 避免闪烁
           transform: isAnimating
             ? 'translateY(0) translateZ(0)'
@@ -374,20 +372,20 @@ export default function EpisodeFilterSettings({
                 spellCheck="false"
                 data-form-type="other"
                 data-lpignore="true"
-                className="w-full px-4 py-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg border border-gray-200 dark:border-gray-600 focus:border-apex-accent focus:outline-none focus:ring-2 focus:ring-apex-accent/20 transition-all duration-200"
+                className="w-full px-4 py-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg border border-gray-200 dark:border-gray-600 focus:border-apex-accent focus:outline-none focus:ring-2 focus:ring-apex-accent/20 transition-colors duration-150"
               />
               <div className="flex gap-2">
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value as 'normal' | 'regex')}
-                  className="flex-1 px-4 py-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg border border-gray-200 dark:border-gray-600 focus:border-apex-accent focus:outline-none focus:ring-2 focus:ring-apex-accent/20 transition-all duration-200"
+                  className="flex-1 px-4 py-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg border border-gray-200 dark:border-gray-600 focus:border-apex-accent focus:outline-none focus:ring-2 focus:ring-apex-accent/20 transition-colors duration-150"
                 >
                   <option value="normal">普通模式</option>
                   <option value="regex">正则模式</option>
                 </select>
                 <button
                   onClick={handleAddRule}
-                  className="px-6 py-3 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white rounded-lg transition-all duration-200 flex items-center gap-2 active:scale-[0.98] shadow-sm hover:shadow-md"
+                  className="px-6 py-3 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white rounded-lg transition-[background-color,transform] duration-150 flex items-center gap-2 active:scale-[0.98]"
                 >
                   <Plus size={18} />
                   <span className="font-medium">添加</span>
@@ -481,7 +479,7 @@ export default function EpisodeFilterSettings({
                     {/* 删除按钮 */}
                     <button
                       onClick={() => handleDeleteRule(rule.id)}
-                      className="flex-shrink-0 p-2 text-red-500 hover:text-red-600 active:text-red-700 active:scale-90 transition-all duration-150"
+                      className="flex-shrink-0 p-2 text-red-500 hover:text-red-600 active:text-red-700 active:scale-90 transition-[color,transform] duration-150"
                     >
                       <Trash2 size={18} />
                     </button>
@@ -497,14 +495,14 @@ export default function EpisodeFilterSettings({
           <div className="flex gap-3">
             <button
               onClick={onClose}
-              className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 dark:active:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-medium transition-all duration-200 active:scale-[0.98]"
+              className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 dark:active:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-medium transition-[background-color,transform] duration-150 active:scale-[0.98]"
             >
               取消
             </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="flex-1 px-4 py-3 bg-green-600 hover:bg-green-700 active:bg-green-800 disabled:bg-gray-300 disabled:cursor-not-allowed dark:disabled:bg-gray-700 text-white rounded-xl font-medium transition-all duration-200 active:scale-[0.98] shadow-sm hover:shadow-md disabled:shadow-none"
+              className="flex-1 px-4 py-3 bg-green-600 hover:bg-green-700 active:bg-green-800 disabled:bg-gray-300 disabled:cursor-not-allowed dark:disabled:bg-gray-700 text-white rounded-xl font-medium transition-[background-color,transform] duration-150 active:scale-[0.98]"
             >
               {saving ? (
                 <span className="inline-flex items-center gap-2">

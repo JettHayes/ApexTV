@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { usePresence } from '@/hooks/usePresence';
+
 import BrandLogo from './BrandLogo';
 import { navigationActive, useNavigationItems } from './NavigationItems';
 import { ThemeToggle } from './ThemeToggle';
@@ -18,6 +20,8 @@ export default function ChannelToolbar({ sidebar = false }: { sidebar?: boolean 
   const query = useSearchParams().toString();
   const { primary, categories, personal, other } = useNavigationItems();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const filmsPresence = usePresence(openMenu === 'films', 130);
+  const morePresence = usePresence(openMenu === 'more', 130);
   const headerRef = useRef<HTMLElement>(null);
   const isWorkspace = pathname.startsWith('/admin');
   const isPlayback = ['/play', '/live', '/web-live', '/duanju/play'].some((path) => pathname === path || pathname.startsWith(path + '/'));
@@ -67,13 +71,17 @@ export default function ChannelToolbar({ sidebar = false }: { sidebar?: boolean 
   };
   const dropdown = (key: 'films' | 'more', label: string, active: boolean, children: React.ReactNode) => {
     const Icon = { films: Film, more: Ellipsis }[key];
+    const presence = key === 'films' ? filmsPresence : morePresence;
+    const isMenuOpen = openMenu === key;
     return (
-    <details className='f1-site-dropdown' data-nav-menu={key} data-active={active} open={openMenu === key}>
+    <details className='f1-site-dropdown' data-nav-menu={key} data-active={active} data-open={isMenuOpen ? 'true' : 'false'} open={presence.mounted}>
       <summary onClick={(event) => { event.preventDefault(); setOpenMenu((current) => current === key ? null : key); }}
-        aria-expanded={openMenu === key}>
+        aria-expanded={isMenuOpen}>
         <Icon size={18} className='f1-nav-icon' aria-hidden /><span>{label}</span><ChevronDown size={13} aria-hidden />
       </summary>
-      <div className='f1-site-menu'>{children}</div>
+      {presence.mounted && (
+        <div className={`f1-site-menu ${presence.closing ? 'ptv-pop-out' : 'ptv-pop-in'}`}>{children}</div>
+      )}
     </details>
     );
   };

@@ -139,11 +139,23 @@ html[data-moontvplus] .apex-admin-finder-bar input:is(:focus, :focus-visible) { 
   text-align: left;
   font-size: 13px;
   line-height: 1.4;
-  transition: background-color 160ms var(--ptv-ease), color 160ms var(--ptv-ease);
+  transition: background-color 160ms var(--f1-ease-standard, var(--ptv-ease)), border-color 160ms var(--f1-ease-standard, var(--ptv-ease)), color 160ms var(--f1-ease-standard, var(--ptv-ease)), transform 140ms var(--f1-ease-standard, var(--ptv-ease));
 }
+.apex-admin-nav-item:active { transform: scale(.985); }
 .apex-admin-nav-item > svg { flex-shrink: 0; width: 18px; height: 18px; color: inherit; }
+.apex-admin-nav-item::after {
+  content: '';
+  position: absolute;
+  right: 9px;
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  opacity: 0;
+  transform: rotate(45deg) scale(.35);
+  transition: opacity 180ms var(--f1-ease-enter, var(--ptv-ease)), transform 180ms var(--f1-ease-enter, var(--ptv-ease));
+}
 .apex-admin-nav-item[aria-current='page'] { background: var(--ptv-selected); border-color: var(--ptv-accent-on-clear-18); color: var(--ptv-accent); font-weight: 600; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.apex-admin-nav-item[aria-current='page']::after { content: ''; position: absolute; right: 9px; width: 4px; height: 4px; background: currentColor; transform: rotate(45deg); }
+.apex-admin-nav-item[aria-current='page']::after { opacity: 1; transform: rotate(45deg) scale(1); }
 @media (hover: hover) {
   .apex-admin-nav-item:hover { color: var(--ptv-text); background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
   .apex-admin-nav-item[aria-current='page']:hover { color: var(--ptv-accent); background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
@@ -181,21 +193,61 @@ html[data-moontvplus] .apex-admin-finder-bar input:is(:focus, :focus-visible) { 
 .apex-admin-content details {
   border-color: var(--ptv-line);
   scroll-margin-top: 5rem;
+  interpolate-size: allow-keywords;
 }
 .apex-admin-content details > summary {
   min-height: 44px;
   padding-block: 10px;
   color: var(--ptv-text);
   line-height: 1.6;
+  list-style: none;
+  transition: color 160ms var(--f1-ease-standard, var(--ptv-ease));
+}
+.apex-admin-content details > summary::-webkit-details-marker { display: none; }
+.apex-admin-content details > summary:not(.flex) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.apex-admin-content details > summary:not(.flex)::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  color: var(--ptv-muted);
+  transform: rotate(-45deg);
+  transition: transform 200ms var(--f1-ease-enter, var(--ptv-ease)), color 160ms var(--f1-ease-standard, var(--ptv-ease));
+}
+.apex-admin-content details[open] > summary:not(.flex)::before {
+  color: var(--ptv-accent);
+  transform: rotate(45deg);
+}
+.apex-admin-content details > summary svg {
+  transition: transform 200ms var(--f1-ease-enter, var(--ptv-ease));
 }
 .apex-admin-content details[open] > summary { color: var(--ptv-accent); }
-/* 渐进增强：支持 ::details-content 的浏览器里，原生 details 展开/收起带淡入淡出；不支持则整条规则被忽略，保持瞬时 */
+/* 渐进增强：支持 ::details-content 与 interpolate-size 的浏览器里平滑展开高度与淡入；不支持则保持原生瞬时 */
 .apex-admin-content details::details-content {
   opacity: 0;
-  transition: content-visibility 240ms allow-discrete, opacity 200ms var(--ptv-ease);
+  transition: content-visibility 240ms allow-discrete, opacity 200ms var(--f1-ease-enter, var(--ptv-ease));
 }
 .apex-admin-content details[open]::details-content { opacity: 1; }
-.apex-admin-content details > summary::marker { color: var(--ptv-muted); }
+@supports (interpolate-size: allow-keywords) {
+  .apex-admin-content details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      content-visibility 240ms allow-discrete,
+      block-size 240ms var(--f1-ease-enter, var(--ptv-ease)),
+      opacity 200ms var(--f1-ease-enter, var(--ptv-ease));
+  }
+  .apex-admin-content details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
 .apex-admin-section[data-section='netDiskConfig'] .apex-admin-fields > details {
   padding: 12px 18px;
   border: 1px solid var(--ptv-line);
@@ -385,8 +437,11 @@ html[data-moontvplus] .apex-admin-section[data-section='themeConfig'] textarea.f
 
 @media (prefers-reduced-motion: reduce) {
   .apex-admin-page *, .apex-admin-overlay * { scroll-behavior: auto; }
-  .apex-admin-content details::details-content { transition: none; }
-  .apex-admin-nav-item, .apex-admin-button, .apex-live-sort-switch span, .apex-admin-finder-bar, .apex-admin-finder-bar > svg { transition: none; }
+  .apex-admin-content details::details-content,
+  .apex-admin-content details > summary,
+  .apex-admin-content details > summary::before,
+  .apex-admin-content details > summary svg { transition: none; }
+  .apex-admin-nav-item, .apex-admin-nav-item::after, .apex-admin-button, .apex-live-sort-switch span, .apex-admin-finder-bar, .apex-admin-finder-bar > svg { transition: none; }
 }
 
 /* Explicit configuration groups and list toolbars. */

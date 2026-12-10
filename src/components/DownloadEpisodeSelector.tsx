@@ -4,6 +4,7 @@ import { ArrowDownUp, Check, Download, Film, Server, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import ProxyImage from '@/components/ProxyImage';
+import { usePresence } from '@/hooks/usePresence';
 
 interface DownloadEpisodeSelectorProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export default function DownloadEpisodeSelector({
   const dialogRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
   const openedContentRef = useRef('');
+  const { mounted, closing } = usePresence(isOpen, 150);
   onCloseRef.current = onClose;
 
   useEffect(() => {
@@ -97,11 +99,11 @@ export default function DownloadEpisodeSelector({
     onClose();
   };
 
-  if (!isOpen) return null;
+  if (!mounted) return null;
 
   return (
-    <div className='f1-download-overlay ptv-scrim-in' onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section ref={dialogRef} role='dialog' aria-modal='true' aria-labelledby='download-episode-title' tabIndex={-1} className='f1-download-reference ptv-modal-in'>
+    <div className={`f1-download-overlay ${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section ref={dialogRef} role='dialog' aria-modal='true' aria-labelledby='download-episode-title' tabIndex={-1} className={`f1-download-reference ${closing ? 'ptv-modal-out' : 'ptv-modal-in'}`}>
         <header className='f1-download-heading'>
           <div><h2 id='download-episode-title'><Download size={19} aria-hidden />下载选集</h2><p>选择要下载的剧集</p></div>
           <button type='button' onClick={onClose} aria-label='关闭下载选集'><X size={20} /></button>
@@ -129,12 +131,12 @@ export default function DownloadEpisodeSelector({
           </div>
           {pageCount > 1 && <nav className='f1-download-pages' aria-label='下载剧集分页'>
             <div>{categories.map((label, index) => <button type='button' key={label} aria-current={index === displayPage ? 'page' : undefined} onClick={() => setCurrentPage(descending ? pageCount - 1 - index : index)}>{label}</button>)}</div>
-            <button type='button' onClick={() => setDescending((value) => !value)} aria-label={descending ? '切换为正序' : '切换为倒序'} title={descending ? '倒序' : '正序'}><ArrowDownUp size={16} /></button>
+            <button type='button' onClick={() => setDescending((value) => !value)} aria-label={descending ? '切换为正序' : '切换为倒序'} title={descending ? '倒序' : '正序'}><ArrowDownUp size={16} className={`transition-transform duration-200 ${descending ? 'rotate-180' : 'rotate-0'}`} /></button>
           </nav>}
-          <div className='f1-download-episode-grid' role='group' aria-label='可下载剧集'>
+          <div key={`${safePage}-${descending ? 'desc' : 'asc'}`} className='f1-download-episode-grid ptv-fade-in' role='group' aria-label='可下载剧集'>
             {visibleEpisodes.map((index) => {
               const selected = selectedEpisodes.has(index);
-              return <button type='button' key={index} onClick={() => handleEpisodeClick(index)} aria-pressed={selected} title={episodesTitles[index] || '第 ' + (index + 1) + ' 集'} data-current={index === currentEpisodeIndex}>
+              return <button type='button' key={index} onClick={() => handleEpisodeClick(index)} aria-pressed={selected} title={episodesTitles[index] || '第 ' + (index + 1) + ' 集'} data-current={index === currentEpisodeIndex} className='transition-[background-color,border-color,transform] duration-150 active:scale-[0.97]'>
                 <span className='f1-download-check' data-checked={selected}>{selected && <Check size={11} />}</span><span>{episodeLabel(index)}</span>
               </button>;
             })}

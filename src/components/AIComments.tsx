@@ -129,7 +129,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
         </div>
         <button
           onClick={startLoading}
-          className='px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2'
+          className='px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:scale-[0.98] transition-[background-color,transform] duration-150 flex items-center gap-2'
         >
           <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
             <path
@@ -167,7 +167,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
         </p>
         <button
           onClick={startLoading}
-          className='px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors'
+          className='px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:scale-[0.98] transition-[background-color,transform] duration-150'
         >
           重试
         </button>
@@ -185,7 +185,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
         <button
           onClick={regenerate}
           disabled={loading}
-          className='text-sm px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1'
+          className='text-sm px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 active:scale-[0.98] transition-[background-color,transform] duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1'
         >
           <svg
             className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`}
@@ -209,7 +209,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
         {comments.map((comment) => (
           <div
             key={comment.id}
-            className='bg-blue-50/50 dark:bg-blue-900/10 rounded-lg p-4 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors border border-blue-100 dark:border-blue-900/30'
+            className='ptv-fade-in bg-blue-50/50 dark:bg-blue-900/10 rounded-lg p-4 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors border border-blue-100 dark:border-blue-900/30'
           >
             {/* 用户信息 */}
             <div className='flex items-start gap-3 mb-3'>

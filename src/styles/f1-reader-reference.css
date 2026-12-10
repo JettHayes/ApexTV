@@ -22,11 +22,18 @@
 .f1-reader-settings-close { position: absolute; top: -4px; right: 0; display: grid; place-items: center; min-width: 36px; min-height: 36px; border-radius: 6px; }
 .f1-reader-settings-close:hover { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .f1-comic-mode-bar {
-  position: fixed; z-index: var(--z-floating, 120); top: calc(4.25rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: var(--z-floating, 120); top: calc(4.25rem + env(safe-area-inset-top)); left: 50%; transform: translate(-50%, 0);
   display: flex; max-width: calc(100% - 24px); padding: 4px; overflow-x: auto;
   border: 1px solid var(--f1-glass-border, var(--ptv-line)); border-radius: 12px;
   background: var(--f1-glass-strong, var(--ptv-elevated)); color: var(--ptv-text);
   box-shadow: var(--f1-glass-highlight), var(--f1-shadow-md);
+  opacity: 1;
+  transition: transform 200ms var(--f1-ease-enter, var(--ptv-ease)), opacity 200ms var(--f1-ease-enter, var(--ptv-ease));
+}
+.f1-comic-mode-bar[data-visible='false'] {
+  transform: translate(-50%, -100%);
+  opacity: 0;
+  pointer-events: none;
 }
 @supports (backdrop-filter: blur(12px)) {
   .f1-comic-mode-bar {
@@ -40,4 +47,7 @@
  .f1-comic-detail .f1-reading-detail-hero { grid-template-columns: 100px minmax(0,1fr); gap: 14px; padding: 14px; }
  .f1-comic-detail .f1-reading-detail-copy h1 { font-size: 20px; }
  .f1-comic-mode-bar button { padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .f1-comic-mode-bar { transition: none; }
 }

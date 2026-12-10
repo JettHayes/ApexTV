@@ -16,7 +16,6 @@ import { useRouter } from 'next/navigation';
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -82,6 +81,9 @@ export default function BannerCarousel({
   const railListRef = useRef<HTMLDivElement>(null);
   const isRailHoveredRef = useRef(false);
   const skipRailAutoScrollRef = useRef(false);
+  const railHoverTimerRef = useRef<number | null>(null);
+  const prevIndexRef = useRef(0);
+  const [leavingIndex, setLeavingIndex] = useState<number | null>(null);
   const [skipNextAutoPlay, setSkipNextAutoPlay] = useState(false); // 跳过下一次自动播放
   const [isYouTubeAccessible, setIsYouTubeAccessible] = useState(false); // YouTube连通性（默认false，检查后再决定）
   const [enableTrailers, setEnableTrailers] = useState(false); // 是否启用预告片（默认关闭）
@@ -90,18 +92,38 @@ export default function BannerCarousel({
   const [isMuted, setIsMuted] = useState(true); // 视频是否静音（默认静音）
   const [bannerHeightScale, setBannerHeightScale] =
     useState<HomeBannerHeightScale>('1'); // 轮播图高度倍率
-  const [isMobileView, setIsMobileView] = useState(false);
-  const [mobileTitleFontSize, setMobileTitleFontSize] = useState(30);
-  const videoRef = useRef<HTMLVideoElement>(null); // 视频元素引用
   const videoRefs = useRef<Map<number, HTMLVideoElement>>(new Map()); // 所有视频元素的引用
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const titleTextRef = useRef<HTMLSpanElement>(null);
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
   const isManualChange = useRef(false); // 标记是否为手动切换
 
+  const clearRailHoverTimer = useCallback(() => {
+    if (railHoverTimerRef.current !== null) {
+      window.clearTimeout(railHoverTimerRef.current);
+      railHoverTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearRailHoverTimer, [clearRailHoverTimer]);
+
+  // 切换幻灯片时短时保留上一张以便平滑交叉淡出，随后卸载远离当前项的大图
+  useEffect(() => {
+    if (prevIndexRef.current !== currentIndex) {
+      setLeavingIndex(prevIndexRef.current);
+      prevIndexRef.current = currentIndex;
+      const timer = window.setTimeout(() => setLeavingIndex(null), 740);
+      return () => window.clearTimeout(timer);
+    }
+  }, [currentIndex]);
+
   // 旧画面可先显示，随后由服务端确认当前数据源。
   const currentTitle = items[currentIndex]?.title || '';
+  const titleDensity =
+    currentTitle.length > 16
+      ? 'long'
+      : currentTitle.length > 10
+      ? 'medium'
+      : 'short';
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -134,15 +156,15 @@ export default function BannerCarousel({
     }
   };
 
-  // 获取图片原始URL（处理TX完整URL和TMDB路径）
-  const getImageUrl = (path: string | null) => {
+  // 获取图片URL（处理TX完整URL和TMDB路径，允许环境层与缩略图按需请求低分辨率图）
+  const getImageUrl = (path: string | null, size = 'original') => {
     if (!path) return '';
     // 如果是完整URL（TX数据源或豆瓣），直接返回原始地址
     if (path.startsWith('http://') || path.startsWith('https://')) {
       return path;
     }
-    // 否则使用TMDB的URL拼接原始地址
-    return getTMDBImageUrl(path, 'original');
+    // 否则使用TMDB的URL拼接对应尺寸地址
+    return getTMDBImageUrl(path, size);
   };
 
   // 获取视频URL（处理豆瓣视频代理）
@@ -177,49 +199,6 @@ export default function BannerCarousel({
       );
     };
   }, []);
-
-  // 检测移动端视口，用于 1x 高度下的标题自适应
-  useEffect(() => {
-    const updateIsMobileView = () => {
-      setIsMobileView(window.innerWidth < 768);
-    };
-
-    updateIsMobileView();
-    window.addEventListener('resize', updateIsMobileView);
-    return () => window.removeEventListener('resize', updateIsMobileView);
-  }, []);
-
-  // 手机界面且轮播图高度为 1x 时，仅在标题超过一行时自动缩小字号，不改变布局位置
-  useLayoutEffect(() => {
-    const titleElement = titleRef.current;
-    const titleTextElement = titleTextRef.current;
-    if (!titleElement || !titleTextElement) return;
-
-    if (bannerHeightScale !== '1' || !isMobileView) {
-      titleElement.style.fontSize = '';
-      setMobileTitleFontSize(30);
-      return;
-    }
-
-    const maxFontSize = 30;
-    const minFontSize = 12;
-    let nextFontSize = maxFontSize;
-
-    titleElement.style.fontSize = `${nextFontSize}px`;
-
-    while (
-      nextFontSize > minFontSize &&
-      titleTextElement.getClientRects().length > 1
-    ) {
-      nextFontSize -= 1;
-      titleElement.style.fontSize = `${nextFontSize}px`;
-    }
-
-    titleElement.style.fontSize = `${nextFontSize}px`;
-    setMobileTitleFontSize(nextFontSize);
-
-    return undefined;
-  }, [bannerHeightScale, currentTitle, isMobileView]);
 
   // 延迟加载：等待页面加载完毕后再开始加载轮播图数据
   useEffect(() => {
@@ -634,78 +613,94 @@ export default function BannerCarousel({
         }
       }}
     >
-      {/* 背景图片或视频 */}
+      {/* 背景图片或视频：仅挂载当前、前后相邻及退场中的幻灯片，避免 10 张原图叠模糊常驻 */}
       <div className='absolute inset-0'>
-        {items.map((item, index) => (
-          <div
-            key={item.id}
-            className={`absolute inset-0 transition-opacity duration-700 ease-[cubic-bezier(.16,1,.3,1)] ${
-              index === currentIndex ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            {item.trailer_url && enableTrailers ? (
-              /* 显示豆瓣直链视频 */
-              <div className='absolute inset-0 overflow-hidden'>
-                <video
-                  ref={(el) => {
-                    if (el) {
-                      videoRefs.current.set(index, el);
-                    } else {
-                      videoRefs.current.delete(index);
-                    }
-                  }}
-                  src={getVideoUrl(item.trailer_url) || undefined}
-                  className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 min-w-full min-h-full w-auto h-auto object-cover'
-                  muted={isMuted}
-                  loop
-                  playsInline
-                  preload='metadata'
-                />
-              </div>
-            ) : item.video_key && isYouTubeAccessible && enableTrailers ? (
-              /* 显示YouTube视频 */
-              <div className='absolute inset-0 overflow-hidden'>
-                <iframe
-                  src={`https://www.youtube.com/embed/${item.video_key}?listType=playlist&autoplay=1&mute=1&controls=0&loop=1&playlist=${item.video_key}&modestbranding=1&rel=0&showinfo=0&vq=hd1080&hd=1&disablekb=1&fs=0&iv_load_policy=3`}
-                  className='absolute top-1/2 left-1/2 pointer-events-none'
-                  allow='autoplay; encrypted-media'
-                  style={{
-                    border: 'none',
-                    width: '100vw',
-                    height: '100vh',
-                    minWidth: '100%',
-                    minHeight: '100%',
-                    transform: 'translate(-50%, -50%)',
-                  }}
-                />
-              </div>
-            ) : (
-              /* 显示图片：桌面宽屏采用同图氛围底 + 右侧完整 16:9 羽化主画幅，避免标准高度下上下大幅裁切 */
-              <div className='f1-hero-media absolute inset-0 overflow-hidden'>
-                <ProxyImage
-                  originalSrc={getImageUrl(
-                    item.backdrop_path || item.poster_path
-                  )}
-                  alt=''
-                  aria-hidden='true'
-                  className='f1-hero-backdrop-ambient'
-                  loading={index === 0 ? 'eager' : 'lazy'}
-                />
-                <div className='f1-hero-backdrop-stage'>
-                  <ProxyImage
-                    originalSrc={getImageUrl(
-                      item.backdrop_path || item.poster_path
-                    )}
-                    alt={item.title}
-                    className='f1-hero-backdrop-main'
-                    loading={index === 0 ? 'eager' : 'lazy'}
+        {items.map((item, index) => {
+          const total = items.length;
+          const prevAdjacent = (currentIndex - 1 + total) % total;
+          const nextAdjacent = (currentIndex + 1) % total;
+          const shouldRenderMedia =
+            total <= 3 ||
+            index === currentIndex ||
+            index === prevAdjacent ||
+            index === nextAdjacent ||
+            index === prevIndexRef.current ||
+            index === leavingIndex;
+
+          if (!shouldRenderMedia) return null;
+
+          const isCurrentSlide = index === currentIndex;
+          const mediaPath = item.backdrop_path || item.poster_path;
+
+          return (
+            <div
+              key={item.id}
+              className={`absolute inset-0 transition-opacity duration-700 ease-[var(--f1-ease-enter)] ${
+                isCurrentSlide
+                  ? 'opacity-100'
+                  : 'opacity-0 pointer-events-none'
+              }`}
+            >
+              {item.trailer_url && enableTrailers ? (
+                /* 显示豆瓣直链视频 */
+                <div className='absolute inset-0 overflow-hidden'>
+                  <video
+                    ref={(el) => {
+                      if (el) {
+                        videoRefs.current.set(index, el);
+                      } else {
+                        videoRefs.current.delete(index);
+                      }
+                    }}
+                    src={getVideoUrl(item.trailer_url) || undefined}
+                    className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 min-w-full min-h-full w-auto h-auto object-cover'
+                    muted={isMuted}
+                    loop
+                    playsInline
+                    preload='metadata'
                   />
                 </div>
-              </div>
-            )}
-            {/* 单层精细电影定向遮罩由 .ptv-hero::after 统一绘制 */}
-          </div>
-        ))}
+              ) : item.video_key && isYouTubeAccessible && enableTrailers ? (
+                /* 显示YouTube视频 */
+                <div className='absolute inset-0 overflow-hidden'>
+                  <iframe
+                    src={`https://www.youtube.com/embed/${item.video_key}?listType=playlist&autoplay=1&mute=1&controls=0&loop=1&playlist=${item.video_key}&modestbranding=1&rel=0&showinfo=0&vq=hd1080&hd=1&disablekb=1&fs=0&iv_load_policy=3`}
+                    className='absolute top-1/2 left-1/2 pointer-events-none'
+                    allow='autoplay; encrypted-media'
+                    style={{
+                      border: 'none',
+                      width: '100vw',
+                      height: '100vh',
+                      minWidth: '100%',
+                      minHeight: '100%',
+                      transform: 'translate(-50%, -50%)',
+                    }}
+                  />
+                </div>
+              ) : (
+                /* 显示图片：桌面宽屏采用低分辨率氛围底 + 右侧完整 16:9 羽化主画幅 */
+                <div className='f1-hero-media absolute inset-0 overflow-hidden'>
+                  <ProxyImage
+                    originalSrc={getImageUrl(mediaPath, 'w300')}
+                    alt=''
+                    aria-hidden='true'
+                    className='f1-hero-backdrop-ambient'
+                    loading={isCurrentSlide ? 'eager' : 'lazy'}
+                  />
+                  <div className='f1-hero-backdrop-stage'>
+                    <ProxyImage
+                      originalSrc={getImageUrl(mediaPath, 'w1280')}
+                      alt={item.title}
+                      className='f1-hero-backdrop-main'
+                      loading={isCurrentSlide ? 'eager' : 'lazy'}
+                    />
+                  </div>
+                </div>
+              )}
+              {/* 单层精细电影定向遮罩由 .ptv-hero::after 统一绘制 */}
+            </div>
+          );
+        })}
       </div>
 
       {/* 内容信息 */}
@@ -717,7 +712,7 @@ export default function BannerCarousel({
               ? currentItem.tags.slice(0, 3).map((tag, index) => (
                   <span
                     key={index}
-                    className='px-2 py-1 bg-white/20 backdrop-blur-sm rounded text-sm'
+                    className='px-2 py-1 rounded text-sm'
                   >
                     {tag}
                   </span>
@@ -729,7 +724,7 @@ export default function BannerCarousel({
                 currentItem.genres.slice(0, 3).map((genre, index) => (
                   <span
                     key={index}
-                    className='px-2 py-1 bg-white/20 backdrop-blur-sm rounded text-sm'
+                    className='px-2 py-1 rounded text-sm'
                   >
                     {genre}
                   </span>
@@ -738,7 +733,7 @@ export default function BannerCarousel({
                 getGenreNames(currentItem.genre_ids, 3).map((genre) => (
                   <span
                     key={genre}
-                    className='px-2 py-1 bg-white/20 backdrop-blur-sm rounded text-sm'
+                    className='px-2 py-1 rounded text-sm'
                   >
                     {genre}
                   </span>
@@ -746,15 +741,10 @@ export default function BannerCarousel({
 
           </div>
           <h2
-            ref={titleRef}
+            data-title-density={titleDensity}
             className='text-3xl md:text-5xl font-bold text-white drop-shadow-lg'
-            style={
-              isMobileView && bannerHeightScale === '1'
-                ? { fontSize: `${mobileTitleFontSize}px` }
-                : undefined
-            }
           >
-            <span ref={titleTextRef}>{currentItem.title}</span>
+            <span>{currentItem.title}</span>
           </h2>
 
           <div className='f1-hero-metadata flex items-center gap-2 md:gap-3 text-sm md:text-base text-white/90 flex-wrap'>
@@ -782,7 +772,7 @@ export default function BannerCarousel({
                 e.stopPropagation();
                 handlePlay(currentItem.title);
               }}
-              className='ptv-hero-play flex items-center gap-2 px-6 py-3 font-semibold rounded-xl transition-all active:scale-95 pointer-events-auto'
+              className='ptv-hero-play flex items-center gap-2 px-6 py-3 font-semibold rounded-xl transition-[background-color,transform] duration-150 ease-[var(--f1-ease-standard)] active:scale-95 pointer-events-auto'
             >
               <Play className='w-4 h-4 fill-current' />
               立即播放
@@ -803,8 +793,9 @@ export default function BannerCarousel({
       {/* 音量控制按钮 - 只在有豆瓣预告片时显示 */}
       {currentItem.trailer_url && enableTrailers && (
         <button
+          type='button'
           onClick={toggleMute}
-          className='absolute top-2 right-2 md:top-4 md:right-4 w-8 h-8 md:w-10 md:h-10 bg-black/30 hover:bg-black/60 text-white rounded-full flex items-center justify-center transition-all duration-300 z-10'
+          className='absolute top-2 right-2 md:top-4 md:right-4 w-8 h-8 md:w-10 md:h-10 bg-black/55 hover:bg-black/75 text-white rounded-full flex items-center justify-center transition-colors duration-150 z-10'
           aria-label={isMuted ? '开启声音' : '关闭声音'}
         >
           {isMuted ? (
@@ -815,10 +806,10 @@ export default function BannerCarousel({
         </button>
       )}
 
-      <button type='button' className='ptv-hero-pause absolute bottom-3.5 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition-[background-color,transform] hover:bg-black/65 active:scale-95' aria-label={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'} aria-pressed={isAutoPlayPaused} onClick={(event) => { event.stopPropagation(); setIsAutoPlayPaused((value) => !value); }}>
+      <button type='button' className='ptv-hero-pause absolute bottom-3.5 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white transition-[background-color,transform] duration-150 hover:bg-black/85 active:scale-95' aria-label={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'} aria-pressed={isAutoPlayPaused} onClick={(event) => { event.stopPropagation(); setIsAutoPlayPaused((value) => !value); }}>
         {isAutoPlayPaused ? <Play className='h-4 w-4' /> : <Pause className='h-4 w-4' />}
       </button>
-      {/* 指示器 */}
+      {/* 指示器：使用 GPU transform: scaleX 替代 width 过渡 */}
       <div className='ptv-hero-indicators absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-0.5'>
         {items.map((_, index) => (
           <button
@@ -828,11 +819,17 @@ export default function BannerCarousel({
               event.stopPropagation();
               goToSlide(index);
             }}
-            className='flex h-10 min-w-[30px] items-center justify-center rounded-lg px-1'
+            className='flex h-10 min-w-[28px] items-center justify-center rounded-lg px-0.5'
             aria-current={index === currentIndex ? 'true' : undefined}
             aria-label={`跳转到第 ${index + 1} 张`}
           >
-            <span className={`f1-hero-dot h-1.5 rounded-full transition-[width,background-color] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${index === currentIndex ? 'is-active w-7' : 'w-2 bg-white/45 hover:bg-white/75'}`} />
+            <span
+              className={`f1-hero-dot block h-1.5 w-6 rounded-full origin-center transition-[transform,background-color,opacity] duration-200 ease-[var(--f1-ease-enter)] ${
+                index === currentIndex
+                  ? 'is-active scale-x-100 opacity-100'
+                  : 'scale-x-[0.33] bg-white/45 opacity-80 hover:bg-white/75 hover:opacity-100'
+              }`}
+            />
           </button>
         ))}
       </div>
@@ -847,6 +844,7 @@ export default function BannerCarousel({
         setIsPaused(true);
       }}
       onMouseLeave={() => {
+        clearRailHoverTimer();
         isRailHoveredRef.current = false;
         setIsPaused(false);
       }}
@@ -893,12 +891,18 @@ export default function BannerCarousel({
                 data-active={isActive ? 'true' : undefined}
                 aria-current={isActive ? 'true' : undefined}
                 onMouseEnter={() => {
+                  clearRailHoverTimer();
                   if (index !== currentIndex) {
-                    skipRailAutoScrollRef.current = true;
-                    goToSlide(index);
+                    railHoverTimerRef.current = window.setTimeout(() => {
+                      railHoverTimerRef.current = null;
+                      skipRailAutoScrollRef.current = true;
+                      goToSlide(index);
+                    }, 90);
                   }
                 }}
+                onMouseLeave={clearRailHoverTimer}
                 onClick={() => {
+                  clearRailHoverTimer();
                   if (index === currentIndex) {
                     handlePlay(item.title);
                   } else {
@@ -911,7 +915,7 @@ export default function BannerCarousel({
               >
                 <div className='f1-hero-rail-thumb'>
                   <ProxyImage
-                    originalSrc={getImageUrl(item.backdrop_path || item.poster_path)}
+                    originalSrc={getImageUrl(item.backdrop_path || item.poster_path, 'w300')}
                     alt=''
                     aria-hidden='true'
                     className='h-full w-full object-cover object-[center_20%]'

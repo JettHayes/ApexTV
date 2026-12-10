@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { usePresence } from '@/hooks/usePresence';
 import { getTMDBImageUrl } from '@/lib/tmdb.search';
 import { processImageUrl } from '@/lib/utils';
 
@@ -75,6 +76,7 @@ export default function CorrectDialog({
   const [correcting, setCorrecting] = useState(false);
 
   // 季度选择相关状态
+  const { mounted, closing } = usePresence(isOpen, useDrawer ? 160 : 150);
   const [selectedResult, setSelectedResult] = useState<TMDBResult | null>(null);
   const [seasons, setSeasons] = useState<TMDBSeason[]>([]);
   const [loadingSeasons, setLoadingSeasons] = useState(false);
@@ -402,7 +404,7 @@ export default function CorrectDialog({
     }
   };
 
-  if (!isOpen) return null;
+  if (!mounted || typeof document === 'undefined') return null;
 
   const dialogContent = (
     <>
@@ -822,13 +824,13 @@ export default function CorrectDialog({
   return createPortal(
     useDrawer ? (
       <div className='fixed inset-0 z-[9999] flex items-center justify-end pointer-events-none'>
-        <div className={`ptv-drawer-in relative ${drawerWidth} h-full bg-white dark:bg-gray-800 shadow-2xl flex flex-col pointer-events-auto`}>
+        <div className={`${closing ? 'ptv-drawer-out' : 'ptv-drawer-in'} relative ${drawerWidth} h-full bg-white dark:bg-gray-800 shadow-2xl flex flex-col pointer-events-auto`}>
           {dialogContent}
         </div>
       </div>
     ) : (
-      <div className='ptv-scrim-in fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm'>
-        <div role='dialog' aria-modal='true' aria-label='影片纠错' className='ptv-dialog f1-task-dialog ptv-modal-in bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col m-4'>
+      <div className={`${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 z-[9999] flex items-center justify-center bg-black/55`}>
+        <div role='dialog' aria-modal='true' aria-label='影片纠错' className={`ptv-dialog f1-task-dialog ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col m-4`}>
           {dialogContent}
         </div>
       </div>

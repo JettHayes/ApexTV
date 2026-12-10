@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { usePresence } from '@/hooks/usePresence';
 import {
   EpisodeTitleCorrection,
   getEpisodeTitleCorrection,
@@ -54,6 +55,7 @@ export default function EpisodeTitleCorrectDialog({
   totalEpisodes,
 }: EpisodeTitleCorrectDialogProps) {
   const [correction, setCorrection] = useState<EpisodeTitleCorrection>({});
+  const { mounted, closing } = usePresence(isOpen, 150);
 
   // TMDB 搜索相关状态
   const [searchQuery, setSearchQuery] = useState('');
@@ -160,7 +162,7 @@ export default function EpisodeTitleCorrectDialog({
 
   const clearTmdb = () => update({ tmdbId: undefined, season: undefined });
 
-  if (!isOpen) return null;
+  if (!mounted || typeof document === 'undefined') return null;
 
   const disabled = !!correction.disabled;
   const preferDanmaku = !!correction.preferDanmaku;
@@ -168,11 +170,11 @@ export default function EpisodeTitleCorrectDialog({
 
   return createPortal(
     <div
-      className='ptv-scrim-in fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 p-4'
+      className={`${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 z-[1000] flex items-center justify-center bg-black/55 p-4`}
       onClick={onClose}
     >
       <div
-        className='ptv-modal-in w-full max-w-md max-h-[85vh] overflow-hidden flex flex-col rounded-2xl bg-white dark:bg-gray-800 shadow-xl'
+        className={`ptv-dialog ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} w-full max-w-md max-h-[85vh] overflow-hidden flex flex-col rounded-2xl bg-white dark:bg-gray-800 shadow-xl`}
         onClick={(e) => e.stopPropagation()}
         role='dialog'
         aria-modal='true'

@@ -5,6 +5,7 @@ import { Bell, Check, Settings, Trash2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { Notification } from '@/lib/types';
@@ -21,6 +22,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
   onOpenNotificationSettings,
 }) => {
   const router = useRouter();
+  const { mounted, closing } = usePresence(isOpen, 150);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -164,16 +166,18 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
     }
   }, [isOpen]);
 
+  if (!mounted) return null;
+
   return (
     <>
       {/* 背景遮罩 */}
       <div
-        className='ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]'
+        className={`${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]`}
         onClick={onClose}
       />
 
       {/* 通知面板 */}
-      <div className='ptv-dialog ptv-notification-panel ptv-modal-in fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg h-[min(520px,calc(100dvh-2rem))] bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] flex flex-col overflow-hidden'>
+      <div className={`ptv-dialog ptv-notification-panel ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg h-[min(520px,calc(100dvh-2rem))] bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] flex flex-col overflow-hidden`}>
         {/* 标题栏 */}
         <div className='flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6 border-b border-gray-200 dark:border-gray-700'>
           <div className='flex min-w-0 flex-wrap items-center gap-2'>
@@ -243,11 +247,11 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
               {notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`ptv-notification-row group relative flex gap-3 p-4 rounded-lg border transition-all cursor-pointer ${
+                  className={`ptv-notification-row group relative flex gap-3 p-4 rounded-lg border transition-[background-color,border-color] duration-150 cursor-pointer ${
                     notification.read
                       ? 'bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700'
                       : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
-                  } hover:shadow-md`}
+                  } hover:border-gray-300 dark:hover:border-gray-600`}
                   onClick={() => handleNotificationClick(notification)}
                 >
                   <span className='ptv-notification-icon' aria-hidden='true'><Bell className='h-4 w-4' /></span>

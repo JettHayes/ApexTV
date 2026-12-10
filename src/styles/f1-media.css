@@ -36,15 +36,25 @@
 
 /* Poster surfaces stay crisp with hairline elevation and clean vertical rhythm. */
 .ptv-page .f1-poster-card {
-  transition: transform 200ms var(--ptv-ease), filter 200ms var(--ptv-ease);
+  transition: transform var(--f1-dur-base, 180ms) var(--f1-ease-enter, var(--ptv-ease));
 }
 .f1-poster-card .f1-poster-art {
+  position: relative;
   border-radius: var(--f1-radius);
   box-shadow: inset 0 0 0 1px rgb(var(--apex-line-rgb) / 0.52), var(--f1-shadow-xs);
-  transition: box-shadow 220ms var(--ptv-ease);
 }
-.f1-poster-card:hover .f1-poster-art {
+.f1-poster-card .f1-poster-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   box-shadow: inset 0 0 0 1px rgb(var(--apex-accent-rgb) / 0.42), var(--f1-shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--f1-dur-base, 180ms) var(--f1-ease-enter, var(--ptv-ease));
+}
+.f1-poster-card:hover .f1-poster-art::after {
+  opacity: 1;
 }
 .f1-poster-card .f1-poster-art > .overflow-hidden { border-radius: inherit; }
 .f1-poster-card .ptv-card-open { border-radius: var(--f1-radius); }
@@ -293,6 +303,7 @@ html[data-moontvplus] #djplayer.f1-duanju-player .drawer { border-top: 1px solid
 
 .f1-cinema-page .ptv-play-backdrop {
   opacity: 0.045;
+  filter: none;
 }
 
 .f1-cinema-page .ptv-player-tools {
@@ -302,6 +313,10 @@ html[data-moontvplus] #djplayer.f1-duanju-player .drawer { border-top: 1px solid
   border-radius: var(--f1-radius, 12px);
   background: var(--ptv-surface);
   box-shadow: var(--f1-shadow-xs);
+}
+
+.f1-cinema-page .ptv-player-tools > div {
+  overflow: visible;
 }
 
 .f1-cinema-page .ptv-tool-stack {
@@ -317,18 +332,32 @@ html[data-moontvplus] #djplayer.f1-duanju-player .drawer { border-top: 1px solid
   flex-shrink: 0;
 }
 
-.f1-tool-inline-feedback {
+.f1-tool-inline-feedback,
+.f1-tool-inline-error {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  pointer-events: none;
+  padding: 5px 10px;
+  border-radius: 8px;
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--ptv-accent);
+  line-height: 1.3;
   white-space: nowrap;
+  box-shadow: var(--f1-shadow-md);
+}
+
+.f1-tool-inline-feedback {
+  border: 1px solid rgb(var(--apex-accent-rgb) / 0.35);
+  background: var(--ptv-elevated);
+  color: var(--ptv-accent);
 }
 
 .f1-tool-inline-error {
-  font-size: 11.5px;
-  font-weight: 500;
+  border: 1px solid rgb(var(--apex-error-rgb) / 0.35);
+  background: var(--ptv-elevated);
   color: var(--ptv-error);
-  white-space: nowrap;
 }
 
 .f1-cinema-page .ptv-player-grid > .f1-film-panel {
@@ -409,6 +438,23 @@ html[data-moontvplus] #djplayer.f1-duanju-player .drawer { border-top: 1px solid
 .f1-film-side-episodes[hidden],
 .f1-film-side-pane[hidden] {
   display: none;
+}
+
+@keyframes f1-side-pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.f1-film-side-info[data-active='true']:not([hidden]),
+.f1-film-side-episodes[data-active='true']:not([hidden]),
+.f1-film-side-ai[data-active='true']:not([hidden]) {
+  animation: f1-side-pane-in var(--f1-dur-base, 180ms) var(--f1-ease-enter, var(--ptv-ease)) both;
 }
 
 .f1-film-side-info {

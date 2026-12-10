@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 
+import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, reportAppError, requestJson } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
 import { getAllMangaReadRecords, getAllMangaShelf, saveMangaReadRecord, saveMangaShelf } from '@/lib/db.client';
@@ -157,6 +158,11 @@ export default function MangaReadPage() {
   const [showChapterComplete, setShowChapterComplete] = useState(false);
   const [jumpDialogOpen, setJumpDialogOpen] = useState(false);
   const [jumpValue, setJumpValue] = useState('');
+
+  const settingsPresence = usePresence(settingsOpen, 170);
+  const chapterListPresence = usePresence(chapterListOpen, 170);
+  const chapterCompletePresence = usePresence(showChapterComplete, 150);
+  const jumpDialogPresence = usePresence(jumpDialogOpen, 150);
 
   const verticalPageRefs = useRef<Array<HTMLDivElement | null>>([]);
   const horizontalContainerRef = useRef<HTMLDivElement | null>(null);
@@ -892,15 +898,30 @@ export default function MangaReadPage() {
     setSettingsOpen(false);
   };
 
+  const showModeBar =
+    controlsVisible &&
+    !settingsOpen &&
+    !chapterListOpen &&
+    !jumpDialogOpen &&
+    !showChapterComplete;
+  const showControlsBar = showModeBar && pages.length > 0;
+
   return (
     <div className='f1-comic-reader mx-auto max-w-6xl' data-read-mode={readMode}>
-      {settingsOpen && (
+      {settingsPresence.mounted && (
         <div
-          className='f1-reader-settings-overlay ptv-scrim-in fixed inset-0 z-40 flex bg-black/40'
+          className={cn(
+            'f1-reader-settings-overlay fixed inset-0 z-40 flex bg-black/40',
+            settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+          )}
           onClick={() => setSettingsOpen(false)}
         >
           <div
-            className={cn(READER_SHEET, 'f1-reader-settings ptv-modal-in w-full max-w-sm p-5')}
+            className={cn(
+              READER_SHEET,
+              'f1-reader-settings w-full max-w-sm p-5',
+              settingsPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
+            )}
             onClick={(e) => e.stopPropagation()}
           >
             <div className='f1-reader-settings-header mb-4'>
@@ -1002,10 +1023,19 @@ export default function MangaReadPage() {
         </div>
       )}
 
-      {chapterListOpen && (
-        <div className='ptv-scrim-in fixed inset-0 z-40 bg-black/30' onClick={() => setChapterListOpen(false)}>
+      {chapterListPresence.mounted && (
+        <div
+          className={cn(
+            'fixed inset-0 z-40 bg-black/30',
+            chapterListPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+          )}
+          onClick={() => setChapterListOpen(false)}
+        >
           <div
-            className='f1-reader-drawer ptv-drawer-in absolute right-0 top-14 h-[calc(100vh-3.5rem)] supports-[height:100dvh]:h-[calc(100dvh-3.5rem)] w-full max-w-sm overflow-y-auto pb-[env(safe-area-inset-bottom)] border-l border-library-edge bg-library-card shadow-xl dark:border-library-night-edge dark:bg-library-night-card sm:top-16 sm:h-[calc(100vh-4rem)] sm:supports-[height:100dvh]:h-[calc(100dvh-4rem)]'
+            className={cn(
+              'f1-reader-drawer absolute right-0 top-14 h-[calc(100vh-3.5rem)] supports-[height:100dvh]:h-[calc(100dvh-3.5rem)] w-full max-w-sm overflow-y-auto pb-[env(safe-area-inset-bottom)] border-l border-library-edge bg-library-card shadow-xl dark:border-library-night-edge dark:bg-library-night-card sm:top-16 sm:h-[calc(100vh-4rem)] sm:supports-[height:100dvh]:h-[calc(100dvh-4rem)]',
+              chapterListPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
+            )}
             onClick={(event) => event.stopPropagation()}
           >
             <div className='p-4'>
@@ -1061,10 +1091,20 @@ export default function MangaReadPage() {
         className='f1-comic-stage relative min-h-[calc(100vh-5rem)] supports-[height:100dvh]:min-h-[calc(100dvh-5rem)] select-none px-0 py-3 sm:px-3'
         onClick={handleReaderClick}
       >
-        {showChapterComplete && (
-          <div className='ptv-scrim-in fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4' onClick={() => setShowChapterComplete(false)}>
+        {chapterCompletePresence.mounted && (
+          <div
+            className={cn(
+              'fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4',
+              chapterCompletePresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+            )}
+            onClick={() => setShowChapterComplete(false)}
+          >
             <div
-              className={cn(READER_SHEET, 'ptv-modal-in w-full max-w-sm p-6 text-center')}
+              className={cn(
+                READER_SHEET,
+                'w-full max-w-sm p-6 text-center',
+                chapterCompletePresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
+              )}
               onClick={(event) => event.stopPropagation()}
             >
               <div
@@ -1100,16 +1140,23 @@ export default function MangaReadPage() {
           </div>
         )}
 
-        {jumpDialogOpen && (
+        {jumpDialogPresence.mounted && (
           <div
-            className='ptv-scrim-in fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4'
+            className={cn(
+              'fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4',
+              jumpDialogPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
+            )}
             onClick={(event) => {
               event.stopPropagation();
               setJumpDialogOpen(false);
             }}
           >
             <form
-              className={cn(READER_SHEET, 'ptv-modal-in w-full max-w-xs p-6')}
+              className={cn(
+                READER_SHEET,
+                'w-full max-w-xs p-6',
+                jumpDialogPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
+              )}
               onClick={(event) => event.stopPropagation()}
               onSubmit={(event) => {
                 event.preventDefault();
@@ -1162,14 +1209,16 @@ export default function MangaReadPage() {
         {pages.length > 0 && (
           <button
             type='button'
+            aria-hidden={controlsVisible}
+            tabIndex={controlsVisible ? -1 : undefined}
             onClick={(event) => {
               event.stopPropagation();
               openJumpDialog();
             }}
             className={cn(
-              'fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full px-2.5 py-0.5 text-sm font-medium',
+              'fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full px-2.5 py-0.5 text-sm font-medium transition-opacity duration-200',
               pages.length > 1 ? 'cursor-pointer' : 'pointer-events-none',
-              controlsVisible ? 'hidden' : '',
+              controlsVisible ? 'pointer-events-none opacity-0' : 'opacity-100',
               READER_HUD
             )}
           >
@@ -1264,24 +1313,38 @@ export default function MangaReadPage() {
         )}
       </div>
 
-      {controlsVisible && !settingsOpen && !chapterListOpen && !jumpDialogOpen && !showChapterComplete && (
-        <nav className='f1-comic-mode-bar' aria-label='阅读模式'>
-          {READ_MODE_OPTIONS.map((option) => (
-            <button key={option.value} type='button' aria-pressed={readMode === option.value} onClick={() => setReadMode(option.value)}>{option.label}</button>
-          ))}
-        </nav>
-      )}
-      {controlsVisible && pages.length > 0 && !settingsOpen && !chapterListOpen && !jumpDialogOpen && !showChapterComplete ? (
-        <nav className='f1-comic-controls' aria-label='漫画阅读工具栏'>
-          <button type='button' onClick={() => { setChapterListOpen(true); setSettingsOpen(false); }} aria-label='打开章节目录'><List size={19} /><span>目录</span></button>
-          <button type='button' onClick={goPrev} aria-label='上一页'><ChevronLeft size={20} /><span>上一页</span></button>
-          <button type='button' className='f1-comic-progress' onClick={openJumpDialog} aria-label={`跳转页面，当前第 ${activePage + 1} 页，共 ${pages.length} 页`}>
-            <span className='f1-comic-progress-track'><span style={{ width: `${progress}%` }} /></span><span>{Math.min(activePage + 1, pages.length)} / {pages.length}</span>
+      <nav
+        className='f1-comic-mode-bar'
+        aria-label='阅读模式'
+        data-visible={String(showModeBar)}
+        aria-hidden={!showModeBar}
+      >
+        {READ_MODE_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type='button'
+            tabIndex={showModeBar ? undefined : -1}
+            aria-pressed={readMode === option.value}
+            onClick={() => setReadMode(option.value)}
+          >
+            {option.label}
           </button>
-          <button type='button' onClick={goNext} aria-label='下一页'><ChevronRight size={20} /><span>下一页</span></button>
-          <button type='button' onClick={() => { setSettingsOpen(true); setChapterListOpen(false); }} aria-label='打开阅读设置'><Settings size={19} /><span>设置</span></button>
-        </nav>
-      ) : null}
+        ))}
+      </nav>
+      <nav
+        className='f1-comic-controls'
+        aria-label='漫画阅读工具栏'
+        data-visible={String(showControlsBar)}
+        aria-hidden={!showControlsBar}
+      >
+        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={() => { setChapterListOpen(true); setSettingsOpen(false); }} aria-label='打开章节目录'><List size={19} /><span>目录</span></button>
+        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={goPrev} aria-label='上一页'><ChevronLeft size={20} /><span>上一页</span></button>
+        <button type='button' tabIndex={showControlsBar ? undefined : -1} className='f1-comic-progress' onClick={openJumpDialog} aria-label={`跳转页面，当前第 ${activePage + 1} 页，共 ${pages.length} 页`}>
+          <span className='f1-comic-progress-track'><span style={{ width: `${progress}%` }} /></span><span>{Math.min(activePage + 1, pages.length)} / {pages.length}</span>
+        </button>
+        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={goNext} aria-label='下一页'><ChevronRight size={20} /><span>下一页</span></button>
+        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={() => { setSettingsOpen(true); setChapterListOpen(false); }} aria-label='打开阅读设置'><Settings size={19} /><span>设置</span></button>
+      </nav>
 
       <Link
         href={buildDetailHref()}
