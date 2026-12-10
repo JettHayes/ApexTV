@@ -103,7 +103,7 @@ const PageLayout = ({ children, activePath = '/', hideNavigation = false, naviga
           {hasSidebar && <Sidebar activePath={activePath} />}
           {/* 主内容区域 */}
           <div className='relative min-w-0 flex-1'>
-            {!hideNavigation && <ChannelToolbar sidebar={hasSidebar} />}
+            {!hideNavigation && !hasSidebar && <ChannelToolbar sidebar={false} />}
 
             {/* 主内容 */}
             <main

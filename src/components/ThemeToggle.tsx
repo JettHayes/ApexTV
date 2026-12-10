@@ -1,10 +1,19 @@
 'use client';
 
-import { Moon, Sun } from 'lucide-react';
-import { MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import {
+  MouseEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal, flushSync } from 'react-dom';
 
 import { useTheme } from './ThemeProvider';
+
+type ThemePreference = 'system' | 'light' | 'dark';
 
 type ThemeTransition = {
   ready: Promise<void>;
@@ -16,13 +25,43 @@ type TransitionDocument = Document & {
   startViewTransition?: (update: () => void) => ThemeTransition;
 };
 
+type MenuPlacement = {
+  top?: number;
+  bottom?: number;
+  left?: number;
+  right?: number;
+  origin: string;
+};
+
+const THEME_OPTIONS: ReadonlyArray<{
+  value: ThemePreference;
+  label: string;
+  icon: typeof Monitor;
+}> = [
+  { value: 'system', label: '跟随系统', icon: Monitor },
+  { value: 'light', label: '浅色模式', icon: Sun },
+  { value: 'dark', label: '深色模式', icon: Moon },
+];
+
 export function ThemeToggle({ className = '' }: { className?: string }) {
   const [mounted, setMounted] = useState(false);
-  const { setTheme, resolvedTheme } = useTheme();
+  const [isOpen, setIsOpen] = useState(false);
+  const [menuBox, setMenuBox] = useState<MenuPlacement | null>(null);
+  const { setTheme, resetToSystem, preference, resolvedTheme } = useTheme();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const transitionRef = useRef<ThemeTransition | null>(null);
   const frameRef = useRef<number | null>(null);
   const ownsSwitch = useRef(false);
-  const isDark = mounted && resolvedTheme === 'dark';
+
+  const activePreference: ThemePreference = mounted ? preference : 'system';
+  const currentResolvedLabel = resolvedTheme === 'dark' ? '深色' : '浅色';
+
+  const triggerLabel =
+    activePreference === 'system'
+      ? `外观主题：跟随系统（当前${currentResolvedLabel}）`
+      : activePreference === 'dark'
+        ? '外观主题：深色模式'
+        : '外观主题：浅色模式';
 
   const finishSwitch = useCallback(() => {
     transitionRef.current?.skipTransition();
@@ -49,22 +88,96 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     };
   }, [finishSwitch]);
 
-  const toggleTheme = async (event: MouseEvent<HTMLButtonElement>) => {
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const place = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const estimatedMenuHeight = 168;
+      const openUpward = rect.bottom + estimatedMenuHeight > window.innerHeight - 12;
+      const alignLeft = rect.left < window.innerWidth * 0.45;
+      const next: MenuPlacement = {
+        origin: `${openUpward ? 'bottom' : 'top'} ${alignLeft ? 'left' : 'right'}`,
+      };
+      if (openUpward) {
+        next.bottom = Math.max(12, window.innerHeight - rect.top + 8);
+      } else {
+        next.top = rect.bottom + 8;
+      }
+      if (alignLeft) {
+        next.left = Math.max(12, rect.left);
+      } else {
+        next.right = Math.max(12, window.innerWidth - rect.right);
+      }
+      setMenuBox(next);
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
+
+  const selectTheme = async (
+    nextPref: ThemePreference,
+    event: MouseEvent<HTMLButtonElement>
+  ) => {
+    setIsOpen(false);
     const root = document.documentElement;
     if (root.dataset.themeSwitching || root.dataset.themeSyncing) return;
-    const nextTheme = isDark ? 'light' : 'dark';
+
+    const targetResolved =
+      nextPref === 'system'
+        ? window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light'
+        : nextPref;
+
+    const commitPreference = () => {
+      if (nextPref === 'system') {
+        resetToSystem();
+      } else {
+        setTheme(nextPref);
+      }
+    };
+
+    // 实际渲染深浅色未变化时直接更新偏好，避免无意义的扩散重绘
+    if (targetResolved === resolvedTheme) {
+      commitPreference();
+      return;
+    }
+
     const doc = document as TransitionDocument;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = event.detail ? event.clientX : rect.left + rect.width / 2;
-    const y = event.detail ? event.clientY : rect.top + rect.height / 2;
-    const radius = Math.ceil(Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    ));
+    const anchorRect =
+      triggerRef.current?.getBoundingClientRect() ??
+      event.currentTarget.getBoundingClientRect();
+    const x = event.detail ? event.clientX : anchorRect.left + anchorRect.width / 2;
+    const y = event.detail ? event.clientY : anchorRect.top + anchorRect.height / 2;
+    const radius = Math.ceil(
+      Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      )
+    );
+
     let applied = false;
     const applyTheme = () => {
       if (applied) return;
-      flushSync(() => setTheme(nextTheme));
+      flushSync(() => commitPreference());
       applied = true;
     };
     const switchWithoutAnimation = () => {
@@ -79,8 +192,11 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
 
     ownsSwitch.current = true;
     root.dataset.themeSwitching = 'true';
-    if (!doc.startViewTransition || document.hidden ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      !doc.startViewTransition ||
+      document.hidden ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
       switchWithoutAnimation();
       return;
     }
@@ -106,18 +222,87 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     }
   };
 
+  const TriggerIcon =
+    activePreference === 'system'
+      ? Monitor
+      : activePreference === 'dark'
+        ? Moon
+        : Sun;
+
   return (
-    <button type='button'
-      onClick={toggleTheme}
-      disabled={!mounted}
-      className={`ptv-theme-toggle flex h-11 w-11 items-center justify-center rounded-full p-2 text-gray-600 transition-[color,background-color,transform] hover:bg-gray-200/50 active:scale-95 dark:text-gray-300 dark:hover:bg-gray-700/50 ${className}`}
-      aria-label={isDark ? '切换为浅色' : '切换为深色'}
-      aria-pressed={isDark}
-      title={isDark ? '切换为浅色' : '切换为深色'}
-    >
-      <span className='ptv-theme-icon' aria-hidden='true'>
-        {isDark ? <Sun className='h-6 w-6' /> : <Moon className='h-6 w-6' />}
-      </span>
-    </button>
+    <>
+      <button
+        ref={triggerRef}
+        type='button'
+        onClick={() => setIsOpen((prev) => !prev)}
+        disabled={!mounted}
+        data-open={isOpen ? 'true' : undefined}
+        className={`ptv-theme-toggle flex h-11 w-11 items-center justify-center rounded-full p-2 text-gray-600 transition-[color,background-color,transform] hover:bg-gray-200/50 active:scale-95 dark:text-gray-300 dark:hover:bg-gray-700/50 ${className}`}
+        aria-label={triggerLabel}
+        aria-haspopup='menu'
+        aria-expanded={isOpen}
+        title={triggerLabel}
+      >
+        <span className='ptv-theme-icon' aria-hidden='true'>
+          <TriggerIcon className='h-5 w-5' />
+        </span>
+      </button>
+
+      {isOpen &&
+        mounted &&
+        createPortal(
+          <>
+            <div
+              className='fixed inset-0 z-[1000] bg-transparent'
+              onClick={() => setIsOpen(false)}
+            />
+            <div
+              role='menu'
+              aria-label='外观主题'
+              className='f1-theme-menu'
+              data-placement={menuBox?.bottom != null ? 'top' : 'bottom'}
+              style={
+                menuBox
+                  ? {
+                      top: menuBox.top,
+                      bottom: menuBox.bottom,
+                      left: menuBox.left,
+                      right: menuBox.right,
+                      transformOrigin: menuBox.origin,
+                    }
+                  : undefined
+              }
+            >
+              <div className='f1-theme-menu-heading'>外观主题</div>
+              {THEME_OPTIONS.map(({ value, label, icon: OptionIcon }) => {
+                const selected = activePreference === value;
+                return (
+                  <button
+                    key={value}
+                    type='button'
+                    role='menuitemradio'
+                    aria-checked={selected}
+                    data-active={selected ? 'true' : undefined}
+                    onClick={(event) => void selectTheme(value, event)}
+                    className='f1-theme-menu-item'
+                  >
+                    <OptionIcon className='h-4 w-4 shrink-0' aria-hidden='true' />
+                    <span className='f1-theme-menu-label'>{label}</span>
+                    {value === 'system' && (
+                      <span className='f1-theme-menu-hint'>
+                        {currentResolvedLabel}
+                      </span>
+                    )}
+                    <span className='f1-theme-menu-check' aria-hidden='true'>
+                      {selected ? <Check className='h-3.5 w-3.5' /> : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </>,
+          document.body
+        )}
+    </>
   );
 }

@@ -78,26 +78,13 @@ export default function ChannelToolbar({ sidebar = false }: { sidebar?: boolean 
     );
   };
 
+  if (sidebar) return null;
+
   return (
-    <header ref={headerRef} className='f1-channel-toolbar f1-site-header' data-layout={sidebar ? 'sidebar' : 'top'} data-workspace={isWorkspace} data-playback={isPlayback}>
+    <header ref={headerRef} className='f1-channel-toolbar f1-site-header' data-layout='top' data-workspace={isWorkspace} data-playback={isPlayback}>
       <div className='f1-site-header-inner'>
-        {!sidebar && <div className='f1-site-brand'><BrandLogo /></div>}
-        {sidebar ? (
-          !pathname.startsWith('/search') ? (
-            <div className='f1-site-quick-search-wrap'>
-              <Link
-                href='/search'
-                prefetch={false}
-                className='f1-quick-search'
-                aria-label='搜索影片、剧集、演员或频道'
-              >
-                <Search size={16} className='f1-quick-search-icon' aria-hidden />
-                <span className='f1-quick-search-placeholder'>搜索影片、剧集、演员、频道…</span>
-                <span className='f1-quick-search-badge' aria-hidden>SEARCH</span>
-              </Link>
-            </div>
-          ) : null
-        ) : isWorkspace ? (
+        <div className='f1-site-brand'><BrandLogo /></div>
+        {isWorkspace ? (
           <div className='f1-site-workspace'><span>管理后台</span><Link href='/' prefetch={false}>返回站点</Link></div>
         ) : (
           <nav className='f1-site-navigation' aria-label='主导航'>
@@ -119,9 +106,9 @@ export default function ChannelToolbar({ sidebar = false }: { sidebar?: boolean 
             <button type='button' className='f1-icon-button' aria-label='搜索管理项' title='搜索管理项' onClick={() => window.dispatchEvent(new Event('apex-admin-search'))}>
               <Search size={20} aria-hidden />
             </button>
-          ) : !sidebar ? (
+          ) : (
             <Link href='/search' prefetch={false} aria-label='搜索影片' title='搜索影片' className='f1-icon-button f1-top-search-compact'><Search size={20} aria-hidden /></Link>
-          ) : null}
+          )}
           <ThemeToggle />
           <UserMenu quickActions />
         </div>
