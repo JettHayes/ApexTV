@@ -2921,56 +2921,60 @@ function LivePageClient() {
             {/* 右列：宽裕的频道与直播源控制面板 */}
             <aside className='ptv-player-panel f1-channel-panel overflow-hidden' aria-label='频道与直播源列表'>
               <div className='flex h-full flex-col overflow-hidden'>
-                {/* 顶部 Segmented 切换栏 */}
-                <div className='flex-shrink-0 border-b border-apex-line/80 p-3'>
-                  <div className='grid grid-cols-2 gap-1 rounded-xl border border-apex-line/70 bg-apex-soft p-1'>
-                    <button
-                      type='button'
-                      aria-pressed={activeTab === 'channels'}
-                      onClick={() => setActiveTab('channels')}
-                      className={`f1-tv-seg-btn flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all duration-150 ${
-                        activeTab === 'channels'
-                          ? 'bg-apex-surface text-apex-text shadow-sm'
-                          : 'text-apex-muted-on-soft hover:text-apex-text'
-                      }`}
-                    >
-                      <span>频道</span>
-                      {mergedChannelItems?.length > 0 && (
-                        <span
-                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
-                            activeTab === 'channels'
-                              ? 'bg-apex-selected text-apex-accent-on-soft'
-                              : 'bg-apex-surface/60 text-apex-muted'
-                          }`}
-                        >
-                          {mergedChannelItems.length}
-                        </span>
-                      )}
-                    </button>
-                    <button
-                      type='button'
-                      aria-pressed={activeTab === 'sources'}
-                      onClick={() => setActiveTab('sources')}
-                      className={`f1-tv-seg-btn flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all duration-150 ${
-                        activeTab === 'sources'
-                          ? 'bg-apex-surface text-apex-text shadow-sm'
-                          : 'text-apex-muted-on-soft hover:text-apex-text'
-                      }`}
-                    >
-                      <span>直播源</span>
-                      {liveSources?.length > 0 && (
-                        <span
-                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
-                            activeTab === 'sources'
-                              ? 'bg-apex-selected text-apex-accent-on-soft'
-                              : 'bg-apex-surface/60 text-apex-muted'
-                          }`}
-                        >
-                          {liveSources.length}
-                        </span>
-                      )}
-                    </button>
-                  </div>
+                {/* 顶部平铺贴边 Tab 切换栏（无双重边框与多余边距） */}
+                <div className='grid flex-shrink-0 grid-cols-2 border-b border-apex-line bg-apex-panel'>
+                  <button
+                    type='button'
+                    aria-pressed={activeTab === 'channels'}
+                    onClick={() => setActiveTab('channels')}
+                    className={`f1-tv-seg-btn relative flex items-center justify-center gap-1.5 border-r border-apex-line/70 px-3 py-3 text-xs font-semibold transition-colors duration-150 ${
+                      activeTab === 'channels'
+                        ? 'bg-apex-surface text-apex-accent-on-soft'
+                        : 'text-apex-muted hover:bg-apex-soft/60 hover:text-apex-text'
+                    }`}
+                  >
+                    <span>频道</span>
+                    {mergedChannelItems?.length > 0 && (
+                      <span
+                        className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                          activeTab === 'channels'
+                            ? 'bg-apex-selected text-apex-accent-on-soft'
+                            : 'bg-apex-soft text-apex-muted'
+                        }`}
+                      >
+                        {mergedChannelItems.length}
+                      </span>
+                    )}
+                    {activeTab === 'channels' && (
+                      <span className='absolute inset-x-0 bottom-0 h-0.5 bg-apex-accent' />
+                    )}
+                  </button>
+                  <button
+                    type='button'
+                    aria-pressed={activeTab === 'sources'}
+                    onClick={() => setActiveTab('sources')}
+                    className={`f1-tv-seg-btn relative flex items-center justify-center gap-1.5 px-3 py-3 text-xs font-semibold transition-colors duration-150 ${
+                      activeTab === 'sources'
+                        ? 'bg-apex-surface text-apex-accent-on-soft'
+                        : 'text-apex-muted hover:bg-apex-soft/60 hover:text-apex-text'
+                    }`}
+                  >
+                    <span>直播源</span>
+                    {liveSources?.length > 0 && (
+                      <span
+                        className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                          activeTab === 'sources'
+                            ? 'bg-apex-selected text-apex-accent-on-soft'
+                            : 'bg-apex-soft text-apex-muted'
+                        }`}
+                      >
+                        {liveSources.length}
+                      </span>
+                    )}
+                    {activeTab === 'sources' && (
+                      <span className='absolute inset-x-0 bottom-0 h-0.5 bg-apex-accent' />
+                    )}
+                  </button>
                 </div>
 
                 {/* 频道 Tab 内容 */}
@@ -3085,7 +3089,7 @@ function LivePageClient() {
                                 data-active={isActive ? 'true' : undefined}
                                 onClick={() => handlePlayLines(getItemChannels(item))}
                                 disabled={isSwitchingSource}
-                                className={`f1-tv-card w-full rounded-xl border p-2.5 text-left transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.99] ${
+                                className={`f1-broadcast-item block w-full rounded-xl border p-2.5 text-left transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.99] ${
                                   isSwitchingSource
                                     ? 'cursor-not-allowed border-transparent opacity-50'
                                     : isActive
@@ -3166,7 +3170,7 @@ function LivePageClient() {
                                   handlePlayLines(getItemChannels(item));
                                 }}
                                 disabled={isSwitchingSource}
-                                className={`f1-tv-card w-full rounded-xl border p-2.5 text-left transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.99] ${
+                                className={`f1-broadcast-item block w-full rounded-xl border p-2.5 text-left transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.99] ${
                                   isSwitchingSource
                                     ? 'cursor-not-allowed border-transparent opacity-50'
                                     : hasActiveChild
@@ -3349,35 +3353,37 @@ function LivePageClient() {
                               key={source.key}
                               data-active={isCurrentSource ? 'true' : undefined}
                               onClick={() => !isCurrentSource && handleSourceChange(source)}
-                              className={`f1-tv-card flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors duration-150 ${
+                              className={`f1-broadcast-item block w-full rounded-xl border p-3 text-left transition-colors duration-150 ${
                                 isCurrentSource
                                   ? 'border-apex-accent/45 bg-apex-selected/85'
                                   : 'border-apex-line/60 bg-apex-panel/60 hover:border-apex-line hover:bg-apex-soft/70 cursor-pointer'
                               }`}
                             >
-                              <div
-                                className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border ${
-                                  isCurrentSource
-                                    ? 'border-apex-accent/30 bg-apex-surface text-apex-accent'
-                                    : 'border-apex-line/70 bg-apex-surface text-apex-muted'
-                                }`}
-                              >
-                                <Radio className='h-5 w-5' />
-                              </div>
-
-                              <div className='flex-1 min-w-0'>
-                                <div className='flex items-center justify-between gap-2'>
-                                  <div className='truncate text-sm font-semibold text-apex-text'>
-                                    {source.name}
-                                  </div>
-                                  {isCurrentSource && (
-                                    <span className='flex-shrink-0 rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold text-apex-action-ink'>
-                                      当前
-                                    </span>
-                                  )}
+                              <div className='flex items-center gap-3'>
+                                <div
+                                  className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border ${
+                                    isCurrentSource
+                                      ? 'border-apex-accent/30 bg-apex-surface text-apex-accent'
+                                      : 'border-apex-line/70 bg-apex-surface text-apex-muted'
+                                  }`}
+                                >
+                                  <Radio className='h-5 w-5' />
                                 </div>
-                                <div className='mt-0.5 font-mono text-xs tabular-nums text-apex-muted'>
-                                  {!source.channelNumber || source.channelNumber === 0 ? '频道数未知' : `${source.channelNumber} 个频道`}
+
+                                <div className='flex-1 min-w-0'>
+                                  <div className='flex items-center justify-between gap-2'>
+                                    <div className='truncate text-sm font-semibold text-apex-text'>
+                                      {source.name}
+                                    </div>
+                                    {isCurrentSource && (
+                                      <span className='flex-shrink-0 rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold text-apex-action-ink'>
+                                        当前
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className='mt-0.5 font-mono text-xs tabular-nums text-apex-muted'>
+                                    {!source.channelNumber || source.channelNumber === 0 ? '频道数未知' : `${source.channelNumber} 个频道`}
+                                  </div>
                                 </div>
                               </div>
                             </button>
