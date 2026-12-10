@@ -64,57 +64,51 @@
   }
 }
 
-html,
-body {
-  height: 100%;
-  overflow-x: hidden;
-  /* 阻止 iOS Safari 拉动回弹 */
-  overscroll-behavior: none;
+html {
+  overflow-x: clip;
+  overscroll-behavior-y: none;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+  color: var(--ptv-text);
+  background-color: var(--ptv-page);
 }
 
-html:not(.dark) body {
-  background: linear-gradient(
-    180deg,
-    var(--ptv-page) 0%,
-    var(--ptv-page) 18%,
-    var(--ptv-page) 38%,
-    var(--ptv-page) 60%,
-    var(--ptv-page) 80%,
-    var(--ptv-page) 100%
-  );
-  background-attachment: fixed;
+/* 精细主题化滚动条（仅对显式 .scrollbar-hide 轨道隐藏，保留桌面端可滚动感知） */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--apex-line-rgb) / 0.85) transparent;
 }
 
-/* 自定义滚动条样式 */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--ptv-media-bg-alpha-10);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--ptv-media-bg-alpha-30);
-  border-radius: 4px;
+  background: rgb(var(--apex-line-rgb) / 0.85);
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--ptv-media-bg-alpha-50);
+  background: rgb(var(--apex-muted-rgb) / 0.6);
 }
 
 /* 视频卡片悬停效果 */
 .video-card-hover {
-  transition: transform 0.3s ease;
+  transition: transform 0.25s var(--ptv-ease);
 }
 
 .video-card-hover:hover {
-  transform: scale(1.05);
+  transform: scale(1.03);
 }
 
 /* 渐变遮罩 */
@@ -126,28 +120,18 @@ html:not(.dark) body {
   );
 }
 
-/* 隐藏移动端（<768px）垂直滚动条 */
+/* 隐藏移动端（<768px）文档根滚动条 */
 @media (max-width: 767px) {
   html,
   body {
-    -ms-overflow-style: none; /* IE & Edge */
-    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 
   html::-webkit-scrollbar,
   body::-webkit-scrollbar {
-    display: none; /* Chrome Safari */
+    display: none;
   }
-}
-
-/* 隐藏所有滚动条（兼容 WebKit、Firefox、IE/Edge） */
-* {
-  -ms-overflow-style: none; /* IE & Edge */
-  scrollbar-width: none; /* Firefox */
-}
-
-*::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
 }
 
 /* 强制播放器内部的 video 元素高度为 100%，并保持内容完整显示 */
@@ -363,13 +347,13 @@ input.tv-focusable:focus-visible,
 }
 
 :root {
-  --skeleton-color: var(--ptv-page);
-  --skeleton-highlight: var(--ptv-page);
+  --skeleton-color: rgb(224 231 234);
+  --skeleton-highlight: rgb(243 246 248);
 }
 
 .dark {
-  --skeleton-color: var(--ptv-media-panel);
-  --skeleton-highlight: var(--ptv-media-panel);
+  --skeleton-color: rgb(24 33 38);
+  --skeleton-highlight: rgb(38 51 58);
 }
 
 /* ============================================================

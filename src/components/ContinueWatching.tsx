@@ -113,15 +113,17 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
             继续观看
           </h2>
           {!loading && playRecords.length > 0 && (
-            <div className='flex items-center gap-1'>
+            <div className='flex items-center gap-1.5'>
               <button
-                className='text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                type='button'
+                className='f1-section-action-btn inline-flex min-h-[36px] items-center rounded-lg px-3 py-1.5 text-xs font-medium text-apex-muted transition-colors hover:bg-apex-soft hover:text-apex-text'
                 onClick={() => setShowConfirmDialog(true)}
               >
                 清空
               </button>
               <button
-                className='inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200'
+                type='button'
+                className='f1-section-action-btn inline-flex h-9 w-9 items-center justify-center rounded-lg text-apex-muted transition-colors hover:bg-apex-soft hover:text-apex-accent'
                 onClick={() => setShowPlayRecordsPanel(true)}
                 aria-label='查看全部播放记录'
               >
@@ -131,17 +133,17 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
           )}
         </div>
         {loading ? (
-          <div className='flex gap-2 overflow-x-auto scrollbar-hide pb-2 pt-2'>
+          <div className='flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide pb-2 pt-2'>
             {Array.from({ length: 8 }).map((_, index) => (
               <div
                 key={index}
-                className='f1-continue-item min-w-[180px] w-48 sm:min-w-[200px] sm:w-52'
+                className='f1-continue-item min-w-[200px] w-52'
               >
-                <div className='relative aspect-[3/2] w-full overflow-hidden rounded-lg bg-gray-200 animate-pulse dark:bg-gray-800'>
-                  <div className='absolute inset-0 bg-gray-300 dark:bg-gray-700' />
+                <div className='relative aspect-video w-full overflow-hidden rounded-xl bg-apex-soft animate-pulse'>
+                  <div className='absolute inset-0 bg-apex-panel/60' />
                 </div>
-                <div className='mt-1 h-1 rounded bg-gray-200 animate-pulse dark:bg-gray-800' />
-                <div className='mt-2 h-4 w-3/4 rounded bg-gray-200 animate-pulse dark:bg-gray-800' />
+                <div className='mt-2 h-1 rounded-full bg-apex-soft animate-pulse' />
+                <div className='mt-2 h-3.5 w-3/4 rounded bg-apex-soft animate-pulse' />
               </div>
             ))}
           </div>
@@ -187,7 +189,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
                           position: 'absolute',
                           top: '-6px',
                           right: '-6px',
-                          zIndex: 100,
+                          zIndex: 10,
                           pointerEvents: 'none',
                           width: '28px',
                           height: '28px',
@@ -199,7 +201,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
                             position: 'absolute',
                             inset: '0',
                             borderRadius: '9999px',
-                            backgroundColor: "var(--ptv-action)",
+                            backgroundColor: 'var(--ptv-action)',
                           }}
                         />
                         <div
@@ -207,16 +209,14 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
                             position: 'absolute',
                             inset: '0',
                             borderRadius: '9999px',
-                            background:
-                              "linear-gradient(to bottom right, var(--ptv-action), var(--ptv-action))",
-                            color: "var(--ptv-media-text)",
+                            background: 'var(--ptv-action)',
+                            color: 'var(--ptv-action-ink)',
                             fontSize: '11px',
-                            fontWeight: 'bold',
+                            fontWeight: 700,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            boxShadow:
-                              "0 10px 15px -3px var(--ptv-media-bg-alpha-10), 0 4px 6px -4px var(--ptv-media-bg-alpha-10)",
+                            boxShadow: 'var(--f1-shadow-accent)',
                           }}
                         >
                           +{record.new_episodes}
@@ -234,23 +234,25 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
       {showConfirmDialog &&
         createPortal(
           <div
-            className='ptv-scrim-in fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-50 p-4'
+            className='ptv-scrim-in fixed inset-0 z-[400] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4'
             onClick={() => setShowConfirmDialog(false)}
           >
             <div
-              className='ptv-modal-in max-w-md w-full rounded-lg border border-red-200 bg-white shadow-xl dark:border-red-800 dark:bg-gray-800'
+              role='dialog'
+              aria-modal='true'
+              className='ptv-dialog ptv-modal-in max-w-md w-full'
               onClick={(event) => event.stopPropagation()}
             >
               <div className='p-6'>
-                <div className='mb-4 flex items-start gap-4'>
-                  <div className='flex-shrink-0'>
-                    <AlertTriangle className='h-8 w-8 text-red-500' />
+                <div className='mb-5 flex items-start gap-4'>
+                  <div className='flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-apex-error/[0.12] text-apex-error'>
+                    <AlertTriangle className='h-5 w-5' />
                   </div>
                   <div className='flex-1'>
-                    <h3 className='mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100'>
+                    <h3 className='mb-1.5 text-lg font-semibold text-apex-text'>
                       清空播放记录
                     </h3>
-                    <p className='text-sm text-gray-600 dark:text-gray-400'>
+                    <p className='text-sm leading-relaxed text-apex-muted'>
                       确定要清空所有播放记录吗？此操作不可恢复。
                     </p>
                   </div>
@@ -258,14 +260,16 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
 
                 <div className='mt-6 flex gap-3'>
                   <button
+                    type='button'
                     onClick={() => setShowConfirmDialog(false)}
-                    className='flex-1 rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
+                    className='flex-1 min-h-[42px] rounded-xl border border-apex-line bg-apex-panel px-4 py-2 text-sm font-medium text-apex-text transition-colors hover:bg-apex-soft'
                   >
                     取消
                   </button>
                   <button
+                    type='button'
                     onClick={handleClearConfirm}
-                    className='flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700'
+                    className='flex-1 min-h-[42px] rounded-xl bg-apex-danger-fill px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-apex-error-hover'
                   >
                     确定清空
                   </button>

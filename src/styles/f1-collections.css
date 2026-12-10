@@ -1,8 +1,8 @@
 /* Personal pages share their shell; history uses bounded landscape cards. */
 .f1-personal-library .my-heading { padding-bottom:16px; margin-bottom:16px; }
 .f1-personal-library .my-eyebrow { display:none; }
-.f1-personal-library .my-heading h1 { font-size:25px; }
-.f1-personal-library .my-heading h1::before { display:none; }
+.f1-personal-library .my-heading h1 { display: inline-flex; align-items: center; gap: 10px; font-size: 25px; }
+.f1-personal-library .my-heading h1::before { content: ''; width: 5px; height: 20px; flex-shrink: 0; border-radius: 2px; background: linear-gradient(180deg, var(--ptv-action), var(--ptv-accent)); transform: skewX(-18deg); }
 .f1-personal-library .my-toolbar { margin-top:14px; padding:0; border:0; border-radius:0; background:transparent; }
 .f1-personal-library .my-search { background:var(--ptv-panel); }
 .f1-personal-library .my-summary { justify-content:flex-start; padding:16px 0 20px; gap:16px; }
@@ -14,11 +14,11 @@
 .f1-personal-library[data-view='history'] .my-section { margin-bottom:28px; }
 .f1-personal-library[data-view='history'] .my-section > h2 { margin-bottom:14px; font-size:15px; }
 .f1-personal-library[data-view='history'] .my-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr)); gap:16px; }
-.f1-personal-library[data-view='history'] .my-video { position:relative; display:grid; grid-template-columns:156px minmax(0,1fr); align-content:start; gap:4px 16px; min-width:0; min-height:156px; padding:16px; border:1px solid var(--ptv-line); border-radius:12px; background:var(--ptv-panel); }
-.f1-personal-library[data-view='history'] .my-poster { grid-column:1; grid-row:1 / span 5; align-self:start; aspect-ratio:16/9; border-radius:8px; }
-.f1-personal-library[data-view='history'] .my-video-title { grid-column:2; margin:0; align-items:center; padding-right:72px; }
+.f1-personal-library[data-view='history'] .my-video { position:relative; display:grid; grid-template-columns:156px minmax(0,1fr); align-content:start; gap:4px 16px; min-width:0; min-height:156px; padding:16px; border:1px solid var(--ptv-line); border-radius:14px; background:var(--ptv-surface); box-shadow:var(--f1-shadow-xs); }
+.f1-personal-library[data-view='history'] .my-poster { grid-column:1; grid-row:1 / span 5; align-self:start; aspect-ratio:16/9; border-radius:10px; }
+.f1-personal-library[data-view='history'] .my-video-title { grid-column:2; margin:0; align-items:center; padding-right:76px; }
 .f1-personal-library[data-view='history'] .my-video-title > a { padding-top:0; font-size:15px; line-height:1.5; }
-.f1-personal-library[data-view='history'] .my-video-title > .my-icon-button { position:absolute; top:12px; right:12px; min-height:32px; min-width:0; padding:6px 9px; gap:5px; border-radius:7px; font-size:11px; background:var(--ptv-soft); color:var(--ptv-muted-on-soft); --ptv-muted:var(--ptv-muted-on-soft); --apex-muted-rgb:var(--apex-muted-on-soft-rgb); --ptv-accent:var(--ptv-accent-on-soft); --apex-accent-rgb:var(--apex-accent-on-soft-rgb); }
+.f1-personal-library[data-view='history'] .my-video-title > .my-icon-button { position:absolute; top:12px; right:12px; min-height:36px; min-width:36px; padding:6px 10px; gap:5px; border-radius:8px; font-size:12px; background:var(--ptv-soft); color:var(--ptv-muted-on-soft); --ptv-muted:var(--ptv-muted-on-soft); --apex-muted-rgb:var(--apex-muted-on-soft-rgb); --ptv-accent:var(--ptv-accent-on-soft); --apex-accent-rgb:var(--apex-accent-on-soft-rgb); }
 .f1-personal-library[data-view='history'] .my-video-meta { grid-column:2; margin:0; font-size:12px; }
 .f1-personal-library[data-view='history'] .my-record-progress { display:none; }
 .f1-personal-library[data-view='history'] .my-card-actions { grid-column:2; justify-content:flex-start; gap:8px; margin:5px 0 0; padding-right:48px; }
@@ -40,11 +40,11 @@
   .f1-personal-library[data-view='history'] .my-video { grid-template-columns:112px minmax(0,1fr); gap:4px 12px; padding:14px; }
   .f1-personal-library[data-view='history'] .my-video-title { padding-right:0; }
   .f1-personal-library[data-view='history'] .my-video-title > a { font-size:14px; }
-  .f1-personal-library[data-view='history'] .my-video-title > .my-icon-button { position:static; width:32px; min-width:32px; margin-left:auto; padding:6px; background:transparent; }
+  .f1-personal-library[data-view='history'] .my-video-title > .my-icon-button { position:static; width:44px; min-width:44px; min-height:44px; margin-left:auto; padding:6px; background:transparent; }
   .f1-personal-library[data-view='history'] .my-video-title > .my-icon-button > span { display:none; }
-  .f1-personal-library[data-view='history'] .my-card-actions { grid-column:1 / -1; padding-right:44px; margin-top:8px; }
-  .f1-personal-library[data-view='history'] .my-card-actions .my-text-button { min-height:40px; }
-  .my-history-resume { right:14px; bottom:14px; min-height:40px; min-width:40px; }
+  .f1-personal-library[data-view='history'] .my-card-actions { grid-column:1 / -1; padding-right:48px; margin-top:8px; }
+  .f1-personal-library[data-view='history'] .my-card-actions .my-text-button { min-height:44px; }
+  .my-history-resume { right:14px; bottom:14px; min-height:44px; min-width:44px; }
   .f1-personal-library .my-summary { flex-wrap:wrap; gap:8px 12px; }
 }
 @media(prefers-reduced-motion:reduce) {
