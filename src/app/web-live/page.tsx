@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Download,
   Info,
+  LayoutGrid,
   Loader2,
   PanelRightClose,
   PanelRightOpen,
@@ -894,15 +895,15 @@ export default function WebLivePage() {
 
             <aside className='ptv-player-panel f1-room-panel overflow-hidden' aria-label='直播房间列表'>
               <div className='flex h-full flex-col overflow-hidden'>
-                <div className='flex-shrink-0 border-b border-apex-line/80 px-3.5 py-3'>
+                <div className='flex-shrink-0 border-b border-apex-line bg-apex-panel/70 px-3.5 py-3'>
                   <div className='flex items-center justify-between gap-2'>
-                    <h2 className='text-sm font-semibold text-apex-text'>直播房间</h2>
+                    <h2 className='text-sm font-semibold tracking-tight text-apex-text'>直播房间</h2>
                     <div className='flex items-center gap-1.5'>
                       {selectedPlatform && (
                         <button
                           type='button'
                           onClick={clearPlatformFilter}
-                          className='f1-tv-pill-btn inline-flex items-center gap-1 rounded-md border border-apex-line bg-apex-panel px-2 py-0.5 text-[11px] font-medium text-apex-muted transition-colors hover:border-apex-accent/40 hover:bg-apex-selected hover:text-apex-accent-on-soft'
+                          className='f1-tv-pill-btn inline-flex items-center gap-1 rounded-md border border-apex-line bg-apex-surface px-2 py-0.5 text-[11px] font-medium text-apex-muted transition-colors hover:border-apex-accent/40 hover:bg-apex-selected hover:text-apex-accent-on-soft'
                           title='清除平台筛选'
                         >
                           <X className='h-3 w-3' />
@@ -921,6 +922,9 @@ export default function WebLivePage() {
                       onClick={clearPlatformFilter}
                       disabled={webLiveSync.shouldDisableControls}
                     >
+                      <span className='f1-platform-icon inline-flex h-4 w-4 flex-shrink-0 items-center justify-center' aria-hidden='true'>
+                        <LayoutGrid className='h-3.5 w-3.5' />
+                      </span>
                       <span>全部</span>
                     </button>
                     {platforms.map((platform) => (

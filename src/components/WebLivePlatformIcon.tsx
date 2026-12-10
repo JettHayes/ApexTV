@@ -13,15 +13,61 @@ const platforms: Record<string, { file: string; color?: string }> = {
   twitch: { file: 'twitch.svg', color: 'var(--ptv-platform-twitch)' },
 };
 
-export default function WebLivePlatformIcon({ platform }: { platform: string }) {
+export default function WebLivePlatformIcon({
+  platform,
+  className = 'h-4 w-4',
+}: {
+  platform: string;
+  className?: string;
+}) {
   const [failed, setFailed] = useState('');
-  if (platform === 'custom') return <Link className='h-7 w-7 text-[var(--ptv-accent)]' aria-hidden='true' />;
+  if (platform === 'custom') {
+    return (
+      <span className={`f1-platform-icon inline-flex flex-shrink-0 items-center justify-center ${className}`} aria-hidden='true'>
+        <Link className='h-[87.5%] w-[87.5%] text-[var(--ptv-accent)]' aria-hidden='true' />
+      </span>
+    );
+  }
   const item = platforms[platform];
-  if (!item || failed === item.file) return <Radio className='h-6 w-6 text-[var(--ptv-muted)]' aria-hidden='true' />;
+  if (!item || failed === item.file) {
+    return (
+      <span className={`f1-platform-icon inline-flex flex-shrink-0 items-center justify-center ${className}`} aria-hidden='true'>
+        <Radio className='h-[87.5%] w-[87.5%] text-[var(--ptv-muted)]' aria-hidden='true' />
+      </span>
+    );
+  }
   const src = `/platforms/${item.file}`;
-  if (item.color) return <span className='block h-8 w-8' aria-hidden='true' style={{ backgroundColor: item.color, maskImage: `url("${src}")`, WebkitMaskImage: `url("${src}")`, maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center' }} />;
+  if (item.color) {
+    return (
+      <span className={`f1-platform-icon inline-flex flex-shrink-0 items-center justify-center ${className}`} aria-hidden='true'>
+        <span
+          className='block h-[92%] w-[92%]'
+          aria-hidden='true'
+          style={{
+            backgroundColor: item.color,
+            maskImage: `url("${src}")`,
+            WebkitMaskImage: `url("${src}")`,
+            maskSize: 'contain',
+            WebkitMaskSize: 'contain',
+            maskRepeat: 'no-repeat',
+            WebkitMaskRepeat: 'no-repeat',
+            maskPosition: 'center',
+            WebkitMaskPosition: 'center',
+          }}
+        />
+      </span>
+    );
+  }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt='' aria-hidden='true' className='h-8 w-8 object-contain' onError={() => setFailed(item.file)} />
+    <span className={`f1-platform-icon inline-flex flex-shrink-0 items-center justify-center ${className}`} aria-hidden='true'>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt=''
+        aria-hidden='true'
+        className='h-full w-full rounded-[3px] object-contain'
+        onError={() => setFailed(item.file)}
+      />
+    </span>
   );
 }
