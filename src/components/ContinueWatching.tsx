@@ -245,7 +245,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
             >
               <div className='p-6'>
                 <div className='mb-5 flex items-start gap-4'>
-                  <div className='flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-apex-error/12 text-apex-error'>
+                  <div className='flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-apex-error/[0.12] text-apex-error'>
                     <AlertTriangle className='h-5 w-5' />
                   </div>
                   <div className='flex-1'>

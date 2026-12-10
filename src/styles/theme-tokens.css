@@ -9,7 +9,8 @@ html[data-moontvplus] {
   --ptv-action-hover: rgb(var(--apex-action-hover-rgb));
   --apex-action-ink-rgb: 10 18 21;
   --ptv-action-ink: rgb(var(--apex-action-ink-rgb));
-  --ptv-info: #0c63b8;
+  --apex-info-rgb: 12 99 184;
+  --ptv-info: rgb(var(--apex-info-rgb));
 
   /* Typography Ink */
   --apex-text-rgb: 17 26 30;
@@ -34,8 +35,10 @@ html[data-moontvplus] {
   --ptv-selected: rgb(var(--apex-selected-rgb));
 
   /* Semantic Status */
-  --ptv-error: #c2271e;
-  --ptv-success: #157347;
+  --apex-error-rgb: 194 39 30;
+  --ptv-error: rgb(var(--apex-error-rgb));
+  --apex-success-rgb: 21 115 71;
+  --ptv-success: rgb(var(--apex-success-rgb));
 
   /* Glassmorphism 2.0 (Floating Chrome / Popovers / Media Controls Only) */
   --f1-glass-bg: rgb(255 255 255 / 0.78);
@@ -116,7 +119,8 @@ html[data-moontvplus].dark {
   --ptv-action-hover: rgb(var(--apex-action-hover-rgb));
   --apex-action-ink-rgb: 9 16 19;
   --ptv-action-ink: rgb(var(--apex-action-ink-rgb));
-  --ptv-info: #78b9f2;
+  --apex-info-rgb: 120 185 242;
+  --ptv-info: rgb(var(--apex-info-rgb));
 
   /* Typography Ink — High-Contrast Silver White & Telemetry Gray */
   --apex-text-rgb: 241 245 247;
@@ -141,8 +145,10 @@ html[data-moontvplus].dark {
   --ptv-selected: rgb(var(--apex-selected-rgb));
 
   /* Semantic Status */
-  --ptv-error: #ff8c85;
-  --ptv-success: #5ce09e;
+  --apex-error-rgb: 255 140 133;
+  --ptv-error: rgb(var(--apex-error-rgb));
+  --apex-success-rgb: 92 224 158;
+  --ptv-success: rgb(var(--apex-success-rgb));
 
   /* Dark Glassmorphism 2.0 */
   --f1-glass-bg: rgb(15 22 26 / 0.76);
@@ -172,10 +178,12 @@ html[data-moontvplus] {
   --apex-muted-on-soft-rgb: 91 107 113;
   --ptv-muted-on-soft: rgb(var(--apex-muted-on-soft-rgb));
   --ptv-silver: #dce3e6;
-  --ptv-warning: #8b5b00;
+  --apex-warning-rgb: 139 91 0;
+  --ptv-warning: rgb(var(--apex-warning-rgb));
   --ptv-warning-bg: #fff4d6;
   --ptv-info-hover: #084b86;
-  --ptv-error-hover: #912018;
+  --apex-error-hover-rgb: 145 32 24;
+  --ptv-error-hover: rgb(var(--apex-error-hover-rgb));
   --ptv-on-status: #f3f6f6;
   --ptv-selected-line: color-mix(
     in srgb,
@@ -250,7 +258,8 @@ html[data-moontvplus] {
 html[data-moontvplus].dark {
   --apex-muted-on-soft-rgb: 162 179 186;
   --ptv-rating: var(--ptv-media-rating);
-  --ptv-warning: #f0cf85;
+  --apex-warning-rgb: 240 207 133;
+  --ptv-warning: rgb(var(--apex-warning-rgb));
   --ptv-warning-bg: #312919;
   --f1-elevation: var(--f1-shadow-lg);
 }
@@ -831,7 +840,8 @@ html[data-moontvplus] {
 }
 
 html[data-moontvplus] {
-  --ptv-danger-fill: #b42318;
+  --apex-danger-fill-rgb: 180 35 24;
+  --ptv-danger-fill: rgb(var(--apex-danger-fill-rgb));
   --ptv-loading-glow: drop-shadow(0 0 1px var(--ptv-media-rating))
     drop-shadow(0 0 15px var(--ptv-media-rating));
 }
@@ -853,11 +863,13 @@ html[data-moontvplus] {
 html[data-moontvplus] {
   --apex-accent-on-soft-rgb: 0 112 107;
   --ptv-accent-on-soft: rgb(var(--apex-accent-on-soft-rgb));
-  --ptv-field-line: rgb(168 184 191);
+  --apex-field-line-rgb: 168 184 191;
+  --ptv-field-line: rgb(var(--apex-field-line-rgb));
 }
 html[data-moontvplus].dark {
   --apex-accent-on-soft-rgb: 0 210 190;
-  --ptv-field-line: rgb(62 79 88);
+  --apex-field-line-rgb: 62 79 88;
+  --ptv-field-line: rgb(var(--apex-field-line-rgb));
 }
 :where(
     .bg-gray-100,
@@ -884,7 +896,11 @@ html[data-moontvplus] {
     .bg-apex-selected,
     [class~='bg-apex-selected/70'],
     [class~='bg-apex-selected/80'],
-    [class~='bg-apex-selected/90']
+    [class~='bg-apex-selected/90'],
+    .bg-apex-soft,
+    [class~='bg-apex-soft/40'],
+    [class~='bg-apex-soft/60'],
+    [class~='bg-apex-soft/70']
   ) {
   --ptv-muted: var(--ptv-muted-on-soft);
   --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
