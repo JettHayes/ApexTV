@@ -1999,7 +1999,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
               <Link
                 href='/source-search?special=1'
                 prefetch={false}
-                className='inline-flex items-center gap-2 rounded-full border border-blue-200/60 bg-blue-50/80 px-4 py-2 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-100/80 dark:border-blue-800/60 dark:bg-blue-900/20 dark:text-blue-400 dark:hover:bg-blue-900/40'
+                className='inline-flex items-center gap-2 rounded-full border border-apex-accent/35 bg-apex-selected px-4 py-2 text-sm font-semibold text-apex-accent transition-colors hover:border-apex-accent'
               >
                 <ListVideo size={16} />
                 源站寻片
@@ -2026,10 +2026,10 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                   }}
                   type='button'
                   onClick={() => setAdvancedOpen((prev) => !prev)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                     advancedOpen
-                      ? 'bg-green-50 text-green-600 dark:bg-gray-700/70 dark:text-green-400'
-                      : 'text-gray-600 hover:bg-green-50 hover:text-green-600 dark:text-gray-400 dark:hover:bg-gray-700/50 dark:hover:text-green-400'
+                      ? 'bg-apex-selected text-apex-accent'
+                      : 'text-apex-muted hover:bg-apex-soft hover:text-apex-text'
                   }`}
                   aria-expanded={advancedOpen}
                 >
@@ -2045,10 +2045,10 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                     ref={(el) => {
                       if (el) advancedDropdownRefs.current[0] = el;
                     }}
-                    className='ptv-pop-in origin-top-right absolute right-0 z-[70] mt-2 w-56 rounded-xl border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-700 dark:bg-gray-900'
+                    className='ptv-popover ptv-pop-in origin-top-right absolute right-0 z-[200] mt-2 w-56 p-3'
                   >
-                    <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1 py-2'>
-                      <span className='text-sm text-gray-700 dark:text-gray-300'>
+                    <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
+                      <span className='text-sm text-apex-text'>
                         聚合
                       </span>
                       <div className='relative'>
@@ -2060,13 +2060,13 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                             setViewMode(viewMode === 'agg' ? 'all' : 'agg')
                           }
                         />
-                        <div className='h-5 w-9 rounded-full bg-gray-300 transition-colors peer-checked:bg-green-500 dark:bg-gray-600'></div>
-                        <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-4'></div>
+                        <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
+                        <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
                       </div>
                     </label>
                     {privateLibrarySearchEnabled && !isSpecialEntry && (
-                      <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1 py-2'>
-                        <span className='text-sm text-gray-700 dark:text-gray-300'>
+                      <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
+                        <span className='text-sm text-apex-text'>
                           只搜私人影库
                         </span>
                         <div className='relative'>
@@ -2078,8 +2078,8 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                               setPrivateLibraryOnly(e.target.checked)
                             }
                           />
-                          <div className='h-5 w-9 rounded-full bg-gray-300 transition-colors peer-checked:bg-green-500 dark:bg-gray-600'></div>
-                          <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-4'></div>
+                          <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
+                          <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
                         </div>
                       </label>
                     )}
@@ -2098,7 +2098,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
           createPortal(
             <div
               ref={pansouCloudFilterDropdownRef}
-              className='ptv-pop-in origin-top-left fixed z-[9999] max-h-[50vh] overflow-y-auto rounded-xl border border-gray-200/50 bg-white/95 p-2 backdrop-blur-sm dark:border-gray-700/50 dark:bg-gray-800/95'
+              className='ptv-popover ptv-pop-in origin-top-left fixed z-[200] max-h-[50vh] overflow-y-auto p-2'
               style={{
                 left: `${pansouCloudFilterPosition.x}px`,
                 top: `${pansouCloudFilterPosition.y}px`,
@@ -2109,10 +2109,10 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                 <button
                   type='button'
                   onClick={() => setSelectedPansouCloudTypes([])}
-                  className={`rounded-lg px-2 py-1.5 text-left text-xs transition-all duration-200 ${
+                  className={`rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150 ${
                     selectedPansouCloudTypes.length === 0
-                      ? 'border border-green-200 bg-green-100 text-green-700 dark:border-green-700 dark:bg-green-900/30 dark:text-green-400'
-                      : 'text-gray-700 hover:bg-gray-100/80 dark:text-gray-300 dark:hover:bg-gray-700/80'
+                      ? 'border border-apex-accent/40 bg-apex-selected text-apex-accent'
+                      : 'border border-transparent text-apex-text hover:bg-apex-soft'
                   }`}
                   aria-pressed={selectedPansouCloudTypes.length === 0}
                 >
@@ -2125,10 +2125,10 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                       key={value}
                       type='button'
                       onClick={() => togglePansouCloudType(value)}
-                      className={`rounded-lg px-2 py-1.5 text-left text-xs transition-all duration-200 ${
+                      className={`rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150 ${
                         selected
-                          ? 'border border-green-200 bg-green-100 text-green-700 dark:border-green-700 dark:bg-green-900/30 dark:text-green-400'
-                          : 'text-gray-700 hover:bg-gray-100/80 dark:text-gray-300 dark:hover:bg-gray-700/80'
+                          ? 'border border-apex-accent/40 bg-apex-selected text-apex-accent'
+                          : 'border border-transparent text-apex-text hover:bg-apex-soft'
                       }`}
                       aria-pressed={selected}
                     >
@@ -2163,7 +2163,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                         <span className='inline-flex items-center gap-2'>
                           搜索结果
                           {isFromCache && (
-                            <span className='rounded-md bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600 dark:bg-green-900/30 dark:text-green-400'>
+                            <span className='rounded-md bg-apex-selected px-2 py-0.5 text-xs font-semibold text-apex-accent'>
                               缓存
                             </span>
                           )}
@@ -2185,7 +2185,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                             <span className='inline-flex items-center gap-1'>
                               源 {completedSources}/{totalSources}
                               {isLoading && (
-                                <span className='inline-block h-3 w-3 animate-spin rounded-full border-2 border-gray-300 border-t-green-500'></span>
+                                <span className='inline-block h-3 w-3 animate-spin rounded-full border-2 border-apex-line border-t-apex-accent'></span>
                               )}
                             </span>
                           )}
@@ -2203,7 +2203,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                             setForceRefresh(true);
                           }}
                           disabled={isLoading}
-                          className='flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-gray-600 transition-colors hover:bg-green-50 hover:text-green-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-700/50 dark:hover:text-green-400'
+                          className='flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-3 py-1.5 text-sm font-medium text-apex-muted transition-colors hover:border-apex-accent hover:bg-apex-selected hover:text-apex-accent disabled:cursor-not-allowed disabled:opacity-50'
                           aria-label='强制刷新搜索结果'
                         >
                           <RefreshCw

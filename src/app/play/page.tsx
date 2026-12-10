@@ -5,7 +5,7 @@
 import { formatAppError, reportAppError } from '@/lib/app-error';
 
 import { readThemeColorAsHex } from '@/lib/theme-colors';
-import { AlertCircle, ArrowLeft, Cloud, FileText, Heart, Keyboard, Link2, Loader2, Play, RefreshCw, Router, Search, Sparkles, Star, Users, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ArrowLeft, Calendar, Cloud, FileText, Film, Heart, Keyboard, Link2, Loader2, Play, RefreshCw, Router, Search, Sparkles, Star, Tv, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -10642,53 +10642,48 @@ function PlayPageClient() {
       )}
       {/* 弹幕源选择对话框 */}
       {showDanmakuSourceSelector && danmakuMatches.length > 0 && (
-        <div className='ptv-scrim-in fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 backdrop-blur-sm'>
-          <div className='ptv-modal-in relative w-full max-w-2xl max-h-[80vh] mx-4 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden'>
+        <div className='ptv-scrim-in fixed inset-0 z-[400] flex items-center justify-center bg-black/65 backdrop-blur-sm p-4'>
+          <div className='ptv-dialog ptv-modal-in relative w-full max-w-2xl max-h-[82vh] overflow-hidden flex flex-col'>
             {/* 标题栏 */}
-            <div className="sticky top-0 z-10 bg-gradient-to-r from-apex-media-panel to-apex-media-high px-6 py-4">
-              <h3 className='text-xl font-bold text-white flex items-center gap-2'>
-                <svg className='w-6 h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z' />
-                </svg>
+            <div className='sticky top-0 z-10 border-b border-apex-line bg-apex-elevated px-6 py-4'>
+              <h3 className='text-lg font-bold text-apex-text flex items-center gap-2.5'>
+                <span className='inline-flex h-8 w-8 items-center justify-center rounded-lg bg-apex-selected text-apex-accent'>
+                  <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z' />
+                  </svg>
+                </span>
                 选择弹幕源
               </h3>
-              <p className='text-sm text-white/90 mt-1'>
+              <p className='text-xs text-apex-muted mt-1'>
                 找到 {danmakuMatches.length} 个匹配的弹幕源，请选择一个
               </p>
             </div>
 
             {/* 列表区域 */}
-            <div className='overflow-y-auto max-h-[60vh] p-4'>
-              <div className='space-y-4'>
+            <div className='overflow-y-auto flex-1 p-4'>
+              <div className='space-y-3'>
                 {danmakuMatches.map((anime, index) => (
                   <button
+                    type='button'
                     key={anime.animeId}
                     onClick={() => handleDanmakuSourceSelect(anime, index)}
-                    className='w-full flex flex-col p-5 bg-gray-50 dark:bg-gray-700/50
-                             hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-all
-                             duration-200 text-left group border-2 border-transparent
-                             hover:border-green-500 hover:shadow-lg'
+                    className='w-full flex flex-col p-4 bg-apex-panel hover:bg-apex-soft rounded-xl transition-all duration-200 text-left group border border-apex-line hover:border-apex-accent'
                   >
                     {/* 顶部：序号和标题 */}
                     <div className='flex items-start gap-3 mb-3'>
                       {/* 序号 */}
-                      <div className='flex-shrink-0 w-8 h-8 rounded-full bg-green-500 text-white
-                                    flex items-center justify-center font-bold text-sm
-                                    group-hover:bg-green-600 transition-colors duration-200'>
+                      <div className='flex-shrink-0 w-7 h-7 rounded-full bg-apex-action text-apex-action-ink flex items-center justify-center font-bold text-xs tabular-nums transition-colors duration-200'>
                         {index + 1}
                       </div>
 
                       {/* 标题 */}
-                      <h4 className='flex-1 text-lg font-bold text-gray-900 dark:text-white
-                                   group-hover:text-green-600 dark:group-hover:text-green-400
-                                   transition-colors duration-200 leading-tight'>
+                      <h4 className='flex-1 text-base font-bold text-apex-text group-hover:text-apex-accent transition-colors duration-200 leading-snug'>
                         {anime.animeTitle}
                       </h4>
 
                       {/* 选择图标 */}
                       <div className='flex-shrink-0'>
-                        <svg className='w-6 h-6 text-gray-400 group-hover:text-green-500
-                                      transition-colors duration-200'
+                        <svg className='w-5 h-5 text-apex-muted group-hover:text-apex-accent transition-colors duration-200'
                           fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2}
                             d='M9 5l7 7-7 7' />
@@ -10700,8 +10695,7 @@ function PlayPageClient() {
                     <div className='flex gap-4'>
                       {/* 封面 */}
                       {anime.imageUrl && (
-                        <div className='flex-shrink-0 w-20 h-28 rounded-lg overflow-hidden shadow-md
-                                      group-hover:shadow-xl transition-shadow duration-200'>
+                        <div className='flex-shrink-0 w-20 h-28 rounded-lg overflow-hidden border border-apex-line shadow-sm'>
                           <img
                             src={anime.imageUrl}
                             alt={anime.animeTitle}
@@ -10718,34 +10712,32 @@ function PlayPageClient() {
                         {/* 基本信息标签 */}
                         <div className='flex flex-wrap gap-2'>
                           {anime.typeDescription && (
-                            <span className='inline-flex items-center px-2.5 py-1 rounded-md
-                                           bg-blue-100 dark:bg-blue-900/30 text-blue-700
-                                           dark:text-blue-300 text-sm font-medium'>
-                              📺 {anime.typeDescription}
+                            <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-apex-soft text-apex-text text-xs font-medium'>
+                              <Tv className='w-3.5 h-3.5 text-apex-accent' aria-hidden='true' />
+                              {anime.typeDescription}
                             </span>
                           )}
                           {anime.episodeCount && (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-md\n                                           bg-apex-selected dark:bg-apex-selected/30 text-apex-accent-on-soft\n                                           dark:text-apex-accent-on-soft text-sm font-medium">
-                              🎬 {anime.episodeCount} 集
+                            <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-apex-selected text-apex-accent-on-soft text-xs font-medium'>
+                              <Film className='w-3.5 h-3.5' aria-hidden='true' />
+                              {anime.episodeCount} 集
                             </span>
                           )}
                           {anime.startDate && (
-                            <span className='inline-flex items-center px-2.5 py-1 rounded-md
-                                           bg-gray-100 dark:bg-gray-600 text-gray-700
-                                           dark:text-gray-300 text-sm font-medium'>
-                              📅 {anime.startDate}
+                            <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-apex-soft text-apex-muted-on-soft text-xs font-medium'>
+                              <Calendar className='w-3.5 h-3.5' aria-hidden='true' />
+                              {anime.startDate}
                             </span>
                           )}
                         </div>
 
                         {/* 动漫ID */}
-                        <div className='text-xs text-gray-500 dark:text-gray-400'>
+                        <div className='text-xs text-apex-muted font-mono'>
                           弹幕库 ID: {anime.animeId}
                         </div>
 
                         {/* 提示信息 */}
-                        <div className='text-sm text-gray-600 dark:text-gray-300 pt-1
-                                      opacity-0 group-hover:opacity-100 transition-opacity duration-200'>
+                        <div className='text-xs text-apex-accent pt-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200'>
                           点击选择此弹幕源
                         </div>
                       </div>
@@ -10756,17 +10748,14 @@ function PlayPageClient() {
             </div>
 
             {/* 底部操作栏 */}
-            <div className='sticky bottom-0 z-10 bg-white dark:bg-gray-800 border-t
-                          border-gray-200 dark:border-gray-700 px-6 py-4'>
+            <div className='sticky bottom-0 z-10 bg-apex-elevated border-t border-apex-line px-6 py-3.5'>
               <button
+                type='button'
                 onClick={() => {
                   setShowDanmakuSourceSelector(false);
                   setDanmakuMatches([]);
                 }}
-                className='w-full px-4 py-2.5 bg-gray-100 dark:bg-gray-700
-                         hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700
-                         dark:text-gray-300 rounded-lg font-medium transition-colors
-                         duration-200'
+                className='w-full min-h-[42px] px-4 py-2 bg-apex-soft hover:bg-apex-selected text-apex-text rounded-xl text-sm font-medium transition-colors duration-200'
               >
                 取消
               </button>
@@ -10776,29 +10765,27 @@ function PlayPageClient() {
       )}
 
       <div className='apex-page apex-play-content relative z-10 flex flex-col gap-3'>
-        {/* 第二行：播放器和选集 */}
-        <div className='space-y-2'>
-          <div className={`ptv-player-grid ${isEpisodeSelectorCollapsed ? 'ptv-player-grid-collapsed' : ''}`}>
-            {/* 播放器 */}
-            <div
-              className='ptv-player-stage flex flex-col'
-            >
-              {/* 播放器容器 */}
-              <div className='ptv-player-canvas relative w-full aspect-video'>
-                <h1 className='sr-only'>{videoTitle || '影片标题'}{shouldShowEpisodeLabel ? ` > ${episodeLabel}` : ''}</h1>
-          {/* 折叠控制 - 仅在 lg 及以上屏幕显示 */}
-          <div className='f1-player-panel-toggle hidden lg:flex'>
+        {/* 顶部播放舞台控制条（收起/展开选集面板，避免遮挡视频画面） */}
+        <div className='f1-player-stage-bar hidden lg:flex items-center justify-between gap-3'>
+          <div className='f1-player-stage-title min-w-0 truncate text-sm font-semibold text-apex-text'>
+            <span>{videoTitle || '正在播放'}</span>
+            {shouldShowEpisodeLabel && (
+              <span className='ml-2 font-mono text-xs font-medium text-apex-muted'>{episodeLabel}</span>
+            )}
+          </div>
+          <div className='f1-player-panel-toggle flex'>
             <button
+              type='button'
               onClick={() =>
                 setIsEpisodeSelectorCollapsed(!isEpisodeSelectorCollapsed)
               }
-              className='group relative flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-white/80 hover:bg-white dark:bg-gray-800/80 dark:hover:bg-gray-800 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 shadow-sm hover:shadow-md transition-all duration-200'
+              className='group relative inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-apex-surface hover:bg-apex-soft border border-apex-line text-apex-text transition-colors duration-150'
               title={
                 isEpisodeSelectorCollapsed ? '显示选集面板' : '隐藏选集面板'
               }
             >
               <svg
-                className={`w-3.5 h-3.5 text-gray-500 dark:text-gray-400 transition-transform duration-200 ${isEpisodeSelectorCollapsed ? 'rotate-180' : 'rotate-0'
+                className={`w-3.5 h-3.5 text-apex-muted transition-transform duration-200 ${isEpisodeSelectorCollapsed ? 'rotate-180' : 'rotate-0'
                   }`}
                 fill='none'
                 stroke='currentColor'
@@ -10811,26 +10798,36 @@ function PlayPageClient() {
                   d='M9 5l7 7-7 7'
                 />
               </svg>
-              <span className='text-xs font-medium text-gray-600 dark:text-gray-300'>
-                {isEpisodeSelectorCollapsed ? '显示' : '隐藏'}
+              <span className='text-xs font-medium'>
+                {isEpisodeSelectorCollapsed ? '展开选集' : '影院模式'}
               </span>
-
-              {/* 精致的状态指示点 */}
-              <div
-                className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full transition-all duration-200 ${isEpisodeSelectorCollapsed
-                  ? 'bg-orange-400 animate-pulse'
-                  : 'bg-green-400'
+              <span
+                className={`h-1.5 w-1.5 rounded-full transition-colors ${isEpisodeSelectorCollapsed
+                  ? 'bg-amber-400'
+                  : 'bg-apex-action'
                   }`}
-              ></div>
+              />
             </button>
           </div>
+        </div>
+
+        {/* 第二行：播放器和选集 */}
+        <div className='space-y-2'>
+          <div className={`ptv-player-grid ${isEpisodeSelectorCollapsed ? 'ptv-player-grid-collapsed' : ''}`}>
+            {/* 播放器 */}
+            <div
+              className='ptv-player-stage flex flex-col'
+            >
+              {/* 播放器容器 */}
+              <div className='ptv-player-canvas relative w-full aspect-video'>
+                <h1 className='sr-only'>{videoTitle || '影片标题'}{shouldShowEpisodeLabel ? ` > ${episodeLabel}` : ''}</h1>
                 <div
                   ref={artRef}
                   className='bg-black w-full h-full rounded-xl overflow-hidden shadow-lg'
                 ></div>
 
                 {/* 换源加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏时不拦截播放器点击 */}
-                <div className={`absolute inset-0 bg-black/85 backdrop-blur-sm rounded-xl flex items-center justify-center z-[500] transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${(isVideoLoading || videoError) ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                <div className={`absolute inset-0 bg-black/85 backdrop-blur-sm rounded-xl flex items-center justify-center z-30 transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${(isVideoLoading || videoError) ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
                   {(isVideoLoading || videoError) && (
                     <div className='text-center max-w-md mx-auto px-6'>
                       {videoError ? (
@@ -10846,8 +10843,8 @@ function PlayPageClient() {
                               onDark
                               legacy={
                                 <>
-                                  <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-red-500 to-rose-600 rounded-2xl shadow-2xl flex items-center justify-center'>
-                                    <div className='text-white text-4xl'>⚠️</div>
+                                  <div className='relative mx-auto w-20 h-20 bg-apex-danger-fill/90 rounded-2xl shadow-2xl flex items-center justify-center'>
+                                    <AlertTriangle className='w-10 h-10 text-white' aria-hidden='true' />
                                   </div>
                                 </>
                               }
@@ -10863,6 +10860,7 @@ function PlayPageClient() {
                               {videoError}
                             </p>
                             <button
+                              type='button'
                               onClick={() => {
                                 setVideoError(null);
                                 setIsVideoLoading(true);
@@ -10871,13 +10869,14 @@ function PlayPageClient() {
                                   artPlayerRef.current.url = videoUrl;
                                 }
                               }}
-                              className="mt-4 px-6 py-2 bg-gradient-to-r from-apex-action to-apex-action text-apex-action-ink rounded-lg hover:from-apex-action hover:to-apex-action transition-all duration-200"
+                              className='mt-4 px-6 py-2.5 bg-apex-action hover:bg-apex-action-hover text-apex-action-ink font-semibold rounded-xl transition-colors duration-200'
                             >
                               重试
                             </button>
                             {/* 直链播放 CORS 失败时，显示"使用代理播放"按钮 */}
                             {!proxyAttemptedRef.current && (corsFailedUrl || (isDirectPlay && videoUrl && !videoUrl.includes('/api/proxy-m3u8'))) && (
                               <button
+                                type='button'
                                 onClick={() => {
                                   const originalUrl = corsFailedUrl || videoUrl;
                                   // 记忆域名到 localStorage
@@ -10892,7 +10891,7 @@ function PlayPageClient() {
                                   proxyAttemptedRef.current = true;
                                   setVideoUrl(proxyUrl);
                                 }}
-                                className="mt-4 ml-3 px-6 py-2 bg-gradient-to-r from-apex-action to-apex-action text-apex-action-ink rounded-lg hover:from-apex-action hover:to-apex-action transition-all duration-200"
+                                className='mt-4 ml-3 px-6 py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/20 font-medium rounded-xl transition-colors duration-200'
                               >
                                 使用代理播放
                               </button>
@@ -10910,32 +10909,18 @@ function PlayPageClient() {
                             <>
                               {/* 动画影院图标 */}
                               <div className='relative mb-8'>
-                                <div className="relative mx-auto w-24 h-24 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300">
-                                  <div className='text-white text-4xl'>🎬</div>
-                                  {/* 旋转光环 */}
-                                  <div className="absolute -inset-2 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl opacity-20 animate-spin"></div>
-                                </div>
-
-                                {/* 浮动粒子效果 */}
-                                <div className='absolute top-0 left-0 w-full h-full pointer-events-none'>
-                                  <div className='absolute top-2 left-2 w-2 h-2 bg-green-400 rounded-full animate-bounce'></div>
-                                  <div
-                                    className="absolute top-4 right-4 w-1.5 h-1.5 bg-apex-action rounded-full animate-bounce"
-                                    style={{ animationDelay: '0.5s' }}
-                                  ></div>
-                                  <div
-                                    className='absolute bottom-3 left-6 w-1 h-1 bg-lime-400 rounded-full animate-bounce'
-                                    style={{ animationDelay: '1s' }}
-                                  ></div>
+                                <div className='relative mx-auto w-20 h-20 bg-apex-media-panel border border-white/15 rounded-2xl shadow-2xl flex items-center justify-center'>
+                                  <Film className='w-9 h-9 text-apex-action' aria-hidden='true' />
                                 </div>
                               </div>
 
                               {/* 换源消息 */}
                               <div className='space-y-2'>
-                                <p className='text-xl font-semibold text-white animate-pulse'>
+                                <p className='inline-flex items-center gap-2 text-lg font-semibold text-white'>
+                                  <RefreshCw className='w-4 h-4 animate-spin text-apex-action' aria-hidden='true' />
                                   {videoLoadingStage === 'sourceChanging'
-                                    ? '🔄 切换播放源...'
-                                    : '🔄 视频加载中...'}
+                                    ? '切换播放源...'
+                                    : '视频加载中...'}
                                 </p>
                               </div>
                             </>
@@ -10946,51 +10931,45 @@ function PlayPageClient() {
                   )}
                 </div>
 
-                {/* 链接刷新提示（右上角，无遮罩） */}
-                {isRefreshingUrl && (
-                  <div className='ptv-fade-in absolute top-3 right-3 z-50 pointer-events-none'>
-                    <div className='bg-black/70 text-white px-3 py-1.5 rounded-md flex items-center gap-2 text-sm border border-green-500/30 shadow-lg'>
-                      <svg className='animate-spin h-4 w-4' viewBox='0 0 24 24'>
-                        <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' fill='none' />
-                        <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
-                      </svg>
-                      <span>正在刷新链接...</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* 弹幕加载蒙层 */}
-                {danmakuLoading && (
-                  <div className='ptv-fade-in absolute top-0 right-0 m-4 bg-black/80 backdrop-blur-sm rounded-lg px-4 py-2 z-[600] flex items-center gap-2 border border-green-500/30'>
-                    {danmakuCount > 0 ? (
-                      <>
-                        <svg
-                          className="w-4 h-4 text-apex-media-accent"
-                          fill='none'
-                          stroke='currentColor'
-                          viewBox='0 0 24 24'
-                        >
-                          <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M5 13l4 4L19 7'
-                          />
-                        </svg>
-                        <span className="text-sm font-medium text-apex-media-accent">
-                          {danmakuOriginalCount > 0
-                            ? `已加载 ${danmakuCount} 条弹幕（原始 ${danmakuOriginalCount} 条）`
-                            : `已加载 ${danmakuCount} 条弹幕`
-                          }
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <div className='w-4 h-4 border-2 border-green-500 border-t-transparent rounded-full animate-spin'></div>
-                        <span className="text-sm font-medium text-apex-media-accent">
-                          加载弹幕中...
-                        </span>
-                      </>
+                {/* 统一右上角非重叠状态胶囊栈（链接刷新 + 弹幕加载） */}
+                {(isRefreshingUrl || danmakuLoading) && (
+                  <div className='f1-player-status-stack absolute top-3 right-3 z-20 flex flex-col items-end gap-2 pointer-events-none'>
+                    {isRefreshingUrl && (
+                      <div className='ptv-fade-in flex items-center gap-2 rounded-lg border border-apex-action/35 bg-black/75 px-3 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-md'>
+                        <Loader2 className='h-3.5 w-3.5 animate-spin text-apex-action' aria-hidden='true' />
+                        <span>正在刷新链接...</span>
+                      </div>
+                    )}
+                    {danmakuLoading && (
+                      <div className='ptv-fade-in flex items-center gap-2 rounded-lg border border-apex-action/35 bg-black/75 px-3 py-1.5 text-xs font-medium text-apex-media-accent shadow-lg backdrop-blur-md'>
+                        {danmakuCount > 0 ? (
+                          <>
+                            <svg
+                              className='w-3.5 h-3.5 text-apex-action'
+                              fill='none'
+                              stroke='currentColor'
+                              viewBox='0 0 24 24'
+                            >
+                              <path
+                                strokeLinecap='round'
+                                strokeLinejoin='round'
+                                strokeWidth={2}
+                                d='M5 13l4 4L19 7'
+                              />
+                            </svg>
+                            <span>
+                              {danmakuOriginalCount > 0
+                                ? `已加载 ${danmakuCount} 条弹幕（原始 ${danmakuOriginalCount} 条）`
+                                : `已加载 ${danmakuCount} 条弹幕`}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <Loader2 className='h-3.5 w-3.5 animate-spin text-apex-action' aria-hidden='true' />
+                            <span>加载弹幕中...</span>
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
@@ -11010,15 +10989,16 @@ function PlayPageClient() {
                       <div className='ptv-tool-row ptv-tool-primary'>
                         {/* 下载按钮 */}
                         <button
+                          type='button'
                           onClick={(e) => {
                             e.preventDefault();
                             setShowDownloadSelector(true);
                           }}
-                          className="group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-green-400 flex-shrink-0"
+                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
                           title='下载视频'
                         >
                           <svg
-                            className='w-4 h-4 flex-shrink-0 text-white'
+                            className='w-4 h-4 flex-shrink-0'
                             fill='none'
                             stroke='currentColor'
                             viewBox='0 0 24 24'
@@ -11030,9 +11010,7 @@ function PlayPageClient() {
                               d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'
                             />
                           </svg>
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-white'>
-                            下载
-                          </span>
+                          <span className='whitespace-nowrap'>下载</span>
                         </button>
 
                         {/* 复制视频链接按钮 */}
@@ -11072,11 +11050,11 @@ function PlayPageClient() {
                               });
                             });
                           }}
-                          className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-blue-400 flex-shrink-0'
+                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
                           title='复制视频链接'
                         >
                           <svg
-                            className='w-4 h-4 flex-shrink-0 text-white'
+                            className='w-4 h-4 flex-shrink-0'
                             fill='none'
                             stroke='currentColor'
                             viewBox='0 0 24 24'
@@ -11088,9 +11066,7 @@ function PlayPageClient() {
                               d='M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'
                             />
                           </svg>
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-white'>
-                            复制链接
-                          </span>
+                          <span className='whitespace-nowrap'>复制链接</span>
                         </button>
 
                         {/* App打开 */}
@@ -11106,11 +11082,11 @@ function PlayPageClient() {
                             link.remove();
                             setToast({ message: '已交给 ApexTV App。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
                           }}
-                          className='group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-blue-600 dark:border-blue-700 flex-shrink-0'
+                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
                           title='App打开'
                         >
                           <svg
-                            className='w-4 h-4 flex-shrink-0 text-white'
+                            className='w-4 h-4 flex-shrink-0'
                             fill='none'
                             stroke='currentColor'
                             viewBox='0 0 24 24'
@@ -11123,9 +11099,7 @@ function PlayPageClient() {
                               d='M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z'
                             />
                           </svg>
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-white'>
-                            App打开
-                          </span>
+                          <span className='whitespace-nowrap'>App打开</span>
                         </button>
 
                         {/* PC Client 打开 */}
@@ -11140,11 +11114,11 @@ function PlayPageClient() {
                             link.remove();
                             setToast({ message: '已交给 ApexTV 电脑客户端。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
                           }}
-                          className="group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-apex-action hover:bg-apex-action dark:bg-apex-action dark:hover:bg-apex-action text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-apex-accent dark:border-apex-accent flex-shrink-0"
+                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
                           title='PC Client打开'
                         >
                           <svg
-                            className='w-4 h-4 flex-shrink-0 text-white'
+                            className='w-4 h-4 flex-shrink-0'
                             fill='none'
                             stroke='currentColor'
                             viewBox='0 0 24 24'
@@ -11157,9 +11131,7 @@ function PlayPageClient() {
                               d='M4 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm-2 15h20M8 20h8'
                             />
                           </svg>
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[120px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-white'>
-                            PC Client打开
-                          </span>
+                          <span className='whitespace-nowrap'>PC客户端</span>
                         </button>
 
                         {/* 创建观影室（观影室开启且未加入房间时显示） */}
@@ -11171,15 +11143,15 @@ function PlayPageClient() {
                             }}
                             disabled={isCreatingRoom}
                             data-state={isCreatingRoom ? 'loading' : undefined}
-                            className="group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-apex-action hover:bg-apex-action dark:bg-apex-action dark:hover:bg-apex-action text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-apex-accent dark:border-apex-accent flex-shrink-0 disabled:opacity-60 disabled:cursor-wait"
+                            className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0 disabled:opacity-60 disabled:cursor-wait'
                             title='创建观影室'
                           >
                             {isCreatingRoom ? (
-                              <Loader2 className='w-4 h-4 flex-shrink-0 text-white animate-spin' />
+                              <Loader2 className='w-4 h-4 flex-shrink-0 animate-spin' />
                             ) : (
-                              <Users className='w-4 h-4 flex-shrink-0 text-white' />
+                              <Users className='w-4 h-4 flex-shrink-0' />
                             )}
-                            <span className='hidden lg:inline max-w-0 group-hover:max-w-[120px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-white'>
+                            <span className='whitespace-nowrap'>
                               {isCreatingRoom ? '创建中' : '创建观影室'}
                             </span>
                           </button>
@@ -11193,19 +11165,15 @@ function PlayPageClient() {
                             }}
                             disabled={isTranscoding}
                             data-state={isTranscoding ? 'loading' : undefined}
-                            className={`group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md overflow-hidden border flex-shrink-0 ${
-                              isTranscoding
-                                ? 'bg-amber-400 text-white border-amber-400 cursor-wait'
-                                : 'bg-amber-500 hover:bg-amber-600 text-white border-amber-500 cursor-pointer'
-                            }`}
+                            className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex-shrink-0'
                             title='转码播放'
                           >
                             {isTranscoding ? (
-                              <Loader2 className='w-4 h-4 flex-shrink-0 text-white animate-spin' />
+                              <Loader2 className='w-4 h-4 flex-shrink-0 animate-spin' />
                             ) : (
-                              <Router className='w-4 h-4 flex-shrink-0 text-white' />
+                              <Router className='w-4 h-4 flex-shrink-0' />
                             )}
-                            <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-white'>
+                            <span className='whitespace-nowrap'>
                               {isTranscoding ? '转码中' : '转码'}
                             </span>
                           </button>
@@ -11232,12 +11200,12 @@ function PlayPageClient() {
                                 if (fileName) params.set('fileName', fileName);
                                 router.push(`/duanju/play?${params.toString()}`);
                               }}
-                              className="group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-apex-accent flex-shrink-0"
+                              className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
                               title='切换到短剧竖屏模式'
                               aria-label='切换到短剧竖屏模式'
                             >
                               <svg
-                                className='w-4 h-4 flex-shrink-0 text-white'
+                                className='w-4 h-4 flex-shrink-0'
                                 viewBox='0 0 24 24'
                                 fill='none'
                                 stroke='currentColor'
@@ -11248,9 +11216,7 @@ function PlayPageClient() {
                                 <rect x='7' y='2' width='10' height='20' rx='2' />
                                 <path d='M12 18h.01' />
                               </svg>
-                              <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-white'>
-                                短剧模式
-                              </span>
+                              <span className='whitespace-nowrap'>短剧模式</span>
                             </button>
                           )}
 
@@ -11260,14 +11226,12 @@ function PlayPageClient() {
                             e.preventDefault();
                             setShowShortcutDialog(true);
                           }}
-                          className="group relative flex items-center justify-center gap-1 w-8 h-8 lg:w-auto lg:h-auto lg:px-2 lg:py-1.5 bg-gray-200 hover:bg-gray-300 dark:bg-gray-500 dark:hover:bg-gray-400 text-xs font-medium rounded-md transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer overflow-hidden border border-gray-300 dark:border-gray-500 flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-950"
+                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex-shrink-0'
                           title='快捷键说明'
                           aria-label='查看播放快捷键说明'
                         >
-                          <Keyboard className='w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-200' />
-                          <span className='hidden lg:inline max-w-0 group-hover:max-w-[100px] overflow-hidden whitespace-nowrap transition-all duration-200 ease-in-out text-gray-700 dark:text-gray-200'>
-                            快捷键
-                          </span>
+                          <Keyboard className='w-4 h-4 flex-shrink-0' />
+                          <span className='whitespace-nowrap'>快捷键</span>
                         </button>
                       </div>
                       <div className='ptv-tool-row ptv-tool-external'>

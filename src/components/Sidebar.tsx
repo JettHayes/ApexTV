@@ -91,17 +91,21 @@ const Sidebar = ({ onToggle }: { onToggle?: (collapsed: boolean) => void; active
               <div className='space-y-1'>{renderItems(primary)}</div>
               <div className='ptv-nav-group'>
                 <div className='ptv-nav-group-title' aria-hidden={isCollapsed}>
-                  <div><p className='px-4 pb-2 text-xs font-medium opacity-60'>影视分类</p></div>
+                  <div><p className='ptv-nav-group-label'>影视分类</p></div>
                 </div>
                 <div className='space-y-1'>{renderItems(categories)}</div>
               </div>
               <div className='ptv-nav-group'>
-                {!isCollapsed && <p className='px-4 pb-2 text-xs font-medium opacity-60'>我的</p>}
+                <div className='ptv-nav-group-title' aria-hidden={isCollapsed}>
+                  <div><p className='ptv-nav-group-label'>我的</p></div>
+                </div>
                 <div className='space-y-1'>{renderItems(personal)}</div>
               </div>
               {other.length > 0 && (
                 <div className='ptv-nav-group'>
-                  {!isCollapsed && <p className='px-4 pb-2 text-xs font-medium opacity-60'>观看工具</p>}
+                  <div className='ptv-nav-group-title' aria-hidden={isCollapsed}>
+                    <div><p className='ptv-nav-group-label'>观看工具</p></div>
+                  </div>
                   <div className='space-y-1'>{renderItems(other)}</div>
                 </div>
               )}

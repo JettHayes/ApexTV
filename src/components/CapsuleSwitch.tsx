@@ -87,10 +87,19 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
     return () => clearTimeout(timeoutId);
   }, []);
 
-  // 监听选中项或选项集合变化，自动滚动到新选中项并更新指示条
+  // 监听选中项、选项集合或容器尺寸变化，自动定位指示条
   useEffect(() => {
     const timeoutId = setTimeout(() => updateIndicatorPosition(true), 0);
-    return () => clearTimeout(timeoutId);
+    const scrollContainer = scrollContainerRef.current;
+    const observer =
+      typeof ResizeObserver === 'undefined' || !scrollContainer
+        ? null
+        : new ResizeObserver(() => updateIndicatorPosition(false));
+    if (scrollContainer) observer?.observe(scrollContainer);
+    return () => {
+      clearTimeout(timeoutId);
+      observer?.disconnect();
+    };
   }, [activeIndex, optionsSignature]);
 
   // 监听滚动事件，仅更新指示器位置
@@ -226,10 +235,10 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
                 }
                 onChange(opt.value);
               }}
-              className={`relative z-10 flex items-center justify-center gap-1.5 px-3 py-1 text-xs sm:px-4 sm:py-2 sm:text-sm rounded-full font-medium transition-all duration-200 cursor-pointer whitespace-nowrap flex-shrink-0 ${
+              className={`relative z-10 flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm rounded-lg font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap flex-shrink-0 ${
                 isActive
-                  ? 'text-gray-900 dark:text-gray-100'
-                  : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+                  ? 'font-semibold text-apex-accent'
+                  : 'text-apex-muted-on-soft hover:text-apex-text'
               }`}
             >
               {opt.icon && <span className='inline-flex items-center'>{opt.icon}</span>}

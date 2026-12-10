@@ -73,10 +73,10 @@ export default function TVLayout({
                   data-tv-home-nav={item.href === '/tv' ? 'true' : undefined}
                   data-selected={active}
                   aria-current={active ? 'page' : undefined}
-                  className={`group flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl px-5 py-3 text-xl font-semibold outline-none transition duration-200 tv-focusable ${
+                  className={`group flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-3 text-xl font-semibold outline-none transition duration-200 tv-focusable ${
                     active
-                      ? 'bg-rose-600 text-white shadow-lg shadow-rose-950/40'
-                      : 'bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white focus:bg-white/12'
+                      ? 'bg-apex-action text-apex-action-ink shadow-md'
+                      : 'bg-apex-soft/40 text-apex-muted hover:bg-apex-soft hover:text-apex-text focus:bg-apex-soft'
                   }`}
                 >
                   <Icon className='h-6 w-6' />

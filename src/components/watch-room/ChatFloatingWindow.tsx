@@ -1,7 +1,7 @@
 // 全局聊天悬浮窗和房间信息按钮
 'use client';
 
-import { AlertCircle,Check, Copy,Info, Link, LogOut, Maximize2, MessageCircle, Mic, MicOff, Minimize2, Send, Smile, Users, Volume2, VolumeX, X, XCircle } from 'lucide-react';
+import { AlertCircle,Check, Copy, Crown, Info, Link, LogOut, Maximize2, MessageCircle, Mic, MicOff, Minimize2, Send, Smile, Users, Volume2, VolumeX, X, XCircle } from 'lucide-react';
 import { useEffect, useRef,useState } from 'react';
 
 import { smoothScrollBehavior } from '@/lib/motion';
@@ -212,22 +212,24 @@ export default function ChatFloatingWindow() {
 
         {/* 房间信息按钮 */}
         <button
+          type='button'
           onClick={() => setShowRoomInfo(true)}
-          className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-500 text-white shadow-2xl transition-all hover:scale-110 active:scale-95 hover:bg-blue-600"
+          className="flex h-12 w-12 items-center justify-center rounded-full border border-apex-line bg-apex-elevated text-apex-text shadow-lg transition-transform hover:scale-105 hover:border-apex-accent hover:text-apex-accent active:scale-95"
           aria-label="房间信息"
         >
-          <Info className="h-6 w-6" />
+          <Info className="h-5 w-5" />
         </button>
 
         {/* 聊天按钮 */}
         <button
+          type='button'
           onClick={() => setIsOpen(true)}
-          className="relative flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-2xl transition-all hover:scale-110 active:scale-95 hover:bg-green-600"
+          className="relative flex h-12 w-12 items-center justify-center rounded-full bg-apex-action text-apex-action-ink shadow-lg transition-transform hover:scale-105 hover:bg-apex-action-hover active:scale-95"
           aria-label="打开聊天"
         >
-          <MessageCircle className="h-6 w-6" />
+          <MessageCircle className="h-5 w-5" />
           {unreadCount > 0 && (
-            <span className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold">
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-apex-danger-fill px-1 text-[11px] font-bold text-white">
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}
@@ -242,7 +244,7 @@ export default function ChatFloatingWindow() {
       <>
         {/* 背景遮罩 */}
         <div
-          className='ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]'
+          className='ptv-scrim-in fixed inset-0 bg-black/60 backdrop-blur-sm z-[400]'
           onClick={() => setShowRoomInfo(false)}
           onTouchMove={(e) => {
             e.preventDefault();
@@ -256,7 +258,7 @@ export default function ChatFloatingWindow() {
         />
 
         {/* 房间信息面板 */}
-        <div className='ptv-modal-in fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] overflow-hidden'>
+        <div role='dialog' aria-modal='true' className='ptv-dialog ptv-modal-in fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(28rem,calc(100vw-2rem))] z-[410] overflow-hidden'>
           <div
             className='h-full p-6'
             data-panel-content
@@ -270,8 +272,8 @@ export default function ChatFloatingWindow() {
             {/* 标题栏 */}
             <div className='flex items-center justify-between mb-6'>
               <div className='flex items-center gap-3'>
-                <Info className='h-6 w-6 text-blue-500 dark:text-blue-400' />
-                <h3 className='text-xl font-bold text-gray-800 dark:text-gray-200'>房间信息</h3>
+                <Info className='h-5 w-5 text-apex-accent' />
+                <h3 className='text-lg font-bold text-apex-text'>房间信息</h3>
               </div>
               <button
                 onClick={() => setShowRoomInfo(false)}
@@ -333,7 +335,7 @@ export default function ChatFloatingWindow() {
                         // 剪贴板不可用时回退到手动选择输入框
                       }
                     }}
-                    className='flex-shrink-0 flex items-center gap-1 rounded-md bg-blue-500 hover:bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors'
+                    className='flex-shrink-0 flex items-center gap-1 rounded-lg bg-apex-action hover:bg-apex-action-hover px-3 py-1.5 text-xs font-semibold text-apex-action-ink transition-colors'
                   >
                     {inviteCopied ? (
                       <>
@@ -433,8 +435,9 @@ export default function ChatFloatingWindow() {
 
         {/* 房间信息按钮 */}
         <button
+          type='button'
           onClick={() => setShowRoomInfo(true)}
-          className="fixed bottom-36 right-4 z-[700] flex h-12 w-12 items-center justify-center rounded-full bg-blue-500 text-white shadow-2xl transition-all hover:scale-110 active:scale-95 hover:bg-blue-600 md:bottom-20"
+          className="fixed bottom-36 right-4 z-[350] flex h-12 w-12 items-center justify-center rounded-full border border-apex-line bg-apex-elevated text-apex-text shadow-lg transition-transform hover:scale-105 hover:border-apex-accent hover:text-apex-accent active:scale-95 md:bottom-20"
           aria-label="房间信息"
         >
           <Info className="h-5 w-5" />
@@ -486,15 +489,16 @@ export default function ChatFloatingWindow() {
 
       {/* 房间信息按钮 */}
       <button
+        type='button'
         onClick={() => setShowRoomInfo(true)}
-        className="fixed bottom-[30rem] right-4 z-[700] flex h-12 w-12 items-center justify-center rounded-full bg-blue-500 text-[var(--ptv-text)] shadow-2xl transition-all hover:scale-110 active:scale-95 hover:bg-blue-600 md:bottom-[28rem]"
+        className="fixed bottom-[30rem] right-4 z-[350] flex h-12 w-12 items-center justify-center rounded-full border border-apex-line bg-apex-elevated text-apex-text shadow-lg transition-transform hover:scale-105 hover:border-apex-accent hover:text-apex-accent active:scale-95 md:bottom-[28rem]"
         aria-label="房间信息"
       >
         <Info className="h-5 w-5" />
       </button>
 
       {/* 聊天窗口 */}
-      <div className="f1-room-chat ptv-modal-in origin-bottom-right fixed bottom-20 right-4 z-[700] flex w-[min(20rem,calc(100vw-2rem))] flex-col rounded-2xl bg-[var(--ptv-panel)] shadow-2xl md:bottom-4 md:w-96">
+      <div className="f1-room-chat ptv-modal-in origin-bottom-right fixed bottom-20 right-4 z-[350] flex w-[min(20rem,calc(100vw-2rem))] flex-col rounded-2xl bg-[var(--ptv-elevated)] shadow-2xl md:bottom-4 md:w-96">
       {/* 头部 */}
       <div className="f1-room-chat-heading rounded-t-2xl">
         {/* 第一行: 标题和窗口控制 */}
@@ -529,12 +533,13 @@ export default function ChatFloatingWindow() {
           <div className="flex items-center justify-center gap-3 mb-1">
             {/* 麦克风按钮 */}
             <button
+              type='button'
               onClick={() => setIsMicEnabled(!isMicEnabled)}
               disabled={voiceChat.isConnecting}
-              className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 isMicEnabled
-                  ? 'bg-white text-green-600 hover:bg-white/90'
-                  : 'bg-white/10 text-[var(--ptv-muted)] hover:bg-white/20'
+                  ? 'border-apex-accent bg-apex-selected text-apex-accent'
+                  : 'border-apex-line bg-apex-soft text-apex-muted hover:text-apex-text'
               } disabled:opacity-50 disabled:cursor-not-allowed`}
               aria-label={isMicEnabled ? '关闭麦克风' : '开启麦克风'}
             >
@@ -548,11 +553,12 @@ export default function ChatFloatingWindow() {
 
             {/* 喇叭按钮 */}
             <button
+              type='button'
               onClick={() => setIsSpeakerEnabled(!isSpeakerEnabled)}
-              className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 isSpeakerEnabled
-                  ? 'bg-white text-green-600 hover:bg-white/90'
-                  : 'bg-white/10 text-[var(--ptv-muted)] hover:bg-white/20'
+                  ? 'border-apex-accent bg-apex-selected text-apex-accent'
+                  : 'border-apex-line bg-apex-soft text-apex-muted hover:text-apex-text'
               }`}
               aria-label={isSpeakerEnabled ? '关闭喇叭' : '开启喇叭'}
             >
@@ -595,7 +601,7 @@ export default function ChatFloatingWindow() {
             {chatMessages.map((msg) => (
               <div key={msg.id} className="ptv-fade-in flex flex-col gap-1">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xs font-medium text-green-400">{msg.userName}</span>
+                  <span className="text-xs font-semibold text-apex-accent">{msg.userName}</span>
                   <span className="text-xs text-[var(--ptv-muted)]">{formatTime(msg.timestamp)}</span>
                 </div>
                 <div
@@ -649,9 +655,10 @@ export default function ChatFloatingWindow() {
             maxLength={200}
           />
           <button
+            type='button'
             onClick={handleSendMessage}
             disabled={!message.trim()}
-            className="rounded-lg bg-green-500 p-2 text-[var(--ptv-text)] transition-colors hover:bg-green-600 disabled:opacity-50"
+            className="rounded-lg bg-apex-action p-2 text-apex-action-ink transition-colors hover:bg-apex-action-hover disabled:opacity-45"
             aria-label="发送"
           >
             <Send className="h-5 w-5" />
@@ -660,9 +667,12 @@ export default function ChatFloatingWindow() {
       </div>
 
       {/* 房间信息提示 */}
-      <div className="rounded-b-2xl bg-gray-900/50 px-4 py-2 text-center text-xs text-[var(--ptv-muted)]">
+      <div className="rounded-b-2xl border-t border-apex-line bg-apex-soft/70 px-4 py-2 text-center text-xs text-[var(--ptv-muted)]">
         {isOwner ? (
-          <span className="text-yellow-400">👑 您是房主</span>
+          <span className="inline-flex items-center gap-1.5 font-medium text-apex-warning">
+            <Crown className='h-3.5 w-3.5' aria-hidden='true' />
+            您是房主
+          </span>
         ) : (
           <span>房间: {watchRoom.currentRoom.name}</span>
         )}

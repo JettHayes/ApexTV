@@ -53,15 +53,16 @@
 .apex-admin-maintain:disabled { opacity: .55; cursor: not-allowed; }
 .apex-admin-maintain:focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 3px; }
 .apex-admin-finder-overlay {
-  position: fixed; inset: 0; z-index: 1002; display: flex; align-items: center; justify-content: center;
+  position: fixed; inset: 0; z-index: var(--z-modal, 400); display: flex; align-items: center; justify-content: center;
   padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
   background: var(--f1-scrim);
+  backdrop-filter: blur(6px);
   overscroll-behavior: none;
 }
 .apex-admin-finder {
   display: flex; flex-direction: column; width: min(720px, 100%); max-height: min(680px, calc(100dvh - 36px));
-  overflow: hidden; border: 1px solid var(--ptv-line); border-radius: 14px; background: var(--ptv-panel);
-  color: var(--ptv-text); box-shadow: var(--f1-elevation);
+  overflow: hidden; border: 1px solid var(--ptv-line); border-radius: 16px; background: var(--ptv-elevated);
+  color: var(--ptv-text); box-shadow: var(--f1-shadow-lg);
 }
 .apex-admin-finder-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 0 18px; }
 .apex-admin-finder-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
@@ -147,9 +148,9 @@ html[data-moontvplus] .apex-admin-finder-bar input:is(:focus, :focus-visible) { 
   min-width: 0;
   scroll-margin-top: calc(5.5rem + var(--safe-top, 0px));
   border: 1px solid var(--ptv-line);
-  border-radius: var(--f1-radius-lg, 20px);
-  background: var(--ptv-panel);
-  box-shadow: 0 8px 28px var(--ptv-media-bg-alpha-3_5);
+  border-radius: var(--f1-radius-lg, 16px);
+  background: var(--ptv-surface);
+  box-shadow: var(--f1-shadow-xs);
 }
 .apex-admin-section-heading { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--ptv-line); }
 .apex-admin-section-icon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--ptv-line); border-radius: 10px; background: var(--ptv-surface); color: var(--ptv-accent); }
@@ -305,9 +306,12 @@ html[data-moontvplus] .apex-admin-section[data-section='themeConfig'] textarea.f
   border-top: 1px solid var(--ptv-line);
 }
 
-/* Theme scope travels with portal content, while the overlay remains translucent. */
-html[data-moontvplus] .ptv-dialog.apex-admin-overlay { background-color: var(--ptv-media-bg-alpha-58); backdrop-filter: none; }
-.apex-admin-overlay { padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+/* Backdrop overlay remains translucent; .ptv-dialog styles the inner modal card only. */
+.apex-admin-overlay {
+  background-color: var(--f1-scrim, var(--ptv-media-bg-alpha-58));
+  backdrop-filter: blur(6px);
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
 .apex-admin-overlay > div:not(.fixed) { max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior-y: contain; }
 .apex-admin-overlay button:is(.px-2, .px-3, .px-4, .px-6) { min-height: 40px; }
 
@@ -330,9 +334,9 @@ html[data-moontvplus] .ptv-dialog.apex-admin-overlay { background-color: var(--p
 .apex-live-sort-switch::after { content: ''; position: absolute; inset: -9px 0; }
 
 @container admin (min-width: 54rem) {
-  .apex-admin-workspace { grid-template-columns: 220px minmax(0, 1fr); gap: 0; border: 1px solid var(--ptv-line); border-radius: var(--f1-radius, 14px); background: var(--ptv-panel); }
-  .apex-admin-workspace > .apex-admin-navigation { border: 0; border-right: 1px solid var(--ptv-line); border-radius: var(--f1-radius, 14px) 0 0 var(--f1-radius, 14px); }
-  .apex-admin-workspace > .apex-admin-section { border: 0; border-left: 1px solid var(--ptv-line); margin-left: -1px; border-radius: 0 var(--f1-radius, 14px) var(--f1-radius, 14px) 0; box-shadow: none; }
+  .apex-admin-workspace { grid-template-columns: 224px minmax(0, 1fr); gap: 0; border: 1px solid var(--ptv-line); border-radius: var(--f1-radius-lg, 16px); background: var(--ptv-surface); box-shadow: var(--f1-shadow-xs); }
+  .apex-admin-workspace > .apex-admin-navigation { border: 0; border-right: 1px solid var(--ptv-line); border-radius: var(--f1-radius-lg, 16px) 0 0 var(--f1-radius-lg, 16px); background: var(--ptv-panel); }
+  .apex-admin-workspace > .apex-admin-section { border: 0; border-left: 1px solid var(--ptv-line); margin-left: -1px; border-radius: 0 var(--f1-radius-lg, 16px) var(--f1-radius-lg, 16px) 0; box-shadow: none; }
   .apex-admin-navigation { position: sticky; top: calc(5rem + var(--safe-top, 0px)); max-height: calc(100dvh - 6rem - var(--safe-top, 0px)); overflow-y: auto; scrollbar-width: thin; padding: 20px 10px; }
   .apex-admin-navigation-desktop { display: block; }
   .apex-admin-navigation-mobile { display: none; }

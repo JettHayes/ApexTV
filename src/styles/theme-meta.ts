@@ -1,2 +1,4 @@
-/** First-paint browser chrome, before CSS can be queried; matches the light page token. */
-export const INITIAL_THEME_COLOR = '#f3f6f6';
+/** First-paint browser chrome colors, before CSS can be queried; match light/dark page tokens. */
+export const INITIAL_THEME_COLOR = '#eef2f4';
+export const INITIAL_DARK_THEME_COLOR = '#0b1013';
+export const THEME_STORAGE_KEY = 'apextv-theme';

@@ -34,16 +34,25 @@
 .f1-home-content .apex-rail-item { width: clamp(142px, 11.6vw, 188px); min-width: clamp(142px, 11.6vw, 188px); }
 .f1-continue .ptv-video-card { border-radius: var(--f1-radius); }
 
-/* Poster surfaces stay quiet; score, progress, menu and source badges remain intact. */
-.ptv-page .f1-poster-card { transition: transform 180ms var(--ptv-ease), filter 180ms var(--ptv-ease); }
-.f1-poster-card .f1-poster-art { border-radius: var(--f1-radius); }
+/* Poster surfaces stay crisp with hairline elevation and clean vertical rhythm. */
+.ptv-page .f1-poster-card {
+  transition: transform 200ms var(--ptv-ease), filter 200ms var(--ptv-ease);
+}
+.f1-poster-card .f1-poster-art {
+  border-radius: var(--f1-radius);
+  box-shadow: inset 0 0 0 1px rgb(var(--apex-line-rgb) / 0.52), var(--f1-shadow-xs);
+  transition: box-shadow 220ms var(--ptv-ease);
+}
+.f1-poster-card:hover .f1-poster-art {
+  box-shadow: inset 0 0 0 1px rgb(var(--apex-accent-rgb) / 0.42), var(--f1-shadow-md);
+}
 .f1-poster-card .f1-poster-art > .overflow-hidden { border-radius: inherit; }
 .f1-poster-card .ptv-card-open { border-radius: var(--f1-radius); }
-.f1-poster-card .ptv-video-card-title { min-height: 56px; margin-top: 10px; font-size: 14px; line-height: 1.55; text-align: left; }
-.f1-poster-card .ptv-video-card-meta { gap: 9px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.f1-poster-card .ptv-video-card-title { min-height: 52px; margin-top: 10px; font-size: 14px; line-height: 1.48; text-align: left; }
+.f1-poster-card .ptv-video-card-meta { gap: 9px; font-family: var(--f1-mono); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .f1-poster-card .ptv-video-card-menu { border-radius: var(--f1-radius-sm); }
-.f1-poster-card[data-orientation='horizontal'] .f1-poster-art { border-radius: var(--f1-radius-sm); }
-.f1-poster-card[data-orientation='horizontal'] { box-shadow: 0 3px 16px var(--ptv-media-bg-alpha-4); }
+.f1-poster-card[data-orientation='horizontal'] .f1-poster-art { border-radius: var(--f1-radius); }
+.f1-poster-card[data-orientation='horizontal'] { box-shadow: none; }
 
 /* Search is an actual work surface, with history aligned to the same center line. */
 .f1-search-page { padding-top: var(--ptv-page-top); padding-bottom: 64px; }
@@ -86,27 +95,9 @@
 .my-dialog .my-state-options button, .my-dialog .my-button { border-radius: var(--f1-radius-sm); }
 .my-dialog .my-list-name-field { min-height: 50px; border-radius: var(--f1-radius-sm); }
 
-/* Cinema and live share a screen silhouette, never their state or transport logic. */
-.f1-cinema-page .f1-player-heading { display: flex; align-items: center; min-height: 48px; }
-.f1-cinema-page .f1-player-heading h1 { font-size: clamp(18px, 1.6vw, 25px); letter-spacing: -.025em; }
-.f1-cinema-page .ptv-player-grid,
-.ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) .ptv-player-grid { border-radius: var(--f1-radius-lg); box-shadow: var(--f1-elevation); background: var(--ptv-panel); }
-.f1-cinema-page .ptv-play-backdrop { opacity: .045; }
-.f1-cinema-page .ptv-player-canvas,
-.ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) .ptv-player-canvas { background: var(--ptv-media-bg); }
-.f1-cinema-page .ptv-player-tools { padding: 14px 18px; border-top: 1px solid var(--ptv-line); background: var(--ptv-panel); }
-.f1-cinema-page .ptv-tool-stack { row-gap: 12px; }
-.f1-cinema-page .f1-film-panel { background: var(--ptv-panel); }
-.f1-episode-workspace .f1-episode-tabs { margin-bottom: 14px; padding: 8px 8px 0; background: var(--ptv-panel); border-bottom: 1px solid var(--ptv-line); gap: 4px; }
-.f1-episode-workspace .f1-episode-tabs > button { min-height: 48px; padding: 12px; font-size: 13px; border-radius: var(--f1-radius-sm) var(--f1-radius-sm) 0 0; }
-.f1-episode-workspace .f1-episode-tabs > button[aria-pressed='true'] { background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.f1-episode-workspace button { font-variant-numeric: tabular-nums; }
-.f1-cinema-page .f1-film-summary { margin-top: 8px; padding: 20px; border: 1px solid var(--ptv-line); border-radius: var(--f1-radius-lg); background: var(--ptv-panel); }
-.f1-film-summary h1 { font-size: clamp(24px, 2.1vw, 36px); letter-spacing: -.035em; }
-.f1-film-summary > div > div.p-6 { padding: 12px 10px; }
-.f1-film-summary > div > div.max-w-sm { padding: 8px 6px 8px 0; }
-.f1-detail-dialog { border: 1px solid var(--ptv-line); border-radius: var(--f1-radius-lg); background: var(--ptv-panel); color: var(--ptv-text); box-shadow: var(--f1-elevation); }
-.f1-detail-drawer { background: var(--ptv-panel); color: var(--ptv-text); border-inline-start: 1px solid var(--ptv-line); }
+/* Detail dialogs & live broadcast shared primitives (cinema rules consolidated below). */
+.f1-detail-dialog { border: 1px solid var(--ptv-line); border-radius: var(--f1-radius-lg); background: var(--ptv-elevated); color: var(--ptv-text); box-shadow: var(--f1-shadow-lg); }
+.f1-detail-drawer { background: var(--ptv-elevated); color: var(--ptv-text); border-inline-start: 1px solid var(--ptv-line); }
 .f1-detail-dialog > div:first-child { background: var(--ptv-panel); border-color: var(--ptv-line); }
 .ptv-live-page:is(.f1-tv-live-page, .f1-web-live-page) { padding-top: var(--ptv-page-top); }
 .f1-tv-live-page > .py-1, .f1-web-live-page > .py-1 { padding-bottom: 4px; }
@@ -241,93 +232,464 @@ html[data-moontvplus] #djplayer.f1-duanju-player .drawer { border-top: 1px solid
   .f1-detail-identity h3 { font-size: 22px; }
 }
 
-/* Playback: player at left, film identity and episodes at right. */
-.f1-cinema-page .ptv-player-grid { gap: 12px; overflow: visible; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
-.f1-cinema-page .ptv-player-canvas, .f1-cinema-page .ptv-player-canvas .shadow-lg { overflow: hidden; border-radius: 7px; }
-.f1-cinema-page .ptv-player-grid > .f1-film-panel { border: 0; border-radius: 0; background: transparent; }
-.f1-film-side-content { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.f1-film-side-info { flex: none; padding: 2px 2px 12px; color: var(--ptv-text); }
-.f1-film-side-info h2 { font-size: 18px; font-weight: 700; line-height: 1.3; }
-.f1-film-side-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-.f1-film-side-meta span { padding: 3px 6px; border-radius: 4px; background: var(--ptv-soft); color: var(--ptv-muted-on-soft); font-size: 11px; line-height: 1.3; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.f1-film-side-meta .f1-film-side-rating { color: var(--ptv-rating); }
-.f1-film-side-info p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 10px; color: var(--ptv-muted); font-size: 12px; line-height: 1.5; }
-.f1-film-side-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
-.f1-cinema-page .f1-film-side-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 30px; padding: 4px 8px; border: 1px solid var(--ptv-line); border-radius: 5px; background: var(--ptv-soft); color: var(--ptv-text); font-size: 11px; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.f1-film-side-actions button svg { width: 14px; height: 14px; }
-.f1-film-side-episodes { flex: 1; min-height: 180px; overflow: hidden; border: 1px solid var(--ptv-line); border-radius: 8px; background: var(--ptv-panel); }
-.f1-film-side-episodes .f1-episode-tabs { margin-bottom: 8px; padding-top: 0; }
-.f1-film-side-episodes .f1-episode-tabs > button { min-height: 38px; padding: 8px; }
-.f1-cinema-page .f1-film-summary { margin-top: 8px; border-radius: 8px; }
+/* Playback cinema stage: unified F1 Pit-Wall layout (deduplicated single authority). */
+.f1-cinema-page .f1-player-stage-bar {
+  margin-bottom: 4px;
+}
+
+.f1-cinema-page .f1-player-heading {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.f1-cinema-page .f1-player-heading h1 {
+  font-size: clamp(18px, 1.6vw, 24px);
+  letter-spacing: -0.025em;
+}
+
+.f1-player-breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.f1-player-breadcrumbs > a,
+.f1-player-breadcrumbs > span {
+  color: var(--ptv-muted);
+  font-size: 12px;
+}
+
+.f1-cinema-page .f1-player-breadcrumbs h1 {
+  font-size: 14px;
+  letter-spacing: normal;
+}
+
+.f1-cinema-page .f1-player-heading > .hidden {
+  margin-left: auto;
+  flex: none;
+}
+
+.f1-cinema-page .ptv-player-grid {
+  gap: 16px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.f1-cinema-page .ptv-player-canvas,
+.f1-cinema-page .ptv-player-canvas .shadow-lg {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--ptv-media-bg);
+  box-shadow: var(--f1-shadow-lg);
+}
+
+.f1-cinema-page .ptv-play-backdrop {
+  opacity: 0.045;
+}
+
+.f1-cinema-page .ptv-player-tools {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ptv-line);
+  border-radius: var(--f1-radius, 12px);
+  background: var(--ptv-surface);
+  box-shadow: var(--f1-shadow-xs);
+}
+
+.f1-cinema-page .ptv-tool-stack {
+  row-gap: 10px;
+}
+
+.f1-cinema-page .ptv-player-grid > .f1-film-panel {
+  border: 1px solid var(--ptv-line);
+  border-radius: 14px;
+  background: var(--ptv-surface);
+  box-shadow: var(--f1-shadow-sm);
+  overflow: hidden;
+}
+
+.f1-film-side-content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.f1-film-side-tabs {
+  display: flex;
+  flex: none;
+  width: 100%;
+  gap: 4px;
+  padding: 6px;
+  overflow-x: auto;
+  background: var(--ptv-soft);
+  border-bottom: 1px solid var(--ptv-line);
+  --ptv-muted: var(--ptv-muted-on-soft);
+  --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
+  --ptv-accent: var(--ptv-accent-on-soft);
+  --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
+}
+
+.f1-film-side-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--f1-radius-sm, 8px);
+  color: var(--ptv-muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 150ms, color 150ms, box-shadow 150ms;
+}
+
+.f1-film-side-tabs button[aria-pressed='true'] {
+  background: var(--ptv-surface);
+  color: var(--ptv-accent);
+  box-shadow: var(--f1-shadow-xs);
+}
+
+.f1-film-side-info[hidden],
+.f1-film-side-episodes[hidden],
+.f1-film-side-pane[hidden] {
+  display: none;
+}
+
+.f1-film-side-info {
+  flex: none;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--ptv-line);
+  color: var(--ptv-text);
+}
+
+.f1-film-side-info h2 {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.f1-film-side-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.f1-film-side-meta span {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--ptv-soft);
+  color: var(--ptv-muted-on-soft);
+  font-size: 11.5px;
+  line-height: 1.3;
+  --ptv-muted: var(--ptv-muted-on-soft);
+  --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
+  --ptv-accent: var(--ptv-accent-on-soft);
+  --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
+}
+
+.f1-film-side-meta .f1-film-side-rating {
+  color: var(--ptv-rating);
+  font-family: var(--f1-mono);
+  font-weight: 700;
+}
+
+.f1-film-side-info p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 10px;
+  color: var(--ptv-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.f1-film-desc-link {
+  display: inline-flex;
+  margin-top: 7px;
+  color: var(--ptv-accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.f1-film-side-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.f1-cinema-page .f1-film-side-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--ptv-line);
+  border-radius: var(--f1-radius-sm, 8px);
+  background: var(--ptv-panel);
+  color: var(--ptv-text);
+  font-size: 12px;
+  font-weight: 500;
+  transition: border-color 150ms, background-color 150ms, color 150ms;
+}
+
+.f1-cinema-page .f1-film-side-actions button:hover {
+  border-color: var(--ptv-accent);
+  background: var(--ptv-selected);
+  color: var(--ptv-accent);
+}
+
+.f1-film-side-actions button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.f1-film-title {
+  position: relative;
+}
+
+.f1-film-side-actions > .flex {
+  flex-wrap: wrap;
+  gap: 5px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.f1-film-side-actions > .flex > .flex {
+  gap: 1px;
+}
+
+.f1-film-side-actions > .flex > span {
+  font-size: 11.5px;
+}
+
+.f1-film-side-actions > .flex svg {
+  width: 13px;
+  height: 13px;
+}
+
+.f1-film-side-actions > .flex > .flex > div {
+  width: 13px;
+  height: 13px;
+}
+
+.f1-film-side-episodes {
+  flex: 1;
+  min-height: 180px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--ptv-surface);
+}
+
+.f1-film-side-episodes .f1-episode-workspace {
+  padding: 0;
+}
+
+.f1-episode-workspace .f1-episode-tabs {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  background: var(--ptv-panel);
+  border-bottom: 1px solid var(--ptv-line);
+}
+
+.f1-episode-workspace .f1-episode-tabs > button {
+  min-height: 42px;
+  padding: 10px 12px;
+  font-size: 13px;
+  border-radius: 0;
+}
+
+.f1-episode-workspace .f1-episode-tabs > button[aria-pressed='true'] {
+  background: var(--ptv-selected);
+  --ptv-muted: var(--ptv-muted-on-soft);
+  --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
+  --ptv-accent: var(--ptv-accent-on-soft);
+  --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
+}
+
+.f1-episode-workspace button {
+  font-variant-numeric: tabular-nums;
+}
+
+.f1-film-side-episodes .f1-episode-workspace > .ptv-content-in {
+  padding: 12px 14px;
+  margin-top: 0;
+}
+
+.f1-film-side-episodes .f1-episode-range {
+  margin: -12px -14px 12px;
+  padding: 0 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--ptv-line);
+  background: var(--ptv-panel);
+}
+
+.f1-film-side-pane {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  color: var(--ptv-text);
+  background: var(--ptv-surface);
+}
+
+.f1-film-side-ai {
+  display: flex;
+  overflow: hidden;
+  padding: 0;
+}
+
+.f1-ai-embedded {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.f1-ai-embedded .f1-ai-panel {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.f1-cinema-page .f1-film-summary {
+  margin-top: 12px;
+  padding: 20px;
+  border: 1px solid var(--ptv-line);
+  border-radius: 14px;
+  background: var(--ptv-surface);
+  box-shadow: var(--f1-shadow-xs);
+}
+
+.f1-film-summary h1 {
+  font-size: clamp(22px, 2vw, 32px);
+  letter-spacing: -0.03em;
+}
+
+.f1-film-summary > div > div.p-6 {
+  padding: 12px 10px;
+}
+
+.f1-film-summary > div > div.max-w-sm {
+  padding: 8px 6px 8px 0;
+}
+
+#film-details {
+  scroll-margin-top: 84px;
+}
+
+.f1-film-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ptv-line);
+}
+
+.f1-film-detail-heading h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.f1-film-detail-heading button {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--ptv-accent);
+  font-size: 12.5px;
+}
+
+.f1-film-detail-copy > div,
+.f1-film-detail-cover > div {
+  padding: 0;
+}
+
 @media (min-width: 1200px) {
-  .f1-cinema-page .ptv-player-grid:not(.ptv-player-grid-collapsed) { grid-template-columns: minmax(0, 1fr) minmax(230px, 28%); }
-  .f1-cinema-page .ptv-player-panel > .f1-film-side-content { position: absolute; inset: 0; height: auto; }
+  .f1-cinema-page .ptv-player-grid:not(.ptv-player-grid-collapsed) {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 310px);
+  }
+
+  .f1-cinema-page .ptv-player-panel > .f1-film-side-content {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
 }
+
+@media (min-width: 1600px) {
+  .f1-cinema-page .ptv-player-grid:not(.ptv-player-grid-collapsed) {
+    grid-template-columns: minmax(0, 1fr) 356px;
+  }
+}
+
 @media (max-width: 1199px) {
-  .f1-cinema-page .ptv-player-grid > .f1-film-panel { height: auto; max-height: none; min-height: 0; overflow: visible; border: 0; }
-  .f1-cinema-page .ptv-player-panel > .f1-film-side-content { height: auto; }
-  .f1-film-side-episodes { height: 330px; }
+  .f1-cinema-page .ptv-player-grid > .f1-film-panel {
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .f1-cinema-page .ptv-player-panel > .f1-film-side-content {
+    height: auto;
+  }
+
+  .f1-film-side-episodes {
+    height: 350px;
+  }
 }
 
-.f1-cinema-page .f1-player-heading { gap: 10px; margin-bottom: 12px; }
-.f1-player-breadcrumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.f1-player-breadcrumbs > a, .f1-player-breadcrumbs > span { color: var(--ptv-muted); font-size: 12px; }
-.f1-cinema-page .f1-player-breadcrumbs h1 { font-size: 14px; letter-spacing: normal; }
-.f1-cinema-page .f1-player-heading > .hidden { margin-left: auto; flex: none; }
-.f1-film-title { position: relative; }
-.f1-film-side-actions > .flex { flex-wrap: wrap; gap: 5px; width: 100%; margin-top: 4px; }
-.f1-film-side-actions > .flex > .flex { gap: 1px; }
-.f1-film-side-actions > .flex > span { font-size: 11px; }
-.f1-film-side-actions > .flex svg { width: 13px; height: 13px; }
-.f1-film-side-actions > .flex > .flex > div { width: 13px; height: 13px; }
-.f1-film-desc-link { display: inline-flex; margin-top: 5px; color: var(--ptv-accent); font-size: 11px; }
-#film-details { scroll-margin-top: 88px; }
-.f1-film-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--ptv-line); }
-.f1-film-detail-heading h2 { font-size: 16px; font-weight: 650; }
-.f1-film-detail-heading button { min-height: 36px; padding: 6px 10px; border-radius: 6px; color: var(--ptv-accent); font-size: 12px; }
-.f1-film-detail-copy > div { padding: 0; }
-.f1-film-detail-cover > div { padding: 0; }
-@media (min-width:768px) { .f1-cinema-page .f1-film-summary { grid-template-columns: minmax(0,1fr) 130px; padding: 18px; } }
-@media (max-width:767px) { .f1-player-breadcrumbs > a, .f1-player-breadcrumbs > span { display: none; } .f1-cinema-page .f1-player-breadcrumbs h1 { font-size: 15px; } }
-@media (pointer:coarse) { .f1-cinema-page .f1-film-side-actions button { min-width: 44px; min-height: 44px; } }
+@media (min-width: 768px) {
+  .f1-cinema-page .f1-film-summary {
+    grid-template-columns: minmax(0, 1fr) 136px;
+    padding: 20px;
+  }
+}
 
-.f1-film-side-tabs { display: flex; flex: none; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--ptv-line); }
-.f1-film-side-tabs button { flex: 1 0 auto; min-height: 40px; padding: 8px; border-bottom: 2px solid transparent; color: var(--ptv-muted); font-size: 12px; }
-.f1-film-side-tabs button[aria-pressed='true'] { color: var(--ptv-text); border-color: var(--ptv-accent); }
-.f1-film-side-info[hidden], .f1-film-side-episodes[hidden], .f1-film-side-pane[hidden] { display: none; }
-.f1-film-side-tabs + .f1-film-side-info { padding-top: 14px; }
-.f1-film-side-pane { flex: 1; min-height: 0; overflow: auto; padding: 12px; color: var(--ptv-text); background: var(--ptv-panel); }
-.f1-film-side-ai { display: flex; overflow: hidden; padding: 0; }
-.f1-ai-embedded { display: flex; flex: 1; min-width: 0; min-height: 0; }
-.f1-ai-embedded .f1-ai-panel { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
+@media (max-width: 767px) {
+  .f1-player-breadcrumbs > a,
+  .f1-player-breadcrumbs > span {
+    display: none;
+  }
 
-/* One continuous auxiliary panel with full-width controls. */
-.f1-cinema-page .f1-player-panel-toggle { position: absolute; z-index: 610; top: 10px; right: 10px; }
-.f1-cinema-page .f1-player-panel-toggle button { min-height: 34px; border: 1px solid var(--ptv-media-text-alpha-20); border-radius: 6px; background: var(--ptv-media-bg-alpha-80); box-shadow: none; }
-.f1-cinema-page .f1-player-panel-toggle :is(span, svg) { color: var(--ptv-media-text); }
-.f1-cinema-page .ptv-player-grid > .f1-film-panel { border: 1px solid var(--ptv-line); border-radius: 8px; background: var(--ptv-panel); }
-.f1-film-side-content { width: 100%; }
-.f1-film-side-tabs { width: 100%; gap: 0; }
-.f1-film-side-tabs button { flex: 1 1 0; min-width: 0; }
-.f1-film-side-info, .f1-film-side-tabs + .f1-film-side-info { padding: 12px; }
-.f1-film-side-episodes { border: 0; border-radius: 0; }
-.f1-film-side-episodes .f1-episode-workspace { padding: 0; }
-.f1-film-side-episodes .f1-episode-tabs { width: 100%; margin: 0; padding: 0; gap: 0; }
-.f1-film-side-episodes .f1-episode-tabs > button { border-radius: 0; }
-.f1-film-side-episodes .f1-episode-workspace > .ptv-content-in { padding: 12px; margin-top: 0; }
-.f1-film-side-episodes .f1-episode-range { margin: -12px -12px 12px; padding: 0 12px; }
+  .f1-cinema-page .f1-player-breadcrumbs h1 {
+    font-size: 15px;
+  }
 
-/* Clear hierarchy: film identity, playback tabs, then the active pane. */
-.f1-cinema-page .ptv-player-grid > .f1-film-panel { border-radius: 12px; }
-.f1-film-side-content { height: 100%; }
-.f1-film-side-tabs { padding: 6px; gap: 4px; background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.f1-film-side-tabs button { min-height: 38px; border: 0; border-radius: 7px; font-size: 13px; font-weight: 600; }
-.f1-film-side-tabs button[aria-pressed='true'] { background: var(--ptv-panel); color: var(--ptv-accent); box-shadow: 0 1px 3px var(--ptv-media-bg-alpha-5); }
-.f1-film-side-info, .f1-film-side-tabs + .f1-film-side-info { padding: 18px; border-bottom: 1px solid var(--ptv-line); }
-.f1-film-side-info h2 { font-size: 20px; line-height: 1.4; }
-.f1-film-side-info p { font-size: 13px; line-height: 1.65; }
-.f1-film-desc-link { font-size: 12px; margin-top: 7px; }
-.f1-film-side-actions { gap: 8px; margin-top: 14px; }
+  .f1-cinema-page .ptv-player-canvas,
+  .f1-cinema-page .ptv-player-canvas .shadow-lg {
+    border-radius: var(--f1-radius, 12px);
+  }
+}
+
+@media (pointer: coarse) {
+  .f1-cinema-page .f1-film-side-actions button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 .f1-cinema-page .f1-film-side-actions button { min-height: 36px; padding: 7px 11px; gap: 6px; border-radius: 7px; font-size: 12px; background: var(--ptv-panel); }
 .f1-film-side-episodes .f1-episode-tabs { margin: 0; padding: 12px 12px 0; gap: 4px; border-bottom: 0; }
 .f1-film-side-episodes .f1-episode-tabs > button { min-height: 40px; border: 0; border-radius: 7px; background: var(--ptv-soft); color: var(--ptv-muted-on-soft); font-size: 13px; font-weight: 600; transition: background-color 160ms, color 160ms; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
