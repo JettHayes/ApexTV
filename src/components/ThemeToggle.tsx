@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { Check, ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
 import {
   MouseEvent,
   useCallback,
@@ -43,7 +43,13 @@ const THEME_OPTIONS: ReadonlyArray<{
   { value: 'dark', label: '深色模式', icon: Moon },
 ];
 
-export function ThemeToggle({ className = '' }: { className?: string }) {
+export function ThemeToggle({
+  className = '',
+  variant = 'icon',
+}: {
+  className?: string;
+  variant?: 'icon' | 'pill';
+}) {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [menuBox, setMenuBox] = useState<MenuPlacement | null>(null);
@@ -55,6 +61,12 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
 
   const activePreference: ThemePreference = mounted ? preference : 'system';
   const currentResolvedLabel = resolvedTheme === 'dark' ? '深色' : '浅色';
+  const shortLabel =
+    activePreference === 'system'
+      ? '跟随系统'
+      : activePreference === 'dark'
+        ? '深色'
+        : '浅色';
 
   const triggerLabel =
     activePreference === 'system'
@@ -237,15 +249,33 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
         onClick={() => setIsOpen((prev) => !prev)}
         disabled={!mounted}
         data-open={isOpen ? 'true' : undefined}
-        className={`ptv-theme-toggle flex h-11 w-11 items-center justify-center rounded-full p-2 text-gray-600 transition-[color,background-color,transform] hover:bg-gray-200/50 active:scale-95 dark:text-gray-300 dark:hover:bg-gray-700/50 ${className}`}
+        data-variant={variant}
+        className={
+          variant === 'pill'
+            ? `ptv-theme-toggle ptv-theme-toggle--pill ${className}`
+            : `ptv-theme-toggle flex h-11 w-11 items-center justify-center rounded-full p-2 text-gray-600 transition-[color,background-color,transform] hover:bg-gray-200/50 active:scale-95 dark:text-gray-300 dark:hover:bg-gray-700/50 ${className}`
+        }
         aria-label={triggerLabel}
         aria-haspopup='menu'
         aria-expanded={isOpen}
         title={triggerLabel}
       >
-        <span className='ptv-theme-icon' aria-hidden='true'>
-          <TriggerIcon className='h-5 w-5' />
-        </span>
+        {variant === 'pill' ? (
+          <>
+            <span className='ptv-theme-icon' aria-hidden='true'>
+              <TriggerIcon className='h-4 w-4' />
+            </span>
+            <span className='f1-theme-pill-label'>{shortLabel}</span>
+            <ChevronDown
+              className='f1-theme-pill-chevron h-3.5 w-3.5 shrink-0'
+              aria-hidden='true'
+            />
+          </>
+        ) : (
+          <span className='ptv-theme-icon' aria-hidden='true'>
+            <TriggerIcon className='h-5 w-5' />
+          </span>
+        )}
       </button>
 
       {isOpen &&

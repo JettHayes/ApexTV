@@ -113,10 +113,11 @@ const Sidebar = ({ onToggle }: { onToggle?: (collapsed: boolean) => void; active
               )}
             </nav>
             <div className='ptv-sidebar-footer'>
-              <div className='ptv-sidebar-utilities'>
-                <ThemeToggle />
-                <UserMenu quickActions />
-              </div>
+              <UserMenu
+                variant='sidebar'
+                quickActions
+                themeControl={<ThemeToggle variant='pill' />}
+              />
             </div>
           </div>
         </aside>

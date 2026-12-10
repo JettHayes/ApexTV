@@ -5,6 +5,7 @@
 import AppVersion from '@/components/AppVersion';
 import {
   Bell,
+  ChevronsUpDown,
   Copy,
   Download,
   ExternalLink,
@@ -42,7 +43,11 @@ interface AuthInfo {
   role?: 'owner' | 'admin' | 'user';
 }
 
-export const UserMenu: React.FC<{ quickActions?: boolean }> = ({ quickActions = false }) => {
+export const UserMenu: React.FC<{
+  quickActions?: boolean;
+  variant?: 'header' | 'sidebar';
+  themeControl?: React.ReactNode;
+}> = ({ quickActions = false, variant = 'header', themeControl }) => {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [isProfileCenterOpen, setIsProfileCenterOpen] = useState(false);
@@ -1715,29 +1720,88 @@ export const UserMenu: React.FC<{ quickActions?: boolean }> = ({ quickActions = 
 
   return (
     <>
-      {quickActions && <>
-        <button type='button' className='f1-icon-button f1-top-notifications' aria-label='通知中心' title='通知中心'
-          disabled={!mounted} onClick={() => { setIsOpen(false); setIsNotificationPanelOpen(true); }}>
-          <Bell size={19} aria-hidden />
-          {unreadCount > 0 && <span className='f1-top-unread' aria-label={String(unreadCount) + ' 条未读通知'} />}
-        </button>
+      {variant === 'sidebar' ? (
+        <div className='f1-sidebar-dock'>
+          <button
+            ref={accountTriggerRef}
+            type='button'
+            onClick={handleMenuClick}
+            data-open={isOpen ? 'true' : undefined}
+            className='f1-dock-profile'
+            aria-label={`账户菜单（${currentUsername}）`}
+            aria-expanded={isOpen}
+            title={currentRoleText ? `${currentUsername} · ${currentRoleText}` : currentUsername}
+          >
+            <span className='f1-dock-avatar' aria-hidden='true'>
+              {avatarText}
+            </span>
+            <span className='f1-dock-identity'>
+              <span className='f1-dock-name'>{currentUsername}</span>
+              {currentRoleText && <span className='f1-dock-role'>{currentRoleText}</span>}
+            </span>
+            <ChevronsUpDown className='f1-dock-chevron' size={15} aria-hidden='true' />
+          </button>
 
-      </>}
-      <div className='relative'>
-        <button
-          ref={accountTriggerRef}
-          onClick={handleMenuClick}
-          className='ptv-account-trigger w-11 h-11 shrink-0 p-0 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 active:scale-95 transition-[background-color,color,transform] duration-150'
-          aria-label='账户菜单'
-          aria-expanded={isOpen}
-        >
-          {quickActions ? <span className='f1-top-avatar' aria-hidden='true'>{avatarText}</span> : <User className='w-full h-full' />}
-        </button>
-        {/* 未读通知红点 */}
-        {unreadCount > 0 && (
-          <div className='ptv-fade-in absolute top-[2px] right-[2px] w-2 h-2 bg-red-500 rounded-full'></div>
-        )}
-      </div>
+          <div className='f1-dock-controls'>
+            {themeControl && <div className='f1-dock-theme-slot'>{themeControl}</div>}
+            <button
+              type='button'
+              className='f1-dock-bell'
+              data-has-unread={unreadCount > 0 ? 'true' : undefined}
+              aria-label={unreadCount > 0 ? `通知中心（${unreadCount} 条未读）` : '通知中心'}
+              title={unreadCount > 0 ? `通知中心（${unreadCount} 条未读）` : '通知中心'}
+              disabled={!mounted}
+              onClick={() => {
+                setIsOpen(false);
+                setIsNotificationPanelOpen(true);
+              }}
+            >
+              <Bell size={16} aria-hidden='true' />
+              {unreadCount > 0 && (
+                <span className='f1-dock-unread-badge' aria-hidden='true'>
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {quickActions && (
+            <button
+              type='button'
+              className='f1-icon-button f1-top-notifications'
+              aria-label='通知中心'
+              title='通知中心'
+              disabled={!mounted}
+              onClick={() => {
+                setIsOpen(false);
+                setIsNotificationPanelOpen(true);
+              }}
+            >
+              <Bell size={19} aria-hidden />
+              {unreadCount > 0 && (
+                <span className='f1-top-unread' aria-label={String(unreadCount) + ' 条未读通知'} />
+              )}
+            </button>
+          )}
+          <div className='relative'>
+            <button
+              ref={accountTriggerRef}
+              onClick={handleMenuClick}
+              className='ptv-account-trigger w-11 h-11 shrink-0 p-0 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200/50 dark:text-gray-300 dark:hover:bg-gray-700/50 active:scale-95 transition-[background-color,color,transform] duration-150'
+              aria-label='账户菜单'
+              aria-expanded={isOpen}
+            >
+              {quickActions ? <span className='f1-top-avatar' aria-hidden='true'>{avatarText}</span> : <User className='w-full h-full' />}
+            </button>
+            {/* 未读通知红点 */}
+            {unreadCount > 0 && (
+              <div className='ptv-fade-in absolute top-[2px] right-[2px] w-2 h-2 bg-red-500 rounded-full'></div>
+            )}
+          </div>
+        </>
+      )}
 
       {/* 使用 Portal 将菜单面板渲染到 document.body */}
       {isOpen && mounted && createPortal(menuPanel, document.body)}

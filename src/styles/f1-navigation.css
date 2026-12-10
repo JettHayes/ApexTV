@@ -143,62 +143,359 @@
   flex: none;
 }
 
-/* Sidebar Bottom Fixed Utility Dock (Theme Dropdown + Notifications + Account) */
+/* Sidebar Bottom Fixed Pit-Wall Identity & Hardware Dock (distinct from nav list above) */
 .ptv-sidebar-footer {
   flex: none;
-  padding: 10px 12px 12px;
+  padding: 10px 10px 12px;
   border-top: 1px solid rgb(var(--apex-line-rgb) / 0.55);
-  background: linear-gradient(180deg, transparent 0%, rgb(var(--apex-soft-rgb) / 0.28) 100%);
+  background: linear-gradient(180deg, transparent 0%, rgb(var(--apex-soft-rgb) / 0.24) 100%);
 }
 
-.ptv-sidebar-utilities {
+.f1-sidebar-dock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.72);
+  border-radius: 14px;
+  background: var(--ptv-surface);
+  box-shadow: var(--f1-shadow-xs);
+  overflow: hidden;
+}
+
+.f1-sidebar-dock::before {
+  content: '';
+  position: absolute;
+  inset: 0 18px auto;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(var(--apex-accent-rgb) / 0.55) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+html.dark .f1-sidebar-dock {
+  background: rgb(var(--apex-soft-rgb) / 0.58);
+  border-color: rgb(var(--apex-line-rgb) / 0.8);
+}
+
+/* Upper Tier: Driver Identity Profile Card Trigger */
+.f1-dock-profile {
   display: flex;
   align-items: center;
-  justify-content: space-around;
-  gap: 6px;
-  padding: 5px 8px;
-  border: 1px solid rgb(var(--apex-line-rgb) / 0.65);
-  border-radius: 12px;
-  background: rgb(var(--apex-soft-rgb) / 0.55);
-}
-
-.ptv-sidebar-utilities :is(.ptv-theme-toggle, .f1-icon-button, .ptv-account-trigger) {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  padding: 0;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 5px 6px;
   border: 1px solid transparent;
-  border-radius: var(--f1-radius-sm, 8px);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ptv-text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ptv-ease),
+    border-color 150ms var(--ptv-ease),
+    transform 120ms var(--ptv-ease);
+}
+
+.f1-dock-profile:active {
+  transform: scale(0.985);
+}
+
+.f1-dock-profile[data-open='true'] {
+  background: var(--ptv-selected);
+  border-color: rgb(var(--apex-accent-rgb) / 0.26);
+}
+
+.f1-dock-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  flex: none;
+  border-radius: 11px;
+  border: 1px solid rgb(var(--apex-accent-rgb) / 0.36);
+  background: linear-gradient(
+    145deg,
+    rgb(var(--apex-accent-rgb) / 0.22) 0%,
+    rgb(var(--apex-accent-rgb) / 0.08) 100%
+  );
+  color: var(--ptv-accent);
+  font-family: var(--f1-mono);
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+  transition: border-color 150ms var(--ptv-ease), transform 150ms var(--ptv-ease);
+}
+
+html.dark .f1-dock-avatar {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.f1-dock-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 2px;
+}
+
+.f1-dock-name {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--ptv-text);
+}
+
+.f1-dock-role {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(var(--apex-accent-rgb) / 0.12);
+  color: var(--ptv-accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+}
+
+.f1-dock-chevron {
+  flex: none;
   color: var(--ptv-muted);
+  opacity: 0.72;
+  transition: color 150ms var(--ptv-ease), opacity 150ms var(--ptv-ease);
 }
 
-.ptv-sidebar-utilities .ptv-account-trigger {
-  border-radius: 50%;
+.f1-dock-profile[data-open='true'] .f1-dock-chevron {
+  color: var(--ptv-accent);
+  opacity: 1;
 }
 
-.ptv-sidebar-utilities :is(.ptv-theme-toggle, .f1-icon-button) svg {
-  width: 19px;
-  height: 19px;
-  stroke-width: 1.8;
+/* Lower Tier: Recessed Hardware Control Strip (Theme Selector + Notifications) */
+.f1-dock-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.52);
+  border-radius: 10px;
+  background: rgb(var(--apex-soft-rgb) / 0.68);
 }
 
-.ptv-sidebar-utilities .ptv-theme-toggle[data-open='true'],
+html.dark .f1-dock-controls {
+  background: rgb(var(--apex-page-rgb) / 0.55);
+  border-color: rgb(var(--apex-line-rgb) / 0.58);
+}
+
+.f1-dock-theme-slot {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ptv-sidebar .ptv-theme-toggle--pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ptv-text);
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ptv-ease),
+    border-color 150ms var(--ptv-ease),
+    color 150ms var(--ptv-ease),
+    transform 120ms var(--ptv-ease);
+}
+
+.ptv-sidebar .ptv-theme-toggle--pill:active {
+  transform: scale(0.97);
+}
+
+.ptv-sidebar .ptv-theme-toggle--pill .ptv-theme-icon {
+  color: var(--ptv-muted);
+  flex: none;
+}
+
+.f1-theme-pill-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.f1-theme-pill-chevron {
+  color: var(--ptv-muted);
+  opacity: 0.78;
+  transition: transform 160ms var(--ptv-ease), color 150ms var(--ptv-ease);
+}
+
+.ptv-sidebar .ptv-theme-toggle--pill[data-open='true'] {
+  background: var(--ptv-panel);
+  border-color: rgb(var(--apex-accent-rgb) / 0.34);
+  color: var(--ptv-accent);
+  box-shadow: var(--f1-shadow-xs);
+}
+
+.ptv-sidebar .ptv-theme-toggle--pill[data-open='true'] .ptv-theme-icon,
+.ptv-sidebar .ptv-theme-toggle--pill[data-open='true'] .f1-theme-pill-chevron {
+  color: var(--ptv-accent);
+  opacity: 1;
+}
+
+.ptv-sidebar .ptv-theme-toggle--pill[data-open='true'] .f1-theme-pill-chevron {
+  transform: rotate(180deg);
+}
+
+.ptv-sidebar .f1-dock-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: none;
+  min-width: 34px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ptv-muted);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ptv-ease),
+    border-color 150ms var(--ptv-ease),
+    color 150ms var(--ptv-ease),
+    transform 120ms var(--ptv-ease);
+}
+
+.ptv-sidebar .f1-dock-bell:active {
+  transform: scale(0.95);
+}
+
+.ptv-sidebar .f1-dock-bell[data-has-unread='true'] {
+  color: var(--ptv-text);
+}
+
+.f1-dock-unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4.5px;
+  border-radius: 999px;
+  background: var(--ptv-error);
+  color: #fff;
+  font-family: var(--f1-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .f1-channel-actions .ptv-theme-toggle[data-open='true'] {
   background: var(--ptv-selected);
   border-color: rgb(var(--apex-accent-rgb) / 0.28);
   color: var(--ptv-accent);
 }
 
+/* Collapsed Sidebar (80px): Vertical Hardware Capsule */
 .ptv-sidebar[data-collapsed='true'] .ptv-sidebar-footer {
-  padding: 10px 10px 12px;
+  padding: 10px 8px 12px;
 }
 
-.ptv-sidebar[data-collapsed='true'] .ptv-sidebar-utilities {
-  flex-direction: column;
-  justify-content: center;
+.ptv-sidebar[data-collapsed='true'] .f1-sidebar-dock {
+  align-items: center;
   gap: 6px;
-  padding: 6px 4px;
+  padding: 6px;
+  border-radius: 14px;
+}
+
+.ptv-sidebar[data-collapsed='true'] .f1-sidebar-dock::before {
+  inset: 0 12px auto;
+}
+
+.ptv-sidebar[data-collapsed='true'] .f1-dock-profile {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+
+.ptv-sidebar[data-collapsed='true'] .f1-dock-identity,
+.ptv-sidebar[data-collapsed='true'] .f1-dock-chevron {
+  display: none;
+}
+
+.ptv-sidebar[data-collapsed='true'] .f1-dock-controls {
+  flex-direction: column;
+  width: 100%;
+  padding: 4px;
+  gap: 4px;
+}
+
+.ptv-sidebar[data-collapsed='true'] .f1-dock-theme-slot {
+  width: 100%;
+}
+
+.ptv-sidebar[data-collapsed='true'] .ptv-theme-toggle--pill {
+  justify-content: center;
+  width: 100%;
+  min-height: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+.ptv-sidebar[data-collapsed='true'] .f1-theme-pill-label,
+.ptv-sidebar[data-collapsed='true'] .f1-theme-pill-chevron {
+  display: none;
+}
+
+.ptv-sidebar[data-collapsed='true'] .f1-dock-bell {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+.ptv-sidebar[data-collapsed='true'] .f1-dock-unread-badge {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3.5px;
+  font-size: 9.5px;
 }
 
 /* Primary Horizontal Navigation (Playback & Workspace Top Layout) */
@@ -435,8 +732,7 @@
   transform: scale(0.94);
 }
 
-html.dark .f1-channel-actions .ptv-theme-toggle,
-html.dark .ptv-sidebar-utilities .ptv-theme-toggle {
+html.dark .f1-channel-actions .ptv-theme-toggle {
   color: var(--ptv-muted);
 }
 
@@ -766,6 +1062,14 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   }
 }
 
+.f1-dock-profile:focus-visible,
+.ptv-sidebar .ptv-theme-toggle--pill:focus-visible,
+.ptv-sidebar .f1-dock-bell:focus-visible,
+.f1-theme-menu-item:focus-visible {
+  outline: 2px solid var(--ptv-accent);
+  outline-offset: 2px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .f1-theme-menu-item:hover:not([data-active='true']) {
     background: var(--ptv-soft);
@@ -791,13 +1095,37 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
 
   .f1-channel-actions .ptv-theme-toggle:hover,
   html.dark .f1-channel-actions .ptv-theme-toggle:hover,
-  .f1-channel-actions .f1-icon-button:hover,
-  .ptv-sidebar-utilities .ptv-theme-toggle:hover,
-  html.dark .ptv-sidebar-utilities .ptv-theme-toggle:hover,
-  .ptv-sidebar-utilities .f1-icon-button:hover {
+  .f1-channel-actions .f1-icon-button:hover {
     background: var(--ptv-panel);
     border-color: var(--ptv-line);
     color: var(--ptv-text);
+  }
+
+  .f1-dock-profile:hover {
+    background: rgb(var(--apex-soft-rgb) / 0.72);
+    border-color: rgb(var(--apex-line-rgb) / 0.6);
+  }
+
+  .f1-dock-profile:hover .f1-dock-avatar {
+    border-color: var(--ptv-accent);
+    transform: scale(1.03);
+  }
+
+  .f1-dock-profile:hover .f1-dock-chevron {
+    color: var(--ptv-text);
+    opacity: 1;
+  }
+
+  .ptv-sidebar .ptv-theme-toggle--pill:hover,
+  .ptv-sidebar .f1-dock-bell:hover {
+    background: var(--ptv-panel);
+    border-color: rgb(var(--apex-line-rgb) / 0.75);
+    color: var(--ptv-text);
+    box-shadow: var(--f1-shadow-xs);
+  }
+
+  .ptv-sidebar .ptv-theme-toggle--pill:hover .ptv-theme-icon {
+    color: var(--ptv-accent);
   }
 
   .ptv-account-trigger:hover .f1-top-avatar {
@@ -809,6 +1137,12 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
 @media (prefers-reduced-motion: reduce) {
   .f1-theme-menu,
   .f1-theme-menu-item,
+  .f1-dock-profile,
+  .f1-dock-avatar,
+  .f1-dock-chevron,
+  .ptv-theme-toggle--pill,
+  .f1-theme-pill-chevron,
+  .f1-dock-bell,
   .f1-site-link,
   .f1-site-dropdown > summary,
   .f1-site-dropdown > summary svg,
