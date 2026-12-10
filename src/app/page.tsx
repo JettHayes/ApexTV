@@ -5,7 +5,7 @@
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 import { readLocalSetting } from '@/lib/local-settings';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -863,9 +863,22 @@ function HomeClient() {
     list.findIndex((candidate) => candidate.item.title === video.item.title && candidate.item.year === video.item.year) === index
   );
 
+  const visibleModuleMoreHref =
+    visibleHomeModule?.id === 'hotMovies'
+      ? '/douban?type=movie'
+      : visibleHomeModule?.id === 'hotDuanju' && hotDuanju.length > 0
+      ? '/duanju'
+      : visibleHomeModule?.id === 'bangumiCalendar'
+      ? '/douban?type=anime'
+      : visibleHomeModule?.id === 'hotTvShows'
+      ? '/douban?type=tv'
+      : visibleHomeModule?.id === 'hotVarietyShows'
+      ? '/douban?type=show'
+      : null;
+
   return (
     <PageLayout>
-      {homeError && <p role='alert' className='text-red-500'>{homeError}</p>}
+      {homeError && <p role='alert' className='text-apex-error px-4 py-2 text-sm'>{homeError}</p>}
       <FireworksCanvas />
       {/* TMDB 热门轮播图 */}
       {homeBannerEnabled && (
@@ -884,18 +897,44 @@ function HomeClient() {
 
             {/* 根据配置动态渲染首页模块 */}
             {visibleHomeModule && (
-                <div className='f1-home-recommendations'>
-                  <div className='f1-home-recommendations-heading'>
+              <div className='f1-home-recommendations'>
+                <div className='f1-home-recommendations-heading'>
+                  <div className='f1-home-heading-lead'>
                     <h2>正在热播</h2>
-                    <div className='f1-home-tabs' role='group' aria-label='首页推荐分类'>
-                      {enabledHomeModules.map((module) => (
-                        <button key={module.id} type='button' aria-pressed={visibleHomeModule.id === module.id}
-                          onClick={() => setActiveHomeModule(module.id)}>{module.name}</button>
-                      ))}
-                    </div>
+                    {visibleModuleMoreHref && (
+                      <Link
+                        href={visibleModuleMoreHref}
+                        className='f1-home-more-link f1-home-more-link--mobile'
+                      >
+                        查看更多
+                        <ChevronRight className='h-4 w-4' />
+                      </Link>
+                    )}
                   </div>
-                  {renderModule(visibleHomeModule.id)}
+                  <div className='f1-home-tabs' role='group' aria-label='首页推荐分类'>
+                    {enabledHomeModules.map((module) => (
+                      <button
+                        key={module.id}
+                        type='button'
+                        aria-pressed={visibleHomeModule.id === module.id}
+                        onClick={() => setActiveHomeModule(module.id)}
+                      >
+                        {module.name}
+                      </button>
+                    ))}
+                  </div>
+                  {visibleModuleMoreHref && (
+                    <Link
+                      href={visibleModuleMoreHref}
+                      className='f1-home-more-link f1-home-more-link--desktop'
+                    >
+                      查看更多
+                      <ChevronRight className='h-4 w-4' />
+                    </Link>
+                  )}
                 </div>
+                {renderModule(visibleHomeModule.id)}
+              </div>
             )}
             {homePicks.length > 0 && (
               <section className='f1-home-picks-section' aria-label='为你推荐'>
@@ -932,22 +971,23 @@ function HomeClient() {
 
       {/* 公告弹窗 */}
       {showAnnouncement && createPortal(
-        <div className='ptv-scrim-in fixed inset-0 bg-black/50 z-[10000] flex items-center justify-center p-4'>
+        <div className='ptv-scrim-in fixed inset-0 bg-black/60 backdrop-blur-sm z-[400] flex items-center justify-center p-4'>
           <div
             role='dialog'
             aria-modal='true'
             aria-labelledby='home-announcement-title'
-            className='ptv-dialog ptv-modal-in bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6'
+            className='ptv-dialog ptv-modal-in max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6'
           >
-            <h3 id='home-announcement-title' className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3'>
+            <h3 id='home-announcement-title' className='text-lg font-semibold text-apex-text mb-3'>
               公告
             </h3>
-            <div className='text-gray-700 dark:text-gray-300 mb-4 whitespace-pre-wrap'>
+            <div className='text-sm leading-relaxed text-apex-muted mb-5 whitespace-pre-wrap'>
               {announcement}
             </div>
             <button
+              type='button'
               onClick={() => handleCloseAnnouncement(announcement || '')}
-              className='w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors'
+              className='ptv-primary w-full min-h-[42px] px-4 py-2 font-semibold rounded-xl transition-colors hover:bg-apex-action-hover'
             >
               知道了
             </button>
@@ -958,31 +998,34 @@ function HomeClient() {
 
       {showDirectPlayDialog && (
         <div
-          className='ptv-scrim-in fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4'
+          className='ptv-scrim-in fixed inset-0 bg-black/60 backdrop-blur-sm z-[400] flex items-center justify-center p-4'
           onClick={() => setShowDirectPlayDialog(false)}
         >
           <div
-            className='ptv-modal-in bg-white dark:bg-gray-900 rounded-lg shadow-xl w-full max-w-lg'
+            role='dialog'
+            aria-modal='true'
+            className='ptv-dialog ptv-modal-in w-full max-w-lg overflow-hidden'
             onClick={(event) => event.stopPropagation()}
           >
-            <div className='flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700'>
-              <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
+            <div className='flex items-center justify-between px-5 py-4 border-b border-apex-line'>
+              <h3 className='text-lg font-semibold text-apex-text'>
                 直链播放
               </h3>
               <button
+                type='button'
                 onClick={() => setShowDirectPlayDialog(false)}
-                className='p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors'
+                className='inline-flex h-9 w-9 items-center justify-center rounded-lg text-apex-muted hover:bg-apex-soft hover:text-apex-text transition-colors'
                 aria-label='关闭'
               >
-                <span className='text-gray-600 dark:text-gray-400'>×</span>
+                <X className='h-4 w-4' aria-hidden='true' />
               </button>
             </div>
-            <div className='p-4 space-y-4'>
-              <div className='text-sm text-gray-600 dark:text-gray-300'>
+            <div className='p-5 space-y-4'>
+              <div className='text-sm text-apex-muted'>
                 请输入可直接播放的视频链接。
               </div>
               {netdiskTempPlayEnabled && (
-                <div className='text-xs text-gray-500 dark:text-gray-400'>
+                <div className='text-xs text-apex-muted'>
                   支持夸克、UC、百度、天翼、移动、123、115 网盘在线播放。
                 </div>
               )}
@@ -995,19 +1038,21 @@ function HomeClient() {
                   }
                 }}
                 placeholder='https://example.com/video.m3u8'
-                className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
+                className='w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-apex-field-line bg-apex-panel text-apex-text focus:outline-none focus:ring-2 focus:ring-apex-accent'
               />
-              <div className='flex justify-end gap-2'>
+              <div className='flex justify-end gap-2.5 pt-1'>
                 <button
+                  type='button'
                   onClick={() => setShowDirectPlayDialog(false)}
-                  className='px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
+                  className='min-h-[42px] px-4 py-2 rounded-xl border border-apex-line text-sm font-medium text-apex-text hover:bg-apex-soft transition-colors'
                 >
                   取消
                 </button>
                 <button
+                  type='button'
                   onClick={submitDirectPlay}
                   disabled={!directPlayUrl.trim() || directPlaySubmitting}
-                  className='px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+                  className='ptv-primary min-h-[42px] px-5 py-2 rounded-xl text-sm font-semibold hover:bg-apex-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                 >
                   {directPlaySubmitting ? '处理中...' : '开始播放'}
                 </button>

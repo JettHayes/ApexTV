@@ -144,17 +144,18 @@
   .apex-media-tabs > a:not([aria-current='page']):hover { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 }
 @media (min-width: 768px) {
-  html[data-moontvplus] { --ptv-page-top: 64px; }
+  html[data-moontvplus] { --ptv-page-top: 28px; }
   .ptv-page .ptv-search-page { padding-top: var(--ptv-page-top); }
   .ptv-page :is(.ptv-library-page,.ptv-more,.ptv-more-page) { padding-top: var(--ptv-page-top); }
   .ptv-page .ptv-library-page > div:first-child { padding-right: 0; }
   .ptv-page .ptv-live-page { max-width: var(--ptv-max); padding-top: var(--ptv-page-top); }
   .apex-music-player {
-    left: calc(50% + 128px); width: min(768px, calc(100% - 256px - 2 * var(--ptv-gutter)));
+    left: calc(50% + var(--ptv-sidebar-width, 240px) / 2);
+    width: min(768px, calc(100% - var(--ptv-sidebar-width, 240px) - 2 * var(--ptv-gutter)));
   }
   html[data-sidebar-collapsed] .apex-music-player {
-    left: calc(50% + var(--ptv-sidebar-collapsed-width) / 2);
-    width: min(768px, calc(100% - var(--ptv-sidebar-collapsed-width) - 2 * var(--ptv-gutter)));
+    left: calc(50% + var(--ptv-sidebar-collapsed-width, 80px) / 2);
+    width: min(768px, calc(100% - var(--ptv-sidebar-collapsed-width, 80px) - 2 * var(--ptv-gutter)));
   }
 }
 @media (max-width: 767px) {

@@ -2578,43 +2578,39 @@ function LivePageClient() {
     <PageLayout activePath='/live'>
       <div className='ptv-live-page apex-live-content f1-tv-live-page flex flex-col gap-4'>
         <LiveTabs active='live' />
-        {/* 第一行：页面标题 */}
-        <div className='f1-broadcast-page-heading py-1'>
-          <h1 className='text-xl font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 max-w-[80%]'>
-            <Radio className='w-5 h-5 text-blue-500 flex-shrink-0' />
+        {/* 第一行：页面标题 + 面板折叠控制（Flex 自然对齐） */}
+        <div className='f1-broadcast-page-heading flex items-center justify-between gap-4 py-1'>
+          <h1 className='text-xl font-semibold text-apex-text flex items-center gap-2.5 min-w-0 flex-1'>
+            <Radio className='w-5 h-5 text-apex-error flex-shrink-0' />
             <div className='min-w-0 flex-1'>
               <div className='truncate'>
                 {currentSource?.name}
                 {currentSource && currentChannel && (
-                  <span className='text-gray-500 dark:text-gray-400'>
+                  <span className='text-apex-muted'>
                     {` > ${currentChannel.name}`}
                   </span>
                 )}
                 {currentSource && !currentChannel && (
-                  <span className='text-gray-500 dark:text-gray-400'>
+                  <span className='text-apex-muted'>
                     {` > ${currentSource.name}`}
                   </span>
                 )}
               </div>
             </div>
           </h1>
-        </div>
-
-        {/* 第二行：播放器和频道列表 */}
-        <div className='f1-broadcast-workspace space-y-2'>
-          {/* 折叠控制 - 仅在 lg 及以上屏幕显示 */}
-          <div className='f1-broadcast-view-toggle hidden lg:flex justify-end'>
+          <div className='f1-broadcast-view-toggle hidden lg:flex flex-shrink-0'>
             <button
+              type='button'
               onClick={() =>
                 setIsChannelListCollapsed(!isChannelListCollapsed)
               }
-              className='group relative flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-white/80 hover:bg-white dark:bg-gray-800/80 dark:hover:bg-gray-800 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 shadow-sm hover:shadow-md transition-all duration-200'
+              className='group relative inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-apex-surface hover:bg-apex-soft border border-apex-line text-apex-text transition-colors duration-150'
               title={
                 isChannelListCollapsed ? '显示频道列表' : '隐藏频道列表'
               }
             >
               <svg
-                className={`w-3.5 h-3.5 text-gray-500 dark:text-gray-400 transition-transform duration-200 ${isChannelListCollapsed ? 'rotate-180' : 'rotate-0'
+                className={`w-3.5 h-3.5 text-apex-muted transition-transform duration-200 ${isChannelListCollapsed ? 'rotate-180' : 'rotate-0'
                   }`}
                 fill='none'
                 stroke='currentColor'
@@ -2627,19 +2623,21 @@ function LivePageClient() {
                   d='M9 5l7 7-7 7'
                 />
               </svg>
-              <span className='text-xs font-medium text-gray-600 dark:text-gray-300'>
-                {isChannelListCollapsed ? '显示' : '隐藏'}
+              <span className='text-xs font-medium'>
+                {isChannelListCollapsed ? '展开频道' : '收起频道'}
               </span>
-
-              {/* 精致的状态指示点 */}
-              <div
-                className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full transition-all duration-200 ${isChannelListCollapsed
-                  ? 'bg-orange-400 animate-pulse'
-                  : 'bg-green-400'
+              <span
+                className={`h-1.5 w-1.5 rounded-full transition-colors ${isChannelListCollapsed
+                  ? 'bg-amber-400'
+                  : 'bg-apex-action'
                   }`}
-              ></div>
+              />
             </button>
           </div>
+        </div>
+
+        {/* 第二行：播放器和频道列表 */}
+        <div className='f1-broadcast-workspace space-y-2'>
 
           <div className={`ptv-player-grid f1-tv-broadcast-grid ${isChannelListCollapsed ? 'ptv-player-grid-collapsed' : ''}`}>
             {/* 播放器 */}

@@ -133,12 +133,13 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-height: clamp(220px, 20vw, 310px);
+  min-height: clamp(230px, 21vw, 320px);
   overflow: hidden;
-  border: 1px solid var(--ptv-line);
-  border-radius: 12px;
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.72);
+  border-radius: 16px;
   background: var(--ptv-media-bg);
   color: var(--ptv-media-text);
+  box-shadow: var(--f1-shadow-md);
 }
 .f1-manga-reference-hero > img {
   position: absolute;
@@ -418,70 +419,7 @@
     transition: none;
   }
 }
-/* Web live */
-.f1-web-live-platform-tabs {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.f1-web-live-platform-tabs button {
-  display: inline-flex;
-  flex: 1 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 16px;
-  border: 1px solid var(--ptv-line);
-  border-radius: 8px;
-  background: var(--ptv-panel);
-  color: var(--ptv-text);
-  font-size: 13px;
-  font-weight: 700;
-}
-.f1-web-live-platform-tabs button[aria-pressed='true'] {
-  border-color: var(--ptv-accent);
-  background: var(--ptv-selected);
-  color: var(--ptv-accent);
-  --ptv-muted: var(--ptv-muted-on-soft);
-  --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
-  --ptv-accent: var(--ptv-accent-on-soft);
-  --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
-}
-.f1-web-live-platform-tabs svg,
-.f1-web-live-platform-tabs img {
-  width: 22px;
-  height: 22px;
-}
-.f1-web-live-page .ptv-player-grid {
-  gap: 12px;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.f1-web-live-page .ptv-player-canvas {
-  overflow: hidden;
-  border-radius: 9px;
-}
-.f1-web-live-page .f1-room-panel {
-  border: 1px solid var(--ptv-line);
-  border-radius: 9px;
-  background: var(--ptv-panel);
-}
-.f1-web-live-page .f1-room-identity {
-  margin-top: 8px;
-  border: 1px solid var(--ptv-line);
-  border-radius: 9px;
-  background: var(--ptv-panel);
-}
-.f1-web-live-page .f1-broadcast-room .ptv-room-avatar {
-  width: 72px;
-  height: 46px;
-  border-radius: 6px;
-}
+/* Web live styles consolidated into f1-broadcast.css */
 
 /* Resume reading stays within reach while browsing long manga lists. */
 .f1-manga-dock-space {
@@ -492,7 +430,7 @@
 }
 .f1-manga-reading-dock {
   position: fixed;
-  z-index: 35;
+  z-index: var(--z-floating, 120);
   left: calc(50% + var(--ptv-sidebar-width, 240px) / 2);
   bottom: 18px;
   transform: translateX(-50%);
@@ -501,11 +439,17 @@
   width: min(760px, calc(100% - var(--ptv-sidebar-width, 240px) - 40px));
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--ptv-line);
-  border-radius: 12px;
-  background: var(--ptv-panel);
+  border: 1px solid var(--f1-glass-border, var(--ptv-line));
+  border-radius: 16px;
+  background: var(--f1-glass-strong, var(--ptv-elevated));
   color: var(--ptv-text);
-  box-shadow: 0 8px 28px var(--ptv-media-bg-alpha-12);
+  box-shadow: var(--f1-glass-highlight), var(--f1-shadow-lg);
+}
+@supports (backdrop-filter: blur(12px)) {
+  .f1-manga-reading-dock {
+    backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+  }
 }
 .f1-manga-dock-link {
   display: flex;

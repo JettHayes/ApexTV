@@ -37,7 +37,7 @@ html[data-moontvplus] :is(.ptv-dialog, .ptv-popover, .ptv-menu) { background-col
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-blue-500, .bg-blue-600) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a).bg-red-500 { background-color: var(--ptv-danger-fill); color: var(--ptv-media-text); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a).bg-yellow-500 { color: var(--ptv-warning); }
+:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a).bg-yellow-500 { background-color: var(--ptv-warning); color: var(--ptv-action-ink); }
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600, .bg-blue-500, .bg-blue-600, .bg-red-500, .bg-yellow-500) .text-white { color: inherit; }
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600):not(:disabled):hover { background-color: var(--ptv-action-hover); }
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-blue-500, .bg-blue-600):not(:disabled):hover { background-color: var(--ptv-action-hover); }
@@ -56,8 +56,8 @@ html[data-moontvplus] :is(.ptv-dialog, .ptv-popover, .ptv-menu) { background-col
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--ptv-accent); }
 .ptv-page :is(button, a) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
-.ptv-sidebar { background: var(--ptv-surface) !important; border-color: var(--ptv-line) !important; box-shadow: none !important; }
-.sidebar-offset { width: 256px; transition: none; }
+.ptv-sidebar { background: var(--ptv-surface); border-color: var(--ptv-line); box-shadow: none; }
+.sidebar-offset { width: var(--ptv-sidebar-width, 240px); transition: none; }
 .ptv-sidebar[data-collapsed='true'], .ptv-sidebar[data-collapsed='true'] + .sidebar-offset { width: var(--ptv-sidebar-collapsed-width); }
 .ptv-sidebar[data-collapsed='true'] .ptv-nav-label { display: none; }
 .ptv-nav-group { margin-top: 24px; padding-top: 12px; }
@@ -67,7 +67,7 @@ html[data-moontvplus] :is(.ptv-dialog, .ptv-popover, .ptv-menu) { background-col
 .ptv-brand img { flex-shrink: 0; object-fit: contain; }
 .ptv-brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ptv-brand-name { font-size: 20px; font-weight: 650; line-height: 1.2; letter-spacing: -.025em; }
-.ptv-sidebar-brand { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 72px; padding: 12px 12px 12px 16px; margin-bottom: 6px; border-bottom: 1px solid var(--ptv-line); }
+.ptv-sidebar-brand { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: var(--f1-header-height, 64px); padding: 10px 12px 10px 16px; margin-bottom: 6px; border-bottom: 1px solid var(--ptv-line); }
 .ptv-sidebar-brand .ptv-brand { gap: 8px; }
 .ptv-sidebar-brand .ptv-brand img { width: 32px; height: 32px; }
 .ptv-sidebar-brand .ptv-brand-name { font-size: 22px; color: var(--ptv-text); }
@@ -89,7 +89,7 @@ html[data-moontvplus] :is(.ptv-dialog, .ptv-popover, .ptv-menu) { background-col
 .ptv-sidebar[data-animate='true'] .ptv-nav-group-title { transition: grid-template-rows 300ms var(--ptv-ease), opacity 200ms; }
 .ptv-nav-link { min-height: 46px; border-radius: 10px; color: var(--ptv-muted); transition: background-color 160ms, color 160ms; }
 .ptv-nav-link:is([data-active='true'], [aria-current='page']) { color: var(--ptv-accent); background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-mobile-header, .ptv-mobile-nav { background: var(--ptv-surface) !important; border-color: var(--ptv-line) !important; box-shadow: none !important; }
+.ptv-mobile-header, .ptv-mobile-nav { background: var(--f1-glass-strong, var(--ptv-surface)); border-color: var(--f1-glass-border, var(--ptv-line)); box-shadow: none; }
 .ptv-mobile-header :is(button, a:not(.ptv-brand)) { min-width: 44px; min-height: 44px; }
 .ptv-mobile-nav a { min-height: 56px; color: var(--ptv-muted); }
 .ptv-mobile-nav a[aria-current='page'] { color: var(--ptv-accent); }
@@ -440,9 +440,6 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 .ptv-player-more-options :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 8px 12px; color: var(--ptv-text); border-radius: 8px; }
 .ptv-player-more-options button span { max-width: none !important; display: inline !important; }
 
-#nprogress .bar, .dark #nprogress .bar { background: var(--ptv-accent); box-shadow: none; }
-#nprogress .peg, .dark #nprogress .peg { box-shadow: none; }
-
 @keyframes ptv-reveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 .ptv-hero-content { animation: ptv-reveal 460ms var(--ptv-ease) both; }
 
@@ -489,12 +486,12 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 }
 @media (min-width: 480px) { .ptv-media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 768px) {
-  .ptv-page[data-page='home'] .ptv-page-main { padding-top: 64px; }
+  .ptv-page[data-page='home'] .ptv-page-main { padding-top: 16px; }
   .ptv-library-page > div:first-child { padding-right: 132px; }
   .ptv-page-main { margin-top: 0; padding-bottom: 24px; }
   .ptv-media-grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 28px 18px; }
-  .ptv-library-page, .ptv-more-page { padding-top: 32px; }
-  .ptv-search-page { padding-top: 72px; }
+  .ptv-library-page, .ptv-more-page { padding-top: 24px; }
+  .ptv-search-page { padding-top: 32px; }
 }
 @media (min-width: 768px) and (max-width: 1199px), (min-width: 768px) and (pointer: coarse) {
   html[data-moontvplus] { --ptv-sidebar-collapsed-width: 80px; }
@@ -502,7 +499,7 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
   .ptv-sidebar[data-collapsed='true'] .ptv-nav-label { display: block; max-width: 100%; font-size: 11px; line-height: 1.4; }
   .ptv-sidebar[data-collapsed='true'] .ptv-nav-group { margin-top: 16px; padding-top: 8px; }
 }
-@media (min-width: 768px) and (max-width: 1199px) { .ptv-page .mtv-load-overlay { left: 16rem; } html[data-sidebar-collapsed] .ptv-page .mtv-load-overlay { left: var(--ptv-sidebar-collapsed-width); } }
+@media (min-width: 768px) and (max-width: 1199px) { .ptv-page .mtv-load-overlay { left: var(--ptv-sidebar-width, 240px); } html[data-sidebar-collapsed] .ptv-page .mtv-load-overlay { left: var(--ptv-sidebar-collapsed-width, 80px); } }
 @media (min-width: 1024px) {
   .ptv-player-grid-collapsed > .ptv-player-panel { display: none; }
   .ptv-player-grid:not(.ptv-player-grid-collapsed) > .ptv-player-panel { animation: ptv-fade 200ms var(--ptv-ease) backwards; }

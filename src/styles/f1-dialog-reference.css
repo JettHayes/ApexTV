@@ -1,8 +1,8 @@
 
 /* Photo 9: actual AI conversation and tool state; no fabricated feedback or timestamps. */
-.f1-ai-overlay[data-mode='dialog'] { padding: 18px; background: var(--f1-scrim); }
-.f1-ai-reference { max-width: 100%; height: min(800px,calc(100dvh - 36px)); min-height: 0; border: 1px solid var(--ptv-line); border-radius: 14px; background: var(--ptv-panel); color: var(--ptv-text); box-shadow: var(--f1-elevation); }
-.f1-ai-overlay[data-mode='drawer'] .f1-ai-reference { max-width: 100%; height: 100dvh; border-radius: 14px 0 0 14px; transition: transform 240ms var(--ptv-ease); }
+.f1-ai-overlay[data-mode='dialog'] { padding: 18px; background: var(--f1-scrim); backdrop-filter: blur(6px); }
+.f1-ai-reference { max-width: 100%; height: min(800px,calc(100dvh - 36px)); min-height: 0; border: 1px solid var(--ptv-line); border-radius: 16px; background: var(--ptv-elevated); color: var(--ptv-text); box-shadow: var(--f1-shadow-lg); }
+.f1-ai-overlay[data-mode='drawer'] .f1-ai-reference { max-width: 100%; height: 100dvh; border-radius: 16px 0 0 16px; transition: transform 240ms var(--ptv-ease); }
 .f1-ai-header { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 7px 12px; padding: 18px 20px; border-bottom: 1px solid var(--ptv-line); }
 .f1-ai-heading { display: flex; align-items: center; gap: 9px; }
 .f1-ai-heading > svg { color: var(--ptv-accent); }
@@ -38,21 +38,24 @@
 .f1-ai-suggestions h3, .f1-ai-suggestions > div:first-child > button { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; }
 .f1-ai-suggestions > div:first-child > button { color: var(--ptv-muted); min-height: 28px; }
 .f1-ai-suggestions h3 svg { color: var(--ptv-accent); }
-.f1-ai-suggestions > div:last-child { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
-.f1-ai-suggestions > div:last-child > button { min-height: 44px; padding: 8px; border: 1px solid var(--ptv-line); border-radius: 7px; color: var(--ptv-muted-on-soft); background: var(--ptv-soft); font-size: 11px; line-height: 1.5; text-align: left; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-ai-suggestions > div:last-child { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.f1-ai-suggestions > div:last-child > button { min-height: 44px; padding: 8px 10px; border: 1px solid var(--ptv-line); border-radius: var(--f1-radius-sm, 8px); color: var(--ptv-muted-on-soft); background: var(--ptv-soft); font-size: 12px; line-height: 1.5; text-align: left; transition: border-color 150ms, color 150ms, background-color 150ms; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-ai-suggestions > div:last-child > button:hover { border-color: var(--ptv-accent); background: var(--ptv-selected); color: var(--ptv-accent); }
 .f1-ai-input-row { display: flex; align-items: flex-end; gap: 8px; }
 .f1-ai-input-row textarea { flex: 1; width: 0; min-height: 44px; max-height: 120px; resize: none; padding: 12px; border: 1px solid var(--ptv-field-line); border-radius: 12px; color: var(--ptv-text); background: var(--ptv-panel); font-size: 13px; }
-.f1-ai-send { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ptv-action); color: var(--ptv-action-ink); }
+.f1-ai-send { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ptv-action); color: var(--ptv-action-ink); box-shadow: var(--f1-shadow-accent); }
 .f1-ai-reference button:disabled { opacity: .45; }
 .f1-ai-reference :is(button,textarea,summary):focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 3px; }
-.f1-ai-copy-error { margin-top: 8px; color: var(--ptv-error); font-size: 11px; }
+.f1-ai-copy-error { margin-top: 8px; color: var(--ptv-error); font-size: 12px; }
+@media (max-width:680px) { .f1-ai-suggestions > div:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width:600px) { .f1-ai-overlay[data-mode='dialog'] { padding: 10px; } .f1-ai-reference { width: 100%; height: calc(100dvh - 20px); } .f1-ai-header { padding: 14px; } .f1-ai-conversation { padding: 16px 12px; } .f1-ai-composer { padding-inline: 12px; } }
+@media (max-width:480px) { .f1-ai-suggestions > div:last-child { grid-template-columns: minmax(0, 1fr); } }
 @media (pointer:coarse) { .f1-ai-header-actions button { width: 44px; height: 44px; } .f1-ai-message-actions button { min-height: 36px; } }
 @media (prefers-reduced-motion:reduce) { .f1-ai-overlay, .f1-ai-overlay .f1-ai-reference { transition: none; } }
 
 /* Photo 9: source-aware episode selection. Size, quota and quality alternatives are never fabricated. */
-.f1-download-overlay { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 18px; background: var(--f1-scrim); }
-.f1-download-reference { display: flex; flex-direction: column; width: min(580px,100%); max-height: calc(100dvh - 36px); overflow: hidden; border: 1px solid var(--ptv-line); border-radius: 14px; background: var(--ptv-panel); color: var(--ptv-text); box-shadow: var(--f1-elevation); }
+.f1-download-overlay { position: fixed; inset: 0; z-index: var(--z-modal, 400); display: flex; align-items: center; justify-content: center; padding: 18px; background: var(--f1-scrim); backdrop-filter: blur(6px); }
+.f1-download-reference { display: flex; flex-direction: column; width: min(580px,100%); max-height: calc(100dvh - 36px); overflow: hidden; border: 1px solid var(--ptv-line); border-radius: 16px; background: var(--ptv-elevated); color: var(--ptv-text); box-shadow: var(--f1-shadow-lg); }
 .f1-download-heading { display: flex; justify-content: space-between; gap: 16px; padding: 20px; border-bottom: 1px solid var(--ptv-line); }
 .f1-download-heading h2 { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 650; }
 .f1-download-heading h2 svg { color: var(--ptv-accent); }

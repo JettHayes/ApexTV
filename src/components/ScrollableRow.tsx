@@ -106,66 +106,44 @@ export default function ScrollableRow({
     >
       <div
         ref={containerRef}
-        className={`flex space-x-2 sm:space-x-4 overflow-x-auto scrollbar-hide py-1 sm:py-2 ${bottomPadding} px-4 sm:px-6`}
+        className={`flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide py-1.5 sm:py-2 ${bottomPadding} px-1`}
         onScroll={checkScroll}
       >
         {children}
       </div>
       <div
         aria-hidden={!showLeftScroll}
-        className={`hidden sm:flex absolute left-0 top-0 bottom-0 w-16 items-center justify-center z-[600] transition-opacity duration-200 ${
+        className={`hidden sm:flex absolute left-0 top-0 bottom-0 w-14 items-center justify-start pl-1.5 z-20 transition-opacity duration-200 pointer-events-none ${
           isHovered && showLeftScroll ? 'opacity-100' : 'opacity-0'
         }`}
-        style={{
-          background: 'transparent',
-          pointerEvents: 'none', // 允许点击穿透
-        }}
       >
-        <div
-          className='absolute inset-0 flex items-center justify-center'
-          style={{
-            top: '40%',
-            bottom: '60%',
-            left: '-4.5rem',
-            pointerEvents: showLeftScroll ? 'auto' : 'none',
-          }}
+        <button
+          type='button'
+          onClick={handleScrollLeftClick}
+          aria-label='向左滚动'
+          tabIndex={showLeftScroll ? undefined : -1}
+          style={{ pointerEvents: showLeftScroll ? 'auto' : 'none' }}
+          className='f1-rail-arrow flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95'
         >
-          <button
-            onClick={handleScrollLeftClick}
-            tabIndex={showLeftScroll ? undefined : -1}
-            className='w-12 h-12 bg-white/95 rounded-full shadow-lg flex items-center justify-center hover:bg-white border border-gray-200 transition-transform hover:scale-105 dark:bg-gray-800/90 dark:hover:bg-gray-700 dark:border-gray-600'
-          >
-            <ChevronLeft className='w-6 h-6 text-gray-600 dark:text-gray-300' />
-          </button>
-        </div>
+          <ChevronLeft className='h-5 w-5' />
+        </button>
       </div>
       <div
         aria-hidden={!showRightScroll}
-        className={`hidden sm:flex absolute right-0 top-0 bottom-0 w-16 items-center justify-center z-[600] transition-opacity duration-200 ${
+        className={`hidden sm:flex absolute right-0 top-0 bottom-0 w-14 items-center justify-end pr-1.5 z-20 transition-opacity duration-200 pointer-events-none ${
           isHovered && showRightScroll ? 'opacity-100' : 'opacity-0'
         }`}
-        style={{
-          background: 'transparent',
-          pointerEvents: 'none', // 允许点击穿透
-        }}
       >
-        <div
-          className='absolute inset-0 flex items-center justify-center'
-          style={{
-            top: '40%',
-            bottom: '60%',
-            right: '-4.5rem',
-            pointerEvents: showRightScroll ? 'auto' : 'none',
-          }}
+        <button
+          type='button'
+          onClick={handleScrollRightClick}
+          aria-label='向右滚动'
+          tabIndex={showRightScroll ? undefined : -1}
+          style={{ pointerEvents: showRightScroll ? 'auto' : 'none' }}
+          className='f1-rail-arrow flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95'
         >
-          <button
-            onClick={handleScrollRightClick}
-            tabIndex={showRightScroll ? undefined : -1}
-            className='w-12 h-12 bg-white/95 rounded-full shadow-lg flex items-center justify-center hover:bg-white border border-gray-200 transition-transform hover:scale-105 dark:bg-gray-800/90 dark:hover:bg-gray-700 dark:border-gray-600'
-          >
-            <ChevronRight className='w-6 h-6 text-gray-600 dark:text-gray-300' />
-          </button>
-        </div>
+          <ChevronRight className='h-5 w-5' />
+        </button>
       </div>
     </div>
   );

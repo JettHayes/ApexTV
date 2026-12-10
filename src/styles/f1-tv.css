@@ -35,8 +35,8 @@
 .f1-tv-row-heading p { margin-top: 5px; font-size: clamp(15px,1vw,20px); color: var(--ptv-muted); }
 .f1-tv-row-heading > a { flex: none; padding: 8px 10px; font-size: clamp(15px,1vw,20px); }
 .f1-tv-row-track { gap: 16px; padding: 12px 4px 16px; margin: -4px -4px 0; scroll-padding-inline: 12px; }
-.f1-tv-card { width: var(--tv-card-width); min-width: 0; padding: 4px; border-radius: 10px; background: transparent; }
-.f1-tv-poster { position: relative; border: 1px solid var(--ptv-line); border-radius: 9px; background: var(--ptv-soft); box-shadow: none; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-tv-card { width: var(--tv-card-width); min-width: 0; padding: 4px; border-radius: 12px; background: transparent; transition: transform 180ms var(--ptv-ease), background-color 180ms; }
+.f1-tv-poster { position: relative; border: 1px solid var(--ptv-line); border-radius: 12px; background: var(--ptv-soft); box-shadow: var(--f1-shadow-xs); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .f1-tv-card-title { margin-top: 9px; color: var(--ptv-text); font-size: clamp(17px,1.15vw,23px); font-weight: 600; }
 .f1-tv-card-meta { color: var(--ptv-muted); font-size: clamp(14px,.95vw,19px); }
 .f1-tv-card-badge {
@@ -55,7 +55,7 @@
 .f1-tv-card-progress { position: absolute; left: 12px; right: 12px; bottom: 9px; height: 4px; overflow: hidden; border-radius: 4px; background: var(--ptv-media-text-alpha-35); }
 .f1-tv-card-progress > span { display: block; width: 100%; height: 100%; transform-origin: left; background: var(--ptv-action); }
 .f1-tv-root :is(button,a,input,select) { scroll-margin: 28px 16px; }
-.f1-tv-root .tv-focusable:is(:focus,:focus-visible),.f1-tv-root .tv-focused { scale: 1.015; z-index: 1; outline: 3px solid var(--ptv-accent); outline-offset: 3px; box-shadow: 0 0 0 5px var(--ptv-page); }
+.f1-tv-root .tv-focusable:is(:focus,:focus-visible),.f1-tv-root .tv-focused { scale: 1.02; z-index: 1; outline: 3px solid var(--ptv-action); outline-offset: 3px; box-shadow: 0 0 0 5px var(--ptv-page), 0 0 24px rgb(var(--apex-action-rgb) / 0.35); }
 .f1-tv-root .tv-focusable::after { display: none; }
 .f1-tv-root .f1-tv-navigation .tv-focusable:is(:focus,:focus-visible,.tv-focused) { scale: 1; outline-width: 2px; outline-offset: -2px; box-shadow: none; }
 .f1-tv-card:is(:focus,:focus-visible,.tv-focused) { background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }

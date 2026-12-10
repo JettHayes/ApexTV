@@ -82,7 +82,7 @@ export default function TVBrowsePage({
           <div className='absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent' />
         </div>
         <div className='relative max-w-4xl py-12'>
-          <p className='mb-4 inline-flex rounded-full bg-rose-600 px-5 py-2 text-xl font-bold text-white'>{title}</p>
+          <p className='mb-4 inline-flex rounded-full bg-apex-action px-5 py-2 text-xl font-bold text-apex-action-ink'>{title}</p>
           <h1 className='text-7xl font-black tracking-tight text-white drop-shadow-2xl'>{heroTitle || hero?.title || title}</h1>
           <p className='mt-5 max-w-3xl text-2xl leading-relaxed text-slate-200'>{heroSubtitle || subtitle}</p>
           {hero && <Link href={'/tv/detail?' + new URLSearchParams({ title: hero.title, ...(hero.year ? { year: hero.year } : {}), ...(hero.type ? { stype: hero.type } : {}) })} className='tv-focusable f1-tv-feature-action'>

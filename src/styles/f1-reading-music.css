@@ -25,8 +25,20 @@
 .f1-song-row:last-child { border-bottom: 0; }
 .f1-music-search-form { display: flex; align-items: center; gap: 10px; border-radius: var(--f1-radius-sm); }
 .f1-music-search-submit { align-self: stretch; padding: 0 20px; border-radius: var(--f1-radius-sm); background: var(--ptv-action); color: var(--ptv-action-ink); font-weight: 650; }
-.f1-music-root .f1-music-dock-surface { background: var(--ptv-panel); color: var(--ptv-text); border-color: var(--ptv-line); border-radius: var(--f1-radius); box-shadow: var(--f1-elevation); backdrop-filter: none; }
-.music-theme-portal > :is(.ptv-sheet-in,.ptv-modal-in,.f1-listening-room) { background: var(--ptv-panel); color: var(--ptv-text); border-color: var(--ptv-line); border-radius: var(--f1-radius-lg); }
+.f1-music-root .f1-music-dock-surface {
+  background: var(--f1-glass-strong, var(--ptv-elevated));
+  color: var(--ptv-text);
+  border-color: var(--f1-glass-border, var(--ptv-line));
+  border-radius: 16px;
+  box-shadow: var(--f1-glass-highlight), var(--f1-shadow-lg);
+}
+@supports (backdrop-filter: blur(12px)) {
+  .f1-music-root .f1-music-dock-surface {
+    backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+  }
+}
+.music-theme-portal > :is(.ptv-sheet-in,.ptv-modal-in,.f1-listening-room) { background: var(--ptv-elevated); color: var(--ptv-text); border-color: var(--ptv-line); border-radius: var(--f1-radius-lg); box-shadow: var(--f1-shadow-lg); }
 :is(.f1-music-dock-surface,.music-theme-portal) :is(.text-white,.text-zinc-100,.text-zinc-200,.text-zinc-300) { color: var(--ptv-text); }
 :is(.f1-music-dock-surface,.music-theme-portal) :is(.text-zinc-400,.text-zinc-500,.text-zinc-600) { color: var(--ptv-muted); }
 .music-theme-portal :is(.bg-zinc-900,.bg-zinc-800\/95,.bg-zinc-800\/80,.bg-zinc-700) { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
@@ -105,7 +117,19 @@
 .f1-reader-tts-panel > div { max-height: min(65vh, 38rem); overflow-y: auto; }
 .f1-comic-reader { position: relative; width: 100%; }
 .f1-comic-stage { min-width: 0; }
-.f1-comic-controls { position: fixed; z-index: 30; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; width: min(calc(100% - 24px), 760px); padding: 8px; border: 1px solid var(--ptv-line); border-radius: 12px; background: var(--ptv-panel); color: var(--ptv-text); box-shadow: var(--f1-elevation); }
+.f1-comic-controls {
+  position: fixed; z-index: var(--z-floating, 120); bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px; width: min(calc(100% - 24px), 760px); padding: 8px;
+  border: 1px solid var(--f1-glass-border, var(--ptv-line)); border-radius: 14px;
+  background: var(--f1-glass-strong, var(--ptv-elevated)); color: var(--ptv-text);
+  box-shadow: var(--f1-glass-highlight), var(--f1-shadow-lg);
+}
+@supports (backdrop-filter: blur(12px)) {
+  .f1-comic-controls {
+    backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+  }
+}
 .f1-comic-controls > button:not(.f1-comic-progress) { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 7px 10px; border-radius: 7px; font-size: 12px; }
 .f1-comic-controls > button:hover { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .f1-comic-controls button:focus-visible, .f1-reader-drawer-heading button:focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 2px; }
@@ -124,18 +148,27 @@
   .f1-comic-browser { padding: 14px; }
 }
 
-/* Reference layout for ranking discovery and real search categories. */
-.f1-music-ranking-feature { position:relative; display:flex; min-height:190px; overflow:hidden; align-items:center; border:1px solid var(--ptv-line); border-radius:10px; background:var(--ptv-soft); color:var(--ptv-text); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.f1-music-ranking-feature > img { position:absolute; inset:0 0 0 auto; width:48%; height:100%; object-fit:cover; opacity:.3; }
-.f1-music-ranking-feature::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,var(--ptv-panel) 5%,var(--ptv-panel-on-clear-86) 50%,transparent 100%); }
-.f1-music-ranking-feature-copy { position:relative; z-index:1; max-width:70%; padding:26px 30px; }
-.f1-music-ranking-feature-copy > span { color:var(--ptv-muted); font-size:12px; }
-.f1-music-ranking-feature-copy h2 { margin:8px 0; font-size:clamp(22px,2.3vw,32px); font-weight:750; line-height:1.2; }
-.f1-music-ranking-feature-copy p { color:var(--ptv-muted); font-size:13px; }
-.f1-music-ranking-feature-copy button { display:inline-flex; align-items:center; gap:7px; min-height:36px; margin-top:15px; padding:8px 16px; border-radius:999px; background:var(--ptv-action); color:var(--ptv-action-ink); font-size:12px; font-weight:700; }
-.f1-music-ranking-quick,.f1-music-ranking-all { margin-top:22px; }
-.f1-music-ranking-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
-.f1-music-ranking-heading h2,.f1-music-ranking-all > h2 { color:var(--ptv-text); font-size:17px; font-weight:700; }
+/* Ranking Discovery Feature — Editorial F1 surface with balanced contrast */
+.f1-music-ranking-feature {
+  position: relative; display: flex; min-height: 204px; overflow: hidden; align-items: center;
+  border: 1px solid rgb(var(--apex-accent-rgb) / 0.25); border-radius: 16px;
+  background: var(--ptv-media-bg); color: var(--ptv-media-text);
+  box-shadow: var(--f1-shadow-md);
+}
+.f1-music-ranking-feature > img { position: absolute; inset: 0 0 0 auto; width: 58%; height: 100%; object-fit: cover; opacity: 0.72; }
+.f1-music-ranking-feature::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgb(11 16 19 / 0.96) 0%, rgb(11 16 19 / 0.84) 48%, rgb(11 16 19 / 0.18) 100%);
+}
+.f1-music-ranking-feature-copy { position: relative; z-index: 1; max-width: 70%; padding: 28px 32px; }
+.f1-music-ranking-feature-copy > span { color: var(--ptv-action); font-family: var(--f1-mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.f1-music-ranking-feature-copy h2 { margin: 8px 0; font-family: var(--f1-display); font-size: clamp(22px, 2.4vw, 34px); font-weight: 700; line-height: 1.2; color: var(--ptv-media-text); }
+.f1-music-ranking-feature-copy p { color: rgb(255 255 255 / 0.8); font-size: 13.5px; }
+.f1-music-ranking-feature-copy button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin-top: 16px; padding: 9px 18px; border-radius: var(--f1-radius-sm, 10px); background: var(--ptv-action); color: var(--ptv-action-ink); font-size: 13px; font-weight: 700; box-shadow: var(--f1-shadow-accent); }
+.f1-music-ranking-quick,.f1-music-ranking-all { margin-top: 26px; }
+.f1-music-ranking-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.f1-music-ranking-heading h2,.f1-music-ranking-all > h2 { display: inline-flex; align-items: center; gap: 10px; color: var(--ptv-text); font-size: 18px; font-weight: 700; }
+.f1-music-ranking-heading h2::before,.f1-music-ranking-all > h2::before { content: ''; width: 5px; height: 16px; border-radius: 2px; background: linear-gradient(180deg, var(--ptv-action), var(--ptv-accent)); transform: skewX(-18deg); }
 .f1-music-ranking-heading a { color:var(--ptv-muted); font-size:12px; }
 .f1-music-ranking-quick > div:last-child { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
 .f1-music-ranking-quick button { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; padding:12px 14px; border:1px solid var(--ptv-line); border-radius:8px; background:var(--ptv-panel); text-align:left; }
