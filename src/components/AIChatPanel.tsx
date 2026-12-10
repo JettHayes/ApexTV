@@ -912,6 +912,15 @@ export default function AIChatPanel({
     onStreamingChange?.(isStreaming);
   }, [isStreaming, onStreamingChange]);
 
+  // 历史侧栏收起时主动移除内部焦点，避免 aria-hidden="true" 无障碍警告
+  useEffect(() => {
+    if (historyOpen || typeof document === 'undefined') return;
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active.closest('.f1-ai-history')) {
+      active.blur();
+    }
+  }, [historyOpen]);
+
   // 弹窗模式下按 Escape 关闭；关闭时主动移除内部焦点，避免 aria-hidden="true" 控制台无障碍警告
   useEffect(() => {
     if (!isOpen && !embedded && typeof document !== 'undefined') {
@@ -1320,75 +1329,128 @@ export default function AIChatPanel({
         aria-label='AI 问片助手'
         className={'f1-ai-panel f1-ai-reference pointer-events-auto flex flex-col overflow-hidden ' + (useDrawer ? drawerWidth : '') + (useDrawer && !isOpen ? ' translate-x-full' : '')}
       >
-        <header className='f1-ai-header'>
-          <div className='f1-ai-header-main'>
+        {embedded ? (
+          <header className='f1-ai-embedded-bar'>
             <button
               type='button'
-              className='f1-ai-history-trigger'
+              className='f1-ai-embedded-pill'
               data-active={historyOpen ? 'true' : undefined}
               onClick={() => setHistoryOpen((prev) => !prev)}
               aria-label={historyOpen ? '收起历史对话' : '展开历史对话'}
               aria-expanded={historyOpen}
-              title={historyOpen ? '收起历史对话' : '历史对话'}
             >
-              <History size={16} />
+              <History size={14} aria-hidden='true' />
+              <span>历史</span>
+              {historySessions.length > 0 && (
+                <span className='f1-ai-embedded-count'>{historySessions.length}</span>
+              )}
             </button>
-            <span className='f1-ai-brand-badge' aria-hidden='true'>
-              <Sparkles size={16} />
-            </span>
-            <div className='f1-ai-header-copy'>
-              <div className='f1-ai-heading'>
-                <h2>AI 问片助手</h2>
-                {context?.title && (
-                  <span className='f1-ai-context-pill' title={context.title}>
-                    {context.title}{context.year ? ` (${context.year})` : ''}
-                  </span>
-                )}
-              </div>
-              <p>
-                {context?.title
-                  ? '观影领航员已就位 · 剧情解析、角色梳理与同款推荐'
-                  : '观影领航员 · 为你精准选片、解答剧情与影视情报'}
-              </p>
-            </div>
-          </div>
-          <div className='f1-ai-header-actions'>
-            <button
-              type='button'
-              onClick={handleNewSession}
-              disabled={isStreaming}
-              aria-label='新建对话'
-              title='新建对话'
-            >
-              <Plus size={17} />
-            </button>
-            {!embedded && !useDrawer && (
+            <div className='f1-ai-embedded-actions'>
               <button
                 type='button'
-                className='f1-ai-expand-btn'
-                onClick={() => setIsExpanded((prev) => !prev)}
-                aria-label={isExpanded ? '恢复标准窗口' : '切换宽屏阅读'}
-                title={isExpanded ? '恢复标准窗口' : '切换宽屏阅读'}
+                className='f1-ai-embedded-pill f1-ai-embedded-pill--accent'
+                onClick={handleNewSession}
+                disabled={isStreaming}
+                aria-label='新建对话'
               >
-                {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                <Plus size={14} aria-hidden='true' />
+                <span>新对话</span>
               </button>
-            )}
-            <button type='button' onClick={handleClearContext} disabled={isStreaming} aria-label='清空当前对话' title='清空当前对话'>
-              <Trash2 size={16} />
-            </button>
-            <button type='button' onClick={onClose} aria-label='关闭 AI 问片' title='关闭'>
-              <X size={18} />
-            </button>
-          </div>
-        </header>
+              <button
+                type='button'
+                className='f1-ai-embedded-icon'
+                onClick={handleClearContext}
+                disabled={isStreaming}
+                aria-label='清空当前对话'
+                title='清空当前对话'
+              >
+                <Trash2 size={15} />
+              </button>
+            </div>
+          </header>
+        ) : (
+          <header className='f1-ai-header'>
+            <div className='f1-ai-header-main'>
+              <button
+                type='button'
+                className='f1-ai-history-trigger'
+                data-active={historyOpen ? 'true' : undefined}
+                onClick={() => setHistoryOpen((prev) => !prev)}
+                aria-label={historyOpen ? '收起历史对话' : '展开历史对话'}
+                aria-expanded={historyOpen}
+                title={historyOpen ? '收起历史对话' : '历史对话'}
+              >
+                <History size={16} />
+              </button>
+              <span className='f1-ai-brand-badge' aria-hidden='true'>
+                <Sparkles size={16} />
+              </span>
+              <div className='f1-ai-header-copy'>
+                <div className='f1-ai-heading'>
+                  <h2>AI 问片助手</h2>
+                  {context?.title && (
+                    <span className='f1-ai-context-pill' title={context.title}>
+                      {context.title}{context.year ? ` (${context.year})` : ''}
+                    </span>
+                  )}
+                </div>
+                <p>
+                  {context?.title
+                    ? '观影领航员已就位 · 剧情解析、角色梳理与同款推荐'
+                    : '观影领航员 · 为你精准选片、解答剧情与影视情报'}
+                </p>
+              </div>
+            </div>
+            <div className='f1-ai-header-actions'>
+              <button
+                type='button'
+                onClick={handleNewSession}
+                disabled={isStreaming}
+                aria-label='新建对话'
+                title='新建对话'
+              >
+                <Plus size={17} />
+              </button>
+              {!useDrawer && (
+                <button
+                  type='button'
+                  className='f1-ai-expand-btn'
+                  onClick={() => setIsExpanded((prev) => !prev)}
+                  aria-label={isExpanded ? '恢复标准窗口' : '切换宽屏阅读'}
+                  title={isExpanded ? '恢复标准窗口' : '切换宽屏阅读'}
+                >
+                  {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                </button>
+              )}
+              <button type='button' onClick={handleClearContext} disabled={isStreaming} aria-label='清空当前对话' title='清空当前对话'>
+                <Trash2 size={16} />
+              </button>
+              <button type='button' onClick={onClose} aria-label='关闭 AI 问片' title='关闭'>
+                <X size={18} />
+              </button>
+            </div>
+          </header>
+        )}
 
         <div className='f1-ai-workspace'>
-          {historyOpen && (
-            <aside className='f1-ai-history' aria-label='历史对话列表'>
+          <div
+            className='f1-ai-history-backdrop'
+            data-open={historyOpen ? 'true' : 'false'}
+            aria-hidden='true'
+            onClick={() => setHistoryOpen(false)}
+          />
+          <aside
+            className='f1-ai-history'
+            data-open={historyOpen ? 'true' : 'false'}
+            aria-label='历史对话列表'
+            aria-hidden={!historyOpen}
+          >
+            <div className='f1-ai-history-inner'>
               <div className='f1-ai-history-top'>
                 <button
                   type='button'
                   className='f1-ai-new-chat'
+                  tabIndex={historyOpen ? 0 : -1}
                   onClick={handleNewSession}
                   disabled={isStreaming}
                 >
@@ -1424,7 +1486,7 @@ export default function AIChatPanel({
                       <div
                         key={item.id}
                         role='button'
-                        tabIndex={0}
+                        tabIndex={historyOpen ? 0 : -1}
                         data-active={active ? 'true' : undefined}
                         className='f1-ai-history-item'
                         onClick={() => void handleSelectSession(item)}
@@ -1449,6 +1511,7 @@ export default function AIChatPanel({
                         <button
                           type='button'
                           className='f1-ai-history-delete'
+                          tabIndex={historyOpen ? 0 : -1}
                           disabled={isStreaming}
                           onClick={(event) => void handleDeleteSession(item.id, event)}
                           aria-label={`删除对话：${item.title}`}
@@ -1461,8 +1524,8 @@ export default function AIChatPanel({
                   })
                 )}
               </div>
-            </aside>
-          )}
+            </div>
+          </aside>
 
           <div className='f1-ai-main-pane'>
             <div
