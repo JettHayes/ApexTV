@@ -674,12 +674,15 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
       const response = await fetch(`/api/douban/detail?id=${id}`, { signal: controller.signal });
       const data = await readJsonResponse<any>(response, '获取豆瓣详情');
       if (controller.signal.aborted) return;
+      const ratingValue = Number(data.rating?.value);
       const detailData = {
         title: data.title || title,
         originalTitle: data.original_title,
         year: data.year,
         poster: data.pic?.large || data.pic?.normal || poster,
-        rating: data.rating ? { value: data.rating.value, count: data.rating.count } : undefined,
+        rating: Number.isFinite(ratingValue) && ratingValue > 0 && ratingValue <= 10
+          ? { value: ratingValue, count: Math.max(0, Number(data.rating?.count) || 0) }
+          : undefined,
         intro: data.intro,
         genres: data.genres,
         directors: data.directors,
@@ -1835,7 +1838,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     )}
 
                   {/* 评分 */}
-                  {detailData.rating && (
+                  {detailData.rating ? (
                     <div className='flex items-center gap-2 mb-3'>
                       <Star
                         size={20}
@@ -1850,7 +1853,9 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                         </span>
                       )}
                     </div>
-                  )}
+                  ) : currentSource === 'douban' ? (
+                    <p className='mb-3 text-sm text-apex-muted'>豆瓣暂无评分</p>
+                  ) : null}
 
                   {/* 类型标签 */}
                   {detailData.genres && detailData.genres.length > 0 && (
@@ -1880,7 +1885,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                         <span>{detailData.duration}</span>
                       </div>
                     )}
-                    {detailData.episodesCount && (
+                    {!!detailData.episodesCount && (
                       <div className='flex items-center gap-1'>
                         <Film size={16} />
                         <span>{detailData.episodesCount} 集</span>
@@ -2438,7 +2443,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     )}
 
                   {/* 评分 */}
-                  {detailData.rating && (
+                  {detailData.rating ? (
                     <div className='flex items-center gap-2 mb-3'>
                       <Star
                         size={20}
@@ -2453,7 +2458,9 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                         </span>
                       )}
                     </div>
-                  )}
+                  ) : currentSource === 'douban' ? (
+                    <p className='mb-3 text-sm text-apex-muted'>豆瓣暂无评分</p>
+                  ) : null}
 
                   {/* 类型标签 */}
                   {detailData.genres && detailData.genres.length > 0 && (
@@ -2483,7 +2490,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                         <span>{detailData.duration}</span>
                       </div>
                     )}
-                    {detailData.episodesCount && (
+                    {!!detailData.episodesCount && (
                       <div className='flex items-center gap-1'>
                         <Film size={16} />
                         <span>{detailData.episodesCount} 集</span>

@@ -1766,7 +1766,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
       : '网盘类型';
 
     return (
-      <div className='ptv-content-in apex-search-options mt-4 flex justify-end overflow-visible'>
+      <div className='ptv-content-in apex-search-options f1-search-mode-controls'>
         <button
           ref={pansouCloudFilterButtonRef}
           type='button'
@@ -1992,9 +1992,10 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
             <button type='submit' className='ptv-search-submit'><Search size={17} aria-hidden /><span>搜索</span></button>
           </form>
 
+          <div className='f1-search-mode-bar'>
           {/* 选项卡：特殊源入口（/under）只有影视搜索，整块隐藏 */}
           {!isSpecialEntry && (
-            <div className='f1-search-source-tabs flex justify-center mt-6'>
+            <div className='f1-search-source-tabs'>
               <CapsuleSwitch
                 options={[
                   {
@@ -2034,7 +2035,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
               href 直接写死 special=1：本块只在 /under 渲染，用
               appendSpecialSourceParam 会在 SSR（无 window）与客户端首帧不一致 */}
           {isSpecialEntry && sourceSearchEnabled && (
-            <div className='flex justify-center mt-6'>
+            <div className='f1-search-entry-link'>
               <Link
                 href='/source-search?special=1'
                 prefetch={false}
@@ -2057,7 +2058,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
           )}
 
           {activeTab === 'video' && !showResults && (
-            <div className='ptv-content-in apex-search-options mt-4 flex justify-end'>
+            <div className='ptv-content-in apex-search-options f1-search-mode-controls'>
               <div className='relative'>
                 <button
                   ref={(el) => {
@@ -2128,6 +2129,8 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
               </div>
             </div>
           )}
+
+          </div>
 
                   {activeTab === 'video' && showResults && <div className='f1-search-tools'>
                   {/* 影视搜索结果 */}
