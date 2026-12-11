@@ -35,6 +35,7 @@ const BannerDetails = dynamic(() => import('./DetailPanel'), { ssr: false });
 interface BannerCarouselProps {
   autoPlayInterval?: number; // 自动播放间隔（毫秒）
   delayLoad?: boolean; // 是否延迟加载（等页面加载完毕后再加载）
+  onAvailabilityChange?: (available: boolean) => void;
 }
 
 type HomeBannerHeightScale = '1' | '1.5' | '2';
@@ -63,6 +64,7 @@ interface BannerItem extends TMDBItem {
 export default function BannerCarousel({
   autoPlayInterval = 5000,
   delayLoad = false,
+  onAvailabilityChange,
 }: BannerCarouselProps) {
   const router = useRouter();
   const { siteName } = useSite();
@@ -96,6 +98,10 @@ export default function BannerCarousel({
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
   const isManualChange = useRef(false); // 标记是否为手动切换
+
+  useEffect(() => {
+    onAvailabilityChange?.(isLoading || !shouldLoad || items.length > 0);
+  }, [isLoading, shouldLoad, items.length, onAvailabilityChange]);
 
   const clearRailHoverTimer = useCallback(() => {
     if (railHoverTimerRef.current !== null) {
@@ -508,8 +514,8 @@ export default function BannerCarousel({
     touchEndX.current = 0;
   };
 
-  // 轮播自动切换或主舞台切换时，在右侧片单容器内平滑滚到可见区域；
-  // 鼠标悬停/交互在片单内部时不自动滚动，完全交由鼠标滚轮或手指滑动控制，避免悬停底边触发无限连锁滚屏
+  // 轮播自动切换时，在右下角胶片选片条内平滑横滚到可见区域；
+  // 鼠标悬停/手动操作时不自动滚动，避免悬停边缘触发连锁滚动
   useEffect(() => {
     if (skipRailAutoScrollRef.current) {
       skipRailAutoScrollRef.current = false;
@@ -520,20 +526,20 @@ export default function BannerCarousel({
     if (!rail) return;
     const activeEl = rail.children[currentIndex] as HTMLElement | undefined;
     if (!activeEl) return;
-    const itemTop = activeEl.offsetTop;
-    const itemBottom = itemTop + activeEl.offsetHeight;
-    const viewTop = rail.scrollTop;
-    const viewBottom = viewTop + rail.clientHeight;
-    if (itemTop < viewTop) {
-      rail.scrollTo({ top: Math.max(0, itemTop - 8), behavior: reducedMotion ? 'auto' : 'smooth' });
-    } else if (itemBottom > viewBottom) {
-      rail.scrollTo({ top: itemBottom - rail.clientHeight + 8, behavior: reducedMotion ? 'auto' : 'smooth' });
+    const itemLeft = activeEl.offsetLeft;
+    const itemRight = itemLeft + activeEl.offsetWidth;
+    const viewLeft = rail.scrollLeft;
+    const viewRight = viewLeft + rail.clientWidth;
+    if (itemLeft < viewLeft) {
+      rail.scrollTo({ left: Math.max(0, itemLeft - 8), behavior: reducedMotion ? 'auto' : 'smooth' });
+    } else if (itemRight > viewRight) {
+      rail.scrollTo({ left: itemRight - rail.clientWidth + 8, behavior: reducedMotion ? 'auto' : 'smooth' });
     }
   }, [currentIndex, reducedMotion]);
 
   if (isLoading || !shouldLoad) {
     return (
-      <div className='f1-hero-showcase'>
+      <div className='f1-hero-showcase f1-hero-stage-full'>
         <div
           className='ptv-hero relative w-full flex flex-col gap-4 items-center justify-center'
           data-scale={bannerHeightScale}
@@ -549,26 +555,7 @@ export default function BannerCarousel({
             priority
             unoptimized
           />
-          <span className='relative z-10 text-lg font-semibold tracking-wide'>{siteName}</span>
-        </div>
-        <div className='f1-hero-rail' aria-hidden='true'>
-          <div className='f1-hero-rail-inner'>
-            <div className='f1-hero-rail-head'>
-              <span className='f1-hero-rail-title'>精选片单</span>
-              <span className='f1-hero-rail-count'>-- / --</span>
-            </div>
-            <div className='f1-hero-rail-list'>
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <div key={idx} className='flex flex-shrink-0 items-center gap-3 rounded-xl p-2 animate-pulse'>
-                  <div className='w-[92px] aspect-video flex-shrink-0 rounded-lg bg-white/10' />
-                  <div className='flex-1 space-y-2'>
-                    <div className='h-3.5 w-3/4 rounded bg-white/10' />
-                    <div className='h-2.5 w-1/2 rounded bg-white/5' />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <span className='relative z-10 text-lg font-semibold tracking-wide text-white/80'>{siteName}</span>
         </div>
       </div>
     );
@@ -591,7 +578,7 @@ export default function BannerCarousel({
 
   return (
     <>
-    <div className='f1-hero-showcase'>
+    <div className='f1-hero-showcase f1-hero-stage-full'>
     <section
       ref={heroRef}
       data-scale={bannerHeightScale}
@@ -703,86 +690,200 @@ export default function BannerCarousel({
         })}
       </div>
 
-      {/* 内容信息 */}
+      {/* 影院舞台前景内容：左主视觉文案 + 右下胶片选片条 */}
       <div className='f1-hero-layout absolute inset-0 flex items-end pointer-events-none'>
-        <div key={currentItem.id} className='ptv-hero-content max-w-2xl space-y-4'>
-          <div className='f1-hero-genres'>
-            {/* 显示标签：优先TX的tags，其次豆瓣的genres，最后TMDB的genre_ids */}
-            {currentItem.tags && currentItem.tags.length > 0
-              ? currentItem.tags.slice(0, 3).map((tag, index) => (
-                  <span
-                    key={index}
-                    className='px-2 py-1 rounded text-sm'
-                  >
-                    {tag}
-                  </span>
-                ))
-              : currentItem.genres &&
-                Array.isArray(currentItem.genres) &&
-                currentItem.genres.length > 0
-              ? /* 显示豆瓣数据源的标签 */
-                currentItem.genres.slice(0, 3).map((genre, index) => (
-                  <span
-                    key={index}
-                    className='px-2 py-1 rounded text-sm'
-                  >
-                    {genre}
-                  </span>
-                ))
-              : /* 显示TMDB数据源的类型标签 */
-                getGenreNames(currentItem.genre_ids, 3).map((genre) => (
-                  <span
-                    key={genre}
-                    className='px-2 py-1 rounded text-sm'
-                  >
-                    {genre}
-                  </span>
-                ))}
+        <div className='f1-hero-inner'>
+          <div key={currentItem.id} className='ptv-hero-content max-w-2xl space-y-4'>
+            <div className='f1-hero-eyebrow'>
+              <span className='f1-hero-eyebrow-dot' aria-hidden='true' />
+              <span>精选焦点</span>
+              {currentItem.subtitle && <span className='f1-hero-eyebrow-sub'>· {currentItem.subtitle}</span>}
+            </div>
 
-          </div>
-          <h2
-            data-title-density={titleDensity}
-            className='text-3xl md:text-5xl font-bold text-white drop-shadow-lg'
-          >
-            <span>{currentItem.title}</span>
-          </h2>
-
-          <div className='f1-hero-metadata flex items-center gap-2 md:gap-3 text-sm md:text-base text-white/90 flex-wrap'>
-            {currentItem.vote_average > 0 && (
-              <span className='f1-hero-rating'><Star size={15} fill='currentColor' aria-hidden />
-                {currentItem.vote_average.toFixed(1)}
-              </span>
-            )}
-            {currentItem.release_date && (
-              <span className='f1-hero-date'>{currentItem.release_date}</span>
-            )}
-          </div>
-
-          {currentItem.overview && (
-            <p className='f1-hero-overview text-sm md:text-base text-white/85 line-clamp-3'>
-              {currentItem.overview}
-            </p>
-          )}
-
-          {/* 首页主操作 */}
-          <div className='f1-hero-actions'>
-            <button
-              type='button'
-              onClick={(e) => {
-                e.stopPropagation();
-                handlePlay(currentItem.title);
-              }}
-              className='ptv-hero-play flex items-center gap-2 px-6 py-3 font-semibold rounded-xl transition-[background-color,transform] duration-150 ease-[var(--f1-ease-standard)] active:scale-95 pointer-events-auto'
+            <h2
+              data-title-density={titleDensity}
+              className='text-3xl md:text-5xl font-bold text-white drop-shadow-lg'
             >
-              <Play className='w-4 h-4 fill-current' />
-              立即播放
-            </button>
-            <button type='button' className='f1-hero-details' onClick={(event) => { event.stopPropagation(); setDetailsItem(currentItem); }}><Info size={16} aria-hidden />详情</button>
+              <span>{currentItem.title}</span>
+            </h2>
+
+            <div className='f1-hero-metadata flex items-center gap-2 md:gap-3 text-sm md:text-base text-white/90 flex-wrap'>
+              {currentItem.vote_average > 0 && (
+                <span className='f1-hero-rating'><Star size={14} fill='currentColor' aria-hidden />
+                  {currentItem.vote_average.toFixed(1)}
+                </span>
+              )}
+              {currentItem.release_date && (
+                <span className='f1-hero-date'>{currentItem.release_date}</span>
+              )}
+              <div className='f1-hero-genres'>
+                {/* 显示标签：优先TX的tags，其次豆瓣的genres，最后TMDB的genre_ids */}
+                {currentItem.tags && currentItem.tags.length > 0
+                  ? currentItem.tags.slice(0, 3).map((tag, index) => (
+                      <span key={index}>{tag}</span>
+                    ))
+                  : currentItem.genres &&
+                    Array.isArray(currentItem.genres) &&
+                    currentItem.genres.length > 0
+                  ? currentItem.genres.slice(0, 3).map((genre, index) => (
+                      <span key={index}>{genre}</span>
+                    ))
+                  : getGenreNames(currentItem.genre_ids, 3).map((genre) => (
+                      <span key={genre}>{genre}</span>
+                    ))}
+              </div>
+            </div>
+
+            {currentItem.overview && (
+              <p className='f1-hero-overview text-sm md:text-base text-white/85 line-clamp-3'>
+                {currentItem.overview}
+              </p>
+            )}
+
+            {/* 首页主操作 */}
+            <div className='f1-hero-actions'>
+              <button
+                type='button'
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePlay(currentItem.title);
+                }}
+                className='ptv-hero-play flex items-center gap-2 px-6 py-3 font-semibold rounded-xl transition-[background-color,transform] duration-150 ease-[var(--f1-ease-standard)] active:scale-95 pointer-events-auto'
+              >
+                <Play className='w-4 h-4 fill-current' />
+                立即播放
+              </button>
+              <button
+                type='button'
+                className='f1-hero-details'
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setDetailsItem(currentItem);
+                }}
+              >
+                <Info size={16} aria-hidden />
+                影片详情
+              </button>
+            </div>
           </div>
+
+          {/* 桌面端右下角胶片缩略图选片条（替代旧版笨重右侧栏） */}
+          <aside
+            className='f1-hero-filmstrip'
+            aria-label='精选胶片选片条'
+            onClick={(e) => e.stopPropagation()}
+            onMouseEnter={() => {
+              isRailHoveredRef.current = true;
+            }}
+            onMouseLeave={() => {
+              clearRailHoverTimer();
+              isRailHoveredRef.current = false;
+            }}
+          >
+            <div className='f1-filmstrip-bar'>
+              <span className='f1-filmstrip-counter'>
+                精选焦点 · {String(currentIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
+              </span>
+              <div className='f1-filmstrip-controls'>
+                <button
+                  type='button'
+                  className='f1-filmstrip-ctrl'
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToPrevious();
+                  }}
+                  aria-label='上一张'
+                  title='上一张'
+                >
+                  <ChevronLeft className='h-3.5 w-3.5' />
+                </button>
+                <button
+                  type='button'
+                  className='f1-filmstrip-ctrl'
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToNext();
+                  }}
+                  aria-label='下一张'
+                  title='下一张'
+                >
+                  <ChevronRight className='h-3.5 w-3.5' />
+                </button>
+                <button
+                  type='button'
+                  className='f1-filmstrip-ctrl'
+                  aria-label={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'}
+                  aria-pressed={isAutoPlayPaused}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setIsAutoPlayPaused((value) => !value);
+                  }}
+                  title={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'}
+                >
+                  {isAutoPlayPaused ? <Play className='h-3.5 w-3.5' /> : <Pause className='h-3.5 w-3.5' />}
+                </button>
+              </div>
+            </div>
+
+            <div ref={railListRef} className='f1-filmstrip-track'>
+              {items.map((item, index) => {
+                const isActive = index === currentIndex;
+                return (
+                  <button
+                    key={item.id}
+                    type='button'
+                    data-active={isActive ? 'true' : undefined}
+                    aria-current={isActive ? 'true' : undefined}
+                    className='f1-filmstrip-thumb'
+                    aria-label={isActive ? `播放《${item.title}》` : `切换到《${item.title}》`}
+                    onMouseEnter={() => {
+                      clearRailHoverTimer();
+                      if (index !== currentIndex) {
+                        railHoverTimerRef.current = window.setTimeout(() => {
+                          railHoverTimerRef.current = null;
+                          skipRailAutoScrollRef.current = true;
+                          goToSlide(index);
+                        }, 90);
+                      }
+                    }}
+                    onMouseLeave={clearRailHoverTimer}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      clearRailHoverTimer();
+                      if (index === currentIndex) {
+                        handlePlay(item.title);
+                      } else {
+                        skipRailAutoScrollRef.current = true;
+                        goToSlide(index);
+                      }
+                    }}
+                  >
+                    <ProxyImage
+                      originalSrc={getImageUrl(item.backdrop_path || item.poster_path, 'w300')}
+                      alt=''
+                      aria-hidden='true'
+                      className='f1-filmstrip-img'
+                      loading={index < 6 ? 'eager' : 'lazy'}
+                    />
+                    <span className='f1-filmstrip-scrim' aria-hidden='true' />
+                    <span className='f1-filmstrip-name'>{item.title}</span>
+                    {isActive && isAutoPlaying && (
+                      <span
+                        key={`progress-${currentIndex}`}
+                        className='f1-filmstrip-progress'
+                        style={{ animationDuration: `${autoPlayInterval}ms` }}
+                        aria-hidden='true'
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
         </div>
       </div>
 
-      {/* 左右切换按钮 - 只在桌面端显示 */}
+      {/* 左右切换按钮 - 仅平板/无胶片条时显示 */}
       <button type='button' onClick={goToPrevious} className='f1-hero-nav f1-hero-nav--prev' aria-label='上一张'>
         <ChevronLeft aria-hidden />
       </button>
@@ -795,7 +896,7 @@ export default function BannerCarousel({
         <button
           type='button'
           onClick={toggleMute}
-          className='absolute top-2 right-2 md:top-4 md:right-4 w-8 h-8 md:w-10 md:h-10 bg-black/55 hover:bg-black/75 text-white rounded-full flex items-center justify-center transition-colors duration-150 z-10'
+          className='f1-hero-mute absolute top-3 right-3 md:top-20 md:right-6 w-9 h-9 md:w-10 md:h-10 bg-black/55 hover:bg-black/75 text-white rounded-full flex items-center justify-center transition-colors duration-150 z-10'
           aria-label={isMuted ? '开启声音' : '关闭声音'}
         >
           {isMuted ? (
@@ -809,7 +910,7 @@ export default function BannerCarousel({
       <button type='button' className='ptv-hero-pause absolute bottom-3.5 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white transition-[background-color,transform] duration-150 hover:bg-black/85 active:scale-95' aria-label={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'} aria-pressed={isAutoPlayPaused} onClick={(event) => { event.stopPropagation(); setIsAutoPlayPaused((value) => !value); }}>
         {isAutoPlayPaused ? <Play className='h-4 w-4' /> : <Pause className='h-4 w-4' />}
       </button>
-      {/* 指示器：使用 GPU transform: scaleX 替代 width 过渡 */}
+      {/* 移动端/平板指示器：使用 GPU transform: scaleX 替代 width 过渡 */}
       <div className='ptv-hero-indicators absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-0.5'>
         {items.map((_, index) => (
           <button
@@ -834,128 +935,6 @@ export default function BannerCarousel({
         ))}
       </div>
     </section>
-
-    {/* 右侧融合暗场精选片单（>=1280px 宽屏与左主图共处同一影院容器内，彻底消除割裂感与中间空白） */}
-    <aside
-      className='f1-hero-rail'
-      aria-label='精选推荐片单'
-      onMouseEnter={() => {
-        isRailHoveredRef.current = true;
-        setIsPaused(true);
-      }}
-      onMouseLeave={() => {
-        clearRailHoverTimer();
-        isRailHoveredRef.current = false;
-        setIsPaused(false);
-      }}
-    >
-      <div className='f1-hero-rail-inner'>
-        <div className='f1-hero-rail-head'>
-          <div className='flex items-center gap-2'>
-            <span className='h-1.5 w-1.5 rounded-full bg-apex-action' aria-hidden='true' />
-            <span className='f1-hero-rail-title'>精选片单</span>
-          </div>
-          <div className='flex items-center gap-2'>
-            <span className='f1-hero-rail-count'>
-              {String(currentIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
-            </span>
-            <button
-              type='button'
-              className='f1-hero-rail-pause'
-              aria-label={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'}
-              aria-pressed={isAutoPlayPaused}
-              onClick={(event) => {
-                event.stopPropagation();
-                setIsAutoPlayPaused((value) => !value);
-              }}
-              title={isAutoPlayPaused ? '继续自动轮播' : '暂停自动轮播'}
-            >
-              {isAutoPlayPaused ? <Play className='h-3.5 w-3.5' /> : <Pause className='h-3.5 w-3.5' />}
-            </button>
-          </div>
-        </div>
-
-        <div ref={railListRef} className='f1-hero-rail-list'>
-          {items.map((item, index) => {
-            const isActive = index === currentIndex;
-            const year = item.release_date?.slice(0, 4);
-            const primaryTag =
-              item.tags?.[0] ||
-              (Array.isArray(item.genres) ? item.genres[0] : '') ||
-              getGenreNames(item.genre_ids, 1)[0] ||
-              '';
-            return (
-              <button
-                key={item.id}
-                type='button'
-                data-active={isActive ? 'true' : undefined}
-                aria-current={isActive ? 'true' : undefined}
-                onMouseEnter={() => {
-                  clearRailHoverTimer();
-                  if (index !== currentIndex) {
-                    railHoverTimerRef.current = window.setTimeout(() => {
-                      railHoverTimerRef.current = null;
-                      skipRailAutoScrollRef.current = true;
-                      goToSlide(index);
-                    }, 90);
-                  }
-                }}
-                onMouseLeave={clearRailHoverTimer}
-                onClick={() => {
-                  clearRailHoverTimer();
-                  if (index === currentIndex) {
-                    handlePlay(item.title);
-                  } else {
-                    skipRailAutoScrollRef.current = true;
-                    goToSlide(index);
-                  }
-                }}
-                className='f1-hero-rail-item'
-                aria-label={isActive ? `播放《${item.title}》` : `切换到《${item.title}》`}
-              >
-                <div className='f1-hero-rail-thumb'>
-                  <ProxyImage
-                    originalSrc={getImageUrl(item.backdrop_path || item.poster_path, 'w300')}
-                    alt=''
-                    aria-hidden='true'
-                    className='h-full w-full object-cover object-[center_20%]'
-                    loading={index < 6 ? 'eager' : 'lazy'}
-                  />
-                  {isActive && (
-                    <span className='f1-hero-rail-playbadge' aria-hidden='true'>
-                      <Play className='h-3 w-3 fill-current' />
-                    </span>
-                  )}
-                </div>
-
-                <div className='min-w-0 flex-1'>
-                  <div className='f1-hero-rail-name'>{item.title}</div>
-                  <div className='f1-hero-rail-meta'>
-                    {item.vote_average > 0 && (
-                      <span className='f1-hero-rail-rating'>
-                        <Star className='h-3 w-3 fill-current' aria-hidden='true' />
-                        {item.vote_average.toFixed(1)}
-                      </span>
-                    )}
-                    {year && <span>{year}</span>}
-                    {primaryTag && <span className='truncate'>{primaryTag}</span>}
-                  </div>
-                </div>
-
-                {isActive && isAutoPlaying && (
-                  <span
-                    key={`progress-${currentIndex}`}
-                    className='f1-hero-rail-progress'
-                    style={{ animationDuration: `${autoPlayInterval}ms` }}
-                    aria-hidden='true'
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </aside>
     </div>
     {detailsItem && <BannerDetails
       isOpen={true}
