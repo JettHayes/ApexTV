@@ -39,27 +39,41 @@ export default function ScrollableRow({
   };
 
   useEffect(() => {
-    // 多次延迟检查，确保内容已完全渲染
-    checkScroll();
-
-    // 监听窗口大小变化
-    window.addEventListener('resize', checkScroll);
-
-    // 创建一个 ResizeObserver 来监听容器大小变化
-    const resizeObserver = new ResizeObserver(() => {
-      // 延迟执行检查
+    const layoutRow = () => {
+      const container = containerRef.current;
+      if (!container || !container.clientWidth) return;
+      if (pageSize) {
+        const styles = getComputedStyle(container);
+        const gap = parseFloat(styles.columnGap) || 0;
+        const minCardWidth = parseFloat(styles.getPropertyValue('--rail-card-min')) || 160;
+        const available = container.clientWidth - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0);
+        const columns = Math.max(1, Math.min(pageSize, Math.floor((available + gap) / (minCardWidth + gap))));
+        const previousColumns = parseInt(styles.getPropertyValue('--rail-columns'), 10);
+        if (columns !== previousColumns) {
+          const first = container.children[0] as HTMLElement | undefined;
+          const visibleIndex = first ? Math.round(container.scrollLeft / (first.offsetWidth + gap)) : 0;
+          container.style.setProperty('--rail-columns', String(columns));
+          pendingScrollRef.current = null;
+          const items = Array.from(container.children) as HTMLElement[];
+          const anchor = items[Math.min(items.length - 1, Math.floor(visibleIndex / columns) * columns)];
+          container.scrollTo({ left: anchor ? Math.max(0, anchor.offsetLeft - items[0].offsetLeft) : 0, behavior: 'auto' });
+        }
+      }
       checkScroll();
-    });
+    };
+    layoutRow();
+    window.addEventListener('resize', layoutRow);
+    const resizeObserver = new ResizeObserver(layoutRow);
 
     if (containerRef.current) {
       resizeObserver.observe(containerRef.current);
     }
 
     return () => {
-      window.removeEventListener('resize', checkScroll);
+      window.removeEventListener('resize', layoutRow);
       resizeObserver.disconnect();
     };
-  }, [children]); // 依赖 children，当子组件变化时重新检查
+  }, [children, pageSize]);
 
   // 添加一个额外的效果来监听子组件的变化
   useEffect(() => {
