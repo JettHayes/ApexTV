@@ -113,6 +113,7 @@
   z-index: 0;
   pointer-events: none;
   background:
+    linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.6), transparent 180px),
     linear-gradient(
       90deg,
       rgb(8 12 15 / 0.88) 0%,
@@ -130,6 +131,7 @@
 
 html.dark .f1-home-hero .ptv-hero::after {
   background:
+    linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.6), transparent 180px),
     linear-gradient(
       90deg,
       rgb(7 10 13 / 0.9) 0%,
@@ -377,6 +379,7 @@ html.dark .f1-home-hero .ptv-hero::after {
     overflow-x: auto;
     padding: 4px 2px 2px;
     scrollbar-width: none;
+    scroll-padding-inline: 2px;
   }
 
   .f1-filmstrip-track::-webkit-scrollbar {
@@ -681,8 +684,8 @@ html.dark .f1-home-hero .ptv-hero::after {
 .f1-editorial-lead {
   position: relative;
   display: flex;
-  align-items: flex-end;
-  min-height: 332px;
+  align-items: center;
+  min-height: 300px;
   padding: 28px;
   border-radius: 20px;
   overflow: hidden;
@@ -702,7 +705,7 @@ html.dark .f1-home-hero .ptv-hero::after {
   width: calc(100% + 32px);
   height: calc(100% + 32px);
   object-fit: cover;
-  filter: blur(22px) saturate(1.15) brightness(0.45);
+  filter: blur(8px) saturate(1.08) brightness(0.8);
   transform: scale(1.06);
   pointer-events: none;
 }
@@ -729,9 +732,9 @@ html.dark .f1-home-hero .ptv-hero::after {
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    rgb(8 13 17 / 0.92) 0%,
-    rgb(8 13 17 / 0.72) 52%,
-    rgb(8 13 17 / 0.18) 100%
+    rgb(var(--apex-media-bg-rgb) / 0.84) 0%,
+    rgb(var(--apex-media-bg-rgb) / 0.48) 48%,
+    rgb(var(--apex-media-bg-rgb) / 0.08) 100%
   );
 }
 
@@ -743,6 +746,43 @@ html.dark .f1-home-hero .ptv-hero::after {
   align-items: flex-start;
   gap: 10px;
   max-width: min(62%, 440px);
+}
+
+.f1-editorial-section-note {
+  margin-top: 6px;
+  color: var(--ptv-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* 首页按实际可用宽度分页，不使用固定像素滚动距离。 */
+.f1-home-content .apex-paged-rail > .apex-rail-track {
+  --rail-columns: var(--rail-page-size, 5);
+  --rail-gap: 16px;
+  position: relative;
+  gap: var(--rail-gap);
+  padding-inline: 2px;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 2px;
+}
+
+.f1-home-content .apex-paged-rail > .apex-rail-track > * {
+  flex: 0 0 calc((100% - (var(--rail-columns) - 1) * var(--rail-gap)) / var(--rail-columns));
+  width: calc((100% - (var(--rail-columns) - 1) * var(--rail-gap)) / var(--rail-columns));
+  min-width: 0;
+  box-sizing: border-box;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .f1-home-content .apex-paged-rail > .apex-rail-track { --rail-columns: 3; }
+}
+
+@media (max-width: 767px) {
+  .f1-home-content .apex-paged-rail > .apex-rail-track {
+    --rail-columns: 2;
+    --rail-gap: 12px;
+  }
 }
 
 .f1-editorial-badge {

@@ -4,7 +4,7 @@
 
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
-import { readLocalSetting } from '@/lib/local-settings';
+import { DEFAULT_HOME_MODULES, readLocalSetting } from '@/lib/local-settings';
 import { ChevronRight, Play, Sparkles, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -27,6 +27,7 @@ import ContinueWatching from '@/components/ContinueWatching';
 import FireworksCanvas from '@/components/FireworksCanvas';
 import HttpWarningDialog from '@/components/HttpWarningDialog';
 import PageLayout from '@/components/PageLayout';
+import ProxyImage from '@/components/ProxyImage';
 import ScrollableRow from '@/components/ScrollableRow';
 import { useSite } from '@/components/SiteProvider';
 import Toast, { ToastProps } from '@/components/Toast';
@@ -77,14 +78,7 @@ function HomeClient() {
   const [loading, setLoading] = useState(true);
   const { announcement, announcementDisplayMode } = useSite();
   // 首页模块配置状态
-  const [homeModules, setHomeModules] = useState<HomeModule[]>([
-    { id: 'hotMovies', name: '热门电影', enabled: true, order: 0 },
-    { id: 'hotDuanju', name: '热播短剧', enabled: true, order: 1 },
-    { id: 'bangumiCalendar', name: '新番放送', enabled: true, order: 2 },
-    { id: 'hotTvShows', name: '热门剧集', enabled: true, order: 3 },
-    { id: 'hotVarietyShows', name: '热门综艺', enabled: true, order: 4 },
-    { id: 'upcomingContent', name: '即将上映', enabled: true, order: 5 },
-  ]);
+  const [homeModules, setHomeModules] = useState<HomeModule[]>(DEFAULT_HOME_MODULES);
   const [top10Tab, setTop10Tab] = useState<'movie' | 'tv'>('movie');
   const [selectedBangumiDay, setSelectedBangumiDay] = useState<string>(() => getTodayWeekdayEn());
   const [todayWeekdayEn] = useState<string>(() => getTodayWeekdayEn());
@@ -579,7 +573,7 @@ function HomeClient() {
                 <ChevronRight className='h-4 w-4' aria-hidden='true' />
               </Link>
             </div>
-            <ScrollableRow>
+            <ScrollableRow pageSize={5}>
               {loading
                 ? Array.from({ length: 8 }).map((_, index) => (
                     <div key={index} className='apex-rail-item'>
@@ -587,7 +581,7 @@ function HomeClient() {
                       <div className='apex-skeleton h-4 rounded w-3/4' />
                     </div>
                   ))
-                : hotMovies.map((movie, index) => (
+                : hotMovies.slice(0, 10).map((movie, index) => (
                     <div
                       key={movie.id}
                       className='ptv-fade-in apex-rail-item'
@@ -632,7 +626,7 @@ function HomeClient() {
                 <ChevronRight className='h-4 w-4' aria-hidden='true' />
               </Link>
             </div>
-            <ScrollableRow>
+            <ScrollableRow pageSize={5}>
               {loading
                 ? Array.from({ length: 8 }).map((_, index) => (
                     <div key={index} className='apex-rail-item'>
@@ -640,7 +634,7 @@ function HomeClient() {
                       <div className='apex-skeleton h-4 rounded w-3/4' />
                     </div>
                   ))
-                : hotDuanju.map((duanju, index) => (
+                : hotDuanju.slice(0, 10).map((duanju, index) => (
                     <div
                       key={duanju.id + duanju.source}
                       className='ptv-fade-in apex-rail-item'
@@ -710,7 +704,7 @@ function HomeClient() {
               </div>
             </div>
             {loading ? (
-              <ScrollableRow>
+              <ScrollableRow pageSize={5}>
                 {Array.from({ length: 8 }).map((_, index) => (
                   <div key={index} className='apex-rail-item'>
                     <div className='apex-skeleton aspect-[2/3] rounded-xl mb-2' />
@@ -724,8 +718,8 @@ function HomeClient() {
                 <p>可以点击上方其他星期查看本周放送排期。</p>
               </div>
             ) : (
-              <ScrollableRow key={selectedBangumiDay}>
-                {dayAnimes.map((anime, index) => (
+              <ScrollableRow key={selectedBangumiDay} pageSize={5}>
+                {dayAnimes.slice(0, 10).map((anime, index) => (
                   <div
                     key={`${anime.id}-${index}`}
                     className='ptv-fade-in apex-rail-item'
@@ -769,7 +763,7 @@ function HomeClient() {
                 <ChevronRight className='h-4 w-4' aria-hidden='true' />
               </Link>
             </div>
-            <ScrollableRow>
+            <ScrollableRow pageSize={5}>
               {loading
                 ? Array.from({ length: 8 }).map((_, index) => (
                     <div key={index} className='apex-rail-item'>
@@ -777,7 +771,7 @@ function HomeClient() {
                       <div className='apex-skeleton h-4 rounded w-3/4' />
                     </div>
                   ))
-                : hotTvShows.map((tvShow, index) => (
+                : hotTvShows.slice(0, 10).map((tvShow, index) => (
                     <div
                       key={tvShow.id}
                       className='ptv-fade-in apex-rail-item'
@@ -813,7 +807,7 @@ function HomeClient() {
                 <ChevronRight className='h-4 w-4' aria-hidden='true' />
               </Link>
             </div>
-            <ScrollableRow>
+            <ScrollableRow pageSize={5}>
               {loading
                 ? Array.from({ length: 8 }).map((_, index) => (
                     <div key={index} className='apex-rail-item'>
@@ -821,7 +815,7 @@ function HomeClient() {
                       <div className='apex-skeleton h-4 rounded w-3/4' />
                     </div>
                   ))
-                : hotVarietyShows.map((varietyShow, index) => (
+                : hotVarietyShows.slice(0, 10).map((varietyShow, index) => (
                     <div
                       key={varietyShow.id}
                       className='ptv-fade-in apex-rail-item'
@@ -864,8 +858,8 @@ function HomeClient() {
                 <h2>即将上映</h2>
               </div>
             </div>
-            <ScrollableRow>
-              {upcomingContent.map((item, index) => (
+            <ScrollableRow pageSize={5}>
+              {upcomingContent.slice(0, 10).map((item, index) => (
                 <div
                   key={`${item.media_type}-${item.id}`}
                   className='ptv-fade-in apex-rail-item'
@@ -968,6 +962,7 @@ function HomeClient() {
                 <div className='f1-section-heading'>
                   <span className='f1-section-kicker'>EDITORIAL CURATION</span>
                   <h2>编辑精选 · 高分焦点</h2>
+                  <p className='f1-editorial-section-note'>从已开启的热门频道中，按评分精选四部作品</p>
                 </div>
                 <Link
                   href={editorialLead.kind === 'movie' ? '/douban?type=movie' : '/douban?type=tv'}
@@ -991,16 +986,16 @@ function HomeClient() {
                   prefetch={false}
                   className='f1-editorial-lead'
                 >
-                  <img
-                    src={processImageUrl(editorialLead.item.poster)}
-                    alt={editorialLead.item.title}
+                  <ProxyImage
+                    originalSrc={editorialLead.item.poster}
+                    alt=''
+                    aria-hidden='true'
                     className='f1-editorial-lead-bg'
                     loading='lazy'
                   />
-                  <img
-                    src={processImageUrl(editorialLead.item.poster)}
-                    alt=''
-                    aria-hidden='true'
+                  <ProxyImage
+                    originalSrc={editorialLead.item.poster}
+                    alt={editorialLead.item.title}
                     className='f1-editorial-lead-poster'
                     loading='lazy'
                   />
@@ -1019,7 +1014,7 @@ function HomeClient() {
                     <h3>{editorialLead.item.title}</h3>
                     <p>
                       {editorialLead.item.year ? `${editorialLead.item.year} · ` : ''}
-                      {editorialLead.kind === 'movie' ? '精选高分院线与口碑电影，即点即播' : '高口碑人气热播剧集，全集流畅追看'}
+                      {editorialLead.badge} · 按当前热门内容评分排序
                     </p>
                     <span className='f1-editorial-cta'>
                       <Play className='h-3.5 w-3.5 fill-current' aria-hidden='true' />
@@ -1044,8 +1039,8 @@ function HomeClient() {
                       className='f1-editorial-mini'
                     >
                       <div className='f1-editorial-mini-thumb'>
-                        <img
-                          src={processImageUrl(item.poster)}
+                        <ProxyImage
+                          originalSrc={item.poster}
                           alt={item.title}
                           loading='lazy'
                         />
@@ -1106,7 +1101,7 @@ function HomeClient() {
                 </div>
               </div>
 
-              <ScrollableRow key={effectiveTop10Tab} scrollDistance={720}>
+              <ScrollableRow key={effectiveTop10Tab} pageSize={5}>
                 {top10Items.map((item, index) => (
                   <div
                     key={`${effectiveTop10Tab}-${item.id}`}
