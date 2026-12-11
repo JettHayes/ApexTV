@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
+/* 复合媒体查询不能放进 screens，否则 container 会把它包进 min-width。 */
+@custom-variant mobile-landscape (@media (orientation: landscape) and (max-height: 700px));
+
 /* 保留 Tailwind 3 的默认边框、描边和按钮光标，避免未改类名的控件变样。 */
 @layer base {
   *,
