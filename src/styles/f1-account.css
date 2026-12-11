@@ -217,28 +217,24 @@
   .f1-auth-brand {
     min-height: 560px;
     padding: 48px;
-    border: 1px solid var(--ptv-media-line);
+    border: 1px solid var(--ptv-line);
     border-right: 0;
     border-radius: 20px 0 0 20px;
-    background-color: #0b1013;
-    background-image:
-      radial-gradient(34rem 24rem at 14% 12%, rgb(0 210 190 / 0.22), transparent 62%),
-      radial-gradient(28rem 22rem at 92% 96%, rgb(0 161 155 / 0.14), transparent 66%),
-      repeating-linear-gradient(120deg, transparent 0 28px, rgb(255 255 255 / 0.025) 28px 29px),
-      linear-gradient(155deg, #0d1418 0%, #10191e 56%, #0b1013 100%);
-    color: var(--ptv-media-text);
+    background-color: var(--f1-glass-bg);
+    background-image: var(--f1-ambient-glow);
+    color: var(--ptv-text);
     box-shadow: var(--f1-shadow-lg);
   }
   .f1-auth-brand .ptv-brand-name,
   .f1-auth-message h2 {
-    color: var(--ptv-media-text);
+    color: var(--ptv-text);
   }
   .f1-auth-marker {
     background: linear-gradient(90deg, var(--ptv-action), var(--ptv-accent));
-    box-shadow: 0 0 14px rgb(0 210 190 / 0.45);
+    box-shadow: var(--f1-shadow-accent);
   }
   .f1-auth-message p {
-    color: var(--ptv-media-muted);
+    color: var(--ptv-muted);
   }
   .f1-auth-message h2 {
     font-size: clamp(28px, 2.5vw, 36px);

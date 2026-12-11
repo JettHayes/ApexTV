@@ -4,9 +4,9 @@
   --tv-rail-width: clamp(190px, 13.5vw, 250px);
   --tv-gutter: clamp(24px, 2.6vw, 56px);
   --tv-card-width: clamp(170px, 11.5vw, 260px);
-  position: relative; background: var(--ptv-page); color: var(--ptv-text);
+  position: relative; background: var(--ptv-page); background-image: var(--f1-ambient-glow); color: var(--ptv-text);
 }
-.f1-tv-ambient { background: linear-gradient(150deg,rgb(var(--apex-selected-rgb) / .24),transparent 42%); }
+.f1-tv-ambient { background: var(--f1-ambient-glow); }
 .f1-tv-header {
   display: flex; flex-direction: column; align-items: stretch; gap: 18px;
   width: var(--tv-rail-width); height: 100dvh; min-height: 0; padding: 26px 14px 18px;
