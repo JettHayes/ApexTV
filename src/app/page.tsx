@@ -719,31 +719,44 @@ function HomeClient() {
     .sort((a, b) => a.order - b.order);
   const enabledModules = new Set(enabledHomeModules.map((module) => module.id));
 
-  // 非对称编辑焦点双栏：从当前真实热映高分影片/剧集中精选 4 部（1 大 3 小），打破常规竖卡平铺
+  // 使用有效评分及来源 ID 去重，并在已开启的频道间分配精选位置。
   const editorialPool = [
     ...(enabledModules.has('hotMovies')
-      ? hotMovies.map((item) => ({ item, kind: 'movie' as const, badge: '口碑电影' }))
+      ? hotMovies.map((item) => ({ item, kind: 'movie' as const, category: 'movie' as const, badge: '口碑电影' }))
       : []),
     ...(enabledModules.has('hotTvShows')
-      ? hotTvShows.map((item) => ({ item, kind: 'tv' as const, badge: '热播剧集' }))
+      ? hotTvShows.map((item) => ({ item, kind: 'tv' as const, category: 'tv' as const, badge: '热播剧集' }))
       : []),
     ...(enabledModules.has('hotVarietyShows')
-      ? hotVarietyShows.map((item) => ({ item, kind: 'tv' as const, badge: '热门综艺' }))
+      ? hotVarietyShows.map((item) => ({ item, kind: 'tv' as const, category: 'show' as const, badge: '热门综艺' }))
       : []),
   ]
-    .filter((entry) => Boolean(entry.item?.title && entry.item?.poster))
+    .filter((entry) => Boolean(entry.item?.title && entry.item?.poster) && Number.isFinite(Number(entry.item.rate)) && Number(entry.item.rate) > 0 && Number(entry.item.rate) <= 10)
+    .sort((a, b) => Number(b.item.rate) - Number(a.item.rate))
     .filter(
       (entry, index, list) =>
         list.findIndex(
-          (candidate) =>
-            candidate.item.title === entry.item.title &&
-            candidate.item.year === entry.item.year
+          (candidate) => {
+            const candidateId = Number(candidate.item.id);
+            const entryId = Number(entry.item.id);
+            const candidateHasId = Number.isInteger(candidateId) && candidateId > 0;
+            const entryHasId = Number.isInteger(entryId) && entryId > 0;
+            if (candidateHasId || entryHasId) return candidateHasId && entryHasId && candidateId === entryId;
+            return candidate.item.title.trim() === entry.item.title.trim() && candidate.item.year === entry.item.year;
+          }
         ) === index
-    )
-    .sort((a, b) => (Number(b.item.rate) || 0) - (Number(a.item.rate) || 0));
+    );
 
-  const editorialLead = editorialPool[0] || null;
-  const editorialSide = editorialPool.slice(1, 4);
+  const editorialLead = editorialPool.find((entry) => entry.category === 'movie') || editorialPool[0] || null;
+  const editorialSide: typeof editorialPool = [];
+  for (const category of ['tv', 'show', 'movie']) {
+    const candidate = editorialPool.find((entry) => entry.category === category && entry !== editorialLead && !editorialSide.includes(entry));
+    if (candidate) editorialSide.push(candidate);
+  }
+  for (const entry of editorialPool) {
+    if (editorialSide.length >= 3) break;
+    if (entry !== editorialLead && !editorialSide.includes(entry)) editorialSide.push(entry);
+  }
 
   const rankingGroups: HomeRankingGroup[] = [
     { id: 'movie', label: '电影榜', moduleId: 'hotMovies', href: '/douban?type=movie', type: 'movie', items: hotMovies },
@@ -782,15 +795,7 @@ function HomeClient() {
                 <div className='f1-section-heading'>
                   <span className='f1-section-kicker'>EDITORIAL CURATION</span>
                   <h2>编辑精选 · 高分焦点</h2>
-                  <p className='f1-editorial-section-note'>从已开启的热门频道中，按评分精选四部作品</p>
                 </div>
-                <Link
-                  href={editorialLead.kind === 'movie' ? '/douban?type=movie' : '/douban?type=tv'}
-                  className='f1-section-more-link'
-                >
-                  <span>探索更多</span>
-                  <ChevronRight className='h-4 w-4' aria-hidden='true' />
-                </Link>
               </div>
 
               <div className='f1-editorial-grid'>
@@ -834,7 +839,7 @@ function HomeClient() {
                     <h3>{editorialLead.item.title}</h3>
                     <p>
                       {editorialLead.item.year ? `${editorialLead.item.year} · ` : ''}
-                      {editorialLead.badge} · 按当前热门内容评分排序
+                      {editorialLead.category === 'movie' ? '电影' : editorialLead.category === 'show' ? '综艺' : '剧集'}
                     </p>
                     <span className='f1-editorial-cta'>
                       <Play className='h-3.5 w-3.5 fill-current' aria-hidden='true' />
@@ -916,7 +921,7 @@ function HomeClient() {
                 </div>
               </div>
 
-              {top10Items.length > 0 ? <ScrollableRow key={activeRanking.id} pageSize={5}>
+              {top10Items.length > 0 ? <ScrollableRow key={activeRanking.id} pageSize={5} arrowsOnHover>
                 {top10Items.map((item, index) => (
                   <div
                     key={`${activeRanking.id}-${item.source || ''}-${item.id}`}

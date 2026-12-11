@@ -550,10 +550,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     const detailResponse = await fetch(
       `/api/tmdb/detail?id=${detailId}&type=${mediaType}`
     );
-    if (!detailResponse.ok) {
-      throw new Error('获取TMDB详情失败');
-    }
-    const detailResult = await readJsonResponse<any>(detailResponse, "内容操作");
+    const detailResult = await readJsonResponse<any>(detailResponse, '获取 TMDB 详情');
 
     // 如果有季度信息,尝试获取季度详情
     let seasonDetail = null;
@@ -803,13 +800,16 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
       setCurrentSource('tmdb');
       const { searchTitle, extractedSeasonNumber } = parseTmdbSearchInfo();
 
+      if (tmdbId && Number.isInteger(tmdbId) && tmdbId > 0) {
+        setTmdbResults([]);
+        await applyTmdbResult({ id: tmdbId, media_type: type }, extractedSeasonNumber);
+        return;
+      }
+
       const searchResponse = await fetch(
         `/api/tmdb/search?query=${encodeURIComponent(searchTitle)}`
       );
-      if (!searchResponse.ok) {
-        throw new Error('搜索失败');
-      }
-      const searchData = await readJsonResponse<any>(searchResponse, "内容操作");
+      const searchData = await readJsonResponse<any>(searchResponse, '搜索 TMDB 详情');
 
       if (searchData.results && searchData.results.length > 0) {
         // 保存全部搜索结果,供纠错切换
@@ -878,13 +878,16 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   const fetchTmdbDataForToggle = async () => {
     const { searchTitle, extractedSeasonNumber } = parseTmdbSearchInfo();
 
+    if (tmdbId && Number.isInteger(tmdbId) && tmdbId > 0) {
+      setTmdbResults([]);
+      await applyTmdbResult({ id: tmdbId, media_type: type }, extractedSeasonNumber);
+      return;
+    }
+
     const searchResponse = await fetch(
       `/api/tmdb/search?query=${encodeURIComponent(searchTitle)}`
     );
-    if (!searchResponse.ok) {
-      throw new Error('搜索失败');
-    }
-    const searchData = await readJsonResponse<any>(searchResponse, "内容操作");
+    const searchData = await readJsonResponse<any>(searchResponse, '搜索 TMDB 详情');
 
     if (searchData.results && searchData.results.length > 0) {
       // 保存全部搜索结果,供纠错切换
