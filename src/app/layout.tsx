@@ -211,7 +211,9 @@ export default async function RootLayout({
   // 特殊源名单：供客户端按入口隔离收藏与播放记录。
   // 入口开关是本机 cookie，与存储模式无关，所以 localstorage 模式也要注入；
   // getConfig() 有模块级缓存，generateMetadata 里已经调过一次，这里不产生额外读取。
-  const specialSourceApis = (await getConfig()).SpecialSourceApis || [];
+  const siteRuntimeConfig = await getConfig();
+  const specialSourceApis = siteRuntimeConfig.SpecialSourceApis || [];
+  const tmdbEnabled = Boolean(siteRuntimeConfig.SiteConfig?.TMDBApiKey?.split(',').some((key) => key.trim()));
   let userFeatureAccess =
     storageType === 'localstorage'
       ? await getUserFeatureAccess(process.env.USERNAME || 'localstorage-owner')
@@ -534,6 +536,7 @@ export default async function RootLayout({
             announcement={announcement}
             announcementDisplayMode={announcementDisplayMode}
             tmdbApiKey={tmdbApiKey}
+            tmdbEnabled={tmdbEnabled}
           >
             <WatchRoomProvider>
               <DownloadProvider>

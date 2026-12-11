@@ -944,6 +944,7 @@ export default function BannerCarousel({
     </div>
     {detailsItem && <BannerDetails
       isOpen={true}
+      preferredSource='douban'
       onClose={() => setDetailsItem(null)}
       title={detailsItem.title}
       poster={getImageUrl(detailsItem.poster_path || detailsItem.backdrop_path || null)}
