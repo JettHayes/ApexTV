@@ -8,6 +8,7 @@ interface ScrollableRowProps {
   scrollDistance?: number;
   bottomPadding?: string;
   pageSize?: number;
+  arrowsOnHover?: boolean;
 }
 
 export default function ScrollableRow({
@@ -15,11 +16,13 @@ export default function ScrollableRow({
   scrollDistance = 1000,
   bottomPadding = 'pb-12 sm:pb-14',
   pageSize,
+  arrowsOnHover = false,
 }: ScrollableRowProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [showLeftScroll, setShowLeftScroll] = useState(false);
   const [showRightScroll, setShowRightScroll] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [isKeyboardFocused, setIsKeyboardFocused] = useState(false);
   const pendingScrollRef = useRef<number | null>(null);
 
   const checkScroll = () => {
@@ -121,8 +124,9 @@ export default function ScrollableRow({
   const handleScrollRightClick = () => scrollPage(1);
   const handleScrollLeftClick = () => scrollPage(-1);
 
-  const leftArrowVisible = (isHovered || !!pageSize) && showLeftScroll;
-  const rightArrowVisible = (isHovered || !!pageSize) && showRightScroll;
+  const revealArrows = isHovered || isKeyboardFocused || (!!pageSize && !arrowsOnHover);
+  const leftArrowVisible = revealArrows && showLeftScroll;
+  const rightArrowVisible = revealArrows && showRightScroll;
 
   return (
     <div
@@ -134,6 +138,11 @@ export default function ScrollableRow({
         checkScroll();
       }}
       onMouseLeave={() => setIsHovered(false)}
+      onPointerDownCapture={() => setIsKeyboardFocused(false)}
+      onFocusCapture={(event) => setIsKeyboardFocused(event.target.matches(':focus-visible'))}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsKeyboardFocused(false);
+      }}
     >
       <div
         ref={containerRef}

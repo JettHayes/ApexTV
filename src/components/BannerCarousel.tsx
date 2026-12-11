@@ -951,7 +951,7 @@ export default function BannerCarousel({
       tmdbId={dataSource === 'TMDB' ? Number(detailsItem.id) : undefined}
       type={detailsItem.media_type === 'tv' ? 'tv' : 'movie'}
       year={detailsItem.release_date?.slice(0, 4)}
-      cmsData={{ desc: detailsItem.overview }}
+      cmsData={dataSource === 'Douban' || dataSource === 'TMDB' ? undefined : { desc: detailsItem.overview }}
     />}
     </>
   );

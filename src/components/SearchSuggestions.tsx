@@ -1,6 +1,10 @@
 'use client';
 
+import { CornerDownLeft, Search } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { usePresence } from '@/hooks/usePresence';
+import { readJsonResponse, reportAppError } from '@/lib/app-error';
 
 interface SearchSuggestionsProps {
   query: string;
@@ -8,6 +12,7 @@ interface SearchSuggestionsProps {
   onSelect: (suggestion: string) => void;
   onClose: () => void;
   onEnterKey: () => void; // 新增：处理回车键的回调
+  onActiveChange?: (id: string | undefined) => void;
 }
 
 interface SuggestionItem {
@@ -22,8 +27,12 @@ export default function SearchSuggestions({
   onSelect,
   onClose,
   onEnterKey,
+  onActiveChange,
 }: SearchSuggestionsProps) {
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [loading, setLoading] = useState(false);
+  const presence = usePresence(isVisible && (loading || suggestions.length > 0), 130);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // 防抖定时器
@@ -39,6 +48,7 @@ export default function SearchSuggestions({
     }
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    setLoading(true);
 
     try {
       const response = await fetch(
@@ -47,27 +57,17 @@ export default function SearchSuggestions({
           signal: controller.signal,
         }
       );
-      if (response.ok) {
-        const data = await response.json();
-        const apiSuggestions = data.suggestions.map(
-          (item: { text: string }) => ({
-            text: item.text,
-            type: 'related' as const,
-          })
-        );
-        setSuggestions(apiSuggestions);
-      }
+      const data = await readJsonResponse<{ suggestions: { text: string }[] }>(response, '获取搜索建议');
+      if (controller.signal.aborted) return;
+      const texts = Array.from(new Set((Array.isArray(data.suggestions) ? data.suggestions : []).map((item) => item.text?.trim()).filter((text): text is string => Boolean(text)))).slice(0, 8);
+      setSuggestions(texts.map((text) => ({ text, type: 'related' })));
     } catch (err: unknown) {
-      // 类型保护判断 err 是否是 Error 类型
-      if (err instanceof Error) {
-        if (err.name !== 'AbortError') {
-          // 不是取消请求导致的错误才清空
-          setSuggestions([]);
-        }
-      } else {
-        // 如果 err 不是 Error 类型，也清空提示
+      if (!controller.signal.aborted) {
+        reportAppError(err, '获取搜索建议', { level: 'warn' });
         setSuggestions([]);
       }
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, []);
 
@@ -89,6 +89,10 @@ export default function SearchSuggestions({
   );
 
   useEffect(() => {
+    setActiveIndex(-1);
+    abortControllerRef.current?.abort();
+    setSuggestions([]);
+    setLoading(isVisible && Boolean(query.trim()));
     if (!query.trim() || !isVisible) {
       setSuggestions([]);
       return;
@@ -97,11 +101,22 @@ export default function SearchSuggestions({
 
     // 清理定时器
     return () => {
+      abortControllerRef.current?.abort();
       if (debounceTimer.current) {
         clearTimeout(debounceTimer.current);
       }
     };
   }, [query, isVisible, debouncedFetchSuggestions]);
+
+  useEffect(() => {
+    onActiveChange?.(isVisible && activeIndex >= 0 ? `search-suggestion-${activeIndex}` : undefined);
+    const option = containerRef.current?.querySelector<HTMLElement>(`#search-suggestion-${activeIndex}`);
+    const list = containerRef.current;
+    if (option && list) {
+      if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
+      else if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight;
+    }
+  }, [activeIndex, isVisible, onActiveChange]);
 
   // 点击外部关闭
   useEffect(() => {
@@ -124,13 +139,20 @@ export default function SearchSuggestions({
   // 处理键盘事件，特别是回车键
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && isVisible) {
+      if (!isVisible || e.isComposing || e.keyCode === 229 || e.target !== containerRef.current?.parentElement?.querySelector('input')) return;
+      if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && suggestions.length > 0) {
+        e.preventDefault();
+        setActiveIndex((index) => e.key === 'ArrowDown' ? (index + 1) % suggestions.length : (index <= 0 ? suggestions.length : index) - 1);
+      }
+      if (e.key === 'Enter') {
         // 阻止默认行为，避免浏览器自动选择建议
         e.preventDefault();
         e.stopPropagation();
         // 关闭搜索建议并触发搜索
         onClose();
-        onEnterKey();
+        if (activeIndex >= 0 && suggestions[activeIndex]) onSelect(suggestions[activeIndex].text);
+        else onEnterKey();
       }
     };
 
@@ -139,26 +161,41 @@ export default function SearchSuggestions({
     }
 
     return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [isVisible, onClose, onEnterKey]);
+  }, [isVisible, onClose, onEnterKey, activeIndex, suggestions, onSelect]);
 
-  if (!isVisible || suggestions.length === 0) {
+  if (!presence.mounted) {
     return null;
   }
 
   return (
     <div
       ref={containerRef}
-      className='ptv-pop-in origin-top absolute top-full left-0 right-0 z-[600] mt-1 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 max-h-80 overflow-y-auto'
+      id='search-suggestions-list'
+      role='listbox'
+      aria-label='搜索建议'
+      aria-hidden={!isVisible}
+      aria-busy={loading}
+      className={`f1-search-suggestions ${presence.closing ? 'ptv-pop-out' : 'ptv-pop-in'}`}
     >
-      {suggestions.map((suggestion) => (
+      {loading && suggestions.length === 0 && <p className='f1-search-history-empty' role='status'>正在查找相关片名…</p>}
+      {suggestions.map((suggestion, index) => (
         <button
+          type='button'
           key={`related-${suggestion.text}`}
+          id={`search-suggestion-${index}`}
+          role='option'
+          aria-selected={activeIndex === index}
+          tabIndex={-1}
+          onMouseDown={(event) => event.preventDefault()}
+          onMouseEnter={() => setActiveIndex(index)}
           onClick={() => onSelect(suggestion.text)}
-          className="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150 flex items-center gap-3"
+          className='f1-suggestion-option'
         >
-          <span className='flex-1 text-sm text-gray-700 dark:text-gray-300 truncate'>
+          <Search size={15} aria-hidden />
+          <span>
             {suggestion.text}
           </span>
+          <CornerDownLeft size={14} aria-hidden />
         </button>
       ))}
     </div>

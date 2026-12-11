@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownWideNarrow, ArrowUpDown, ArrowUpNarrowWide } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpDown, ArrowUpNarrowWide, SlidersHorizontal, X } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -42,7 +42,12 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
   const [dropdownPosition, setDropdownPosition] = useState<{ x: number; y: number; width: number }>({ x: 0, y: 0, width: 0 });
   const categoryRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+  const [isNarrow, setIsNarrow] = useState(false);
+  const isOpen = activeCategory !== null;
   const displayCategory = activeCategory ?? renderedCategory;
+
+  useEffect(() => { dropdownRef.current?.toggleAttribute('inert', !isOpen); }, [isOpen]);
 
   const mergedValues = useMemo(() => {
     return {
@@ -51,34 +56,44 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
     } as Record<SearchFilterKey, string>;
   }, [values]);
 
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px), (max-height: 500px) and (pointer: coarse)');
+    const update = () => { setIsNarrow(media.matches); setActiveCategory(null); };
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    if (isNarrow) document.body.style.overflow = 'hidden';
+    const frame = isNarrow ? requestAnimationFrame(() => dropdownRef.current?.querySelector<HTMLButtonElement>('button')?.focus()) : 0;
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); setActiveCategory(null); } };
+    document.addEventListener('keydown', escape);
+    return () => {
+      cancelAnimationFrame(frame);
+      if (isNarrow) document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', escape);
+      if (previousFocus && document.contains(previousFocus)) previousFocus.focus({ preventScroll: true });
+    };
+  }, [isOpen, isNarrow]);
+
   const calculateDropdownPosition = (categoryKey: SearchFilterKey) => {
     const element = categoryRefs.current[categoryKey];
     if (element) {
       const rect = element.getBoundingClientRect();
       const viewportWidth = window.innerWidth;
-      const isMobile = viewportWidth < 768;
 
       let x = rect.left;
       // 为标题筛选设置更大的最小宽度，其他保持原来的最小宽度
       const minWidth = categoryKey === 'title' ? 400 : 240;
       let dropdownWidth = Math.max(rect.width, minWidth);
-      let useFixedWidth = false;
 
-      if (isMobile) {
-        const padding = 16;
-        const maxWidth = viewportWidth - padding * 2;
-        dropdownWidth = Math.min(dropdownWidth, maxWidth);
-        useFixedWidth = true;
-
-        if (x + dropdownWidth > viewportWidth - padding) {
-          x = viewportWidth - dropdownWidth - padding;
-        }
-        if (x < padding) {
-          x = padding;
-        }
-      }
-
-      setDropdownPosition({ x, y: rect.bottom, width: useFixedWidth ? dropdownWidth : rect.width });
+      dropdownWidth = Math.min(dropdownWidth, viewportWidth - 32);
+      x = Math.max(16, Math.min(x, viewportWidth - dropdownWidth - 16));
+      setDropdownPosition({ x, y: rect.bottom + 8, width: dropdownWidth });
     }
   };
 
@@ -123,7 +138,7 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
   useEffect(() => {
     const handleScroll = () => {
       // 滚动时直接关闭面板，而不是重新计算位置
-      if (activeCategory) {
+      if (activeCategory && !isNarrow) {
         setActiveCategory(null);
       }
     };
@@ -137,13 +152,14 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
       document.body.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);
     };
-  }, [activeCategory]);
+  }, [activeCategory, isNarrow]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
         dropdownRef.current &&
         !dropdownRef.current.contains(event.target as Node) &&
+        !mobileTriggerRef.current?.contains(event.target as Node) &&
         !Object.values(categoryRefs.current).some((ref) => ref && ref.contains(event.target as Node))
       ) {
         setActiveCategory(null);
@@ -155,11 +171,15 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
 
   return (
     <>
-      <div className='relative inline-flex rounded-full p-0.5 sm:p-1 bg-transparent gap-1 sm:gap-2'>
+      <button ref={mobileTriggerRef} type='button' className='f1-filter-mobile-trigger' onClick={() => { const next = categories[0]?.key || 'yearOrder'; setRenderedCategory(next); setActiveCategory((current) => current ? null : next); }} aria-label='筛选与排序' aria-expanded={isOpen} aria-haspopup='dialog'><SlidersHorizontal size={16} aria-hidden />筛选{Object.keys(DEFAULTS).some((key) => mergedValues[key as SearchFilterKey] !== DEFAULTS[key as SearchFilterKey]) && <span className='f1-filter-active-dot' aria-label='已应用筛选' />}</button>
+      <div className='f1-search-filter-buttons'>
         {categories.map((category) => (
           <div key={category.key} ref={(el) => { categoryRefs.current[category.key] = el; }} className='relative'>
             <button
               type='button'
+              data-selected={!isDefaultValue(category.key)}
+              aria-expanded={activeCategory === category.key}
+              aria-haspopup='dialog'
               onClick={() => handleCategoryClick(category.key)}
               className={`relative z-10 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-4 md:py-2 text-xs sm:text-sm font-medium rounded-full transition-colors duration-150 whitespace-nowrap ${activeCategory === category.key
                 ? isDefaultValue(category.key)
@@ -180,6 +200,8 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
         {/* 通用年份排序切换按钮 */}
         <div className='relative'>
           <button
+            type='button'
+            data-selected={mergedValues.yearOrder !== 'none'}
             onClick={() => {
               let next;
               switch (mergedValues.yearOrder) {
@@ -216,23 +238,39 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
       </div>
 
       {dropdownMounted && displayCategory && typeof document !== 'undefined' && createPortal(
+        <>
+        {isNarrow && <div className={`f1-filter-scrim ${dropdownClosing ? 'ptv-scrim-out' : 'ptv-scrim-in'}`} onClick={() => setActiveCategory(null)} aria-hidden='true' />}
         <div
           ref={dropdownRef}
-          className={`${dropdownClosing ? 'ptv-pop-out' : 'ptv-pop-in'} fixed z-[9999] bg-white/95 dark:bg-gray-800/95 rounded-xl border border-gray-200/50 dark:border-gray-700/50 max-h-[50vh] flex flex-col shadow-lg`}
-          style={{
+          role='dialog'
+          aria-modal={isNarrow || undefined}
+          aria-label='筛选搜索结果'
+          aria-hidden={!isOpen}
+          className={`f1-filter-panel ${isNarrow ? 'f1-filter-panel--sheet' : ''} ${dropdownClosing ? 'ptv-pop-out' : 'ptv-pop-in'}`}
+          onKeyDown={(event) => {
+            if (!isNarrow || event.key !== 'Tab') return;
+            const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
+            const first = buttons[0], last = buttons[buttons.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+          }}
+          style={isNarrow ? undefined : {
             left: `${dropdownPosition.x}px`,
             top: `${dropdownPosition.y}px`,
-            ...(typeof window !== 'undefined' && window.innerWidth < 768 ? { width: `${dropdownPosition.width}px` } : { minWidth: `${Math.max(dropdownPosition.width, displayCategory === 'title' ? 400 : 240)}px` }),
-            maxWidth: '600px',
-            position: 'fixed',
+            width: `${dropdownPosition.width}px`,
+            maxHeight: 'min(50dvh, 440px)',
           }}
         >
-          <div className='p-2 sm:p-4 overflow-y-auto flex-1 min-h-0'>
-            <div className='grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-1 sm:gap-2'>
-              {categories.find((cat) => cat.key === displayCategory)?.options.map((option) => (
+          <header><strong>{isNarrow ? '筛选与排序' : categories.find((category) => category.key === displayCategory)?.label || '年份排序'}</strong><button type='button' onClick={() => setActiveCategory(null)} aria-label='关闭筛选'><X size={18} aria-hidden /></button></header>
+          {isNarrow && <div className='f1-filter-sheet-tabs'>{[...categories.map((category) => ({ key: category.key, label: category.label })), { key: 'yearOrder' as const, label: '年份排序' }].map((category) => <button type='button' key={category.key} aria-pressed={displayCategory === category.key} onClick={() => { setRenderedCategory(category.key); setActiveCategory(category.key); }}>{category.label}</button>)}</div>}
+          <div className='f1-filter-options'>
+              {(displayCategory === 'yearOrder' ? [{ label: '默认顺序', value: 'none' }, { label: '年份由新到旧', value: 'desc' }, { label: '年份由旧到新', value: 'asc' }] : categories.find((cat) => cat.key === displayCategory)?.options || []).map((option) => (
                 <button
-                  key={option.value}
                   type='button'
+                  key={option.value}
+                  data-selected={isOptionSelected(displayCategory, option.value)}
+                  aria-pressed={isOptionSelected(displayCategory, option.value)}
+                  tabIndex={isOpen ? undefined : -1}
                   onClick={() => handleOptionSelect(displayCategory, option.value)}
                   className={`px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm rounded-lg transition-colors duration-150 text-left ${isOptionSelected(displayCategory, option.value)
                     ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border border-green-200 dark:border-green-700'
@@ -242,9 +280,9 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
                   {option.label}
                 </button>
               ))}
-            </div>
           </div>
-        </div>,
+        </div>
+        </>,
         document.body
       )}
     </>
