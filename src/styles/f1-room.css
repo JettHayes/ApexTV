@@ -107,7 +107,7 @@
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: rgb(9 16 19 / 0.14);
+  background: rgb(var(--apex-media-bg-rgb) / 0.14);
 }
 
 .f1-room-entry-join .f1-room-entry-icon {

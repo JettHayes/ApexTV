@@ -48,7 +48,7 @@ html[data-moontvplus] :is(.ptv-dialog, .ptv-popover, .ptv-menu) { background-col
   border-color: var(--ptv-field-line);
   accent-color: var(--ptv-accent);
 }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) input::placeholder { color: var(--ptv-muted); opacity: .9; }
+:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) input::placeholder { color: var(--ptv-muted); opacity: 1; }
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(input, select, textarea):focus-visible {
   border-color: var(--ptv-accent);
   box-shadow: 0 0 0 3px var(--ptv-selected);
@@ -182,17 +182,14 @@ html[data-theme-switching]::view-transition-new(ptv-theme-player) { animation: n
 .ptv-search-history-more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; color: var(--ptv-accent); font-size: 14px; }
 .ptv-auth {
   background-color: var(--ptv-page);
-  background-image:
-    radial-gradient(56rem 36rem at 88% -12%, var(--ptv-action-on-clear-16), transparent 62%),
-    radial-gradient(40rem 28rem at -6% 112%, var(--ptv-accent-on-clear-12), transparent 70%),
-    repeating-linear-gradient(115deg, transparent 0 26px, var(--ptv-text-on-clear-3_5) 26px 27px);
+  background-image: var(--f1-ambient-glow);
   color: var(--ptv-text);
 }
 .ptv-auth[data-has-bg]::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--ptv-page-on-clear-58); }
 .ptv-auth-panel { position: relative; overflow: hidden; background: var(--ptv-surface); border: 1px solid var(--ptv-line); box-shadow: inset 0 1px 0 var(--ptv-media-text-alpha-70), var(--ptv-shadow); border-radius: 20px; padding: clamp(24px, 5vw, 40px); }
-.ptv-auth-panel::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--ptv-action) 0 38%, var(--ptv-silver) 38% 72%, var(--ptv-accent) 72%); }
+.ptv-auth-panel::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: var(--f1-glass-border); }
 html[data-moontvplus].dark .ptv-auth-panel { box-shadow: inset 0 1px 0 var(--ptv-media-text-alpha-5), var(--ptv-shadow); }
-html[data-moontvplus].dark .ptv-auth-panel::before { background: linear-gradient(90deg, var(--ptv-action) 0 38%, var(--ptv-media-line) 38% 72%, var(--ptv-action) 72%); }
+html[data-moontvplus].dark .ptv-auth-panel::before { background: var(--f1-glass-border); }
 .ptv-auth-panel h1 { color: var(--ptv-accent); }
 .ptv-auth-panel :where(input:not([type='checkbox']):not([type='radio']), button[type='submit']) { min-height: 48px; border-radius: 10px; }
 .ptv-auth-panel :where(input:not([type='checkbox']):not([type='radio'])) { color: var(--ptv-text); background: var(--ptv-panel); border-color: var(--ptv-field-line); }
@@ -221,15 +218,15 @@ html[data-moontvplus] :is(.ptv-auth-panel, .ptv-library-tools) .ptv-field-contro
 }
 .ptv-library-tools .ptv-field-control { flex: 1; min-width: 0; }
 .ptv-library-tools .ptv-field-control input { flex: 1; min-width: 0; height: 44px; min-height: 44px; padding: 0 4px 0 42px; border: 0; background: transparent; box-shadow: none; color: var(--ptv-text); font-size: 14px; }
-.ptv-field-control input::placeholder { color: var(--ptv-muted); opacity: .75; }
+.ptv-field-control input::placeholder { color: var(--ptv-muted); opacity: 1; }
 .ptv-field-toggle { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: 4px; border-radius: 10px; color: var(--ptv-muted); transition: color 160ms, background-color 160ms; }
 
 .ptv-switch { position: relative; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; color: var(--ptv-text); cursor: pointer; user-select: none; }
 .ptv-switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.ptv-switch-track { position: relative; flex-shrink: 0; width: 42px; height: 24px; border: 1px solid var(--ptv-line); border-radius: 999px; background: var(--ptv-soft); transition: background-color 180ms, border-color 180ms; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-switch-track { position: relative; flex-shrink: 0; width: 42px; height: 24px; border: 1px solid var(--ptv-field-line); border-radius: 999px; background: var(--ptv-soft); transition: background-color 180ms, border-color 180ms; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .ptv-switch-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--ptv-panel); box-shadow: 0 1px 3px var(--ptv-media-bg-alpha-30); transition: transform 220ms var(--ptv-ease); }
 .ptv-switch input:checked + .ptv-switch-track { border-color: transparent; background: var(--ptv-action); }
-.ptv-switch input:checked + .ptv-switch-track::after { transform: translateX(18px); }
+.ptv-switch input:checked + .ptv-switch-track::after { transform: translateX(18px); background: var(--ptv-action-ink); }
 .ptv-switch input:focus-visible + .ptv-switch-track { outline: 2px solid var(--ptv-accent); outline-offset: 3px; }
 
 .ptv-login-error { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--ptv-media-bg-alpha-28); border-radius: 12px; background: var(--ptv-media-bg-alpha-7); color: var(--ptv-error); font-size: 14px; line-height: 1.5; }

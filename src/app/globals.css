@@ -403,16 +403,6 @@ input.tv-focusable:focus-visible,
   }
 }
 
-:root {
-  --skeleton-color: rgb(224 231 234);
-  --skeleton-highlight: rgb(243 246 248);
-}
-
-.dark {
-  --skeleton-color: rgb(24 33 38);
-  --skeleton-highlight: rgb(38 51 58);
-}
-
 /* ============================================================
    初始化加载样式（后台「个性化配置 → 初始化加载样式」可切换）
    html[data-loading-style] 由 layout.tsx 在服务端写入；播放页/直播页
