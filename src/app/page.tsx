@@ -751,7 +751,9 @@ function HomeClient() {
     { id: 'show', label: '综艺榜', moduleId: 'hotVarietyShows', href: '/douban?type=show', type: 'tv', items: hotVarietyShows },
     { id: 'duanju', label: '短剧榜', moduleId: 'hotDuanju', href: '/duanju', type: 'tv', items: hotDuanju },
   ];
-  const availableRankings = rankingGroups.filter((group) => enabledModules.has(group.moduleId));
+  const availableRankings = enabledHomeModules
+    .map((module) => rankingGroups.find((group) => group.moduleId === module.id))
+    .filter((group): group is HomeRankingGroup => group !== undefined);
   const activeRanking = availableRankings.find((group) => group.id === top10Tab) || availableRankings[0];
   const top10Items = activeRanking?.items.slice(0, 10) || [];
 
