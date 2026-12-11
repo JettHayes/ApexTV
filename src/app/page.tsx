@@ -5,7 +5,7 @@
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 import { readLocalSetting } from '@/lib/local-settings';
-import { ChevronRight, X } from 'lucide-react';
+import { ChevronRight, Play, Sparkles, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -37,6 +37,21 @@ const staggerIn = (index: number): React.CSSProperties => ({
   animationDelay: `${Math.min(index, 8) * 30}ms`,
   animationFillMode: 'backwards',
 });
+
+const BANGUMI_WEEKDAYS = [
+  { en: 'Mon', label: '周一' },
+  { en: 'Tue', label: '周二' },
+  { en: 'Wed', label: '周三' },
+  { en: 'Thu', label: '周四' },
+  { en: 'Fri', label: '周五' },
+  { en: 'Sat', label: '周六' },
+  { en: 'Sun', label: '周日' },
+] as const;
+
+const getTodayWeekdayEn = (): string => {
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return days[new Date().getDay()] || 'Mon';
+};
 
 // 首页模块配置接口
 interface HomeModule {
@@ -70,8 +85,11 @@ function HomeClient() {
     { id: 'hotVarietyShows', name: '热门综艺', enabled: true, order: 4 },
     { id: 'upcomingContent', name: '即将上映', enabled: true, order: 5 },
   ]);
-  const [activeHomeModule, setActiveHomeModule] = useState<string | null>(null);
+  const [top10Tab, setTop10Tab] = useState<'movie' | 'tv'>('movie');
+  const [selectedBangumiDay, setSelectedBangumiDay] = useState<string>(() => getTodayWeekdayEn());
+  const [todayWeekdayEn] = useState<string>(() => getTodayWeekdayEn());
   const [homeBannerEnabled, setHomeBannerEnabled] = useState(true);
+  const [bannerAvailable, setBannerAvailable] = useState(true);
   const [homeContinueWatchingEnabled, setHomeContinueWatchingEnabled] =
     useState(true);
 
@@ -206,6 +224,23 @@ function HomeClient() {
     remaining.delete('action');
     router.replace(remaining.size ? '/?' + remaining.toString() : '/', { scroll: false });
   }, [searchParams, router, aiEnabled]);
+
+  // 监听顶部导航触发的站内快捷事件（避免在首页重复 router.push）
+  useEffect(() => {
+    const onOpenAI = () => {
+      if (aiEnabled) setShowAIChat(true);
+    };
+    const onOpenDirectPlay = () => {
+      setDirectPlayUrl('');
+      setShowDirectPlayDialog(true);
+    };
+    window.addEventListener('apex-open-ai-chat', onOpenAI);
+    window.addEventListener('apex-open-direct-play', onOpenDirectPlay);
+    return () => {
+      window.removeEventListener('apex-open-ai-chat', onOpenAI);
+      window.removeEventListener('apex-open-direct-play', onOpenDirectPlay);
+    };
+  }, [aiEnabled]);
 
   const submitDirectPlay = async () => {
     const trimmed = directPlayUrl.trim();
@@ -527,33 +562,29 @@ function HomeClient() {
     localStorage.setItem('hasSeenAnnouncement', announcement); // 记录已查看弹窗
   };
 
-  // 渲染模块的函数
+  // 渲染独立多形态频道画廊模块（完全尊重后台 homeModules 开关与排序）
   const renderModule = (moduleId: string) => {
     switch (moduleId) {
       case 'hotMovies':
+        if (!loading && hotMovies.length === 0) return null;
         return (
-          <section key='hotMovies' className='ptv-content-in mb-8'>
-            <div className='mb-4 flex items-center justify-between'>
-              <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
-                热门电影
-              </h2>
-              <Link
-                href='/douban?type=movie'
-                className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors'
-              >
-                查看更多
-                <ChevronRight className='w-4 h-4 ml-1' />
+          <section key='hotMovies' className='f1-home-section f1-home-rail-section ptv-content-in'>
+            <div className='f1-section-head'>
+              <div className='f1-section-heading'>
+                <span className='f1-section-kicker'>IN THEATERS &amp; HOT</span>
+                <h2>热门电影</h2>
+              </div>
+              <Link href='/douban?type=movie' className='f1-section-more-link'>
+                <span>查看更多</span>
+                <ChevronRight className='h-4 w-4' aria-hidden='true' />
               </Link>
             </div>
             <ScrollableRow>
               {loading
                 ? Array.from({ length: 8 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className='apex-rail-item'
-                    >
-                      <div className='aspect-[2/3] bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse mb-2' />
-                      <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4' />
+                    <div key={index} className='apex-rail-item'>
+                      <div className='apex-skeleton aspect-[2/3] rounded-xl mb-2' />
+                      <div className='apex-skeleton h-4 rounded w-3/4' />
                     </div>
                   ))
                 : hotMovies.map((movie, index) => (
@@ -579,30 +610,34 @@ function HomeClient() {
         );
 
       case 'hotDuanju':
-        if (hotDuanju.length === 0) return <div key='hotDuanju-empty' className='f1-home-empty ptv-content-in' role='status'><strong>热播短剧</strong><p>{duanjuStatus}</p></div>;
+        if (!loading && hotDuanju.length === 0) {
+          return (
+            <section key='hotDuanju-empty' className='f1-home-section ptv-content-in'>
+              <div className='f1-home-empty' role='status'>
+                <strong>热播短剧</strong>
+                <p>{duanjuStatus}</p>
+              </div>
+            </section>
+          );
+        }
         return (
-          <section key='hotDuanju' className='ptv-content-in mb-8'>
-            <div className='mb-4 flex items-center justify-between'>
-              <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
-                热播短剧
-              </h2>
-              <Link
-                href='/duanju'
-                className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors'
-              >
-                查看更多
-                <ChevronRight className='w-4 h-4 ml-1' />
+          <section key='hotDuanju' className='f1-home-section f1-home-rail-section ptv-content-in'>
+            <div className='f1-section-head'>
+              <div className='f1-section-heading'>
+                <span className='f1-section-kicker'>SHORT DRAMA</span>
+                <h2>热播短剧</h2>
+              </div>
+              <Link href='/duanju' className='f1-section-more-link'>
+                <span>查看更多</span>
+                <ChevronRight className='h-4 w-4' aria-hidden='true' />
               </Link>
             </div>
             <ScrollableRow>
               {loading
                 ? Array.from({ length: 8 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className='apex-rail-item'
-                    >
-                      <div className='aspect-[2/3] bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse mb-2' />
-                      <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4' />
+                    <div key={index} className='apex-rail-item'>
+                      <div className='apex-skeleton aspect-[2/3] rounded-xl mb-2' />
+                      <div className='apex-skeleton h-4 rounded w-3/4' />
                     </div>
                   ))
                 : hotDuanju.map((duanju, index) => (
@@ -635,104 +670,111 @@ function HomeClient() {
           </section>
         );
 
-      case 'bangumiCalendar':
+      case 'bangumiCalendar': {
+        const dayAnimes =
+          bangumiCalendarData
+            .find((item) => item.weekday.en === selectedBangumiDay)
+            ?.items.filter((anime) => anime.images) || [];
         return (
-          <section key='bangumiCalendar' className='ptv-content-in mb-8'>
-            <div className='mb-4 flex items-center justify-between'>
-              <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
-                新番放送
-              </h2>
-              <Link
-                href='/douban?type=anime'
-                className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors'
-              >
-                查看更多
-                <ChevronRight className='w-4 h-4 ml-1' />
-              </Link>
-            </div>
-            <ScrollableRow>
-              {loading
-                ? Array.from({ length: 8 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className='apex-rail-item'
-                    >
-                      <div className='relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-gray-200 animate-pulse dark:bg-gray-800'>
-                        <div className='absolute inset-0 bg-gray-300 dark:bg-gray-700'></div>
-                      </div>
-                      <div className='mt-2 h-4 bg-gray-200 rounded animate-pulse dark:bg-gray-800'></div>
-                    </div>
-                  ))
-                : (() => {
-                    const today = new Date();
-                    const weekdays = [
-                      'Sun',
-                      'Mon',
-                      'Tue',
-                      'Wed',
-                      'Thu',
-                      'Fri',
-                      'Sat',
-                    ];
-                    const currentWeekday = weekdays[today.getDay()];
-                    const todayAnimes =
-                      bangumiCalendarData
-                        .find((item) => item.weekday.en === currentWeekday)
-                        ?.items.filter((anime) => anime.images) || [];
-
-                    return todayAnimes.map((anime, index) => (
-                      <div
-                        key={`${anime.id}-${index}`}
-                        className='ptv-fade-in apex-rail-item'
-                        style={staggerIn(index)}
+          <section key='bangumiCalendar' className='f1-home-section f1-home-rail-section ptv-content-in'>
+            <div className='f1-section-head f1-section-head--wrap'>
+              <div className='f1-section-heading'>
+                <span className='f1-section-kicker'>ANIME SCHEDULE</span>
+                <h2>番剧时刻表</h2>
+              </div>
+              <div className='f1-section-controls'>
+                <div className='f1-weekday-pills' role='tablist' aria-label='新番放送星期切换'>
+                  {BANGUMI_WEEKDAYS.map((day) => {
+                    const isSelected = selectedBangumiDay === day.en;
+                    const isToday = todayWeekdayEn === day.en;
+                    return (
+                      <button
+                        key={day.en}
+                        type='button'
+                        role='tab'
+                        aria-selected={isSelected}
+                        data-today={isToday ? 'true' : undefined}
+                        className='f1-weekday-pill'
+                        onClick={() => setSelectedBangumiDay(day.en)}
                       >
-                        <VideoCard
-                          from='douban'
-                          title={anime.name_cn || anime.name}
-                          poster={
-                            anime.images?.large ||
-                            anime.images?.common ||
-                            anime.images?.medium ||
-                            anime.images?.small ||
-                            anime.images?.grid ||
-                            ''
-                          }
-                          douban_id={anime.id}
-                          rate={anime.rating?.score?.toFixed(1) || ''}
-                          year={anime.air_date?.split('-')?.[0] || ''}
-                          isBangumi={true}
-                        />
-                      </div>
-                    ));
-                  })()}
-            </ScrollableRow>
+                        <span>{day.label}</span>
+                        {isToday && <span className='f1-weekday-dot' aria-hidden='true' />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <Link href='/douban?type=anime' className='f1-section-more-link'>
+                  <span>查看更多</span>
+                  <ChevronRight className='h-4 w-4' aria-hidden='true' />
+                </Link>
+              </div>
+            </div>
+            {loading ? (
+              <ScrollableRow>
+                {Array.from({ length: 8 }).map((_, index) => (
+                  <div key={index} className='apex-rail-item'>
+                    <div className='apex-skeleton aspect-[2/3] rounded-xl mb-2' />
+                    <div className='apex-skeleton h-4 rounded w-3/4' />
+                  </div>
+                ))}
+              </ScrollableRow>
+            ) : dayAnimes.length === 0 ? (
+              <div className='f1-home-empty' role='status'>
+                <strong>今日暂无新番更新</strong>
+                <p>可以点击上方其他星期查看本周放送排期。</p>
+              </div>
+            ) : (
+              <ScrollableRow key={selectedBangumiDay}>
+                {dayAnimes.map((anime, index) => (
+                  <div
+                    key={`${anime.id}-${index}`}
+                    className='ptv-fade-in apex-rail-item'
+                    style={staggerIn(index)}
+                  >
+                    <VideoCard
+                      from='douban'
+                      title={anime.name_cn || anime.name}
+                      poster={
+                        anime.images?.large ||
+                        anime.images?.common ||
+                        anime.images?.medium ||
+                        anime.images?.small ||
+                        anime.images?.grid ||
+                        ''
+                      }
+                      douban_id={anime.id}
+                      rate={anime.rating?.score?.toFixed(1) || ''}
+                      year={anime.air_date?.split('-')?.[0] || ''}
+                      isBangumi={true}
+                    />
+                  </div>
+                ))}
+              </ScrollableRow>
+            )}
           </section>
         );
+      }
 
       case 'hotTvShows':
+        if (!loading && hotTvShows.length === 0) return null;
         return (
-          <section key='hotTvShows' className='ptv-content-in mb-8'>
-            <div className='mb-4 flex items-center justify-between'>
-              <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
-                热门剧集
-              </h2>
-              <Link
-                href='/douban?type=tv'
-                className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors'
-              >
-                查看更多
-                <ChevronRight className='w-4 h-4 ml-1' />
+          <section key='hotTvShows' className='f1-home-section f1-home-rail-section ptv-content-in'>
+            <div className='f1-section-head'>
+              <div className='f1-section-heading'>
+                <span className='f1-section-kicker'>SERIES SPOTLIGHT</span>
+                <h2>热门剧集</h2>
+              </div>
+              <Link href='/douban?type=tv' className='f1-section-more-link'>
+                <span>查看更多</span>
+                <ChevronRight className='h-4 w-4' aria-hidden='true' />
               </Link>
             </div>
             <ScrollableRow>
               {loading
                 ? Array.from({ length: 8 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className='apex-rail-item'
-                    >
-                      <div className='aspect-[2/3] bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse mb-2' />
-                      <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4' />
+                    <div key={index} className='apex-rail-item'>
+                      <div className='apex-skeleton aspect-[2/3] rounded-xl mb-2' />
+                      <div className='apex-skeleton h-4 rounded w-3/4' />
                     </div>
                   ))
                 : hotTvShows.map((tvShow, index) => (
@@ -758,29 +800,25 @@ function HomeClient() {
         );
 
       case 'hotVarietyShows':
+        if (!loading && hotVarietyShows.length === 0) return null;
         return (
-          <section key='hotVarietyShows' className='ptv-content-in mb-8'>
-            <div className='mb-4 flex items-center justify-between'>
-              <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
-                热门综艺
-              </h2>
-              <Link
-                href='/douban?type=show'
-                className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors'
-              >
-                查看更多
-                <ChevronRight className='w-4 h-4 ml-1' />
+          <section key='hotVarietyShows' className='f1-home-section f1-home-rail-section ptv-content-in'>
+            <div className='f1-section-head'>
+              <div className='f1-section-heading'>
+                <span className='f1-section-kicker'>VARIETY SHOWS</span>
+                <h2>热门综艺</h2>
+              </div>
+              <Link href='/douban?type=show' className='f1-section-more-link'>
+                <span>查看更多</span>
+                <ChevronRight className='h-4 w-4' aria-hidden='true' />
               </Link>
             </div>
             <ScrollableRow>
               {loading
                 ? Array.from({ length: 8 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className='apex-rail-item'
-                    >
-                      <div className='aspect-[2/3] bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse mb-2' />
-                      <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4' />
+                    <div key={index} className='apex-rail-item'>
+                      <div className='apex-skeleton aspect-[2/3] rounded-xl mb-2' />
+                      <div className='apex-skeleton h-4 rounded w-3/4' />
                     </div>
                   ))
                 : hotVarietyShows.map((varietyShow, index) => (
@@ -808,19 +846,30 @@ function HomeClient() {
         );
 
       case 'upcomingContent':
-        if (upcomingContent.length === 0) return <div key='upcomingContent-empty' className='f1-home-empty ptv-content-in' role='status'><strong>即将上映</strong><p>{upcomingStatus}</p></div>;
+        if (!loading && upcomingContent.length === 0) {
+          return (
+            <section key='upcomingContent-empty' className='f1-home-section ptv-content-in'>
+              <div className='f1-home-empty' role='status'>
+                <strong>即将上映</strong>
+                <p>{upcomingStatus}</p>
+              </div>
+            </section>
+          );
+        }
         return (
-          <section key='upcomingContent' className='ptv-content-in mb-8'>
-            <div className='mb-4 flex items-center justify-between'>
-              <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
-                即将上映
-              </h2>
+          <section key='upcomingContent' className='f1-home-section f1-home-rail-section ptv-content-in'>
+            <div className='f1-section-head'>
+              <div className='f1-section-heading'>
+                <span className='f1-section-kicker'>COMING SOON</span>
+                <h2>即将上映</h2>
+              </div>
             </div>
             <ScrollableRow>
-              {upcomingContent.map((item) => (
+              {upcomingContent.map((item, index) => (
                 <div
                   key={`${item.media_type}-${item.id}`}
-                  className='apex-rail-item'
+                  className='ptv-fade-in apex-rail-item'
+                  style={staggerIn(index)}
                 >
                   <VideoCard
                     title={item.title}
@@ -848,106 +897,268 @@ function HomeClient() {
     }
   };
 
-  const enabledHomeModules = homeModules.filter((module) => module.enabled).sort((a, b) => a.order - b.order);
-  const visibleHomeModule = enabledHomeModules.find((module) => module.id === activeHomeModule) || enabledHomeModules[0];
+  const enabledHomeModules = homeModules
+    .filter((module) => module.enabled)
+    .sort((a, b) => a.order - b.order);
   const enabledModules = new Set(enabledHomeModules.map((module) => module.id));
-  const suggestedVideos = [
-    ...(enabledModules.has('hotTvShows') ? hotTvShows.map((item) => ({ item, kind: 'tv' as const, module: 'hotTvShows' })) : []),
-    ...(enabledModules.has('hotMovies') ? hotMovies.map((item) => ({ item, kind: 'movie' as const, module: 'hotMovies' })) : []),
-    ...(enabledModules.has('hotVarietyShows') ? hotVarietyShows.map((item) => ({ item, kind: 'tv' as const, module: 'hotVarietyShows' })) : []),
-  ];
-  const homePicks = suggestedVideos.filter((video) => video.module !== visibleHomeModule?.id).filter((video, index, list) =>
-    list.findIndex((candidate) => candidate.item.title === video.item.title && candidate.item.year === video.item.year) === index
-  );
 
-  const visibleModuleMoreHref =
-    visibleHomeModule?.id === 'hotMovies'
-      ? '/douban?type=movie'
-      : visibleHomeModule?.id === 'hotDuanju' && hotDuanju.length > 0
-      ? '/duanju'
-      : visibleHomeModule?.id === 'bangumiCalendar'
-      ? '/douban?type=anime'
-      : visibleHomeModule?.id === 'hotTvShows'
-      ? '/douban?type=tv'
-      : visibleHomeModule?.id === 'hotVarietyShows'
-      ? '/douban?type=show'
-      : null;
+  // 非对称编辑焦点双栏：从当前真实热映高分影片/剧集中精选 4 部（1 大 3 小），打破常规竖卡平铺
+  const editorialPool = [
+    ...(enabledModules.has('hotMovies')
+      ? hotMovies.map((item) => ({ item, kind: 'movie' as const, badge: '口碑电影' }))
+      : []),
+    ...(enabledModules.has('hotTvShows')
+      ? hotTvShows.map((item) => ({ item, kind: 'tv' as const, badge: '热播剧集' }))
+      : []),
+    ...(enabledModules.has('hotVarietyShows')
+      ? hotVarietyShows.map((item) => ({ item, kind: 'tv' as const, badge: '热门综艺' }))
+      : []),
+  ]
+    .filter((entry) => Boolean(entry.item?.title && entry.item?.poster))
+    .filter(
+      (entry, index, list) =>
+        list.findIndex(
+          (candidate) =>
+            candidate.item.title === entry.item.title &&
+            candidate.item.year === entry.item.year
+        ) === index
+    )
+    .sort((a, b) => (Number(b.item.rate) || 0) - (Number(a.item.rate) || 0));
+
+  const editorialLead = editorialPool[0] || null;
+  const editorialSide = editorialPool.slice(1, 4);
+
+  // Top 10 镂空大数字热榜（电影榜 / 剧集榜切换）
+  const hasMovieTop = enabledModules.has('hotMovies') && hotMovies.length > 0;
+  const hasTvTop = enabledModules.has('hotTvShows') && hotTvShows.length > 0;
+  const effectiveTop10Tab: 'movie' | 'tv' =
+    top10Tab === 'movie'
+      ? hasMovieTop
+        ? 'movie'
+        : 'tv'
+      : hasTvTop
+      ? 'tv'
+      : 'movie';
+  const top10Items = (
+    effectiveTop10Tab === 'movie' ? hotMovies : hotTvShows
+  ).slice(0, 10);
 
   return (
-    <PageLayout>
+    <PageLayout immersiveHeader={homeBannerEnabled && bannerAvailable}>
       <FireworksCanvas />
-      {/* TMDB 热门轮播图 */}
+      {/* 全画幅影院轮播舞台 */}
       {homeBannerEnabled && (
-        <div className='ptv-home-hero-wrap f1-home-hero'>
-          <BannerCarousel delayLoad={true} />
+        <div hidden={!bannerAvailable} className='ptv-home-hero-wrap f1-home-hero f1-home-hero--fullbleed'>
+          <BannerCarousel delayLoad={true} onAvailabilityChange={setBannerAvailable} />
         </div>
       )}
 
-      <div className='ptv-home-content f1-home-content overflow-visible'>
+      <div
+        className='ptv-home-content f1-home-content overflow-visible'
+        data-no-banner={homeBannerEnabled && bannerAvailable ? undefined : 'true'}
+      >
         <div className='w-full mx-auto'>
-          {/* 首页内容 */}
-          <>
-            {/* 源站寻片和AI问片入口 */}
-            {/* 继续观看 */}
-            {homeContinueWatchingEnabled && <ContinueWatching />}
+          {/* 1. 16:9 宽屏继续观看 */}
+          {homeContinueWatchingEnabled && <ContinueWatching />}
 
-            {/* 根据配置动态渲染首页模块 */}
-            {visibleHomeModule && (
-              <div className='f1-home-recommendations'>
-                <div className='f1-home-recommendations-heading'>
-                  <div className='f1-home-heading-lead'>
-                    <h2>正在热播</h2>
-                    {visibleModuleMoreHref && (
-                      <Link
-                        href={visibleModuleMoreHref}
-                        className='f1-home-more-link f1-home-more-link--mobile'
-                      >
-                        查看更多
-                        <ChevronRight className='h-4 w-4' />
-                      </Link>
-                    )}
-                  </div>
-                  <div className='f1-home-tabs' role='group' aria-label='首页推荐分类'>
-                    {enabledHomeModules.map((module) => (
-                      <button
-                        key={module.id}
-                        type='button'
-                        aria-pressed={visibleHomeModule.id === module.id}
-                        onClick={() => setActiveHomeModule(module.id)}
-                      >
-                        {module.name}
-                      </button>
-                    ))}
-                  </div>
-                  {visibleModuleMoreHref && (
-                    <Link
-                      href={visibleModuleMoreHref}
-                      className='f1-home-more-link f1-home-more-link--desktop'
-                    >
-                      查看更多
-                      <ChevronRight className='h-4 w-4' />
-                    </Link>
-                  )}
+          {/* 2. 非对称编辑焦点双栏（左宽幅主推 + 右 3 张精装卡） */}
+          {editorialLead && editorialSide.length > 0 && (
+            <section className='f1-home-section f1-editorial-section ptv-content-in' aria-label='编辑精选'>
+              <div className='f1-section-head'>
+                <div className='f1-section-heading'>
+                  <span className='f1-section-kicker'>EDITORIAL CURATION</span>
+                  <h2>编辑精选 · 高分焦点</h2>
                 </div>
-                {renderModule(visibleHomeModule.id)}
+                <Link
+                  href={editorialLead.kind === 'movie' ? '/douban?type=movie' : '/douban?type=tv'}
+                  className='f1-section-more-link'
+                >
+                  <span>探索更多</span>
+                  <ChevronRight className='h-4 w-4' aria-hidden='true' />
+                </Link>
               </div>
-            )}
-            {homePicks.length > 0 && (
-              <section className='f1-home-picks-section' aria-label='为你推荐'>
-                <h2>为你推荐</h2>
-                <ScrollableRow scrollDistance={640} bottomPadding='pb-1'>
-                  {homePicks.map(({ item, kind }) => (
-                    <Link key={item.id + kind} href={{ pathname: '/play', query: { title: item.title, year: item.year, stype: kind } }} prefetch={false} className='f1-home-pick'>
-                      <img src={processImageUrl(item.poster)} alt='' loading='lazy' />
-                      <span className='f1-home-pick-copy'><strong>{item.title}</strong><small>{kind === 'movie' ? '电影' : '剧集'}{item.year ? ' · ' + item.year : ''}</small>{Number(item.rate) > 0 && <span className='f1-home-pick-rating'>★ {item.rate}</span>}</span>
+
+              <div className='f1-editorial-grid'>
+                <Link
+                  href={{
+                    pathname: '/play',
+                    query: {
+                      title: editorialLead.item.title,
+                      year: editorialLead.item.year,
+                      stype: editorialLead.kind,
+                    },
+                  }}
+                  prefetch={false}
+                  className='f1-editorial-lead'
+                >
+                  <img
+                    src={processImageUrl(editorialLead.item.poster)}
+                    alt={editorialLead.item.title}
+                    className='f1-editorial-lead-bg'
+                    loading='lazy'
+                  />
+                  <img
+                    src={processImageUrl(editorialLead.item.poster)}
+                    alt=''
+                    aria-hidden='true'
+                    className='f1-editorial-lead-poster'
+                    loading='lazy'
+                  />
+                  <div className='f1-editorial-lead-scrim' aria-hidden='true' />
+                  <div className='f1-editorial-lead-copy'>
+                    <span className='f1-editorial-badge'>
+                      {editorialLead.badge}
+                      {Number(editorialLead.item.rate) > 0 && (
+                        <>
+                          {' · '}
+                          <Star className='inline h-3 w-3 fill-current -mt-0.5' aria-hidden='true' />{' '}
+                          {editorialLead.item.rate}
+                        </>
+                      )}
+                    </span>
+                    <h3>{editorialLead.item.title}</h3>
+                    <p>
+                      {editorialLead.item.year ? `${editorialLead.item.year} · ` : ''}
+                      {editorialLead.kind === 'movie' ? '精选高分院线与口碑电影，即点即播' : '高口碑人气热播剧集，全集流畅追看'}
+                    </p>
+                    <span className='f1-editorial-cta'>
+                      <Play className='h-3.5 w-3.5 fill-current' aria-hidden='true' />
+                      立即播放
+                    </span>
+                  </div>
+                </Link>
+
+                <div className='f1-editorial-side'>
+                  {editorialSide.map(({ item, kind, badge }) => (
+                    <Link
+                      key={`${kind}-${item.id}`}
+                      href={{
+                        pathname: '/play',
+                        query: {
+                          title: item.title,
+                          year: item.year,
+                          stype: kind,
+                        },
+                      }}
+                      prefetch={false}
+                      className='f1-editorial-mini'
+                    >
+                      <div className='f1-editorial-mini-thumb'>
+                        <img
+                          src={processImageUrl(item.poster)}
+                          alt={item.title}
+                          loading='lazy'
+                        />
+                      </div>
+                      <div className='f1-editorial-mini-copy'>
+                        <span className='f1-editorial-mini-tag'>
+                          {badge}
+                          {Number(item.rate) > 0 ? ` · ★ ${item.rate}` : ''}
+                        </span>
+                        <h4>{item.title}</h4>
+                        <span className='f1-editorial-mini-meta'>
+                          {item.year || (kind === 'movie' ? '热门电影' : '热门剧集')}
+                        </span>
+                      </div>
                     </Link>
                   ))}
-                </ScrollableRow>
-              </section>
-            )}
+                </div>
+              </div>
+            </section>
+          )}
 
+          {/* 3. 今日热门 Top 10 镂空大数字榜单 */}
+          {(hasMovieTop || hasTvTop) && top10Items.length > 0 && (
+            <section className='f1-home-section f1-top10-section ptv-content-in' aria-label='今日热门榜单'>
+              <div className='f1-section-head f1-section-head--wrap'>
+                <div className='f1-section-heading'>
+                  <span className='f1-section-kicker'>TOP TRENDING</span>
+                  <h2>今日热门榜单</h2>
+                </div>
+                <div className='f1-section-controls'>
+                  {hasMovieTop && hasTvTop && (
+                    <div className='f1-top10-switch' role='tablist' aria-label='榜单分类切换'>
+                      <button
+                        type='button'
+                        role='tab'
+                        aria-selected={effectiveTop10Tab === 'movie'}
+                        onClick={() => setTop10Tab('movie')}
+                      >
+                        电影榜
+                      </button>
+                      <button
+                        type='button'
+                        role='tab'
+                        aria-selected={effectiveTop10Tab === 'tv'}
+                        onClick={() => setTop10Tab('tv')}
+                      >
+                        剧集榜
+                      </button>
+                    </div>
+                  )}
+                  <Link
+                    href={effectiveTop10Tab === 'movie' ? '/douban?type=movie' : '/douban?type=tv'}
+                    className='f1-section-more-link'
+                  >
+                    <span>完整榜单</span>
+                    <ChevronRight className='h-4 w-4' aria-hidden='true' />
+                  </Link>
+                </div>
+              </div>
 
-          </>
+              <ScrollableRow key={effectiveTop10Tab} scrollDistance={720}>
+                {top10Items.map((item, index) => (
+                  <div
+                    key={`${effectiveTop10Tab}-${item.id}`}
+                    className='f1-rank-card ptv-fade-in'
+                    style={staggerIn(index)}
+                  >
+                    <span className='f1-rank-num' aria-hidden='true'>
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <div className='f1-rank-media'>
+                      <VideoCard
+                        id={item.id}
+                        poster={item.poster}
+                        title={item.title}
+                        year={item.year}
+                        rate={item.rate}
+                        type={effectiveTop10Tab}
+                        from='douban'
+                        douban_id={item.id ? parseInt(item.id) : undefined}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </ScrollableRow>
+            </section>
+          )}
+
+          {/* 4. 独立多形态频道画廊（按后台配置顺序完整展开，不再隐藏在单 Tab 内） */}
+          <div className='f1-home-gallery'>
+            {enabledHomeModules.map((module) => renderModule(module.id))}
+          </div>
+
+          {/* 5. AI 观影领航员收尾横幅 */}
+          {aiEnabled && (
+            <section className='f1-home-section f1-ai-curator-banner ptv-content-in' aria-label='AI 观影领航员'>
+              <div className='f1-ai-curator-copy'>
+                <span className='f1-section-kicker'>AI NAVIGATOR</span>
+                <h3>不知道今晚看什么？让「观影领航员」为你定制片单</h3>
+                <p>结合你的观影口味、可用时间与实时口碑精准选片，默认防剧透，支持多端云同步历史记录。</p>
+              </div>
+              <div className='f1-ai-curator-actions'>
+                <button
+                  type='button'
+                  className='f1-ai-curator-cta'
+                  onClick={() => setShowAIChat(true)}
+                >
+                  <Sparkles className='h-4 w-4' aria-hidden='true' />
+                  <span>启动 AI 问片</span>
+                </button>
+              </div>
+            </section>
+          )}
         </div>
       </div>
 

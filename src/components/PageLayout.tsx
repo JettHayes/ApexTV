@@ -9,22 +9,23 @@ import { recordNavigation } from './BackButton';
 import ChannelToolbar from './ChannelToolbar';
 import MobileBottomNav from './MobileBottomNav';
 import MobileHeader from './MobileHeader';
-import Sidebar from './Sidebar';
 
 interface PageLayoutProps {
   children: React.ReactNode;
   activePath?: string;
   hideNavigation?: boolean; // 控制是否隐藏顶部和底部导航栏
   navigationMode?: 'default' | 'workspace';
+  immersiveHeader?: boolean;
 }
 
-const PageLayout = ({ children, activePath = '/', hideNavigation = false, navigationMode = 'default' }: PageLayoutProps) => {
+const PageLayout = ({ children, activePath = '/', hideNavigation = false, navigationMode = 'default', immersiveHeader = false }: PageLayoutProps) => {
   const router = useRouter();
   const pathname = usePathname();
   const [backgroundImage, setBackgroundImage] = useState('');
   const shouldShowSharedBackground = !hideNavigation && activePath !== '/play' && !pathname.startsWith('/watch-room/screen');
   const page = pathname === '/' ? 'home' : pathname.startsWith('/search') ? 'search' : pathname.startsWith('/music') ? 'music' : pathname.startsWith('/books') || pathname.startsWith('/manga') ? 'reading' : pathname.startsWith('/private-library') || pathname.startsWith('/my/') ? 'library' : pathname.startsWith('/watch-room/screen') ? 'screen-room' : pathname.startsWith('/play') ? 'play' : pathname.startsWith('/live') || pathname.startsWith('/web-live') ? 'live' : pathname.startsWith('/admin') ? 'admin' : 'other';
-  const hasSidebar = !hideNavigation && !['/play', '/live', '/web-live', '/duanju/play', '/watch-room/screen', '/watch-room/music', '/admin'].some((path) => pathname === path || pathname.startsWith(path + '/'));
+  // 全站桌面端统一采用顶部悬浮 Mega-Menu 导航，释放全宽影院画幅；移动端保持 MobileHeader + MobileBottomNav
+  const hasSidebar = false;
   const showBackButton = ['/play', '/live', '/web-live'].some((path) => pathname === path || pathname.startsWith(path + '/'));
 
   useEffect(() => {
@@ -99,11 +100,10 @@ const PageLayout = ({ children, activePath = '/', hideNavigation = false, naviga
         )}
 
         {/* 主要布局容器 */}
-        <div className={'relative z-10 flex w-full min-h-screen flex-col' + (hasSidebar ? ' md:flex-row' : '')}>
-          {hasSidebar && <Sidebar activePath={activePath} />}
+        <div className='relative z-10 flex w-full min-h-screen flex-col'>
           {/* 主内容区域 */}
           <div className='relative min-w-0 flex-1'>
-            {!hideNavigation && !hasSidebar && <ChannelToolbar sidebar={false} />}
+            {!hideNavigation && <ChannelToolbar sidebar={false} overHero={immersiveHeader} />}
 
             {/* 主内容 */}
             <main
