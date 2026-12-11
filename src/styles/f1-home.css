@@ -39,7 +39,8 @@
   height: clamp(680px, 96dvh, 1140px);
 }
 
-/* A single full-width image avoids visible contain-frame edges. */
+.f1-home-hero .f1-hero-backdrop-ambient { display: none; }
+
 .f1-home-hero .f1-hero-backdrop-stage {
   position: absolute;
   inset: 0;
@@ -54,6 +55,33 @@
   height: 100%;
   object-fit: cover;
   object-position: center top;
+}
+
+@media (min-width: 1024px) {
+  .f1-home-hero .f1-hero-backdrop-ambient {
+    display: block;
+    position: absolute;
+    inset: -24px;
+    width: calc(100% + 48px);
+    height: calc(100% + 48px);
+    object-fit: cover;
+    filter: blur(24px) brightness(.65);
+    pointer-events: none;
+  }
+
+  /* Feather the intrinsic image box, not an independently sized stage. */
+  .f1-home-hero .f1-hero-backdrop-main {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: auto;
+    height: 110%;
+    max-width: 85%;
+    object-fit: contain;
+    object-position: right top;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%);
+    mask-image: linear-gradient(90deg, transparent, #000 24%);
+  }
 }
 
 /* Sculpted Cinema Scrim — blends bottom seamlessly into page background */
