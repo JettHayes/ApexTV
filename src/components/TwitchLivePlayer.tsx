@@ -88,7 +88,7 @@ export default function TwitchLivePlayer({
   const [blocked, setBlocked] = useState(false);
   const [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const readyTimer = useRef<ReturnType<typeof setTimeout>>();
+  const readyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;

@@ -188,6 +188,15 @@ export async function isIndexedDBVideoDownloaded(
   return Boolean(manifest?.completed && manifest.segmentCount > 0);
 }
 
+function toBlobBytes(data: ArrayBuffer | Uint8Array): Uint8Array<ArrayBuffer> {
+  if (data instanceof Uint8Array) {
+    const copy = new Uint8Array(data.byteLength);
+    copy.set(data);
+    return copy;
+  }
+  return new Uint8Array(data);
+}
+
 export async function saveIndexedDBVideoSegment(input: {
   cacheKey: string;
   index: number;
@@ -198,7 +207,7 @@ export async function saveIndexedDBVideoSegment(input: {
   const blob =
     input.data instanceof Blob
       ? input.data
-      : new Blob([input.data], { type: input.mimeType || 'video/MP2T' });
+      : new Blob([toBlobBytes(input.data)], { type: input.mimeType || 'video/MP2T' });
 
   const record: IndexedDBVideoSegmentRecord = {
     id: makeSegmentId(input.cacheKey, input.index),
@@ -231,7 +240,7 @@ export async function saveIndexedDBVideoAsset(input: {
   const blob =
     input.data instanceof Blob
       ? input.data
-      : new Blob([input.data], {
+      : new Blob([toBlobBytes(input.data)], {
           type: input.mimeType || 'application/octet-stream',
         });
 

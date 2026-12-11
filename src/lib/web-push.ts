@@ -128,7 +128,9 @@ async function fetchWebPushEndpoint(
     if (proxy) {
       console.warn('WEB_PUSH_PROXY is ignored in Cloudflare runtime; use WEB_PUSH_BASEURL instead.');
     }
-    return fetch(requestUrl, init) as Promise<Response>;
+    const body = new Uint8Array(init.body.byteLength);
+    body.set(init.body);
+    return fetch(requestUrl, { ...init, body }) as Promise<Response>;
   }
 
   const fetchOptions: any = {
@@ -278,7 +280,7 @@ function hkdf(secret: Buffer, salt: Buffer, info: Buffer | string, length: numbe
   const prk = crypto.createHmac('sha256', salt).update(secret).digest();
   const infoBuffer = Buffer.isBuffer(info) ? info : Buffer.from(info);
   const blocks: Buffer[] = [];
-  let previous = Buffer.alloc(0);
+  let previous: Buffer = Buffer.alloc(0);
   let counter = 1;
 
   while (Buffer.concat(blocks).length < length) {

@@ -26,14 +26,7 @@ const createNextConfig = (phase) => {
   const nextConfig = {
   // Cloudflare Pages 不支持 standalone，使用默认输出
   output: isEdgeBuild ? undefined : 'standalone',
-  eslint: {
-    dirs: ['src'],
-    // 在生产构建时忽略 ESLint 错误
-    ignoreDuringBuilds: true,
-  },
-
   reactStrictMode: false,
-  swcMinify: true,
 
   // OpenNext/esbuild 使用 workerd condition 解析依赖。
   // @libsql/* 等包有 workerd 专用入口（如 web.cjs），Next NFT 默认只追踪 node 入口，
@@ -49,17 +42,8 @@ const createNextConfig = (phase) => {
   ],
 
   experimental: {
-    instrumentationHook: process.env.NODE_ENV === 'production' && !isEdgeBuild,
     optimizePackageImports: optimizedPackageImports,
     webpackBuildWorker: !isEdgeBuild,
-    // Next 14.2 仍可能读取此字段；与 serverExternalPackages 保持一致
-    serverComponentsExternalPackages: [
-      '@libsql/client',
-      '@libsql/hrana-client',
-      '@libsql/isomorphic-ws',
-      '@libsql/isomorphic-fetch',
-      'libsql',
-    ],
   },
 
   // Uncoment to add domain whitelist

@@ -54,7 +54,9 @@ export async function GET(request: NextRequest) {
     const cacheKey = crypto.createHash('sha1').update(`${sourceId}|${url}|${JSON.stringify(imageOptions)}`).digest('hex');
     const cached = imageCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now() && !request.headers.get('range')) {
-      return new NextResponse(cached.data, { headers: { 'Content-Type': cached.contentType, 'Cache-Control': 'public, max-age=86400' } });
+      const cachedBytes = new Uint8Array(cached.data.byteLength);
+      cachedBytes.set(cached.data);
+      return new NextResponse(cachedBytes, { headers: { 'Content-Type': cached.contentType, 'Cache-Control': 'public, max-age=86400' } });
     }
     const range = request.headers.get('range');
     if (range) headers.Range = range;

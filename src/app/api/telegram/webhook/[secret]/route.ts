@@ -10,8 +10,9 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { secret: string } }
+  context: { params: Promise<{ secret: string }> }
 ) {
+  const params = await context.params;
   if (!(await validateTelegramWebhookRequest(request, params.secret))) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }

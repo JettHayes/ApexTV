@@ -846,7 +846,9 @@ export class M3U8Downloader {
     }
 
     try {
-      return task.aesConf.decryption.decrypt(data, 0, iv.buffer, true);
+      const ivBytes = new Uint8Array(iv.byteLength);
+      ivBytes.set(iv);
+      return task.aesConf.decryption.decrypt(data, 0, ivBytes.buffer, true);
     } catch (error) {
       console.error('AES 解密失败:', error);
       return data;

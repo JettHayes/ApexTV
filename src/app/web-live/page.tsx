@@ -78,7 +78,7 @@ export default function WebLivePage() {
   const [selectionNotice, setSelectionNotice] = useState('');
   const [showAdvancedPlayback, setShowAdvancedPlayback] = useState(false);
   const preferenceRef = useRef<WebLivePreference | null>(null);
-  const stablePlaybackTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const stablePlaybackTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const originalVideoUrl = playback?.variants?.find(item => item.id === selectedVariant)?.originalUrl || playback?.originalUrl || '';
   const managedStream = !!currentSource && isManagedWebLivePlatform(currentSource.platform);
