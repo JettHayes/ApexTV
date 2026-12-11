@@ -7,17 +7,20 @@ interface ScrollableRowProps {
   children: React.ReactNode;
   scrollDistance?: number;
   bottomPadding?: string;
+  pageSize?: number;
 }
 
 export default function ScrollableRow({
   children,
   scrollDistance = 1000,
   bottomPadding = 'pb-12 sm:pb-14',
+  pageSize,
 }: ScrollableRowProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [showLeftScroll, setShowLeftScroll] = useState(false);
   const [showRightScroll, setShowRightScroll] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const pendingScrollRef = useRef<number | null>(null);
 
   const checkScroll = () => {
     if (containerRef.current) {
@@ -31,31 +34,46 @@ export default function ScrollableRow({
 
       setShowRightScroll(canScrollRight);
       setShowLeftScroll(canScrollLeft);
+      if (pendingScrollRef.current !== null && Math.abs(scrollLeft - pendingScrollRef.current) < 1) pendingScrollRef.current = null;
     }
   };
 
   useEffect(() => {
-    // 多次延迟检查，确保内容已完全渲染
-    checkScroll();
-
-    // 监听窗口大小变化
-    window.addEventListener('resize', checkScroll);
-
-    // 创建一个 ResizeObserver 来监听容器大小变化
-    const resizeObserver = new ResizeObserver(() => {
-      // 延迟执行检查
+    const layoutRow = () => {
+      const container = containerRef.current;
+      if (!container || !container.clientWidth) return;
+      if (pageSize) {
+        const styles = getComputedStyle(container);
+        const gap = parseFloat(styles.columnGap) || 0;
+        const minCardWidth = parseFloat(styles.getPropertyValue('--rail-card-min')) || 160;
+        const available = container.clientWidth - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0);
+        const columns = Math.max(1, Math.min(pageSize, Math.floor((available + gap) / (minCardWidth + gap))));
+        const previousColumns = parseInt(styles.getPropertyValue('--rail-columns'), 10);
+        if (columns !== previousColumns) {
+          const first = container.children[0] as HTMLElement | undefined;
+          const visibleIndex = first ? Math.round(container.scrollLeft / (first.offsetWidth + gap)) : 0;
+          container.style.setProperty('--rail-columns', String(columns));
+          pendingScrollRef.current = null;
+          const items = Array.from(container.children) as HTMLElement[];
+          const anchor = items[Math.min(items.length - 1, Math.floor(visibleIndex / columns) * columns)];
+          container.scrollTo({ left: anchor ? Math.max(0, anchor.offsetLeft - items[0].offsetLeft) : 0, behavior: 'auto' });
+        }
+      }
       checkScroll();
-    });
+    };
+    layoutRow();
+    window.addEventListener('resize', layoutRow);
+    const resizeObserver = new ResizeObserver(layoutRow);
 
     if (containerRef.current) {
       resizeObserver.observe(containerRef.current);
     }
 
     return () => {
-      window.removeEventListener('resize', checkScroll);
+      window.removeEventListener('resize', layoutRow);
       resizeObserver.disconnect();
     };
-  }, [children]); // 依赖 children，当子组件变化时重新检查
+  }, [children, pageSize]);
 
   // 添加一个额外的效果来监听子组件的变化
   useEffect(() => {
@@ -79,30 +97,37 @@ export default function ScrollableRow({
     };
   }, []);
 
-  const handleScrollRightClick = () => {
-    if (containerRef.current) {
-      containerRef.current.scrollBy({
-        left: scrollDistance,
-        behavior: smoothScrollBehavior(),
-      });
+  const scrollPage = (direction: 1 | -1) => {
+    const container = containerRef.current;
+    if (!container) return;
+    if (!pageSize) {
+      container.scrollBy({ left: direction * scrollDistance, behavior: smoothScrollBehavior() });
+      return;
     }
+    const columns = Math.max(1, parseInt(getComputedStyle(container).getPropertyValue('--rail-columns'), 10) || pageSize);
+    const items = Array.from(container.children) as HTMLElement[];
+    const firstLeft = items[0]?.offsetLeft || 0;
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    const stops = items.filter((_, index) => index % columns === 0)
+      .map((item) => Math.min(maxScroll, Math.max(0, item.offsetLeft - firstLeft)));
+    const current = Math.min(maxScroll, pendingScrollRef.current ?? container.scrollLeft);
+    const target = direction > 0
+      ? stops.find((left) => left > current + 1) ?? maxScroll
+      : stops.slice().reverse().find((left) => left < current - 1) ?? 0;
+    pendingScrollRef.current = target;
+    container.scrollTo({ left: target, behavior: smoothScrollBehavior() });
   };
 
-  const handleScrollLeftClick = () => {
-    if (containerRef.current) {
-      containerRef.current.scrollBy({
-        left: -scrollDistance,
-        behavior: smoothScrollBehavior(),
-      });
-    }
-  };
+  const handleScrollRightClick = () => scrollPage(1);
+  const handleScrollLeftClick = () => scrollPage(-1);
 
-  const leftArrowVisible = isHovered && showLeftScroll;
-  const rightArrowVisible = isHovered && showRightScroll;
+  const leftArrowVisible = (isHovered || !!pageSize) && showLeftScroll;
+  const rightArrowVisible = (isHovered || !!pageSize) && showRightScroll;
 
   return (
     <div
-      className='apex-media-rail relative'
+      className={`apex-media-rail relative${pageSize ? ' apex-paged-rail' : ''}`}
+      style={pageSize ? { '--rail-page-size': pageSize } as React.CSSProperties : undefined}
       onMouseEnter={() => {
         setIsHovered(true);
         // 当鼠标进入时重新检查一次
@@ -112,8 +137,9 @@ export default function ScrollableRow({
     >
       <div
         ref={containerRef}
-        className={`flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide py-1.5 sm:py-2 ${bottomPadding} px-1`}
+        className={`apex-rail-track flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide py-1.5 sm:py-2 ${bottomPadding} px-1`}
         onScroll={checkScroll}
+        onPointerDown={() => { pendingScrollRef.current = null; }}
       >
         {children}
       </div>
