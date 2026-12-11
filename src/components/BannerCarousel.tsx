@@ -81,8 +81,6 @@ export default function BannerCarousel({
   const [isOnscreen, setIsOnscreen] = useState(true);
   const heroRef = useRef<HTMLElement>(null);
   const railListRef = useRef<HTMLDivElement>(null);
-  const isRailHoveredRef = useRef(false);
-  const skipRailAutoScrollRef = useRef(false);
   const railHoverTimerRef = useRef<number | null>(null);
   const prevIndexRef = useRef(0);
   const [leavingIndex, setLeavingIndex] = useState<number | null>(null);
@@ -514,28 +512,28 @@ export default function BannerCarousel({
     touchEndX.current = 0;
   };
 
-  // 轮播自动切换时，在右下角胶片选片条内平滑横滚到可见区域；
-  // 鼠标悬停/手动操作时不自动滚动，避免悬停边缘触发连锁滚动
+  // 所有选片方式共用可见性校正，并在首次载入、尺寸变化时重新对齐。
   useEffect(() => {
-    if (skipRailAutoScrollRef.current) {
-      skipRailAutoScrollRef.current = false;
-      return;
-    }
-    if (isRailHoveredRef.current) return;
     const rail = railListRef.current;
     if (!rail) return;
-    const activeEl = rail.children[currentIndex] as HTMLElement | undefined;
-    if (!activeEl) return;
-    const itemLeft = activeEl.offsetLeft;
-    const itemRight = itemLeft + activeEl.offsetWidth;
-    const viewLeft = rail.scrollLeft;
-    const viewRight = viewLeft + rail.clientWidth;
-    if (itemLeft < viewLeft) {
-      rail.scrollTo({ left: Math.max(0, itemLeft - 8), behavior: reducedMotion ? 'auto' : 'smooth' });
-    } else if (itemRight > viewRight) {
-      rail.scrollTo({ left: itemRight - rail.clientWidth + 8, behavior: reducedMotion ? 'auto' : 'smooth' });
-    }
-  }, [currentIndex, reducedMotion]);
+    const keepActiveVisible = () => {
+      const activeEl = rail.children[currentIndex] as HTMLElement | undefined;
+      if (!activeEl) return;
+      const itemLeft = activeEl.offsetLeft;
+      const itemRight = itemLeft + activeEl.offsetWidth;
+      const viewLeft = rail.scrollLeft;
+      const viewRight = viewLeft + rail.clientWidth;
+      if (itemLeft < viewLeft) {
+        rail.scrollTo({ left: Math.max(0, itemLeft - 8), behavior: reducedMotion ? 'auto' : 'smooth' });
+      } else if (itemRight > viewRight) {
+        rail.scrollTo({ left: itemRight - rail.clientWidth + 8, behavior: reducedMotion ? 'auto' : 'smooth' });
+      }
+    };
+    keepActiveVisible();
+    const observer = new ResizeObserver(keepActiveVisible);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [currentIndex, reducedMotion, isLoading, shouldLoad, items.length]);
 
   if (isLoading || !shouldLoad) {
     return (
@@ -772,12 +770,8 @@ export default function BannerCarousel({
             className='f1-hero-filmstrip'
             aria-label='精选胶片选片条'
             onClick={(e) => e.stopPropagation()}
-            onMouseEnter={() => {
-              isRailHoveredRef.current = true;
-            }}
             onMouseLeave={() => {
               clearRailHoverTimer();
-              isRailHoveredRef.current = false;
             }}
           >
             <div className='f1-filmstrip-bar'>
@@ -841,7 +835,6 @@ export default function BannerCarousel({
                       if (index !== currentIndex) {
                         railHoverTimerRef.current = window.setTimeout(() => {
                           railHoverTimerRef.current = null;
-                          skipRailAutoScrollRef.current = true;
                           goToSlide(index);
                         }, 90);
                       }
@@ -853,7 +846,6 @@ export default function BannerCarousel({
                       if (index === currentIndex) {
                         handlePlay(item.title);
                       } else {
-                        skipRailAutoScrollRef.current = true;
                         goToSlide(index);
                       }
                     }}
