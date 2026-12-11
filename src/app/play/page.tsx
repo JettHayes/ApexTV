@@ -12205,6 +12205,7 @@ function PlayPageClient() {
       {detail && (
         <DetailPanel
           isOpen={showDetailPanel}
+          preferredSource='douban'
           onClose={() => setShowDetailPanel(false)}
           title={detail.title}
           poster={detail.poster}

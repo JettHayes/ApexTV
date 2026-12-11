@@ -1,6 +1,6 @@
 'use client';
 
-import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
+import { AppRequestError, formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 
 import {
@@ -21,6 +21,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { getBangumiSubject, getBangumiSubjectUrl } from '@/lib/bangumi.client';
+import { DoubanDetailCandidate, matchDoubanDetailId } from '@/lib/detail-source';
 import { motionDuration, smoothScrollBehavior } from '@/lib/motion';
 import { appendSpecialSourceParam } from '@/lib/special-source.client';
 import { getTMDBImageUrl } from '@/lib/tmdb.client';
@@ -28,6 +29,7 @@ import { processImageUrl } from '@/lib/utils';
 
 import ImageViewer from '@/components/ImageViewer';
 import ProxyImage from '@/components/ProxyImage';
+import { useSite } from '@/components/SiteProvider';
 
 interface DetailPanelProps {
   isOpen: boolean;
@@ -38,6 +40,7 @@ interface DetailPanelProps {
   bangumiId?: number;
   isBangumi?: boolean;
   tmdbId?: number;
+  preferredSource?: 'douban';
   type?: 'movie' | 'tv';
   year?: string;
   seasonNumber?: number;
@@ -159,6 +162,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   bangumiId,
   isBangumi,
   tmdbId,
+  preferredSource,
   type = 'movie',
   year,
   seasonNumber,
@@ -169,6 +173,12 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   useDrawer = false,
   drawerWidth = 'w-full md:w-[25%]',
 }) => {
+  const { tmdbEnabled } = useSite();
+  const canUseTmdb = tmdbEnabled === true;
+  const sourceCmsData = preferredSource === 'douban' ? undefined : cmsData;
+  const detailRequestRef = React.useRef<AbortController | null>(null);
+  const [resolvedDoubanId, setResolvedDoubanId] = useState<number | undefined>(doubanId);
+  const [reloadOriginal, setReloadOriginal] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -213,17 +223,16 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   // 数据源状态管理
   const [currentSource, setCurrentSource] = useState<
     'douban' | 'bangumi' | 'cms' | 'tmdb'
-  >('tmdb');
+  >(preferredSource === 'douban' ? 'douban' : 'tmdb');
   const [originalSource, setOriginalSource] = useState<
     'douban' | 'bangumi' | 'cms' | 'tmdb'
-  >('tmdb');
-  const [isUsingTmdb, setIsUsingTmdb] = useState(false);
+  >(preferredSource === 'douban' ? 'douban' : 'tmdb');
   const [originalDetailData, setOriginalDetailData] =
     useState<DetailData | null>(null);
 
   const getExternalUrl = () => {
-    if (currentSource === 'douban' && doubanId) {
-      return `https://movie.douban.com/subject/${doubanId}`;
+    if (currentSource === 'douban' && resolvedDoubanId) {
+      return `https://movie.douban.com/subject/${resolvedDoubanId}`;
     }
 
     if (currentSource === 'bangumi') {
@@ -305,7 +314,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
 
   const galleryTmdbId = detailData?.tmdbId || tmdbId;
   const galleryMediaType = detailData?.mediaType || type;
-  const canShowGalleryEntry = !!galleryTmdbId && !!galleryMediaType;
+  const canShowGalleryEntry = canUseTmdb && !!galleryTmdbId && !!galleryMediaType;
 
   const fetchGalleryImages = async () => {
     if (!galleryTmdbId || !galleryMediaType) return;
@@ -541,14 +550,15 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   // 根据指定的搜索结果加载 TMDB 详情
   const applyTmdbResult = async (
     result: any,
-    extractedSeasonNumber?: number
+    extractedSeasonNumber?: number,
+    signal?: AbortSignal
   ) => {
     const detailId = result.id;
     const mediaType = result.media_type || type;
 
     // 获取详情
     const detailResponse = await fetch(
-      `/api/tmdb/detail?id=${detailId}&type=${mediaType}`
+      `/api/tmdb/detail?id=${detailId}&type=${mediaType}`, { signal }
     );
     const detailResult = await readJsonResponse<any>(detailResponse, '获取 TMDB 详情');
 
@@ -557,16 +567,18 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     if (extractedSeasonNumber && mediaType === 'tv') {
       try {
         const seasonResponse = await fetch(
-          `/api/tmdb/episodes?id=${detailId}&season=${extractedSeasonNumber}`
+          `/api/tmdb/episodes?id=${detailId}&season=${extractedSeasonNumber}`, { signal }
         );
         if (seasonResponse.ok) {
           seasonDetail = await readJsonResponse<any>(seasonResponse, "内容操作");
         }
       } catch (err) {
+        if (signal?.aborted) return;
         reportAppError(err, "获取季度信息失败");
       }
     }
 
+    if (signal?.aborted) return;
     setDetailData({
       title:
         mediaType === 'movie'
@@ -625,6 +637,10 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
 
   // 用户从纠错面板中选择某个搜索结果
   const handleSelectTmdbResult = async (result: any) => {
+    if (!canUseTmdb || loading) return;
+    detailRequestRef.current?.abort();
+    const controller = new AbortController();
+    detailRequestRef.current = controller;
     setShowTmdbCorrection(false);
     setLoading(true);
     setError(null);
@@ -634,13 +650,14 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
 
     try {
       const { extractedSeasonNumber } = parseTmdbSearchInfo();
-      await applyTmdbResult(result, extractedSeasonNumber);
+      await applyTmdbResult(result, extractedSeasonNumber, controller.signal);
     } catch (err) {
+      if (controller.signal.aborted) return;
       reportAppError(err, "切换TMDB结果失败");
       setError(formatAppError(err, "内容操作"));
       setCurrentSource('tmdb');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   };
 
@@ -650,28 +667,73 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
       return;
     }
 
+    detailRequestRef.current?.abort();
+    const controller = new AbortController();
+    detailRequestRef.current = controller;
+    const loadDoubanData = async (id: number) => {
+      const response = await fetch(`/api/douban/detail?id=${id}`, { signal: controller.signal });
+      const data = await readJsonResponse<any>(response, '获取豆瓣详情');
+      if (controller.signal.aborted) return;
+      const detailData = {
+        title: data.title || title,
+        originalTitle: data.original_title,
+        year: data.year,
+        poster: data.pic?.large || data.pic?.normal || poster,
+        rating: data.rating ? { value: data.rating.value, count: data.rating.count } : undefined,
+        intro: data.intro,
+        genres: data.genres,
+        directors: data.directors,
+        actors: data.actors,
+        countries: data.countries,
+        languages: data.languages,
+        duration: data.durations?.[0],
+        episodesCount: data.episodes_count,
+        releaseDate: data.pubdate?.[0],
+      };
+      setResolvedDoubanId(id);
+      setDetailData(detailData);
+      setOriginalDetailData(detailData);
+    };
+
     const fetchDetail = async () => {
       setLoading(true);
       setError(null);
+      setDetailData(null);
+      setOriginalDetailData(null);
+      setResolvedDoubanId(undefined);
+      setTmdbResults([]);
+      setSeasonData(null);
+      setSeasonsLoaded(false);
+      setLoadingSeasons(false);
 
       try {
-        // 如果正在使用 TMDB 数据，强制使用 TMDB
-        if (isUsingTmdb && title) {
-          await fetchTmdbData();
+        // 轮播及播放页优先豆瓣；TMDB ID 不能当作豆瓣 ID 使用。
+        if (preferredSource === 'douban' && !isBangumi && !bangumiId) {
+          setCurrentSource('douban');
+          setOriginalSource('douban');
+          let id = doubanId && Number.isSafeInteger(doubanId) && doubanId > 0 ? doubanId : undefined;
+          if (!id) {
+            const response = await fetch(`/api/douban/search?q=${encodeURIComponent(title)}`, { signal: controller.signal });
+            const result = await readJsonResponse<{ data?: DoubanDetailCandidate[] }>(response, '匹配豆瓣详情');
+            if (controller.signal.aborted) return;
+            id = matchDoubanDetailId(Array.isArray(result.data) ? result.data : [], title, year);
+          }
+          if (!id) throw new AppRequestError({ code: 'DOUBAN_MATCH_NOT_FOUND', message: '未能按片名与年份唯一匹配豆瓣详情。' }, '匹配豆瓣详情');
+          await loadDoubanData(id);
           return;
         }
 
         // 优先使用苹果CMS数据（短剧等）
         // 如果 cmsData 存在但 desc 为空，尝试通过 source-detail API 获取
-        if (cmsData) {
+        if (sourceCmsData) {
           setCurrentSource('cms');
           setOriginalSource('cms');
-          if (cmsData.desc) {
+          if (sourceCmsData.desc) {
             // 有 desc，直接使用
             const data = {
               title: title,
-              intro: cmsData.desc,
-              episodesCount: cmsData.episodes?.length,
+              intro: sourceCmsData.desc,
+              episodesCount: sourceCmsData.episodes?.length,
               poster: poster,
             };
             setDetailData(data);
@@ -696,7 +758,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                   title: data.title || title,
                   intro: data.desc || '',
                   episodesCount:
-                    data.episodes?.length || cmsData.episodes?.length,
+                    data.episodes?.length || sourceCmsData.episodes?.length,
                   poster: data.poster || poster,
                   year: data.year,
                 };
@@ -747,34 +809,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
         if (doubanId && !isBangumi) {
           setCurrentSource('douban');
           setOriginalSource('douban');
-          const response = await fetch(`/api/douban/detail?id=${doubanId}`);
-          if (!response.ok) {
-            throw new Error('获取豆瓣详情失败');
-          }
-          const data = await readJsonResponse<any>(response, "内容操作");
-
-          const detailData = {
-            title: data.title,
-            originalTitle: data.original_title,
-            year: data.year,
-            poster: data.pic?.large || data.pic?.normal || poster,
-            rating: data.rating
-              ? {
-                  value: data.rating.value,
-                  count: data.rating.count,
-                }
-              : undefined,
-            intro: data.intro,
-            genres: data.genres,
-            directors: data.directors,
-            actors: data.actors,
-            countries: data.countries,
-            languages: data.languages,
-            duration: data.durations?.[0],
-            episodesCount: data.episodes_count,
-          };
-          setDetailData(detailData);
-          setOriginalDetailData(detailData);
+          await loadDoubanData(doubanId);
           return;
         }
 
@@ -788,10 +823,11 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
 
         throw new Error('缺少必要的查询参数');
       } catch (err) {
+        if (controller.signal.aborted) return;
         reportAppError(err, "获取详情失败");
         setError(formatAppError(err, "内容操作"));
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
@@ -802,14 +838,15 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
 
       if (tmdbId && Number.isInteger(tmdbId) && tmdbId > 0) {
         setTmdbResults([]);
-        await applyTmdbResult({ id: tmdbId, media_type: type }, extractedSeasonNumber);
+        await applyTmdbResult({ id: tmdbId, media_type: type }, extractedSeasonNumber, controller.signal);
         return;
       }
 
       const searchResponse = await fetch(
-        `/api/tmdb/search?query=${encodeURIComponent(searchTitle)}`
+        `/api/tmdb/search?query=${encodeURIComponent(searchTitle)}`, { signal: controller.signal }
       );
       const searchData = await readJsonResponse<any>(searchResponse, '搜索 TMDB 详情');
+      if (controller.signal.aborted) return;
 
       if (searchData.results && searchData.results.length > 0) {
         // 保存全部搜索结果,供纠错切换
@@ -818,7 +855,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           mediaTypeHint: getMediaTypeHint(),
           year,
         });
-        await applyTmdbResult(best, extractedSeasonNumber);
+        await applyTmdbResult(best, extractedSeasonNumber, controller.signal);
         return;
       }
 
@@ -826,6 +863,10 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     };
 
     fetchDetail();
+    return () => {
+      controller.abort();
+      detailRequestRef.current?.abort();
+    };
   }, [
     isOpen,
     doubanId,
@@ -837,20 +878,28 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     year,
     seasonNumber,
     poster,
-    cmsData,
+    sourceCmsData,
     sourceId,
     source,
-    isUsingTmdb,
+    preferredSource,
+    reloadOriginal,
   ]);
 
   // 切换数据源的函数
   const handleToggleSource = async () => {
+    if (!canUseTmdb || loading) return;
+    detailRequestRef.current?.abort();
+    const controller = new AbortController();
+    detailRequestRef.current = controller;
     if (currentSource === 'tmdb') {
       // 切换回原始数据源
       if (originalDetailData) {
         setDetailData(originalDetailData);
         setCurrentSource(originalSource);
         setError(null);
+      } else if (preferredSource === 'douban') {
+        setCurrentSource('douban');
+        setReloadOriginal((value) => value + 1);
       }
     } else {
       // 切换到 TMDB
@@ -862,32 +911,34 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
       setLoading(true);
       setError(null);
       try {
-        await fetchTmdbDataForToggle();
+        await fetchTmdbDataForToggle(controller.signal);
       } catch (err) {
+        if (controller.signal.aborted) return;
         reportAppError(err, "切换到TMDB失败");
         setError(formatAppError(err, "内容操作"));
         // 切换失败，但保持 currentSource 为 tmdb，这样可以显示切换回按钮
         setCurrentSource('tmdb');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
   };
 
   // 用于切换时获取 TMDB 数据
-  const fetchTmdbDataForToggle = async () => {
+  const fetchTmdbDataForToggle = async (signal: AbortSignal) => {
     const { searchTitle, extractedSeasonNumber } = parseTmdbSearchInfo();
 
     if (tmdbId && Number.isInteger(tmdbId) && tmdbId > 0) {
       setTmdbResults([]);
-      await applyTmdbResult({ id: tmdbId, media_type: type }, extractedSeasonNumber);
+      await applyTmdbResult({ id: tmdbId, media_type: type }, extractedSeasonNumber, signal);
       return;
     }
 
     const searchResponse = await fetch(
-      `/api/tmdb/search?query=${encodeURIComponent(searchTitle)}`
+      `/api/tmdb/search?query=${encodeURIComponent(searchTitle)}`, { signal }
     );
     const searchData = await readJsonResponse<any>(searchResponse, '搜索 TMDB 详情');
+    if (signal.aborted) return;
 
     if (searchData.results && searchData.results.length > 0) {
       // 保存全部搜索结果,供纠错切换
@@ -896,7 +947,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
         mediaTypeHint: getMediaTypeHint(),
         year,
       });
-      await applyTmdbResult(best, extractedSeasonNumber);
+      await applyTmdbResult(best, extractedSeasonNumber, signal);
       return;
     }
 
@@ -906,6 +957,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   // 异步获取季度和集数详情（仅TMDB）
   useEffect(() => {
     if (
+      !isOpen || !canUseTmdb || currentSource !== 'tmdb' ||
       !detailData?.tmdbId ||
       !detailData?.mediaType ||
       detailData.mediaType !== 'tv' ||
@@ -914,15 +966,17 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
       return;
     }
 
+    const controller = new AbortController();
     const fetchSeasonData = async () => {
       setLoadingSeasons(true);
       try {
         // 获取所有季度
         const seasonsResponse = await fetch(
-          `/api/tmdb/seasons?tvId=${detailData.tmdbId}`
+          `/api/tmdb/seasons?tvId=${detailData.tmdbId}`, { signal: controller.signal }
         );
         if (!seasonsResponse.ok) return;
         const seasonsData = await readJsonResponse<any>(seasonsResponse, "内容操作");
+        if (controller.signal.aborted) return;
         const seasons: any[] = seasonsData.seasons || [];
 
         // 计算默认选中季度：优先用标题提取的季度号，
@@ -938,12 +992,13 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
 
         // 获取默认季度的集数详情
         const episodesResponse = await fetch(
-          `/api/tmdb/episodes?id=${detailData.tmdbId}&season=${defaultSeason}`
+          `/api/tmdb/episodes?id=${detailData.tmdbId}&season=${defaultSeason}`, { signal: controller.signal }
         );
         const episodesData = episodesResponse.ok
           ? await readJsonResponse<any>(episodesResponse, "内容操作")
           : null;
 
+        if (controller.signal.aborted) return;
         // 即使集数获取失败，也保留季度列表，避免整个区块消失
         setSeasonData({
           seasons,
@@ -951,14 +1006,19 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
         });
         setSeasonsLoaded(true);
       } catch (err) {
+        if (controller.signal.aborted) return;
         reportAppError(err, "获取季度和集数详情失败");
       } finally {
-        setLoadingSeasons(false);
+        if (!controller.signal.aborted) setLoadingSeasons(false);
       }
     };
 
     fetchSeasonData();
+    return () => controller.abort();
   }, [
+    isOpen,
+    canUseTmdb,
+    currentSource,
     detailData?.tmdbId,
     detailData?.mediaType,
     detailData?.seasonNumber,
@@ -999,6 +1059,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   // 异步获取演职人员信息（仅TMDB）
   useEffect(() => {
     if (
+      !isOpen || !canUseTmdb ||
       !detailData?.tmdbId ||
       !detailData?.mediaType ||
       currentSource !== 'tmdb'
@@ -1011,17 +1072,21 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
       return;
     }
 
+    const controller = new AbortController();
+    const requestedId = detailData.tmdbId;
+    const requestedType = detailData.mediaType;
     const fetchCredits = async () => {
       try {
         const creditsResponse = await fetch(
-          `/api/tmdb/credits?id=${detailData.tmdbId}&type=${detailData.mediaType}`
+          `/api/tmdb/credits?id=${requestedId}&type=${requestedType}`, { signal: controller.signal }
         );
         if (!creditsResponse.ok) return;
         const creditsData = await readJsonResponse<any>(creditsResponse, "内容操作");
+        if (controller.signal.aborted) return;
 
         // 更新演员和导演信息
         setDetailData((prev) =>
-          prev
+          prev?.tmdbId === requestedId && prev.mediaType === requestedType
             ? {
                 ...prev,
                 directors:
@@ -1039,15 +1104,19 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     profile_path: person.profile_path,
                   })) || prev.actors,
               }
-            : null
+            : prev
         );
       } catch (err) {
+        if (controller.signal.aborted) return;
         reportAppError(err, "获取演职人员信息失败");
       }
     };
 
     fetchCredits();
+    return () => controller.abort();
   }, [
+    isOpen,
+    canUseTmdb,
     detailData?.tmdbId,
     detailData?.mediaType,
     currentSource,
@@ -1703,7 +1772,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                   </div>
                   <div className='flex items-center gap-2 flex-wrap'>
                     {galleryEntryButton}
-                    {currentSource !== 'tmdb' && (
+                    {currentSource !== 'tmdb' && canUseTmdb && (
                       <button
                         onClick={handleToggleSource}
                         disabled={loading}
@@ -1714,7 +1783,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     )}
                     {currentSource === 'tmdb' &&
                       originalSource !== 'tmdb' &&
-                      originalDetailData && (
+                      (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
                         <button
                           onClick={handleToggleSource}
                           disabled={loading}
@@ -2168,7 +2237,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                   </div>
                   <div className='flex items-center gap-2 flex-wrap'>
                     {galleryEntryButton}
-                    {currentSource !== 'tmdb' && (
+                    {currentSource !== 'tmdb' && canUseTmdb && (
                       <button
                         onClick={handleToggleSource}
                         disabled={loading}
@@ -2179,7 +2248,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     )}
                     {currentSource === 'tmdb' &&
                       originalSource !== 'tmdb' &&
-                      originalDetailData && (
+                      (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
                         <button
                           onClick={handleToggleSource}
                           disabled={loading}
@@ -2307,7 +2376,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                       {currentSource === 'tmdb' && 'TMDB'}
                     </span>
                   </div>
-                  {currentSource !== 'tmdb' && (
+                  {currentSource !== 'tmdb' && canUseTmdb && (
                     <button
                       onClick={handleToggleSource}
                       disabled={loading}
@@ -2318,7 +2387,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                   )}
                   {currentSource === 'tmdb' &&
                     originalSource !== 'tmdb' &&
-                    originalDetailData && (
+                    (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
                       <button
                         onClick={handleToggleSource}
                         disabled={loading}
@@ -2769,7 +2838,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                       {currentSource === 'tmdb' && 'TMDB'}
                     </span>
                   </div>
-                  {currentSource !== 'tmdb' && (
+                  {currentSource !== 'tmdb' && canUseTmdb && (
                     <button
                       onClick={handleToggleSource}
                       disabled={loading}
@@ -2780,7 +2849,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                   )}
                   {currentSource === 'tmdb' &&
                     originalSource !== 'tmdb' &&
-                    originalDetailData && (
+                    (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
                       <button
                         onClick={handleToggleSource}
                         disabled={loading}
