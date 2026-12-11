@@ -13,10 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.4.3-007D78?style=flat-square" alt="Apex TV 3.4.3"></a>
-  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-14-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
-  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18-007D78?style=flat-square&amp;logo=react" alt="React"></a>
-  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-4.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.5.0-007D78?style=flat-square" alt="Apex TV 3.5.0"></a>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-007D78?style=flat-square&amp;logo=react" alt="React"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
+  <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-4-007D78?style=flat-square&amp;logo=tailwindcss" alt="Tailwind CSS"></a>
   <a href="https://vercel.com/"><img src="https://img.shields.io/badge/Vercel-Deployment-007D78?style=flat-square&amp;logo=vercel" alt="Vercel"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-101619?style=flat-square" alt="CC BY-NC-SA 4.0"></a>
 </p>
@@ -60,9 +61,9 @@ Apex TV 是一个可自行部署的媒体聚合播放器，基于 [MoonTVPlus](h
 
 ## 🎨 界面与设备
 
-首页采用一体式暗场轮播展台（含右侧联动片单）、继续观看与分栏推荐轨，搜索使用独立工作台；桌面浏览页收起冗余顶栏，将账号身份卡片、三态外观菜单与通知整合至侧边栏底部，播放与直播页采用双栏专注影院／导播台布局。手机使用磨砂底部导航，平板根据屏幕宽度调整列表、面板与播放器布局，Web TV 提供大屏页面与遥控器导航。
+首页以影院画幅轮播与联动胶片选片条展示影片，搭配继续观看、编辑精选、今日热门榜单、番剧时刻表和即将上映。搜索使用独立工作台；桌面端通过顶部悬浮导航与分组下拉菜单访问各模块，账号、外观和通知入口集中在右侧。播放与直播页采用双栏布局，手机保留底部导航，平板根据可用宽度调整列表、面板与播放器，Web TV 提供大屏页面与遥控器导航。
 
-主界面每次进入默认跟随系统浅色／深色模式（首屏零闪烁），并支持通过三态下拉菜单在当前会话内随时切换跟随系统、浅色或深色。两套主题共用佩特罗纳斯青绿强调色与 `Chakra Petch`、`Plus Jakarta Sans`、`JetBrains Mono` 及 `MiSans` 排版体系，阅读器保留独立的纸色和排版设置。支持的浏览器使用整页主题切换动画，并尊重“减少动态效果”设置。
+主界面默认跟随系统浅色／深色模式，可通过外观菜单在当前会话内切换跟随系统、浅色或深色。两套主题共用佩特罗纳斯青绿强调色与 `Chakra Petch`、`Plus Jakarta Sans`、`JetBrains Mono` 及 `MiSans` 排版体系，阅读器保留独立的纸色和排版设置。支持的浏览器使用整页主题切换动画，并尊重“减少动态效果”设置。
 
 视频编码、自动播放、画中画、超分和外部播放器唤起能力取决于设备与浏览器。PWA 可安装到设备，但安装本身不会下载媒体内容。
 
@@ -132,6 +133,8 @@ pnpm install --frozen-lockfile
 ```
 
 在根目录创建不提交到仓库的 `.env.local`，填写登录与开发数据库配置，然后运行 `pnpm dev`，访问 `http://localhost:3000`。开发环境应使用独立数据库。
+
+开发服务和生产构建均使用 Webpack。
 
 | 命令 | 用途 |
 | --- | --- |
