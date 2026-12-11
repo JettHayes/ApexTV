@@ -1,11 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type { Metadata, Viewport } from 'next';
-import {
-  Chakra_Petch,
-  JetBrains_Mono,
-  Plus_Jakarta_Sans,
-} from 'next/font/google';
 import localFont from 'next/font/local';
 import { cookies } from 'next/headers';
 
@@ -60,23 +55,26 @@ import { DownloadProvider } from '../contexts/DownloadContext';
 
 const { isTVRemoteAvailable } = require('@/lib/tv-remote-hub');
 
-const f1Display = Chakra_Petch({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
+const f1Display = localFont({
+  src: [
+    { path: '../fonts/f1/ChakraPetch-Medium.ttf', weight: '500', style: 'normal' },
+    { path: '../fonts/f1/ChakraPetch-SemiBold.ttf', weight: '600', style: 'normal' },
+    { path: '../fonts/f1/ChakraPetch-Bold.ttf', weight: '700', style: 'normal' },
+  ],
   variable: '--font-f1-display',
   display: 'swap',
 });
 
-const f1Sans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const f1Sans = localFont({
+  src: '../fonts/f1/PlusJakartaSans-Variable.ttf',
+  weight: '400 700',
   variable: '--font-f1-sans',
   display: 'swap',
 });
 
-const f1Mono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
+const f1Mono = localFont({
+  src: '../fonts/f1/JetBrainsMono-Variable.ttf',
+  weight: '400 600',
   variable: '--font-f1-mono',
   display: 'swap',
 });
