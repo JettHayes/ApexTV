@@ -58,6 +58,7 @@ import { LOCAL_SETTINGS_CHANGED, readLocalSetting } from '@/lib/local-settings';
 import PageLayout from '@/components/PageLayout';
 import PansouSearch, { CLOUD_TYPE_NAMES } from '@/components/PansouSearch';
 import ProxyImage from '@/components/ProxyImage';
+import SearchDiscovery from '@/components/SearchDiscovery';
 import SearchResultFilter, {
   SearchFilterCategory,
 } from '@/components/SearchResultFilter';
@@ -130,6 +131,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [showHistoryDropdown, setShowHistoryDropdown] = useState(false);
+  const [activeSuggestionId, setActiveSuggestionId] = useState<string | undefined>();
   const historyDropdownPresence = usePresence(showHistoryDropdown, 130);
   const searchFieldRef = useRef<HTMLDivElement>(null);
 
@@ -1230,6 +1232,9 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     groupStatsRef.current.clear();
     setSearchQuery('');
     setSearchResults([]);
+    setSearchError('');
+    setFilterAgg({ source: 'all', title: 'all', year: 'all', yearOrder: 'none' });
+    setFilterAll({ source: 'all', title: 'all', year: 'all', yearOrder: 'none' });
     setShowResults(false);
     setShowSuggestions(false);
     setShowHistoryDropdown(false);
@@ -1856,12 +1861,34 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     }
   };
 
+  const activeFilters = viewMode === 'agg' ? filterAgg : filterAll;
+  const currentFilterCategories = viewMode === 'agg' ? filterOptions.categoriesAgg : filterOptions.categoriesAll;
+  const selectedFilterChips = (['source', 'title', 'year', 'yearOrder'] as const)
+    .filter((key) => activeFilters[key] !== (key === 'yearOrder' ? 'none' : 'all'))
+    .map((key) => {
+      const value = activeFilters[key];
+      const label = key === 'yearOrder'
+        ? value === 'desc' ? '年份由新到旧' : '年份由旧到新'
+        : currentFilterCategories.find((category) => category.key === key)?.options.find((option) => option.value === value)?.label || value;
+      return { key, label };
+    });
+  const clearFilterChip = (key: 'source' | 'title' | 'year' | 'yearOrder') => {
+    const next = { ...activeFilters };
+    if (key === 'yearOrder') next.yearOrder = 'none';
+    else next[key] = 'all';
+    if (viewMode === 'agg') setFilterAgg(next);
+    else setFilterAll(next);
+  };
+  const resetSearchFilters = () => {
+    setFilterAgg({ source: 'all', title: 'all', year: 'all', yearOrder: 'none' });
+    setFilterAll({ source: 'all', title: 'all', year: 'all', yearOrder: 'none' });
+  };
   return (
     <PageLayout activePath={searchBase}>
       <div className='ptv-search-page f1-search-page overflow-visible' data-search-state={showResults ? 'results' : 'idle'}>
-        {searchError && <p role='alert' className='text-red-500'>{searchError}</p>}
         {/* 搜索框 */}
         <div className='apex-search-controls f1-search-console'>
+          {!showResults && <div className='f1-search-intro' aria-hidden='true'><span>APEX TV</span><span>SEARCH &amp; DISCOVER</span></div>}
           <h1 className='sr-only'>搜索影片</h1>
           <form onSubmit={handleSearch} role='search' aria-label='搜索影片' className='ptv-search-form mx-auto'>
             <div className='f1-search-field relative' ref={searchFieldRef}
@@ -1877,9 +1904,21 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                 onFocus={handleInputFocus}
                 onClick={handleInputFocus}
                 aria-expanded={showHistoryDropdown || showSuggestions}
-                aria-controls={showHistoryDropdown ? 'search-history-dropdown' : undefined}
-                placeholder='搜索电影、电视剧...'
-                aria-label='搜索片名、剧集或演唱会'
+                aria-controls={showHistoryDropdown ? 'search-history-dropdown' : showSuggestions ? 'search-suggestions-list' : undefined}
+                placeholder={activeTab === 'pansou' ? '搜索网盘资源、片名…' : activeTab === 'acg' ? '搜索动漫、磁力资源…' : privateLibraryOnly ? '搜索私人影库中的片名…' : '搜索电影、剧集、演唱会…'}
+                role='combobox'
+                aria-haspopup={showHistoryDropdown ? 'dialog' : 'listbox'}
+                aria-autocomplete='list'
+                aria-activedescendant={showSuggestions && !showHistoryDropdown ? activeSuggestionId : undefined}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && event.nativeEvent.isComposing) { event.preventDefault(); return; }
+                  if (showHistoryDropdown && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                    const entries = searchFieldRef.current?.querySelectorAll<HTMLButtonElement>('.f1-history-query');
+                    if (entries?.length) { event.preventDefault(); entries[event.key === 'ArrowDown' ? 0 : entries.length - 1].focus(); }
+                  }
+                  if (event.key === 'Escape') { setShowHistoryDropdown(false); setShowSuggestions(false); }
+                }}
+                aria-label={activeTab === 'pansou' ? '搜索网盘资源' : activeTab === 'acg' ? '搜索动漫磁力资源' : '搜索片名、剧集或演唱会'}
                 autoComplete='off'
                 className="w-full h-12 rounded-lg bg-gray-50/80 py-3 pl-10 pr-12 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-apex-accent focus:bg-white border border-gray-200/50 shadow-sm dark:bg-gray-800 dark:text-gray-300 dark:placeholder-gray-500 dark:focus:bg-gray-700 dark:border-gray-700"
               />
@@ -1899,6 +1938,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
               {/* 搜索建议 */}
               <SearchSuggestions
                 query={searchQuery}
+                onActiveChange={setActiveSuggestionId}
                 isVisible={showSuggestions && !showHistoryDropdown}
                 onSelect={handleSuggestionSelect}
                 onClose={() => setShowSuggestions(false)}
@@ -1922,7 +1962,13 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                 }}
               />
               {historyDropdownPresence.mounted && (
-                <section id='search-history-dropdown' className={`f1-search-history-dropdown ${historyDropdownPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'}`} aria-label='搜索历史'>
+                <section id='search-history-dropdown' ref={(element) => { element?.toggleAttribute('inert', !showHistoryDropdown); }} className={`f1-search-history-dropdown ${historyDropdownPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'}`} aria-label='搜索历史' role='dialog' aria-hidden={!showHistoryDropdown} onKeyDown={(event) => {
+                  if (event.key === 'Escape') { event.preventDefault(); document.getElementById('searchInput')?.focus(); setShowHistoryDropdown(false); }
+                  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    const entries = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.f1-history-query'));
+                    if (entries.length) { event.preventDefault(); const index = entries.indexOf(document.activeElement as HTMLButtonElement); entries[(index + (event.key === 'ArrowDown' ? 1 : entries.length - 1) + entries.length) % entries.length]?.focus(); }
+                  }
+                }}>
                   <header>
                     <h2><History size={16} aria-hidden />搜索历史</h2>
                     {searchHistory.length > 0 && <button type='button' onClick={() => { clearSearchHistory(); setShowAllHistory(false); }}>清空历史</button>}
@@ -2005,7 +2051,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
             renderPansouCloudTypeFilter()}
 
           {activeTab === 'acg' && magnetSearchEnabled && (
-            <div className='ptv-content-in mt-4'>
+            <div className='f1-search-mode-controls ptv-content-in'>
               <AcgSearch keyword={searchQuery} controlsOnly />
             </div>
           )}
@@ -2083,79 +2129,14 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
             </div>
           )}
 
-        </div>
-
-
-
-        {pansouCloudFilterPresence.mounted &&
-          typeof document !== 'undefined' &&
-          createPortal(
-            <div
-              ref={pansouCloudFilterDropdownRef}
-              className={`ptv-popover ${pansouCloudFilterPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-left fixed z-[200] max-h-[50vh] overflow-y-auto p-2`}
-              style={{
-                left: `${pansouCloudFilterPosition.x}px`,
-                top: `${pansouCloudFilterPosition.y}px`,
-                width: `${pansouCloudFilterPosition.width}px`,
-              }}
-            >
-              <div className='grid grid-cols-3 gap-1.5 sm:grid-cols-4'>
-                <button
-                  type='button'
-                  onClick={() => setSelectedPansouCloudTypes([])}
-                  className={`rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150 ${
-                    selectedPansouCloudTypes.length === 0
-                      ? 'border border-apex-accent/40 bg-apex-selected text-apex-accent'
-                      : 'border border-transparent text-apex-text hover:bg-apex-soft'
-                  }`}
-                  aria-pressed={selectedPansouCloudTypes.length === 0}
-                >
-                  全部类型
-                </button>
-                {PANSOU_CLOUD_TYPE_OPTIONS.map(({ value, label }) => {
-                  const selected = selectedPansouCloudTypes.includes(value);
-                  return (
-                    <button
-                      key={value}
-                      type='button'
-                      onClick={() => togglePansouCloudType(value)}
-                      className={`rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150 ${
-                        selected
-                          ? 'border border-apex-accent/40 bg-apex-selected text-apex-accent'
-                          : 'border border-transparent text-apex-text hover:bg-apex-soft'
-                      }`}
-                      aria-pressed={selected}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>,
-            document.body
-          )}
-
-        {/* 搜索结果或搜索历史 */}
-        <div
-          className={`apex-search-results overflow-visible ${
-            activeTab === 'video' && !showResults
-              ? 'mt-2'
-              : activeTab === 'pansou'
-              ? 'mt-4'
-              : 'mt-12'
-          }`}
-        >
-          {showResults ? (
-            <section key={activeTab} className='ptv-content-in mb-12'>
-              {activeTab === 'video' ? (
-                <>
+                  {activeTab === 'video' && showResults && <div className='f1-search-tools'>
                   {/* 影视搜索结果 */}
                   {/* 标题 */}
-                  <div className='mb-4 flex items-start justify-between gap-4'>
+                  <div className='f1-search-results-head'>
                     <div className='min-w-0'>
                       <h2 className='flex flex-wrap items-start gap-x-3 gap-y-1 text-xl font-bold text-gray-800 dark:text-gray-200'>
                         <span className='inline-flex items-center gap-2'>
-                          搜索结果
+                          <span className='f1-search-term'>{submittedSearchQuery || searchQuery}</span>
                           {isFromCache && (
                             <span className='rounded-md bg-apex-selected px-2 py-0.5 text-xs font-semibold text-apex-accent'>
                               缓存
@@ -2164,9 +2145,8 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                         </span>
                         <span className='flex flex-col text-xs font-medium leading-5 text-gray-500 dark:text-gray-400'>
                           <span>
-                            {resultCountMeta.modeLabel}{' '}
                             {resultCountMeta.visibleCount.toLocaleString()}{' '}
-                            {resultCountMeta.unit}
+                            {viewMode === 'agg' ? '部作品' : '条资源'}
                             {resultCountMeta.isFiltered && (
                               <span className='ml-1 text-gray-400 dark:text-gray-500'>
                                 / 筛选前{' '}
@@ -2210,7 +2190,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                       )}
                     </div>
                   </div>
-                  <div className='mb-4 flex items-center gap-3'>
+                  <div className='f1-search-refinements'>
                     <div className='min-w-0 flex-1'>
                       {viewMode === 'agg' ? (
                         <SearchResultFilter
@@ -2226,7 +2206,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                         />
                       )}
                     </div>
-                    <div className='relative flex shrink-0 items-center justify-end self-center'>
+                    <div className='f1-search-advanced relative'>
                       <button
                         ref={(el) => {
                           if (el) advancedButtonRefs.current[1] = el;
@@ -2295,14 +2275,90 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                       )}
                     </div>
                   </div>
+
+            {selectedFilterChips.length > 0 && <div className='f1-search-filter-chips' aria-label='已应用筛选'>
+              {selectedFilterChips.map((chip) => <button type='button' key={chip.key} onClick={() => clearFilterChip(chip.key)} aria-label={'移除筛选：' + chip.label}><span>{chip.label}</span><X size={13} aria-hidden /></button>)}
+              <button type='button' className='f1-search-reset-filters' onClick={resetSearchFilters}>重置筛选</button>
+            </div>}
+            {!isFromCache && totalSources > 0 && useFluidSearch && isLoading && <div className='f1-search-source-progress' role='progressbar' aria-label='来源检索进度' aria-valuemin={0} aria-valuemax={totalSources} aria-valuenow={Math.min(completedSources, totalSources)}><span style={{ transform: 'scaleX(' + Math.min(1, completedSources / totalSources) + ')' }} /></div>}
+          </div>}
+</div>
+
+
+
+        {pansouCloudFilterPresence.mounted &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              ref={pansouCloudFilterDropdownRef}
+              className={`ptv-popover ${pansouCloudFilterPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-left fixed z-[200] max-h-[50vh] overflow-y-auto p-2`}
+              style={{
+                left: `${pansouCloudFilterPosition.x}px`,
+                top: `${pansouCloudFilterPosition.y}px`,
+                width: `${pansouCloudFilterPosition.width}px`,
+              }}
+            >
+              <div className='grid grid-cols-3 gap-1.5 sm:grid-cols-4'>
+                <button
+                  type='button'
+                  onClick={() => setSelectedPansouCloudTypes([])}
+                  className={`rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150 ${
+                    selectedPansouCloudTypes.length === 0
+                      ? 'border border-apex-accent/40 bg-apex-selected text-apex-accent'
+                      : 'border border-transparent text-apex-text hover:bg-apex-soft'
+                  }`}
+                  aria-pressed={selectedPansouCloudTypes.length === 0}
+                >
+                  全部类型
+                </button>
+                {PANSOU_CLOUD_TYPE_OPTIONS.map(({ value, label }) => {
+                  const selected = selectedPansouCloudTypes.includes(value);
+                  return (
+                    <button
+                      key={value}
+                      type='button'
+                      onClick={() => togglePansouCloudType(value)}
+                      className={`rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150 ${
+                        selected
+                          ? 'border border-apex-accent/40 bg-apex-selected text-apex-accent'
+                          : 'border border-transparent text-apex-text hover:bg-apex-soft'
+                      }`}
+                      aria-pressed={selected}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>,
+            document.body
+          )}
+
+        {activeTab === 'video' && showResults && searchError && searchResults.length > 0 && <div className='f1-search-error' role='alert'>{searchError}</div>}
+        {!showResults && !isSpecialEntry && activeTab === 'video' && featureFlagsReady && privateLibraryOnlyReady && !privateLibraryOnly && <SearchDiscovery onSelect={handleSuggestionSelect} />}
+        {/* 搜索结果 */}
+        <div
+          className={`apex-search-results overflow-visible ${
+            activeTab === 'video' && !showResults
+              ? 'mt-2'
+              : activeTab === 'pansou'
+              ? 'mt-4'
+              : 'mt-12'
+          }`}
+        >
+          {showResults ? (
+            <section key={activeTab} className='ptv-content-in mb-12'>
+              {activeTab === 'video' ? (
+                <>
                   {searchResults.length === 0 ? (
                     isLoading ? (
-                      <div className='flex justify-center items-center h-40'>
-                        <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-green-500'></div>
-                      </div>
+                      <div className='f1-search-empty' role='status'><div className='f1-search-busy-mark' /><h2>正在寻找匹配内容</h2><p>各来源依次返回结果，找到的内容会显示在这里。</p></div>
                     ) : (
-                      <div className='text-center text-gray-500 py-8 dark:text-gray-400'>
-                        {searchError || '未找到相关结果'}
+                      <div className='f1-search-empty' role={searchError ? 'alert' : 'status'}>
+                        <Search size={28} aria-hidden />
+                        <h2>{searchError ? '暂时无法完成检索' : '暂未找到匹配内容'}</h2>
+                        <p>{searchError || '可以缩短片名、尝试其他译名，或切换搜索方式。'}</p>
+                        <button type='button' onClick={() => { if (searchError) setForceRefresh(true); else document.getElementById('searchInput')?.focus(); }}>{searchError ? '重新检索' : '调整关键词'}</button>
                       </div>
                     )
                   ) : (
@@ -2310,7 +2366,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                       const gridClassName =
                         'apex-poster-grid';
 
-                      const listClassName = 'space-y-4';
+                      const listClassName = 'f1-search-result-list';
 
                       const resultChildren =
                         viewMode === 'agg'
@@ -2462,6 +2518,15 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                                 </div>
                               );
                             });
+
+                      if (resultChildren.length === 0) return (
+                        <div className='f1-search-empty' role='status'>
+                          <Search size={28} aria-hidden />
+                          <h2>{isLoading ? '正在等待符合筛选的内容' : '当前筛选下没有匹配内容'}</h2>
+                          <p>可以清除筛选，查看已经找到的其他资源。</p>
+                          <button type='button' onClick={resetSearchFilters}>重置筛选</button>
+                        </div>
+                      );
 
                       return (
                         <div
