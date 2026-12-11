@@ -50,7 +50,12 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
 }
 .f1-search-page .ptv-search-submit:hover { background: var(--ptv-action-hover) !important; }
 .f1-search-page .ptv-search-submit:active { transform: scale(.98); }
-.f1-search-page .f1-search-source-tabs { display: flex; justify-content: flex-start; margin-top: 16px; min-width: 0; }
+.f1-search-mode-bar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-top: 14px; min-width: 0; }
+.f1-search-page .f1-search-source-tabs { display: flex; justify-content: flex-start; margin-top: 0; min-width: 0; max-width: 100%; }
+.f1-search-mode-bar > .f1-search-mode-controls { display: flex; align-items: center; justify-content: flex-end; margin: 0 0 0 auto; max-width: 100%; min-width: 0; }
+.f1-search-mode-bar .f1-search-mode-controls > div { justify-content: flex-end; max-width: 100%; }
+.f1-search-mode-bar .f1-search-mode-controls .apex-segmented { max-width: 100%; overflow-x: auto; }
+.f1-search-mode-bar .apex-search-options > div > button, .f1-search-mode-bar .apex-search-options > button { min-height: 40px; }
 .f1-search-source-tabs .apex-segmented { max-width: 100%; padding: 4px; border: 1px solid var(--ptv-line); border-radius: 12px; background: var(--ptv-soft); overflow-x: auto; scrollbar-width: none; }
 .f1-search-source-tabs .apex-segment-indicator { border: 0; border-radius: 8px; background: var(--ptv-surface); box-shadow: var(--f1-shadow-xs); }
 .f1-search-source-tabs button { min-height: 38px; padding: 8px 16px; border-radius: 8px; font-size: 13px; white-space: nowrap; color: var(--ptv-muted); }
@@ -61,8 +66,9 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
   padding: 12px 0 14px; border-bottom: 1px solid var(--ptv-line);
   background: var(--ptv-page);
 }
+.f1-search-page[data-search-state='results'] .ptv-search-form { grid-column: 1 / -1; }
+.f1-search-page[data-search-state='results'] .f1-search-mode-bar { margin-top: 0; }
 .f1-search-page[data-search-state='results'] .f1-search-source-tabs { align-self: center; margin-top: 0; }
-.f1-search-console > .apex-search-options, .f1-search-mode-controls { grid-column: 1 / -1; margin-top: 0; }
 .f1-search-page[data-search-state='results'] .ptv-search-form input { min-height: 48px; padding-block: 11px; border-radius: 11px; }
 .f1-search-page[data-search-state='results'] .ptv-search-submit { min-height: 48px; border-radius: 11px; box-shadow: none; }
 .f1-search-tools { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: minmax(120px, 1fr) auto auto; align-items: center; gap: 8px 16px; min-width: 0; }
@@ -192,10 +198,12 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
   html[data-moontvplus] .f1-search-field > input { min-height: 48px; padding: 11px 42px 11px 40px; border-radius: 11px; }
   .f1-search-page .ptv-search-submit { min-width: 48px; min-height: 48px; padding: 10px 14px; border-radius: 11px; box-shadow: none; }
   .f1-search-page .ptv-search-submit > span { display: none; }
-  .f1-search-page .f1-search-source-tabs { margin-top: 10px; }
+  .f1-search-mode-bar { gap: 8px; margin-top: 10px; }
+  .f1-search-mode-bar > .f1-search-mode-controls:not(.apex-search-options) { flex-basis: 100%; margin-left: 0; justify-content: flex-start; }
+  .f1-search-mode-bar > .f1-search-mode-controls:not(.apex-search-options) > div { justify-content: flex-start; }
   .f1-search-source-tabs .apex-segmented { width: 100%; }
   .f1-search-source-tabs button { flex: 1; min-height: 40px; padding: 7px 10px; font-size: 12px; }
-  .f1-search-page[data-search-state='results'] .f1-search-source-tabs { margin-top: 8px; }
+  .f1-search-page[data-search-state='results'] .f1-search-mode-bar { margin-top: 8px; }
   .f1-search-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .f1-search-results-head > div:first-child { flex: 1; min-width: 42px; }
   .f1-search-results-head h2 { gap: 0; font-size: 12px; }

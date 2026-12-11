@@ -678,15 +678,8 @@ export default function BannerCarousel({
                   />
                 </div>
               ) : (
-                /* 显示图片：桌面宽屏采用低分辨率氛围底 + 右侧完整 16:9 羽化主画幅 */
+                /* 顶部对齐的全幅海报，渐变遮罩为文案提供对比度。 */
                 <div className='f1-hero-media absolute inset-0 overflow-hidden'>
-                  <ProxyImage
-                    originalSrc={getImageUrl(mediaPath, 'w300')}
-                    alt=''
-                    aria-hidden='true'
-                    className='f1-hero-backdrop-ambient'
-                    loading={isCurrentSlide ? 'eager' : 'lazy'}
-                  />
                   <div className='f1-hero-backdrop-stage'>
                     <ProxyImage
                       originalSrc={getImageUrl(mediaPath, 'w1280')}
