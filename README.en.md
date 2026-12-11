@@ -13,10 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.4.3-007D78?style=flat-square" alt="Apex TV 3.4.3"></a>
-  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-14-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
-  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18-007D78?style=flat-square&amp;logo=react" alt="React"></a>
-  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-4.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.5.0-007D78?style=flat-square" alt="Apex TV 3.5.0"></a>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-007D78?style=flat-square&amp;logo=react" alt="React"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
+  <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-4-007D78?style=flat-square&amp;logo=tailwindcss" alt="Tailwind CSS"></a>
   <a href="https://vercel.com/"><img src="https://img.shields.io/badge/Vercel-Deployment-007D78?style=flat-square&amp;logo=vercel" alt="Vercel"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-101619?style=flat-square" alt="CC BY-NC-SA 4.0"></a>
 </p>
@@ -60,9 +61,9 @@ Entries depend on site settings and account permissions. Persistent storage make
 
 ## 🎨 Interface and devices
 
-The home page features a unified obsidian hero showcase with a linked playlist rail, continue watching, and tabbed discovery rails, while search lives on its own workspace. Desktop browsing pages remove the redundant top bar and anchor the profile card, three-state theme menu, and notifications cleanly at the bottom of the sidebar, while playback and live pages use focused dual-column cinema/broadcast layouts. Phones use frosted bottom navigation, tablets adapt lists, panels, and players to available width, and Web TV provides a 10-foot interface with remote navigation.
+The home page pairs a cinematic hero and linked filmstrip with continue watching, curated picks, trending charts, anime schedules, and upcoming releases. Search has its own workspace. On desktop, a floating top navigation bar and grouped dropdown menus connect the modules, with account, appearance, and notification controls on the right. Playback and live pages use two columns. Phones keep bottom navigation, tablets adapt lists, panels, and players to available width, and Web TV provides a large-screen interface with remote navigation.
 
-The main interface follows the system light/dark appearance on every visit without initial paint flash, with a three-state dropdown (`System` / `Light` / `Dark`) for per-session switching. Both themes share Petronas teal accents and a refined typographic stack (`Chakra Petch`, `Plus Jakarta Sans`, `JetBrains Mono`, and `MiSans`), while the reader keeps its own paper colors and typography settings. Supported browsers use a full-page theme transition and respect reduced-motion preferences.
+The main interface follows the system light/dark appearance by default, with an appearance menu (`System` / `Light` / `Dark`) for per-session switching. Both themes share Petronas teal accents and a typographic stack (`Chakra Petch`, `Plus Jakarta Sans`, `JetBrains Mono`, and `MiSans`), while the reader keeps its own paper colors and typography settings. Supported browsers use a full-page theme transition and respect reduced-motion preferences.
 
 Codec support, autoplay, picture-in-picture, upscaling, and external player links vary by device and browser. The PWA can be installed, but installation does not download media.
 
@@ -132,6 +133,8 @@ pnpm install --frozen-lockfile
 ```
 
 Create an untracked `.env.local` in the project root with login and development database settings. Run `pnpm dev`, then open `http://localhost:3000`. Use a separate database for development.
+
+Development and production builds use Webpack.
 
 | Command | Purpose |
 | --- | --- |
