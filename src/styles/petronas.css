@@ -9,10 +9,12 @@ html[data-moontvplus] :where(.ptv-page, .ptv-auth, .ptv-dialog, .ptv-popover, .p
 .ptv-page { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; color: var(--ptv-text); }
 .ptv-page main { min-width: 0; }
 .ptv-page-main { margin-top: calc(3.5rem + var(--safe-top)); padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
-.ptv-wallpaper { position: fixed; inset: 0; z-index: 0; background-position: center; background-size: cover; background-repeat: no-repeat; opacity: .22; }
-.ptv-wallpaper-overlay { position: fixed; inset: 0; z-index: 0; background: var(--ptv-page-on-clear-35); }
-.ptv-wallpaper:is([data-page='search'], [data-page='library']) { opacity: .10; }
-.ptv-wallpaper:is([data-page='admin'], [data-page='play'], [data-page='live']) { opacity: .04; }
+.ptv-wallpaper { position: fixed; inset: 0; z-index: 0; background-position: center; background-size: cover; background-repeat: no-repeat; opacity: var(--wallpaper-opacity); }
+.ptv-wallpaper-overlay { position: fixed; inset: 0; z-index: 0; background: rgb(var(--apex-page-rgb) / var(--wallpaper-overlay-opacity)); }
+.ptv-wallpaper[data-page='home'] { opacity: var(--wallpaper-home-opacity); }
+.ptv-wallpaper:is([data-page='search'], [data-page='library']) { opacity: var(--wallpaper-browse-opacity); }
+.ptv-wallpaper:is([data-page='music'], [data-page='reading']) { opacity: var(--wallpaper-reading-opacity); }
+.ptv-wallpaper:is([data-page='admin'], [data-page='play'], [data-page='live']) { opacity: var(--wallpaper-quiet-opacity); }
 
 html[data-moontvplus] :is(.ptv-dialog, .ptv-popover, .ptv-menu) { background-color: var(--ptv-surface); color: var(--ptv-text); border-color: var(--ptv-line); }
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.text-gray-900, .text-gray-800, .text-gray-700) { color: var(--ptv-text); }
