@@ -2,7 +2,7 @@
 /* AI Ask Assistant — Spacious Editorial Workspace (dialog / wide / drawer / embedded) */
 .f1-ai-overlay[data-mode='dialog'] {
   padding: 20px;
-  background: rgb(9 14 17 / 0.68);
+  background: rgb(var(--apex-media-bg-rgb) / 0.68);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -312,7 +312,7 @@
   position: absolute;
   inset: 0;
   z-index: 4;
-  background: rgb(11 16 19 / 0.34);
+  background: rgb(var(--apex-media-bg-rgb) / 0.34);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--f1-dur-base, 180ms) var(--f1-ease-standard, ease);

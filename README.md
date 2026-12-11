@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.5.0-007D78?style=flat-square" alt="Apex TV 3.5.0"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.6.0-0071E3?style=flat-square" alt="Apex TV 3.6.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-007D78?style=flat-square&amp;logo=react" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
@@ -32,7 +32,7 @@
 
 Apex TV 是一个可自行部署的媒体聚合播放器，基于 [MoonTVPlus](https://github.com/mtvpls/MoonTVPlus) 定制。影视、私人影库、直播、音乐和阅读共用一套界面，也可以用收藏、片单和观看计划整理自己的内容。
 
-项目以 Vercel 为主要部署环境，采用全新 F1 2.0 视觉体系（银箭浅色 / 碳纤深色四阶表面、佩特罗纳斯青绿强调色与轻量磨砂玻璃浮层），适配电脑、手机、平板和浏览器内的 TV 大屏。
+项目以 Vercel 为主要部署环境，采用柔光浅色与暗玻璃深色两套主题，结合渐变晕光、半透明浮层和清晰的内容面板，适配电脑、手机、平板和浏览器内的 TV 大屏。
 
 > [!IMPORTANT]
 > 仓库不附带媒体资源、第三方账号或访问凭据。部署后需要自行配置有权使用的来源与服务。
@@ -63,7 +63,7 @@ Apex TV 是一个可自行部署的媒体聚合播放器，基于 [MoonTVPlus](h
 
 首页以影院画幅轮播与联动胶片选片条展示影片，搭配继续观看、编辑精选、今日热门榜单、番剧时刻表和即将上映。搜索使用独立工作台；桌面端通过顶部悬浮导航与分组下拉菜单访问各模块，账号、外观和通知入口集中在右侧。播放与直播页采用双栏布局，手机保留底部导航，平板根据可用宽度调整列表、面板与播放器，Web TV 提供大屏页面与遥控器导航。
 
-主界面默认跟随系统浅色／深色模式，可通过外观菜单在当前会话内切换跟随系统、浅色或深色。两套主题共用佩特罗纳斯青绿强调色与 `Chakra Petch`、`Plus Jakarta Sans`、`JetBrains Mono` 及 `MiSans` 排版体系，阅读器保留独立的纸色和排版设置。支持的浏览器使用整页主题切换动画，并尊重“减少动态效果”设置。
+主界面默认跟随系统浅色／深色模式，可通过外观菜单在当前会话内切换跟随系统、浅色或深色。浅色以冷蓝、淡紫柔光搭配蓝色操作按钮，深色以珊瑚、暗紫晕光搭配暗玻璃浮层；两套主题共用排版与布局，字体优先使用设备系统字体。自定义背景可按需设置，阅读器保留独立的纸色和排版。支持的浏览器使用整页主题切换动画，并尊重“减少动态效果”设置。
 
 视频编码、自动播放、画中画、超分和外部播放器唤起能力取决于设备与浏览器。PWA 可安装到设备，但安装本身不会下载媒体内容。
 
@@ -146,6 +146,8 @@ pnpm install --frozen-lockfile
 | `pnpm format:check` | 格式检查 |
 
 页面与 API 位于 `src/app`，通用组件位于 `src/components`，服务与存储逻辑位于 `src/lib`，主题样式位于 `src/styles`。
+
+深浅配色、柔光渐变和玻璃材质参数集中在 [theme-palette.css](src/styles/theme-palette.css)，页面通过 [theme-tokens.css](src/styles/theme-tokens.css) 中的语义变量使用。
 
 仓库提供可选的 [上游同步工作流](.github/workflows/sync_fork.yml)，用于准备同步 PR，合并前需自行审查差异。更新或更换数据库前请备份重要配置与数据。
 

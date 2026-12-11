@@ -1,67 +1,37 @@
-/* Apex TV 2.0 Design Token Authority — Silver Arrow (Light) & Carbon Pit-Wall (Dark). */
+/* Apex TV — Soft Light / Dark Glass. Shared colors, materials and interaction tokens. */
 html[data-moontvplus] {
   /* Brand & Action */
-  --apex-accent-rgb: 0 128 122;
+
   --ptv-accent: rgb(var(--apex-accent-rgb));
-  --apex-action-rgb: 0 181 173;
   --ptv-action: rgb(var(--apex-action-rgb));
-  --apex-action-hover-rgb: 0 158 151;
   --ptv-action-hover: rgb(var(--apex-action-hover-rgb));
-  --apex-action-ink-rgb: 10 18 21;
   --ptv-action-ink: rgb(var(--apex-action-ink-rgb));
-  --apex-info-rgb: 12 99 184;
   --ptv-info: rgb(var(--apex-info-rgb));
 
   /* Typography Ink */
-  --apex-text-rgb: 17 26 30;
+
   --ptv-text: rgb(var(--apex-text-rgb));
-  --apex-muted-rgb: 88 104 112;
   --ptv-muted: rgb(var(--apex-muted-rgb));
 
   /* 4-Tier Surface Ladder: page < panel < surface / elevated, soft recessed */
-  --apex-page-rgb: 238 242 244;
+
   --ptv-page: rgb(var(--apex-page-rgb));
-  --apex-panel-rgb: 247 249 250;
   --ptv-panel: rgb(var(--apex-panel-rgb));
-  --apex-surface-rgb: 255 255 255;
   --ptv-surface: rgb(var(--apex-surface-rgb));
-  --apex-elevated-rgb: 255 255 255;
   --ptv-elevated: rgb(var(--apex-elevated-rgb));
-  --apex-soft-rgb: 226 233 236;
   --ptv-soft: rgb(var(--apex-soft-rgb));
-  --apex-line-rgb: 205 216 220;
   --ptv-line: rgb(var(--apex-line-rgb));
-  --apex-selected-rgb: 221 245 243;
   --ptv-selected: rgb(var(--apex-selected-rgb));
 
   /* Semantic Status */
-  --apex-error-rgb: 194 39 30;
+
   --ptv-error: rgb(var(--apex-error-rgb));
-  --apex-success-rgb: 21 115 71;
   --ptv-success: rgb(var(--apex-success-rgb));
 
-  /* Glassmorphism 2.0 (Floating Chrome / Popovers / Media Controls Only) */
-  --f1-glass-bg: rgb(255 255 255 / 0.78);
-  --f1-glass-strong: rgb(255 255 255 / 0.9);
-  --f1-glass-media: rgb(11 16 19 / 0.68);
-  --f1-glass-border: rgb(255 255 255 / 0.72);
-  --f1-glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.85);
-  --f1-blur: 16px;
-  --f1-blur-sm: 10px;
-
   /* Elevation & Atmospheric Depth */
-  --f1-shadow-xs: 0 1px 2px rgb(11 22 27 / 0.05);
-  --f1-shadow-sm: 0 4px 12px -2px rgb(11 22 27 / 0.06), 0 1px 3px rgb(11 22 27 / 0.04);
-  --f1-shadow-md: 0 12px 32px -6px rgb(11 22 27 / 0.09), 0 2px 6px rgb(11 22 27 / 0.04);
-  --f1-shadow-lg: 0 24px 64px -12px rgb(11 22 27 / 0.16), 0 4px 16px rgb(11 22 27 / 0.06);
-  --f1-shadow-accent: 0 10px 26px -10px rgb(var(--apex-action-rgb) / 0.55);
-  --f1-ambient-glow: radial-gradient(64rem 24rem at 18% -8%, rgb(var(--apex-action-rgb) / 0.085), transparent 65%),
-    radial-gradient(48rem 22rem at 92% -10%, rgb(165 179 189 / 0.18), transparent 62%);
-  --ptv-shadow: var(--f1-shadow-md);
 
-  /* Skeleton Shimmer (Distinct base vs highlight) */
-  --skeleton-color: rgb(224 231 234);
-  --skeleton-highlight: rgb(243 246 248);
+
+  --ptv-shadow: var(--f1-shadow-md);
 
   /* Spatial Rhythm, Concentric Radii & Z-Index Scale */
   --ptv-gutter: clamp(18px, 2.4vw, 48px);
@@ -80,15 +50,13 @@ html[data-moontvplus] {
   --f1-dur-enter: 220ms;
   --f1-dur-exit: 150ms;
   --ptv-ease: var(--f1-ease-enter);
-
   --f1-radius-xs: 6px;
-  --f1-radius-sm: 8px;
+  --f1-radius-sm: 10px;
   --f1-radius-md: 12px;
-  --f1-radius: 12px;
-  --f1-radius-lg: 16px;
-  --f1-radius-xl: 20px;
+  --f1-radius: 16px;
+  --f1-radius-lg: 20px;
+  --f1-radius-xl: 24px;
   --f1-radius-pill: 999px;
-
   --z-base: 1;
   --z-raised: 10;
   --z-sticky: 30;
@@ -107,7 +75,6 @@ html[data-moontvplus] {
   --f1-accent-10: rgb(var(--apex-accent-rgb) / 0.1);
   --f1-accent-18: rgb(var(--apex-accent-rgb) / 0.18);
   --f1-accent-28: rgb(var(--apex-accent-rgb) / 0.28);
-
   --theme-primary: var(--ptv-accent);
   --theme-primary-hover: var(--ptv-action-hover);
   --theme-bg: var(--ptv-page);
@@ -119,81 +86,45 @@ html[data-moontvplus] {
 }
 
 html[data-moontvplus].dark {
-  /* Brand & Action — Luminous Mercedes-AMG Petronas Teal */
-  --apex-accent-rgb: 0 210 190;
+  /* Coral accents share the same roles as blue in the light theme. */
+
   --ptv-accent: rgb(var(--apex-accent-rgb));
-  --apex-action-rgb: 0 201 184;
   --ptv-action: rgb(var(--apex-action-rgb));
-  --apex-action-hover-rgb: 34 224 206;
   --ptv-action-hover: rgb(var(--apex-action-hover-rgb));
-  --apex-action-ink-rgb: 9 16 19;
   --ptv-action-ink: rgb(var(--apex-action-ink-rgb));
-  --apex-info-rgb: 120 185 242;
   --ptv-info: rgb(var(--apex-info-rgb));
-
-  /* Typography Ink — High-Contrast Silver White & Telemetry Gray */
-  --apex-text-rgb: 241 245 247;
   --ptv-text: rgb(var(--apex-text-rgb));
-  --apex-muted-rgb: 148 166 173;
   --ptv-muted: rgb(var(--apex-muted-rgb));
-
-  /* 4-Tier Carbon Pit-Wall Surface Ladder */
-  --apex-page-rgb: 11 16 19;
   --ptv-page: rgb(var(--apex-page-rgb));
-  --apex-panel-rgb: 17 24 28;
   --ptv-panel: rgb(var(--apex-panel-rgb));
-  --apex-surface-rgb: 24 33 38;
   --ptv-surface: rgb(var(--apex-surface-rgb));
-  --apex-elevated-rgb: 29 40 46;
   --ptv-elevated: rgb(var(--apex-elevated-rgb));
-  --apex-soft-rgb: 32 43 49;
   --ptv-soft: rgb(var(--apex-soft-rgb));
-  --apex-line-rgb: 46 60 67;
   --ptv-line: rgb(var(--apex-line-rgb));
-  --apex-selected-rgb: 14 51 53;
   --ptv-selected: rgb(var(--apex-selected-rgb));
 
   /* Semantic Status */
-  --apex-error-rgb: 255 140 133;
+
   --ptv-error: rgb(var(--apex-error-rgb));
-  --apex-success-rgb: 92 224 158;
   --ptv-success: rgb(var(--apex-success-rgb));
 
-  /* Dark Glassmorphism 2.0 */
-  --f1-glass-bg: rgb(15 22 26 / 0.76);
-  --f1-glass-strong: rgb(19 27 32 / 0.88);
-  --f1-glass-media: rgb(9 14 17 / 0.72);
-  --f1-glass-border: rgb(255 255 255 / 0.09);
-  --f1-glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  /* Floating surfaces use a top-edge reflection rather than a luminous outline. */
 
-  /* Dark Elevation & Pit-Wall Ambient Glow */
-  --f1-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.24);
-  --f1-shadow-sm: 0 6px 18px -4px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --f1-shadow-md: 0 14px 36px -8px rgb(0 0 0 / 0.48), inset 0 1px 0 rgb(255 255 255 / 0.05);
-  --f1-shadow-lg: 0 28px 72px -12px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --f1-shadow-accent: 0 10px 28px -8px rgb(var(--apex-action-rgb) / 0.42);
-  --f1-ambient-glow: radial-gradient(58rem 22rem at 16% -6%, rgb(var(--apex-accent-rgb) / 0.09), transparent 62%),
-    radial-gradient(46rem 20rem at 88% -8%, rgb(132 162 178 / 0.06), transparent 60%);
+
   --ptv-shadow: var(--f1-shadow-md);
 
   /* Dark Skeleton Shimmer */
-  --skeleton-color: rgb(24 33 38);
-  --skeleton-highlight: rgb(38 51 58);
+
+
   color-scheme: dark;
 }
 
 html[data-moontvplus] {
   /* On-soft text is slightly darker in light mode to exceed 4.5:1 on #E9EFF0. */
-  --apex-muted-on-soft-rgb: 91 107 113;
+
   --ptv-muted-on-soft: rgb(var(--apex-muted-on-soft-rgb));
-  --ptv-silver: #dce3e6;
-  --apex-warning-rgb: 139 91 0;
   --ptv-warning: rgb(var(--apex-warning-rgb));
-  --ptv-warning-bg: #fff4d6;
-  --ptv-info-hover: #084b86;
-  --apex-error-hover-rgb: 145 32 24;
   --ptv-error-hover: rgb(var(--apex-error-hover-rgb));
-  --ptv-on-status: #f3f6f6;
   --ptv-selected-line: color-mix(
     in srgb,
     var(--ptv-accent) 35%,
@@ -212,21 +143,15 @@ html[data-moontvplus] {
   );
   --ptv-danger-line: color-mix(in srgb, var(--ptv-error) 24%, var(--ptv-line));
   /* Media surfaces remain dark in either theme; photographs and video remain untouched. */
-  --apex-media-bg-rgb: 16 22 25;
-  --apex-media-panel-rgb: 25 34 38;
-  --apex-media-high-rgb: 37 45 49;
-  --apex-media-text-rgb: 243 246 246;
-  --apex-media-muted-rgb: 170 183 187;
-  --apex-media-line-rgb: 56 67 72;
+
+
   --ptv-media-bg: rgb(var(--apex-media-bg-rgb));
   --ptv-media-panel: rgb(var(--apex-media-panel-rgb));
   --ptv-media-high: rgb(var(--apex-media-high-rgb));
   --ptv-media-text: rgb(var(--apex-media-text-rgb));
   --ptv-media-muted: rgb(var(--apex-media-muted-rgb));
   --ptv-media-line: rgb(var(--apex-media-line-rgb));
-  --ptv-media-accent: var(--ptv-action);
-  --ptv-media-rating: #f4d271;
-  --ptv-rating: #946300;
+  --ptv-media-accent: rgb(var(--apex-media-accent-rgb));
   --ptv-code-bg: var(--ptv-media-panel);
   --ptv-code-text: var(--ptv-media-text);
   --ptv-code-line: var(--ptv-media-line);
@@ -265,22 +190,17 @@ html[data-moontvplus] {
   --f1-scrim: rgb(var(--apex-media-bg-rgb) / 0.66);
 }
 html[data-moontvplus].dark {
-  --apex-muted-on-soft-rgb: 162 179 186;
+
+
   --ptv-rating: var(--ptv-media-rating);
-  --apex-warning-rgb: 240 207 133;
   --ptv-warning: rgb(var(--apex-warning-rgb));
-  --ptv-warning-bg: #312919;
   --f1-elevation: var(--f1-shadow-lg);
 }
 
 /* Approved signal/rating colors and shared opacity/interaction derivatives. */
 html[data-moontvplus] {
-  --ptv-signal-red: #f05252;
-  --ptv-signal-red-off: #46292d;
-  --ptv-signal-red-edge: #633e40;
-  --ptv-rating-high-a: #ffd54a;
-  --ptv-rating-high-b: #ff8a3d;
-  --ptv-rating-high-ink: #4a2600;
+
+
   --ptv-rating-low-a: var(--ptv-soft);
   --ptv-rating-low-b: var(--ptv-line);
   --ptv-rating-low-ink: var(--ptv-text);
@@ -722,17 +642,10 @@ html[data-moontvplus] {
 
 /* Explicit reader paper choices and official service identities do not replace the app palette. */
 html[data-moontvplus] {
-  --ptv-reader-light-bg: #fdfbf6;
-  --ptv-reader-light-text: #2a241d;
-  --ptv-reader-sepia-bg: #f5f0e6;
-  --ptv-reader-sepia-text: #3b322a;
-  --ptv-reader-dark-bg: #13100d;
-  --ptv-reader-dark-text: #ece3d5;
+
+
   --ptv-reader-link: var(--ptv-accent);
   --ptv-reader-dark-link: var(--ptv-action);
-  --ptv-platform-bilibili: #00a1d6;
-  --ptv-platform-youtube: #d62929;
-  --ptv-platform-twitch: #9146ff;
   --ptv-vinyl-grooves: repeating-radial-gradient(
     circle,
     transparent 0,
@@ -849,7 +762,7 @@ html[data-moontvplus] {
 }
 
 html[data-moontvplus] {
-  --apex-danger-fill-rgb: 180 35 24;
+
   --ptv-danger-fill: rgb(var(--apex-danger-fill-rgb));
   --ptv-loading-glow: drop-shadow(0 0 1px var(--ptv-media-rating))
     drop-shadow(0 0 15px var(--ptv-media-rating));
@@ -870,14 +783,13 @@ html[data-moontvplus] {
 
 /* Accessible interaction variants: base colors remain unchanged. */
 html[data-moontvplus] {
-  --apex-accent-on-soft-rgb: 0 112 107;
+
   --ptv-accent-on-soft: rgb(var(--apex-accent-on-soft-rgb));
-  --apex-field-line-rgb: 168 184 191;
   --ptv-field-line: rgb(var(--apex-field-line-rgb));
 }
 html[data-moontvplus].dark {
-  --apex-accent-on-soft-rgb: 0 210 190;
-  --apex-field-line-rgb: 62 79 88;
+
+
   --ptv-field-line: rgb(var(--apex-field-line-rgb));
 }
 :where(
