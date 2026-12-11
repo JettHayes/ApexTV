@@ -705,6 +705,7 @@ html[data-navigation-layout='top'] {
 
 .f1-mega-panel {
   min-width: 288px;
+  background: var(--ptv-panel);
 }
 
 .f1-mega-panel[aria-hidden='true'] {
@@ -712,7 +713,7 @@ html[data-navigation-layout='top'] {
 }
 
 .f1-mega-panel--wide {
-  min-width: min(560px, calc(100vw - 40px));
+  min-width: min(680px, calc(100vw - 40px));
 }
 
 .f1-site-dropdown[data-nav-menu='personal'] .f1-site-menu,
@@ -792,6 +793,7 @@ html[data-navigation-layout='top'] {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1;
 }
 
 .f1-mega-title {
@@ -807,11 +809,10 @@ html[data-navigation-layout='top'] {
   margin-top: 2px;
   font-size: 11px;
   font-weight: 450;
-  line-height: 1.3;
+  line-height: 1.5;
   color: var(--ptv-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .f1-mega-link[aria-current='page'] {
@@ -1140,12 +1141,7 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   }
 
   .f1-site-header[data-over-hero='true'][data-scrolled='false'] {
-    background: linear-gradient(
-      180deg,
-      rgb(7 11 14 / 0.76) 0%,
-      rgb(7 11 14 / 0.34) 64%,
-      transparent 100%
-    );
+    background: transparent;
     border-bottom-color: transparent;
     box-shadow: none;
     backdrop-filter: none;
