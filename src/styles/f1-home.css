@@ -450,16 +450,7 @@ html.dark .f1-home-hero .ptv-hero::after {
     height: 2.5px;
     background: var(--ptv-action);
     transform-origin: left center;
-    animation: f1-hero-rail-bar linear forwards;
-  }
-
-  @keyframes f1-hero-rail-bar {
-    from {
-      transform: scaleX(0);
-    }
-    to {
-      transform: scaleX(1);
-    }
+    transform: scaleX(0);
   }
 
   /* Hide redundant indicators & floating side arrows when Filmstrip controls are visible */
@@ -1400,10 +1391,6 @@ html.dark .f1-home-hero .ptv-hero::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .f1-filmstrip-progress {
-    animation: none;
-  }
-
   .f1-home-hero .f1-hero-nav,
   .f1-home-hero .f1-hero-details,
   .f1-filmstrip-thumb,

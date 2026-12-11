@@ -82,9 +82,10 @@ export default function BannerCarousel({
   const heroRef = useRef<HTMLElement>(null);
   const railListRef = useRef<HTMLDivElement>(null);
   const railHoverTimerRef = useRef<number | null>(null);
+  const progressRef = useRef<HTMLSpanElement>(null);
+  const cycleRef = useRef({ key: '', elapsed: 0 });
   const prevIndexRef = useRef(0);
   const [leavingIndex, setLeavingIndex] = useState<number | null>(null);
-  const [skipNextAutoPlay, setSkipNextAutoPlay] = useState(false); // 跳过下一次自动播放
   const [isYouTubeAccessible, setIsYouTubeAccessible] = useState(false); // YouTube连通性（默认false，检查后再决定）
   const [enableTrailers, setEnableTrailers] = useState(false); // 是否启用预告片（默认关闭）
   const [dataSource, setDataSource] = useState<string>(''); // 当前数据源
@@ -428,26 +429,50 @@ export default function BannerCarousel({
     return () => observer.disconnect();
   }, [isLoading, items.length]);
 
-  // 自动播放
-  useEffect(() => {
-    if (!items.length || detailsItem || reducedMotion || isPaused || isAutoPlayPaused || isFocused || !isVisible || !isOnscreen) return;
+  const currentSlideId = items[currentIndex]?.id;
+  const isAutoPlaying =
+    items.length > 1 && !isLoading && shouldLoad && !detailsItem &&
+    !reducedMotion && !isPaused && !isAutoPlayPaused && !isFocused &&
+    isVisible && isOnscreen;
 
-    const timer = setInterval(() => {
-      // 如果设置了跳过标志，跳过这一次自动播放
-      if (skipNextAutoPlay) {
-        setSkipNextAutoPlay(false);
+  // 切换和缩略图进度共用一个时钟；暂停保留进度，手动换片重新计时。
+  useEffect(() => {
+    const duration = Number.isFinite(autoPlayInterval) ? Math.max(1, autoPlayInterval) : 5000;
+    const key = `${currentSlideId}:${currentIndex}:${duration}`;
+    const cycle = cycleRef.current;
+    if (cycle.key !== key) {
+      cycle.key = key;
+      cycle.elapsed = 0;
+    }
+    const drawProgress = () => {
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${cycle.elapsed / duration})`;
+    };
+    drawProgress();
+    if (!isAutoPlaying) return;
+
+    let frame = 0;
+    let cancelled = false;
+    const startedAt = performance.now() - cycle.elapsed;
+    const tick = (now: number) => {
+      if (cancelled) return;
+      cycle.elapsed = Math.min(duration, Math.max(0, now - startedAt));
+      if (cycle.elapsed >= duration) {
+        setCurrentIndex((prev) => (prev + 1) % items.length);
         return;
       }
-
-      setCurrentIndex((prev) => (prev + 1) % items.length);
-    }, autoPlayInterval);
-
-    return () => clearInterval(timer);
-  }, [items.length, detailsItem, reducedMotion, isPaused, isAutoPlayPaused, isFocused, isVisible, isOnscreen, autoPlayInterval, skipNextAutoPlay]);
+      drawProgress();
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      cycle.elapsed = Math.min(duration, Math.max(0, performance.now() - startedAt));
+    };
+  }, [isAutoPlaying, currentIndex, currentSlideId, items.length, autoPlayInterval]);
 
   const goToPrevious = useCallback(() => {
     isManualChange.current = true;
-    setSkipNextAutoPlay(true);
     setCurrentIndex((prev) => (prev - 1 + items.length) % items.length);
     setTimeout(() => {
       isManualChange.current = false;
@@ -456,7 +481,6 @@ export default function BannerCarousel({
 
   const goToNext = useCallback(() => {
     isManualChange.current = true;
-    setSkipNextAutoPlay(true);
     setCurrentIndex((prev) => (prev + 1) % items.length);
     setTimeout(() => {
       isManualChange.current = false;
@@ -465,7 +489,6 @@ export default function BannerCarousel({
 
   const goToSlide = useCallback((index: number) => {
     isManualChange.current = true;
-    setSkipNextAutoPlay(true);
     setCurrentIndex(index);
     setTimeout(() => {
       isManualChange.current = false;
@@ -564,15 +587,6 @@ export default function BannerCarousel({
   }
 
   const currentItem = items[currentIndex];
-  const isAutoPlaying =
-    items.length > 1 &&
-    !detailsItem &&
-    !reducedMotion &&
-    !isPaused &&
-    !isAutoPlayPaused &&
-    !isFocused &&
-    isVisible &&
-    isOnscreen;
 
   return (
     <>
@@ -582,9 +596,10 @@ export default function BannerCarousel({
       data-scale={bannerHeightScale}
       style={{ '--ptv-hero-scale': Number(bannerHeightScale) } as React.CSSProperties}
       className={`ptv-hero ptv-fade-in relative w-full ${bannerHeightClassMap[bannerHeightScale]} overflow-hidden group`}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocus={() => setIsFocused(true)}
+      onPointerEnter={(event) => { if (event.pointerType === 'mouse') setIsPaused(true); }}
+      onPointerLeave={(event) => { if (event.pointerType === 'mouse') setIsPaused(false); }}
+      onPointerDownCapture={() => setIsFocused(false)}
+      onFocus={(event) => setIsFocused(event.target.matches(':focus-visible'))}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setIsFocused(false);
       }}
@@ -859,11 +874,10 @@ export default function BannerCarousel({
                     />
                     <span className='f1-filmstrip-scrim' aria-hidden='true' />
                     <span className='f1-filmstrip-name'>{item.title}</span>
-                    {isActive && isAutoPlaying && (
+                    {isActive && items.length > 1 && !reducedMotion && (
                       <span
-                        key={`progress-${currentIndex}`}
+                        ref={progressRef}
                         className='f1-filmstrip-progress'
-                        style={{ animationDuration: `${autoPlayInterval}ms` }}
                         aria-hidden='true'
                       />
                     )}
