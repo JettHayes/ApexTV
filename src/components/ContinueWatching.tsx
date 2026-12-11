@@ -189,27 +189,29 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
   return (
     <>
       {(loading || playRecords.length > 0) && (
-      <section className={`ptv-continue f1-continue mb-8 ${className || ''}`}>
-        <div className='mb-4 flex items-center justify-between'>
-          <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
-            继续观看
-          </h2>
+      <section className={`ptv-continue f1-continue f1-home-section ${className || ''}`}>
+        <div className='f1-section-head'>
+          <div className='f1-section-heading'>
+            <span className='f1-section-kicker'>CONTINUE WATCHING</span>
+            <h2>继续观看</h2>
+          </div>
           {!loading && playRecords.length > 0 && (
-            <div className='flex items-center gap-1.5'>
+            <div className='f1-section-actions'>
               <button
                 type='button'
-                className='f1-section-action-btn inline-flex min-h-[36px] items-center rounded-lg px-3 py-1.5 text-xs font-medium text-apex-muted transition-colors hover:bg-apex-soft hover:text-apex-text'
+                className='f1-section-action-btn'
                 onClick={() => setShowConfirmDialog(true)}
               >
                 清空
               </button>
               <button
                 type='button'
-                className='f1-section-action-btn inline-flex h-9 w-9 items-center justify-center rounded-lg text-apex-muted transition-colors hover:bg-apex-soft hover:text-apex-accent'
+                className='f1-section-more-link'
                 onClick={() => setShowPlayRecordsPanel(true)}
                 aria-label='查看全部播放记录'
               >
-                <ChevronRight className='h-4 w-4' />
+                <span>查看全部</span>
+                <ChevronRight className='h-4 w-4' aria-hidden='true' />
               </button>
             </div>
           )}
