@@ -739,13 +739,6 @@ html.dark .f1-home-hero .ptv-hero::after {
   max-width: min(62%, 440px);
 }
 
-.f1-editorial-section-note {
-  margin-top: 6px;
-  color: var(--ptv-muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 /* 首页按实际可用宽度分页，不使用固定像素滚动距离。 */
 .f1-home-content .apex-paged-rail > .apex-rail-track {
   --rail-columns: var(--rail-page-size, 5);
