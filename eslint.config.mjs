@@ -78,6 +78,12 @@ const config = [
   },
   prettier,
   {
+    files: ['src/lib/pancheck/vendor/checkers/**'],
+    rules: {
+      '@typescript-eslint/ban-ts-comment': 'off',
+    },
+  },
+  {
     files: ['**/*.{test,spec}.{js,jsx,ts,tsx}'],
     languageOptions: {
       globals: {

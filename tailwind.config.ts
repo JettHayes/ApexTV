@@ -9,11 +9,6 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      screens: {
-        'mobile-landscape': {
-          raw: '(orientation: landscape) and (max-height: 700px)',
-        },
-      },
       fontFamily: {
         primary: ['Inter', ...defaultTheme.fontFamily.sans],
         // 书名/小节标题用的"书卷"衬线：拉丁走 Georgia，中文依次落到宋体系。

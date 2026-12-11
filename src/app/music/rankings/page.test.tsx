@@ -35,7 +35,20 @@ afterEach(() => {
 });
 
 function response(name: string): Response {
-  return { ok: true, json: async () => ({ success: true, data: { list: [{ id: name, name }] } }) } as Response;
+  const body = { success: true, data: { list: [{ id: name, name }] } };
+  return {
+    ok: true,
+    status: 200,
+    text: async () => JSON.stringify(body),
+  } as Response;
+}
+
+function failedResponse(): Response {
+  return {
+    ok: false,
+    status: 502,
+    text: async () => '',
+  } as Response;
 }
 
 it('快速切换音源后，较晚返回的旧响应不能覆盖新榜单', async () => {
@@ -44,15 +57,15 @@ it('快速切换音源后，较晚返回的旧响应不能覆盖新榜单', asyn
   rerender(<MusicRankingsPage />);
 
   await act(async () => { requests[1](response('QQ 新榜单')); });
-  expect(await screen.findByText('QQ 新榜单')).toBeTruthy();
+  expect((await screen.findAllByText('QQ 新榜单')).length).toBeGreaterThan(0);
   await act(async () => { requests[0](response('网易旧榜单')); });
-  expect(screen.getByText('QQ 新榜单')).toBeTruthy();
+  expect(screen.getAllByText('QQ 新榜单').length).toBeGreaterThan(0);
   expect(screen.queryByText('网易旧榜单')).toBeNull();
 });
 
 it('非成功响应结束加载并提供可理解的错误状态', async () => {
   render(<MusicRankingsPage />);
-  await act(async () => { requests[0]({ ok: false } as Response); });
-  expect(await screen.findByText('当前音源无法获取此榜单')).toBeTruthy();
+  await act(async () => { requests[0](failedResponse()); });
+  expect(await screen.findByText('本站未能从上游服务获得有效响应')).toBeTruthy();
   expect(screen.queryByText('正在加载')).toBeNull();
 });
