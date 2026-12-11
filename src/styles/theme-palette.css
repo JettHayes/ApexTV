@@ -26,6 +26,13 @@ html[data-moontvplus] {
   --f1-blur: 20px;
   --f1-blur-sm: 12px;
   --glass-saturation: 120%;
+  /* 自定义壁纸与主题遮罩：浏览页适度透图，播放和管理页保持安静。 */
+  --wallpaper-opacity: 0.22;
+  --wallpaper-home-opacity: 0.24;
+  --wallpaper-browse-opacity: 0.16;
+  --wallpaper-reading-opacity: 0.12;
+  --wallpaper-quiet-opacity: 0.04;
+  --wallpaper-overlay-opacity: 0.28;
   --ambient-cool-rgb: 166 199 235;
   --ambient-violet-rgb: 205 180 229;
   --ambient-warm-rgb: 235 201 213;
@@ -122,6 +129,8 @@ html[data-moontvplus].dark {
   --ptv-warning-bg: #312919;
   --apex-accent-on-soft-rgb: 255 140 140;
   --apex-field-line-rgb: 98 98 108;
+  --wallpaper-browse-opacity: 0.1;
+  --wallpaper-reading-opacity: 0.06;
 }
 
 /* 仅在浏览器不支持背景模糊时回落实色；本站始终保留玻璃效果。 */

@@ -419,14 +419,6 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
   border-radius: 999px;
 }
 
-.ptv-wallpaper[data-page='home'] {
-  opacity: 0.08;
-}
-
-.ptv-wallpaper-overlay {
-  background: rgb(var(--apex-page-rgb) / 0.54);
-}
-
 /* Mobile floating glass bars */
 .ptv-mobile-header {
   background: var(--f1-glass-strong);

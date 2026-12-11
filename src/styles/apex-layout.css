@@ -62,7 +62,6 @@
 .apex-play-content h1 { line-height: 1.4; }
 .apex-room-page > .py-1 h1 { font-size: var(--ptv-title-size); }
 .apex-page-utilities { right: var(--ptv-gutter); }
-.ptv-page[data-page='library'] .ptv-wallpaper { opacity: .08; }
 
 /* 模块页共享主导航，局部导航只用于切换音乐或阅读功能。 */
 .apex-media-shell { background: transparent; min-width: 0; min-height: 100dvh; }
@@ -112,7 +111,6 @@
 .ptv-home-tools :is(button,a) { color: var(--ptv-muted); }
 .ptv-home-content h2 { font-size: clamp(19px, 1.6vw, 23px); font-weight: 650; letter-spacing: -.025em; }
 .ptv-home-content section > div:first-child > a { min-height: 44px; align-items: center; }
-.ptv-wallpaper:is([data-page='music'], [data-page='reading']) { opacity: .06; }
 
 
 .apex-music-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 24px; margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid var(--ptv-line); }
