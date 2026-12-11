@@ -38,7 +38,7 @@ html[data-moontvplus] .f1-search-field > input {
   outline: none; outline-offset: 0; box-shadow: var(--f1-shadow-xs);
   transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), box-shadow var(--f1-dur-fast) var(--f1-ease-standard);
 }
-html[data-moontvplus] .f1-search-field > input::placeholder { color: var(--ptv-muted); opacity: .85; }
+html[data-moontvplus] .f1-search-field > input::placeholder { color: var(--ptv-muted); opacity: 1; }
 html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { border-color: var(--ptv-accent); outline: none; box-shadow: inset 0 0 0 1px var(--ptv-accent); }
 .f1-search-field > svg { left: 16px; color: var(--ptv-muted); pointer-events: none; }
 .f1-search-page .ptv-search-submit {

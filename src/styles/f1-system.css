@@ -1,9 +1,9 @@
-/* Shared F1 2.0 interface primitives — Silver Arrow & Carbon Pit-Wall system. */
+/* Shared interface primitives; palette and materials live in theme-palette.css. */
 html[data-moontvplus] {
   --f1-header-height: 64px;
-  --f1-display: var(--font-f1-display), 'Chakra Petch', 'Bahnschrift', 'DIN Alternate', 'PingFang SC', var(--font-misans), sans-serif;
-  --f1-sans: var(--font-f1-sans), 'Plus Jakarta Sans', 'PingFang SC', 'HarmonyOS Sans SC', var(--font-misans), 'Microsoft YaHei', system-ui, sans-serif;
-  --f1-mono: var(--font-f1-mono), 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --f1-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --f1-display: var(--f1-sans);
+  --f1-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, monospace;
   --f1-panel: var(--ptv-panel);
   --f1-fast: var(--f1-dur-fast, 140ms);
   --f1-base: var(--f1-dur-base, 180ms);
@@ -16,10 +16,18 @@ html[data-moontvplus] body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--ptv-page);
-  background-image: var(--f1-ambient-glow);
-  background-repeat: no-repeat;
-  background-size: 100% 620px;
+  position: relative;
+  isolation: isolate;
   color: var(--ptv-text);
+}
+
+html[data-moontvplus] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--f1-ambient-glow);
 }
 
 html[data-moontvplus] :where(button, a, input, select, textarea) {
@@ -49,10 +57,29 @@ html[data-moontvplus] :where(button):disabled {
   box-shadow: var(--f1-glass-highlight), var(--f1-shadow-sm);
 }
 
+/* Real frosted surfaces over the shared light field, with solid fallbacks. */
+html[data-moontvplus] :is(.ptv-popover, .ptv-menu, .f1-site-menu, .f1-theme-menu, .f1-search-history-dropdown, .f1-search-suggestions, .f1-filter-panel, .f1-music-dock-surface, .f1-manga-reading-dock) {
+  background-color: var(--f1-glass-strong);
+  background-image: var(--glass-local-glow);
+  border-color: var(--f1-glass-border);
+  box-shadow: var(--f1-glass-highlight), var(--f1-shadow-lg);
+  backdrop-filter: blur(var(--f1-blur)) saturate(var(--glass-saturation));
+  -webkit-backdrop-filter: blur(var(--f1-blur)) saturate(var(--glass-saturation));
+}
+
+html[data-moontvplus] .ptv-brand-mark {
+  background: var(--ptv-accent);
+  -webkit-mask: url('/logo.svg') center / contain no-repeat;
+  mask: url('/logo.svg') center / contain no-repeat;
+}
+html[data-moontvplus] .ptv-brand-mark > img { opacity: 0; }
+html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='false'] .ptv-brand-mark { background: var(--ptv-media-accent); }
+.f1-auth-signature { display: none; }
+
 @supports (backdrop-filter: blur(12px)) {
   .f1-glass {
-    backdrop-filter: blur(var(--f1-blur)) saturate(145%);
-    -webkit-backdrop-filter: blur(var(--f1-blur)) saturate(145%);
+    backdrop-filter: blur(var(--f1-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--f1-blur)) saturate(var(--glass-saturation));
   }
 }
 

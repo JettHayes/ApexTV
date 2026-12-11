@@ -30,7 +30,7 @@
 .f1-home-hero .ptv-hero-indicators { gap: 2px; }
 .f1-home-content .f1-continue { margin-block: 22px 32px; }
 .f1-home-content section h2 { display: flex; align-items: center; gap: 10px; font-size: clamp(18px, 1.5vw, 24px); }
-.f1-home-content section h2::before { content: ''; width: 5px; height: 16px; flex: none; background: var(--ptv-accent); transform: skewX(-18deg); }
+.f1-home-content section h2::before { content: ''; width: 4px; height: 16px; flex: none; background: var(--ptv-accent); border-radius: var(--f1-radius-pill); }
 .f1-home-content .apex-rail-item { width: clamp(142px, 11.6vw, 188px); min-width: clamp(142px, 11.6vw, 188px); }
 .f1-continue .ptv-video-card { border-radius: var(--f1-radius); }
 

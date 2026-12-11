@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.5.0-007D78?style=flat-square" alt="Apex TV 3.5.0"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.6.0-0071E3?style=flat-square" alt="Apex TV 3.6.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-007D78?style=flat-square&amp;logo=react" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
@@ -32,7 +32,7 @@
 
 Apex TV is a self-hosted media aggregation player based on [MoonTVPlus](https://github.com/mtvpls/MoonTVPlus). It brings video, private libraries, live streams, music, and reading into one interface, with favorites, personal lists, and viewing plans to organize your collection.
 
-The project primarily targets Vercel deployment. Its redesigned F1 2.0 visual system pairs Silver Arrow light and Carbon Pit-Wall dark surfaces with Petronas teal accents and selective frosted-glass chrome across desktops, phones, tablets, and browser-based TV screens.
+The project primarily targets Vercel deployment. Soft Light and Dark Glass themes combine diffused gradients, translucent overlays, and clear content panels across desktops, phones, tablets, and browser-based TV screens.
 
 > [!IMPORTANT]
 > This repository does not include media, third-party accounts, or access credentials. Configure sources and services you are authorized to use after deployment.
@@ -63,7 +63,7 @@ Entries depend on site settings and account permissions. Persistent storage make
 
 The home page pairs a cinematic hero and linked filmstrip with continue watching, curated picks, trending charts, anime schedules, and upcoming releases. Search has its own workspace. On desktop, a floating top navigation bar and grouped dropdown menus connect the modules, with account, appearance, and notification controls on the right. Playback and live pages use two columns. Phones keep bottom navigation, tablets adapt lists, panels, and players to available width, and Web TV provides a large-screen interface with remote navigation.
 
-The main interface follows the system light/dark appearance by default, with an appearance menu (`System` / `Light` / `Dark`) for per-session switching. Both themes share Petronas teal accents and a typographic stack (`Chakra Petch`, `Plus Jakarta Sans`, `JetBrains Mono`, and `MiSans`), while the reader keeps its own paper colors and typography settings. Supported browsers use a full-page theme transition and respect reduced-motion preferences.
+The main interface follows the system light/dark appearance by default, with an appearance menu (`System` / `Light` / `Dark`) for per-session switching. The light theme pairs blue and lilac ambient light with blue actions; the dark theme uses coral and violet glows behind charcoal glass. Both share typography and layout, using device system fonts where available. Custom backgrounds are optional, and the reader keeps its own paper colors and typography settings. Supported browsers use a full-page theme transition and respect reduced-motion preferences.
 
 Codec support, autoplay, picture-in-picture, upscaling, and external player links vary by device and browser. The PWA can be installed, but installation does not download media.
 
@@ -146,6 +146,8 @@ Development and production builds use Webpack.
 | `pnpm format:check` | Check formatting |
 
 Pages and APIs are in `src/app`, shared components in `src/components`, service and storage logic in `src/lib`, and theme styles in `src/styles`.
+
+Light/dark colors, ambient gradients, and glass material parameters live in [theme-palette.css](src/styles/theme-palette.css). Pages use semantic variables from [theme-tokens.css](src/styles/theme-tokens.css).
 
 An optional [upstream synchronization workflow](.github/workflows/sync_fork.yml) prepares sync PRs for review. Review the differences before merging, and back up important settings and data before updates or database changes.
 

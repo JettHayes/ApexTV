@@ -1,0 +1,140 @@
+/* 配色唯一入口：浅色柔光 / 深色暗玻璃。
+ * 原始色值、渐变和材质参数集中于此；组件通过 theme-tokens.css 的语义变量使用。
+ */
+html[data-moontvplus] {
+  --apex-accent-rgb: 0 101 204;
+  --apex-action-rgb: 0 113 227;
+  --apex-action-hover-rgb: 0 97 204;
+  --apex-action-ink-rgb: 255 255 255;
+  --apex-info-rgb: 12 99 184;
+  --apex-text-rgb: 29 29 31;
+  --apex-muted-rgb: 104 104 109;
+  --apex-page-rgb: 245 245 247;
+  --apex-panel-rgb: 255 255 255;
+  --apex-surface-rgb: 255 255 255;
+  --apex-elevated-rgb: 255 255 255;
+  --apex-soft-rgb: 236 236 240;
+  --apex-line-rgb: 229 229 234;
+  --apex-selected-rgb: 231 240 255;
+  --apex-error-rgb: 194 39 30;
+  --apex-success-rgb: 21 115 71;
+  --f1-glass-bg: rgb(255 255 255 / 0.7);
+  --f1-glass-strong: rgb(255 255 255 / 0.92);
+  --f1-glass-media: rgb(17 17 19 / 0.76);
+  --f1-glass-border: rgb(255 255 255 / 0.72);
+  --f1-glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --f1-blur: 20px;
+  --f1-blur-sm: 12px;
+  --glass-saturation: 120%;
+  --ambient-cool-rgb: 166 199 235;
+  --ambient-violet-rgb: 205 180 229;
+  --ambient-warm-rgb: 235 201 213;
+  --f1-shadow-xs: 0 1px 2px rgb(11 22 27 / 0.05);
+  --f1-shadow-sm: 0 4px 12px -2px rgb(11 22 27 / 0.06), 0 1px 3px rgb(11 22 27 / 0.04);
+  --f1-shadow-md: 0 12px 32px -6px rgb(11 22 27 / 0.09), 0 2px 6px rgb(11 22 27 / 0.04);
+  --f1-shadow-lg: 0 24px 64px -12px rgb(11 22 27 / 0.16), 0 4px 16px rgb(11 22 27 / 0.06);
+  --f1-shadow-accent: 0 8px 24px -10px rgb(var(--apex-action-rgb) / 0.3);
+  --f1-ambient-glow: radial-gradient(ellipse 48rem 34rem at 24% 35%, rgb(var(--ambient-cool-rgb) / .34), transparent 72%),
+    radial-gradient(ellipse 42rem 30rem at 73% 40%, rgb(var(--ambient-violet-rgb) / .27), transparent 74%),
+    radial-gradient(ellipse 34rem 24rem at 56% 24%, rgb(var(--ambient-warm-rgb) / .2), transparent 75%);
+  --glass-local-glow: radial-gradient(ellipse at 24% 0%, rgb(var(--ambient-cool-rgb) / .15), transparent 70%);
+  --skeleton-color: rgb(232 232 237);
+  --skeleton-highlight: rgb(249 249 251);
+  --apex-muted-on-soft-rgb: 99 99 105;
+  --ptv-silver: #dce3e6;
+  --apex-warning-rgb: 139 91 0;
+  --ptv-warning-bg: #fff4d6;
+  --ptv-info-hover: #084b86;
+  --apex-error-hover-rgb: 145 32 24;
+  --ptv-on-status: #f3f6f6;
+  --apex-media-bg-rgb: 17 17 19;
+  --apex-media-panel-rgb: 28 28 34;
+  --apex-media-high-rgb: 42 42 50;
+  --apex-media-text-rgb: 243 246 246;
+  --apex-media-muted-rgb: 170 183 187;
+  --apex-media-line-rgb: 56 67 72;
+  --apex-media-accent-rgb: 143 193 255;
+  --ptv-media-rating: #f4d271;
+  --ptv-rating: #946300;
+  --ptv-signal-red: #f05252;
+  --ptv-signal-red-off: #46292d;
+  --ptv-signal-red-edge: #633e40;
+  --ptv-rating-high-a: #ffd54a;
+  --ptv-rating-high-b: #ff8a3d;
+  --ptv-rating-high-ink: #4a2600;
+  --ptv-reader-light-bg: #fdfbf6;
+  --ptv-reader-light-text: #2a241d;
+  --ptv-reader-sepia-bg: #f5f0e6;
+  --ptv-reader-sepia-text: #3b322a;
+  --ptv-reader-dark-bg: #13100d;
+  --ptv-reader-dark-text: #ece3d5;
+  --ptv-platform-bilibili: #00a1d6;
+  --ptv-platform-youtube: #d62929;
+  --ptv-platform-twitch: #9146ff;
+  --apex-danger-fill-rgb: 180 35 24;
+  --apex-accent-on-soft-rgb: 0 88 176;
+  --apex-field-line-rgb: 140 140 150;
+  --palette-white-rgb: 255 255 255;
+  --palette-black-rgb: 0 0 0;
+  --palette-white: rgb(var(--palette-white-rgb));
+  --palette-black: rgb(var(--palette-black-rgb));
+}
+
+html[data-moontvplus].dark {
+  --apex-accent-rgb: 255 117 117;
+  --apex-action-rgb: 255 99 99;
+  --apex-action-hover-rgb: 255 125 125;
+  --apex-action-ink-rgb: 17 17 19;
+  --apex-info-rgb: 120 185 242;
+  --apex-text-rgb: 245 245 247;
+  --apex-muted-rgb: 170 170 180;
+  --apex-page-rgb: 17 17 19;
+  --apex-panel-rgb: 28 28 34;
+  --apex-surface-rgb: 35 35 42;
+  --apex-elevated-rgb: 42 42 50;
+  --apex-soft-rgb: 40 40 48;
+  --apex-line-rgb: 46 46 56;
+  --apex-selected-rgb: 61 38 46;
+  --apex-error-rgb: 255 176 184;
+  --apex-success-rgb: 92 224 158;
+  --f1-glass-bg: rgb(28 28 34 / 0.74);
+  --f1-glass-strong: rgb(28 28 34 / 0.9);
+  --f1-glass-media: rgb(17 17 19 / 0.8);
+  --f1-glass-border: rgb(255 255 255 / 0.12);
+  --f1-glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --f1-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.24);
+  --f1-shadow-sm: 0 6px 18px -4px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --f1-shadow-md: 0 14px 36px -8px rgb(0 0 0 / 0.48), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --f1-shadow-lg: 0 28px 72px -12px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --f1-shadow-accent: 0 8px 24px -10px rgb(var(--apex-action-rgb) / 0.24);
+  --ambient-cool-rgb: 176 64 78;
+  --ambient-violet-rgb: 119 70 142;
+  --ambient-warm-rgb: 207 90 91;
+  --f1-ambient-glow: radial-gradient(ellipse 48rem 30rem at 26% 28%, rgb(var(--ambient-cool-rgb) / .22), transparent 72%),
+    radial-gradient(ellipse 42rem 28rem at 72% 35%, rgb(var(--ambient-violet-rgb) / .18), transparent 74%),
+    radial-gradient(ellipse 32rem 22rem at 48% 20%, rgb(var(--ambient-warm-rgb) / .1), transparent 75%);
+  --glass-local-glow: radial-gradient(ellipse at 24% 0%, rgb(var(--ambient-cool-rgb) / .14), transparent 70%);
+  --skeleton-color: rgb(35 35 42);
+  --skeleton-highlight: rgb(49 49 58);
+  --apex-muted-on-soft-rgb: 177 177 187;
+  --apex-media-accent-rgb: 255 140 140;
+  --apex-warning-rgb: 240 207 133;
+  --ptv-warning-bg: #312919;
+  --apex-accent-on-soft-rgb: 255 140 140;
+  --apex-field-line-rgb: 98 98 108;
+}
+
+/* 仅在浏览器不支持背景模糊时回落实色；本站始终保留玻璃效果。 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-moontvplus],
+  html[data-moontvplus].dark {
+    --f1-glass-bg: var(--ptv-panel);
+    --f1-glass-strong: var(--ptv-panel);
+  }
+}
+@media (pointer: coarse) {
+  html[data-moontvplus] {
+    --f1-blur: 12px;
+    --f1-blur-sm: 8px;
+  }
+}

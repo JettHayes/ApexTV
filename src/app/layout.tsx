@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type { Metadata, Viewport } from 'next';
-import localFont from 'next/font/local';
 import { cookies } from 'next/headers';
 
 import './globals.css';
+import '../styles/theme-palette.css';
 import '../styles/theme-tokens.css';
 import '../styles/app-error.css';
 import '../styles/petronas.css';
@@ -55,37 +55,6 @@ import { DownloadProvider } from '../contexts/DownloadContext';
 
 const { isTVRemoteAvailable } = require('@/lib/tv-remote-hub');
 
-const f1Display = localFont({
-  src: [
-    { path: '../fonts/f1/ChakraPetch-Medium.ttf', weight: '500', style: 'normal' },
-    { path: '../fonts/f1/ChakraPetch-SemiBold.ttf', weight: '600', style: 'normal' },
-    { path: '../fonts/f1/ChakraPetch-Bold.ttf', weight: '700', style: 'normal' },
-  ],
-  variable: '--font-f1-display',
-  display: 'swap',
-});
-
-const f1Sans = localFont({
-  src: '../fonts/f1/PlusJakartaSans-Variable.ttf',
-  weight: '400 700',
-  variable: '--font-f1-sans',
-  display: 'swap',
-});
-
-const f1Mono = localFont({
-  src: '../fonts/f1/JetBrainsMono-Variable.ttf',
-  weight: '400 600',
-  variable: '--font-f1-mono',
-  display: 'swap',
-});
-
-const misans = localFont({
-  src: '../fonts/MiSans-Regular.otf',
-  weight: '400',
-  variable: '--font-misans',
-  display: 'swap',
-  fallback: ['PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'system-ui', 'sans-serif'],
-});
 export const dynamic = 'force-dynamic';
 
 // 动态生成 metadata，支持配置更新后的标题变化
@@ -458,7 +427,6 @@ export default async function RootLayout({
       lang='zh-CN'
       data-moontvplus='1'
       data-loading-style={loadingStyle}
-      className={`${f1Display.variable} ${f1Sans.variable} ${f1Mono.variable} ${misans.variable}`}
       suppressHydrationWarning
     >
       <head>
