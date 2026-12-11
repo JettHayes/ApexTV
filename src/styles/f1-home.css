@@ -759,6 +759,7 @@ html.dark .f1-home-hero .ptv-hero::after {
 .f1-home-content .apex-paged-rail > .apex-rail-track {
   --rail-columns: var(--rail-page-size, 5);
   --rail-gap: 16px;
+  --rail-card-min: 156px;
   position: relative;
   gap: var(--rail-gap);
   padding-inline: 2px;
@@ -774,15 +775,22 @@ html.dark .f1-home-hero .ptv-hero::after {
   scroll-snap-align: start;
 }
 
-@media (min-width: 768px) and (max-width: 1023px) {
-  .f1-home-content .apex-paged-rail > .apex-rail-track { --rail-columns: 3; }
+.f1-home-content .f1-top10-section .apex-paged-rail > .apex-rail-track {
+  --rail-card-min: 176px;
 }
 
 @media (max-width: 767px) {
   .f1-home-content .apex-paged-rail > .apex-rail-track {
-    --rail-columns: 2;
     --rail-gap: 12px;
+    --rail-card-min: 140px;
   }
+
+  .f1-home-content .f1-top10-section .apex-paged-rail > .apex-rail-track { --rail-card-min: 156px; }
+}
+
+.f1-home-content {
+  padding-left: max(var(--ptv-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--ptv-gutter), env(safe-area-inset-right));
 }
 
 .f1-editorial-badge {
@@ -912,9 +920,13 @@ html.dark .f1-home-hero .ptv-hero::after {
   border-radius: 999px;
   border: 1px solid rgb(var(--apex-line-rgb) / 0.75);
   background: var(--ptv-soft);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .f1-top10-switch button {
+  flex: none;
   min-height: 30px;
   padding: 4px 13px;
   border-radius: 999px;
@@ -1373,6 +1385,10 @@ html.dark .f1-home-hero .ptv-hero::after {
 }
 
 @media (pointer: coarse) {
+  .f1-top10-switch button { min-height: 44px; }
+
+  .apex-paged-rail .f1-rail-arrow { min-width: 44px; min-height: 44px; }
+
   .f1-continue .ptv-video-card-menu,
   .f1-home-rail-section .ptv-video-card-menu,
   .f1-top10-section .ptv-video-card-menu {
