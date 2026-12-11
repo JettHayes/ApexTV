@@ -174,10 +174,10 @@ export function normalizeLocalSetting<K extends LocalSettingKey>(
     if (modules.length === legacyOrder.length && modules.every((module, index) => module.id === legacyOrder[index])) {
       modules.sort((a, b) => DEFAULT_HOME_MODULES.findIndex((module) => module.id === a.id) - DEFAULT_HOME_MODULES.findIndex((module) => module.id === b.id));
     }
-    for (const module of DEFAULT_HOME_MODULES)
-      if (!seen.has(module.id)) modules.push({ ...module });
-    return modules.map((module, order) => ({
-      ...module,
+    for (const homeModule of DEFAULT_HOME_MODULES)
+      if (!seen.has(homeModule.id)) modules.push({ ...homeModule });
+    return modules.map((homeModule, order) => ({
+      ...homeModule,
       order,
     })) as LocalSettings[K];
   }

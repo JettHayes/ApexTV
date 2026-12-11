@@ -1,5 +1,4 @@
 /** @jest-environment node */
-/* eslint-env jest */
 import { ReadableStream } from 'node:stream/web';
 import { runInThisContext } from 'node:vm';
 

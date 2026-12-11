@@ -5,8 +5,9 @@ import { getConfig } from '@/lib/config';
 
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const params = await context.params;
   try {
     const id = params.id;
     if (!/^\d+$/.test(id)) {

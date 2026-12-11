@@ -8,7 +8,7 @@ export default function OfficialLiveFrame({ url, title }: { url: string; title: 
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState('');
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     setLoaded(false);
     setNotice('');

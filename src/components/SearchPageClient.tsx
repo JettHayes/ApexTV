@@ -157,7 +157,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
   const flushTimerRef = useRef<number | null>(null);
   const [useFluidSearch, setUseFluidSearch] = useState(true);
   // 聚合卡片 refs 与聚合统计缓存
-  const groupRefs = useRef<Map<string, React.RefObject<VideoCardHandle>>>(
+  const groupRefs = useRef<Map<string, React.RefObject<VideoCardHandle | null>>>(
     new Map()
   );
   const groupStatsRef = useRef<

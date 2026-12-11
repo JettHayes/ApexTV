@@ -89,7 +89,7 @@ async function fetchMangaCoverAsDataUri(coverUrl?: string): Promise<string | und
       return undefined;
     }
 
-    let buffer = Buffer.from(await response.arrayBuffer());
+    let buffer: Buffer = Buffer.from(await response.arrayBuffer());
     if (!buffer.length) {
       return undefined;
     }
@@ -154,8 +154,9 @@ const COOLDOWN_MS = 10 * 60 * 1000; // 10分钟冷却时间
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { password: string } }
+  context: { params: Promise<{ password: string }> }
 ) {
+  const params = await context.params;
   console.log(request.url);
 
   const cronPassword = process.env.CRON_PASSWORD || 'mtvpls';

@@ -656,9 +656,16 @@ async function downloadBookWithProgress(
     }
   }
 
-  return new Blob(chunks, {
-    type: response.headers.get('content-type') || 'application/epub+zip',
-  });
+  return new Blob(
+    chunks.map((chunk) => {
+      const copy = new Uint8Array(chunk.byteLength);
+      copy.set(chunk);
+      return copy;
+    }),
+    {
+      type: response.headers.get('content-type') || 'application/epub+zip',
+    },
+  );
 }
 
 function ChapterReader({ manifest }: { manifest: BookReadManifest }) {

@@ -153,7 +153,7 @@ export default function WebLivePlayer({
         if (type === 'hls') {
           mediaStage = '初始化 HLS 播放';
           const nativeHls = !!element.canPlayType('application/vnd.apple.mpegurl');
-          const useNative = () => {
+          const playWithNativeHls = () => {
             mediaStage = '等待浏览器读取 HLS 媒体';
             element.onerror = () => {
               const code = element.error?.code;
@@ -163,13 +163,13 @@ export default function WebLivePlayer({
             void play();
           };
           if (!managedPlayback && nativeHls) {
-            useNative();
+            playWithNativeHls();
             return;
           }
           const Hls = (await import('hls.js')).default;
           if (cancelled) return;
           if (!Hls.isSupported()) {
-            if (nativeHls) { useNative(); return; }
+            if (nativeHls) { playWithNativeHls(); return; }
             fail('当前浏览器不支持 HLS 播放，请切换线路或浏览器', false, 'MEDIA_NOT_SUPPORTED');
             return;
           }

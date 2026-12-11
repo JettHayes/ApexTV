@@ -562,7 +562,7 @@ export default function MusicClient({ children: _children }: { children?: React.
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
-  const spectrumDataRef = useRef<Uint8Array | null>(null);
+  const spectrumDataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const eqFiltersRef = useRef<BiquadFilterNode[]>([]);
   const loudnessGainRef = useRef<GainNode | null>(null);
   const compressorRef = useRef<DynamicsCompressorNode | null>(null);
