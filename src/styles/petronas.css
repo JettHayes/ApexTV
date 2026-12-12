@@ -16,7 +16,7 @@ html[data-moontvplus] :where(.ptv-page, .ptv-auth, .ptv-dialog, .ptv-popover, .p
 .ptv-wallpaper:is([data-page='music'], [data-page='reading']) { opacity: var(--wallpaper-reading-opacity); }
 .ptv-wallpaper:is([data-page='admin'], [data-page='play'], [data-page='live']) { opacity: var(--wallpaper-quiet-opacity); }
 
-html[data-moontvplus] :is(.ptv-dialog, .ptv-popover, .ptv-menu) { background-color: var(--ptv-surface); color: var(--ptv-text); border-color: var(--ptv-line); }
+html[data-moontvplus] :is(.ptv-dialog:not(.apex-admin-overlay), .ptv-popover, .ptv-menu) { background-color: var(--glass-floating-bg); color: var(--ptv-text); border-color: var(--glass-border-strong); }
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.text-gray-900, .text-gray-800, .text-gray-700) { color: var(--ptv-text); }
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.text-gray-600, .text-gray-500) { color: var(--ptv-muted); }
 :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.text-blue-500, .text-blue-600, .text-blue-700) { color: var(--ptv-info); }
@@ -127,7 +127,7 @@ html[data-theme-switching]::view-transition-old(ptv-theme-player) { display: non
 html[data-theme-switching]::view-transition-new(ptv-theme-player) { animation: none; mix-blend-mode: normal; }
 .ptv-more, .ptv-more-page, .ptv-search-page, .ptv-library-page { width: 100%; max-width: var(--ptv-max); margin-inline: auto; padding: 24px var(--ptv-gutter) 40px; }
 .ptv-more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-.ptv-more-link, .ptv-more-card { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 16px; border: 1px solid var(--ptv-line); border-radius: 12px; background: var(--ptv-surface); transition: background-color 160ms, color 160ms, transform 120ms var(--ptv-ease); }
+.ptv-more-link, .ptv-more-card { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 16px; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--glass-surface-bg); transition: background-color 160ms, color 160ms, transform 120ms var(--ptv-ease); }
 .ptv-more-link:active, .ptv-more-card:active { transform: scale(.985); }
 
 .ptv-home-content { max-width: var(--ptv-max); margin-inline: auto; padding-inline: var(--ptv-gutter); }
@@ -327,6 +327,7 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   padding: 0;
 }
 .ptv-play-page .ptv-tool-stack { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; width: 100%; }
