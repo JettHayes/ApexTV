@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.6.1-0071E3?style=flat-square" alt="Apex TV 3.6.1"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.7.0-0071E3?style=flat-square" alt="Apex TV 3.7.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-007D78?style=flat-square&amp;logo=react" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>

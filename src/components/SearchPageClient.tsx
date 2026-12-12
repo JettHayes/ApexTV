@@ -111,6 +111,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
   const [magnetSearchEnabled, setMagnetSearchEnabled] = useState(false);
   // 源站寻片开关（/under 需要它的特殊源版本入口）
   const [sourceSearchEnabled, setSourceSearchEnabled] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState(false);
   const [privateLibrarySearchEnabled, setPrivateLibrarySearchEnabled] =
     useState(false);
   const [featureFlagsReady, setFeatureFlagsReady] = useState(false);
@@ -134,11 +135,15 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
   const [activeSuggestionId, setActiveSuggestionId] = useState<string | undefined>();
   const historyDropdownPresence = usePresence(showHistoryDropdown, 130);
   const searchFieldRef = useRef<HTMLDivElement>(null);
+  const historyMoreBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!showHistoryDropdown) return;
     const closeOutside = (event: PointerEvent) => {
-      if (!searchFieldRef.current?.contains(event.target as Node)) setShowHistoryDropdown(false);
+      const target = event.target as Node;
+      if (!searchFieldRef.current?.contains(target) && !historyMoreBtnRef.current?.contains(target)) {
+        setShowHistoryDropdown(false);
+      }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setShowHistoryDropdown(false);
@@ -1113,6 +1118,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     setMagnetSearchEnabled(!!runtimeConfig.MAGNET_SEARCH_ENABLED);
     // 与首页口径一致：未显式关闭即为启用
     setSourceSearchEnabled(runtimeConfig.ENABLE_SOURCE_SEARCH !== false);
+    setAiEnabled(!!runtimeConfig.AI_ENABLED && !!runtimeConfig.AI_ENABLE_HOMEPAGE_ENTRY);
     const hasPrivateLibrary = !!runtimeConfig.PRIVATE_LIBRARY_ENABLED;
     setPrivateLibrarySearchEnabled(hasPrivateLibrary);
     // 无私人影库权限时，强制关闭"只搜私人影库"（防止 localStorage 残留旧设置继续过滤）
@@ -1888,7 +1894,25 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
       <div className='ptv-search-page f1-search-page overflow-visible' data-search-state={showResults ? 'results' : 'idle'}>
         {/* 搜索框 */}
         <div className='apex-search-controls f1-search-console'>
-          {!showResults && <div className='f1-search-intro' aria-hidden='true'><span>APEX TV</span><span>SEARCH &amp; DISCOVER</span></div>}
+          {!showResults && (
+            <div className='f1-search-intro'>
+              <div className='f1-search-intro-brand' aria-hidden='true'>
+                <span>APEX TV</span>
+                <span>SEARCH &amp; DISCOVER</span>
+              </div>
+              <span className='f1-search-intro-hint'>
+                {isSpecialEntry
+                  ? '特殊源全站影视检索'
+                  : activeTab === 'pansou'
+                  ? '多网盘资源聚合检索'
+                  : activeTab === 'acg'
+                  ? '动漫磁力与字幕组检索'
+                  : privateLibraryOnly
+                  ? '仅检索私人影库资源'
+                  : '片名 · 剧集 · 动漫 · 综艺全站检索'}
+              </span>
+            </div>
+          )}
           <h1 className='sr-only'>搜索影片</h1>
           <form onSubmit={handleSearch} role='search' aria-label='搜索影片' className='ptv-search-form mx-auto'>
             <div className='f1-search-field relative' ref={searchFieldRef}
@@ -2132,6 +2156,65 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
 
           </div>
 
+          {!showResults && searchHistory.length > 0 && (
+            <div className='f1-search-recent-strip' aria-label='最近搜索'>
+              <span className='f1-search-recent-label'>
+                <History size={13} aria-hidden />
+                <span>最近</span>
+              </span>
+              <div className='f1-search-recent-list'>
+                {searchHistory.slice(0, 6).map((item) => (
+                  <span key={item} className='f1-search-recent-chip'>
+                    <button
+                      type='button'
+                      className='f1-search-recent-query'
+                      onClick={() => handleSuggestionSelect(item)}
+                      title={item}
+                    >
+                      {item}
+                    </button>
+                    <button
+                      type='button'
+                      className='f1-search-recent-remove'
+                      aria-label={`删除历史：${item}`}
+                      onClick={() => deleteSearchHistory(item)}
+                    >
+                      <X size={12} aria-hidden />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className='f1-search-recent-actions'>
+                {searchHistory.length > 6 && (
+                  <button
+                    ref={historyMoreBtnRef}
+                    type='button'
+                    className='f1-search-recent-more'
+                    aria-expanded={showHistoryDropdown}
+                    onClick={() => {
+                      setShowSuggestions(false);
+                      setShowAllHistory(true);
+                      setShowHistoryDropdown((prev) => !prev);
+                    }}
+                  >
+                    全部 ({searchHistory.length})
+                  </button>
+                )}
+                <button
+                  type='button'
+                  className='f1-search-recent-clear'
+                  onClick={() => {
+                    clearSearchHistory();
+                    setShowAllHistory(false);
+                    setShowHistoryDropdown(false);
+                  }}
+                >
+                  清空
+                </button>
+              </div>
+            </div>
+          )}
+
                   {activeTab === 'video' && showResults && <div className='f1-search-tools'>
                   {/* 影视搜索结果 */}
                   {/* 标题 */}
@@ -2338,7 +2421,13 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
           )}
 
         {activeTab === 'video' && showResults && searchError && searchResults.length > 0 && <div className='f1-search-error' role='alert'>{searchError}</div>}
-        {!showResults && !isSpecialEntry && activeTab === 'video' && featureFlagsReady && privateLibraryOnlyReady && !privateLibraryOnly && <SearchDiscovery onSelect={handleSuggestionSelect} />}
+        {!showResults && !isSpecialEntry && activeTab === 'video' && featureFlagsReady && privateLibraryOnlyReady && !privateLibraryOnly && (
+          <SearchDiscovery
+            onSelect={handleSuggestionSelect}
+            sourceSearchEnabled={sourceSearchEnabled}
+            aiEnabled={aiEnabled}
+          />
+        )}
         {/* 搜索结果 */}
         <div
           className={`apex-search-results overflow-visible ${

@@ -25,9 +25,22 @@ html[data-moontvplus] body::before {
   content: '';
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   background-image: var(--f1-ambient-glow);
+}
+
+/* Subtle static anti-banding micro-grain over the fixed light field (single cached 128px tile) */
+html[data-moontvplus] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--ambient-grain-opacity, 0.02);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 128px 128px;
 }
 
 html[data-moontvplus] :where(button, a, input, select, textarea) {
@@ -51,20 +64,61 @@ html[data-moontvplus] :where(button):disabled {
   --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
 }
 
+/* 3-Tier Layered Glass System — L1 Floating, L2 Surface, L2-Quiet, L3 Inner (zero nested blur) */
 .f1-glass {
-  background: var(--f1-glass-bg);
-  border: 1px solid var(--f1-glass-border);
-  box-shadow: var(--f1-glass-highlight), var(--f1-shadow-sm);
+  background-color: var(--glass-floating-bg);
+  background-image: var(--glass-local-glow);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-l1);
 }
 
-/* Real frosted surfaces over the shared light field, with solid fallbacks. */
-html[data-moontvplus] :is(.ptv-popover, .ptv-menu, .f1-site-menu, .f1-theme-menu, .f1-search-history-dropdown, .f1-search-suggestions, .f1-filter-panel, .f1-music-dock-surface, .f1-manga-reading-dock) {
-  background-color: var(--f1-glass-strong);
+.f1-glass-surface {
+  background-color: var(--glass-surface-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-l2);
+}
+
+.f1-glass-quiet {
+  background-color: var(--glass-quiet-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-quiet);
+}
+
+.f1-glass-inner {
+  background-color: var(--glass-inner-bg);
+  border: 1px solid var(--glass-border);
+}
+
+/* L1 Floating Frosted Surfaces: Popovers, Menus, Dialogs & Floating Docks */
+html[data-moontvplus] :is(
+  .ptv-dialog:not(.apex-admin-overlay),
+  .ptv-popover,
+  .ptv-menu,
+  .f1-site-menu,
+  .f1-theme-menu,
+  .f1-search-history-dropdown,
+  .f1-search-suggestions,
+  .f1-filter-panel,
+  .f1-music-dock-surface,
+  .f1-manga-reading-dock,
+  .ls-panel,
+  .ls-confirm,
+  .my-organizer,
+  .my-confirm,
+  .my-list-editor,
+  .apex-admin-finder,
+  .f1-listening-room,
+  .f1-task-dialog,
+  .ptv-personal-center,
+  .ptv-device-panel,
+  .ptv-notification-panel,
+  .ptv-notification-settings,
+  .ptv-remote-panel
+) {
+  background-color: var(--glass-floating-bg);
   background-image: var(--glass-local-glow);
-  border-color: var(--f1-glass-border);
-  box-shadow: var(--f1-glass-highlight), var(--f1-shadow-lg);
-  backdrop-filter: blur(var(--f1-blur)) saturate(var(--glass-saturation));
-  -webkit-backdrop-filter: blur(var(--f1-blur)) saturate(var(--glass-saturation));
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-l1);
 }
 
 html[data-moontvplus] .ptv-brand-mark {
@@ -76,10 +130,49 @@ html[data-moontvplus] .ptv-brand-mark > img { opacity: 0; }
 html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='false'] .ptv-brand-mark { background: var(--ptv-media-accent); }
 .f1-auth-signature { display: none; }
 
-@supports (backdrop-filter: blur(12px)) {
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-moontvplus] :is(
+    .ptv-dialog:not(.apex-admin-overlay),
+    .ptv-popover,
+    .ptv-menu,
+    .f1-site-menu,
+    .f1-theme-menu,
+    .f1-search-history-dropdown,
+    .f1-search-suggestions,
+    .f1-filter-panel,
+    .f1-music-dock-surface,
+    .f1-manga-reading-dock,
+    .ls-panel,
+    .ls-confirm,
+    .my-organizer,
+    .my-confirm,
+    .my-list-editor,
+    .apex-admin-finder,
+    .f1-listening-room,
+    .f1-task-dialog,
+    .ptv-personal-center,
+    .ptv-device-panel,
+    .ptv-notification-panel,
+    .ptv-notification-settings,
+    .ptv-remote-panel
+  ) {
+    backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+  }
+
   .f1-glass {
-    backdrop-filter: blur(var(--f1-blur)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--f1-blur)) saturate(var(--glass-saturation));
+    backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+  }
+
+  .f1-glass-surface {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
+
+  .f1-glass-quiet {
+    backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
   }
 }
 
@@ -143,9 +236,10 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
   left: 16px;
   right: 16px;
   bottom: 2px;
+  border-radius: var(--f1-radius-pill);
   background: var(--ptv-accent);
   opacity: 0;
-  transform: skewX(-20deg) scaleX(0);
+  transform: scaleX(0);
   transform-origin: center;
   pointer-events: none;
   transition:
@@ -155,17 +249,13 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
 
 .f1-channel-links a[aria-current='page'] {
   color: var(--ptv-accent);
-  background: var(--ptv-selected);
+  background: var(--glass-focus-row);
   font-weight: 600;
-  --ptv-muted: var(--ptv-muted-on-soft);
-  --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
-  --ptv-accent: var(--ptv-accent-on-soft);
-  --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
 }
 
 .f1-channel-links a[aria-current='page']::after {
   opacity: 1;
-  transform: skewX(-20deg) scaleX(1);
+  transform: scaleX(1);
 }
 
 .f1-icon-button {
@@ -421,20 +511,22 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
 
 /* Mobile floating glass bars */
 .ptv-mobile-header {
-  background: var(--f1-glass-strong);
-  border-bottom-color: rgb(var(--apex-line-rgb) / 0.7);
+  background-color: var(--glass-floating-bg);
+  border-bottom-color: var(--glass-border);
+  box-shadow: var(--glass-highlight-top);
 }
 
 .ptv-mobile-nav {
-  background: var(--f1-glass-strong);
-  border-top-color: rgb(var(--apex-line-rgb) / 0.7);
+  background-color: var(--glass-floating-bg);
+  border-top-color: var(--glass-border);
+  box-shadow: var(--glass-highlight-top);
 }
 
-@supports (backdrop-filter: blur(12px)) {
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .ptv-mobile-header,
   .ptv-mobile-nav {
-    backdrop-filter: blur(var(--f1-blur)) saturate(150%);
-    -webkit-backdrop-filter: blur(var(--f1-blur)) saturate(150%);
+    backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
   }
 }
 
@@ -476,10 +568,17 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
 
 /* Core Surface, Section Heading & Button Primitives */
 .f1-surface {
-  background: var(--ptv-surface);
-  border: 1px solid var(--ptv-line);
-  border-radius: var(--f1-radius);
-  box-shadow: var(--f1-shadow-xs);
+  background-color: var(--glass-surface-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--f1-card-radius, var(--f1-radius));
+  box-shadow: var(--glass-shadow-l2);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-surface {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
 }
 
 .f1-section-title {
@@ -495,11 +594,10 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
 
 .f1-section-title::before {
   content: '';
-  width: 5px;
+  width: 4px;
   height: 18px;
   background: linear-gradient(180deg, var(--ptv-action), var(--ptv-accent));
-  transform: skewX(-18deg);
-  border-radius: 2px;
+  border-radius: var(--f1-radius-pill);
   flex-shrink: 0;
 }
 
@@ -510,9 +608,9 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
   gap: 8px;
   min-height: 42px;
   padding: 9px 18px;
-  border: 1px solid var(--ptv-line);
-  border-radius: var(--f1-radius-sm);
-  background: var(--ptv-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--f1-cta-radius, var(--f1-radius-sm));
+  background: var(--glass-surface-bg);
   color: var(--ptv-text);
   font-size: 14px;
   font-weight: 600;
@@ -620,7 +718,7 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
 
 .f1-standalone {
   min-height: 100dvh;
-  background: var(--ptv-page);
+  background: transparent;
   color: var(--ptv-text);
 }
 
@@ -665,14 +763,15 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
     gap: 16px;
     min-height: var(--f1-header-height);
     padding: 8px var(--ptv-gutter);
-    background: var(--f1-glass-bg);
-    border-bottom: 1px solid rgb(var(--apex-line-rgb) / 0.65);
+    background-color: var(--glass-floating-bg);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight-top);
   }
 
-  @supports (backdrop-filter: blur(12px)) {
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .f1-channel-toolbar {
-      backdrop-filter: blur(var(--f1-blur)) saturate(145%);
-      -webkit-backdrop-filter: blur(var(--f1-blur)) saturate(145%);
+      backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+      -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
     }
   }
 

@@ -921,7 +921,7 @@ function HomeClient() {
                 </div>
               </div>
 
-              {top10Items.length > 0 ? <ScrollableRow key={activeRanking.id} pageSize={5} arrowsOnHover>
+              {top10Items.length > 0 ? <ScrollableRow key={activeRanking.id} pageSize={5}>
                 {top10Items.map((item, index) => (
                   <div
                     key={`${activeRanking.id}-${item.source || ''}-${item.id}`}

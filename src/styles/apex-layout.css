@@ -20,14 +20,14 @@
 .apex-heading-row > div { min-width: 0; }
 .apex-secondary-button {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 8px;
-  min-height: 44px; padding: 9px 16px; border: 1px solid var(--ptv-line); border-radius: 9px;
-  background: var(--ptv-panel); color: var(--ptv-text); font-size: 13px;
-  transition: border-color 160ms, background-color 160ms;
+  min-height: 44px; padding: 9px 16px; border: 1px solid var(--glass-border); border-radius: var(--f1-cta-radius);
+  background-color: var(--glass-surface-bg); color: var(--ptv-text); box-shadow: var(--glass-shadow-l2); font-size: 13px;
+  transition: border-color 160ms, background-color 160ms, color 160ms;
 }
 .apex-catalog-intro { display: grid; gap: 0; margin-bottom: 28px; }
 .apex-filter-panel {
-  padding: 18px 20px; border: 1px solid var(--ptv-line); border-radius: 12px;
-  background: var(--ptv-panel);
+  padding: 18px 20px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius);
+  background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2);
 }
 .apex-results { width: 100%; margin-top: 28px; overflow: visible; }
 .apex-poster-grid {
@@ -81,7 +81,7 @@
   padding-block: 4px 12px; border-bottom: 1px solid var(--ptv-line); scrollbar-width: thin;
 }
 .apex-media-tabs > a { display: inline-flex; align-items: center; flex-shrink: 0; gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: 8px; font-size: 13px; }
-.apex-media-tabs > a[aria-current='page'] { background: var(--ptv-selected); color: var(--ptv-accent); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.apex-media-tabs > a[aria-current='page'] { background-color: var(--glass-focus-row); color: var(--ptv-accent); }
 .apex-media-main { width: 100%; max-width: var(--ptv-max); min-width: 0; margin-inline: auto; padding: 24px var(--ptv-gutter) 48px; }
 .apex-media-main > * { min-width: 0; }
 .apex-media-main .font-book { font-family: inherit; }
@@ -100,10 +100,11 @@
 
 #nprogress .bar, .dark #nprogress .bar { background: var(--ptv-accent); box-shadow: none; }
 #nprogress .peg, .dark #nprogress .peg { box-shadow: 0 0 8px var(--ptv-accent); }
-.apex-segmented { border: 1px solid var(--ptv-line); border-radius: 11px; background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.apex-segmented .apex-segment-indicator { border-radius: 7px; background: var(--ptv-panel); box-shadow: 0 1px 3px var(--ptv-media-bg-alpha-5); }
-.apex-segmented button { min-height: 40px; border-radius: 7px; font-size: 13px; }
+.apex-segmented { border: 1px solid var(--glass-border); border-radius: var(--f1-radius-md); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
+.apex-segmented .apex-segment-indicator { border-radius: var(--f1-radius-sm); background-color: var(--glass-focus-row); box-shadow: var(--glass-highlight-top); }
+.apex-segmented button { min-height: 40px; border-radius: var(--f1-radius-sm); font-size: 13px; }
 .apex-segmented button[aria-pressed='true'] { color: var(--ptv-accent); }
+.apex-filter-panel :is(.apex-segmented, .apex-secondary-button) { background-color: var(--glass-inner-bg); box-shadow: none; }
 .apex-reading-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 28px 20px; }
 .ptv-page .ptv-media-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 36px 20px; }
 .ptv-home-content .apex-media-rail > div:first-child { padding-inline: 4px; margin-inline: -4px; }
@@ -117,11 +118,25 @@
 .apex-music-heading { min-width: 0; flex: 1 1 180px; }
 .apex-music-heading h1 { max-width: 30ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(22px, 2vw, 30px); }
 .apex-music-heading p { margin-top: 7px; font-family: inherit; font-size: 12px; letter-spacing: 0; text-transform: none; }
-.apex-music-navigation { display: flex; flex-shrink: 0; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--ptv-line); border-radius: 11px; background: var(--ptv-panel); }
-.apex-music-navigation a { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 14px; border-radius: 7px; white-space: nowrap; color: var(--ptv-muted); font-size: 13px; transition: background-color 160ms, color 160ms; }
-.apex-music-navigation a[aria-current='page'] { background: var(--ptv-selected); color: var(--ptv-accent); font-weight: 600; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.apex-music-navigation { display: flex; flex-shrink: 0; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-md); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
+.apex-music-navigation a { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 14px; border-radius: var(--f1-radius-sm); white-space: nowrap; color: var(--ptv-muted); font-size: 13px; transition: background-color 160ms, color 160ms; }
+.apex-music-navigation a[aria-current='page'] { background-color: var(--glass-focus-row); color: var(--ptv-accent); font-weight: 600; }
 .apex-music-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; max-width: 100%; }
-.apex-music-empty { min-height: min(48vh, 400px); padding: 40px 20px; border: 1px dashed var(--ptv-line); border-radius: 14px; background: var(--ptv-panel-on-clear-82); }
+.apex-music-empty { min-height: min(48vh, 400px); padding: 40px 20px; border: 1px dashed var(--glass-border-strong); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .apex-filter-panel,
+  .apex-secondary-button,
+  .apex-music-navigation,
+  .apex-music-empty,
+  .apex-segmented {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
+  .apex-filter-panel :is(.apex-segmented, .apex-secondary-button) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
 .apex-playlist-workspace { align-items: start; }
 @media (max-width: 1199px) {
  .apex-music-navigation { order: 3; width: 100%; overflow-x: auto; }
@@ -132,14 +147,15 @@
  .apex-music-navigation { gap: 2px; padding: 3px; }
  .apex-music-navigation a { min-height: 44px; padding-inline: 10px; font-size: 12px; }
 }
-@media (hover: hover) and (pointer: fine) { .apex-music-navigation a:not([aria-current='page']):hover { background: var(--ptv-soft); color: var(--ptv-text); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); } }
+@media (hover: hover) and (pointer: fine) { .apex-music-navigation a:not([aria-current='page']):hover { background-color: var(--glass-hover-row); color: var(--ptv-text); } }
 
 /* 动画只作用于局部内容，避免外壳产生 transform 层叠上下文影响浮层和视频。 */
 .apex-catalog-intro, .apex-page-heading, .apex-media-header-inner { animation: apex-content-enter 240ms var(--ptv-ease) backwards; }
 @keyframes apex-content-enter { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 @media (hover: hover) and (pointer: fine) {
-  .apex-secondary-button:hover { border-color: var(--ptv-accent); background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-  .apex-media-tabs > a:not([aria-current='page']):hover { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+  .apex-secondary-button:hover { border-color: rgb(var(--apex-accent-rgb) / 0.42); background-color: var(--glass-focus-row); color: var(--ptv-accent); }
+  .apex-media-tabs > a:not([aria-current='page']):hover { background-color: var(--glass-hover-row); color: var(--ptv-text); }
+  .apex-segmented button:not([aria-pressed='true']):hover { background-color: var(--glass-hover-row); color: var(--ptv-text); }
 }
 @media (min-width: 768px) {
   html[data-moontvplus] { --ptv-page-top: 28px; }

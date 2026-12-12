@@ -29,7 +29,9 @@ html[data-moontvplus] {
   --ptv-success: rgb(var(--apex-success-rgb));
 
   /* Elevation & Atmospheric Depth */
-
+  --glass-shadow-l1: var(--glass-highlight-top), var(--glass-outer-hairline), var(--f1-shadow-lg);
+  --glass-shadow-l2: var(--glass-highlight-top), var(--glass-outer-hairline), var(--f1-shadow-sm);
+  --glass-shadow-quiet: var(--glass-highlight-top), var(--f1-shadow-xs);
 
   --ptv-shadow: var(--f1-shadow-md);
 
@@ -108,8 +110,10 @@ html[data-moontvplus].dark {
   --ptv-error: rgb(var(--apex-error-rgb));
   --ptv-success: rgb(var(--apex-success-rgb));
 
-  /* Floating surfaces use a top-edge reflection rather than a luminous outline. */
-
+  /* Floating surfaces use a 1px top specular reflection + layered depth shadow. */
+  --glass-shadow-l1: var(--glass-highlight-top), var(--glass-outer-hairline), var(--f1-shadow-lg);
+  --glass-shadow-l2: var(--glass-highlight-top), var(--glass-outer-hairline), var(--f1-shadow-sm);
+  --glass-shadow-quiet: var(--glass-highlight-top), var(--f1-shadow-xs);
 
   --ptv-shadow: var(--f1-shadow-md);
 

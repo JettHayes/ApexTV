@@ -10643,6 +10643,72 @@ const ConfigFileComponent = ({
   );
 };
 
+// 当前双主题关键 CSS 变量模板（默认全部注释，取消对应行注释即可按需微调）
+const APEX_THEME_CSS_TEMPLATE = `/* Apex TV 主题变量模板（默认全部注释，取消需要修改的行即可生效） */
+
+/* 浅色模式（Apple 光感留白） */
+html[data-moontvplus] {
+  /* 底色与文字（RGB 数值格式：R G B） */
+  /* --apex-page-rgb: 245 245 247; */
+  /* --apex-panel-rgb: 255 255 255; */
+  /* --apex-text-rgb: 29 29 31; */
+  /* --apex-muted-rgb: 104 104 109; */
+
+  /* 强调色与主按钮 */
+  /* --apex-accent-rgb: 0 101 204; */
+  /* --apex-action-rgb: 0 113 227; */
+  /* --apex-action-hover-rgb: 0 97 204; */
+
+  /* L1 浮层 / L2 容器 / L2-Quiet 高可读玻璃透明度与模糊度 */
+  /* --glass-floating-bg: rgb(255 255 255 / 0.72); */
+  /* --glass-surface-bg: rgb(255 255 255 / 0.66); */
+  /* --glass-quiet-bg: rgb(255 255 255 / 0.78); */
+  /* --glass-blur-l1: 22px; */
+  /* --glass-blur-l2: 16px; */
+  /* --glass-blur-quiet: 14px; */
+  /* --glass-saturation: 165%; */
+
+  /* 卡片与主按钮圆角 */
+  /* --f1-card-radius: 20px; */
+  /* --f1-cta-radius: 999px; */
+
+  /* 自定义壁纸透明度与主题遮罩 */
+  /* --wallpaper-home-opacity: 0.24; */
+  /* --wallpaper-browse-opacity: 0.16; */
+  /* --wallpaper-reading-opacity: 0.12; */
+  /* --wallpaper-quiet-opacity: 0.04; */
+  /* --wallpaper-overlay-opacity: 0.28; */
+}
+
+/* 深色模式（Raycast 暗毛玻璃） */
+html[data-moontvplus].dark {
+  /* 底色与文字（RGB 数值格式：R G B） */
+  /* --apex-page-rgb: 17 17 19; */
+  /* --apex-panel-rgb: 28 28 34; */
+  /* --apex-text-rgb: 245 245 247; */
+  /* --apex-muted-rgb: 170 170 180; */
+
+  /* 强调色与主按钮 */
+  /* --apex-accent-rgb: 255 117 117; */
+  /* --apex-action-rgb: 255 99 99; */
+  /* --apex-action-hover-rgb: 255 125 125; */
+
+  /* L1 浮层 / L2 容器 / L2-Quiet 暗毛玻璃与焦点高亮行 */
+  /* --glass-floating-bg: rgb(28 28 34 / 0.76); */
+  /* --glass-surface-bg: rgb(28 28 34 / 0.68); */
+  /* --glass-quiet-bg: rgb(28 28 34 / 0.82); */
+  /* --glass-focus-row: rgb(255 255 255 / 0.1); */
+  /* --glass-saturation: 155%; */
+
+  /* 卡片与主按钮圆角 */
+  /* --f1-card-radius: 16px; */
+  /* --f1-cta-radius: 12px; */
+
+  /* 深色页面壁纸微调 */
+  /* --wallpaper-browse-opacity: 0.1; */
+  /* --wallpaper-reading-opacity: 0.06; */
+}`;
+
 // 个性化配置组件
 const ThemeConfigComponent = ({
   config,
@@ -10815,6 +10881,25 @@ const ThemeConfigComponent = ({
     });
   };
 
+  const handleInsertThemeCssTemplate = () => {
+    const current = themeSettings.customCSS.trim();
+    if (current.includes('Apex TV 主题变量模板')) {
+      showAlert({
+        type: 'warning',
+        title: '模板已存在',
+        message: '输入框内已包含当前主题变量模板，可直接取消对应行的注释进行微调。',
+        timer: 2500,
+      });
+      return;
+    }
+    setThemeSettings((prev) => ({
+      ...prev,
+      customCSS: prev.customCSS.trim()
+        ? `${prev.customCSS.trimEnd()}\n\n${APEX_THEME_CSS_TEMPLATE}`
+        : APEX_THEME_CSS_TEMPLATE,
+    }));
+  };
+
   return (
     <div className='apex-admin-fields space-y-6'>
       <div className='rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800'>
@@ -10822,7 +10907,7 @@ const ThemeConfigComponent = ({
           Apex TV 主题
         </h3>
         <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
-          使用统一的银灰与青绿配色，深浅模式跟随系统，也可通过页面右上角按钮切换。
+          默认采用浅色 Apple 光感留白与深色 Raycast 暗毛玻璃双主题，配全视口弥散光场与三阶毛玻璃层次；深浅模式默认跟随系统，也可在页面主题菜单中随时切换。
         </p>
       </div>
 
@@ -10852,9 +10937,18 @@ const ThemeConfigComponent = ({
             <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
               在 Apex TV 主题基础上叠加样式。关闭后保留代码，但不应用覆盖。
             </p>
-            <label htmlFor='apex-custom-css' className='mb-2 mt-4 block text-sm font-medium text-gray-900 dark:text-gray-100'>
-              自定义 CSS
-            </label>
+            <div className='mb-2 mt-4 flex flex-wrap items-center justify-between gap-2'>
+              <label htmlFor='apex-custom-css' className='text-sm font-medium text-gray-900 dark:text-gray-100'>
+                自定义 CSS
+              </label>
+              <button
+                type='button'
+                onClick={handleInsertThemeCssTemplate}
+                className='inline-flex items-center rounded-lg border border-apex-line bg-apex-surface px-3 py-1.5 text-xs font-medium text-apex-text transition-colors hover:border-apex-accent hover:text-apex-accent'
+              >
+                插入当前主题变量模板
+              </button>
+            </div>
             <textarea
               id='apex-custom-css'
               value={themeSettings.customCSS}
@@ -10864,12 +10958,12 @@ const ThemeConfigComponent = ({
                   customCSS: e.target.value,
                 }))
               }
-              placeholder='在此输入自定义 CSS 代码…'
+              placeholder='在此输入自定义 CSS 代码，或点击右上角「插入当前主题变量模板」查看常用变量…'
               spellCheck={false}
               className="h-96 w-full rounded-lg border border-gray-300 bg-white px-4 py-3 font-mono text-sm text-gray-900 focus:border-transparent focus:ring-2 focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
             />
             <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
-              可使用 CSS 变量、媒体查询等特性；覆盖颜色时请同时考虑深浅模式。
+              默认保持为空；点击上方按钮可填入全注释变量模板，取消对应行注释即可按需微调深浅底色、强调色、毛玻璃与壁纸透明度。
             </p>
           </div>
 
