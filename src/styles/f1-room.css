@@ -32,10 +32,15 @@
 
 .f1-room-form > div,
 .apex-room-page .grid > .rounded-xl {
-  border-color: var(--ptv-line);
-  border-radius: var(--f1-radius, 12px);
-  background: var(--ptv-surface);
-  box-shadow: var(--f1-shadow-xs);
+  border-color: var(--glass-border);
+  border-radius: var(--f1-card-radius);
+  background-color: var(--glass-surface-bg);
+  box-shadow: var(--glass-shadow-l2);
+}
+
+.f1-room-form > div :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  background-color: var(--glass-inner-bg);
+  border-color: var(--glass-border);
 }
 
 .f1-room-feature {
@@ -51,6 +56,7 @@
 .f1-room-feature .backdrop-blur {
   background: var(--ptv-media-panel);
   backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .apex-room-page :is(button, input, select, textarea):focus-visible,
@@ -75,10 +81,10 @@
   min-width: 0;
   min-height: 98px;
   padding: 20px 22px;
-  border: 1px solid var(--ptv-line);
-  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--f1-card-radius);
   text-align: left;
-  box-shadow: var(--f1-shadow-xs);
+  box-shadow: var(--glass-shadow-l2);
   transition: transform 180ms var(--ptv-ease), background-color 180ms, border-color 180ms, box-shadow 180ms;
 }
 
@@ -95,9 +101,9 @@
 }
 
 .f1-room-entry-join {
-  background: var(--ptv-surface);
+  background-color: var(--glass-surface-bg);
   color: var(--ptv-text);
-  border-color: rgb(var(--apex-accent-rgb) / 0.28);
+  border-color: var(--glass-border);
 }
 
 .f1-room-entry-icon {
@@ -111,7 +117,7 @@
 }
 
 .f1-room-entry-join .f1-room-entry-icon {
-  background: var(--ptv-selected);
+  background: var(--glass-focus-row);
   color: var(--ptv-accent);
 }
 
@@ -157,11 +163,10 @@
 
 .f1-room-list-heading h2::before {
   content: '';
-  width: 5px;
+  width: 4px;
   height: 16px;
-  border-radius: 2px;
+  border-radius: var(--f1-radius-pill);
   background: linear-gradient(180deg, var(--ptv-action), var(--ptv-accent));
-  transform: skewX(-18deg);
 }
 
 .f1-room-list-heading button {
@@ -178,7 +183,7 @@
 }
 
 .f1-room-list-heading button:hover {
-  background: var(--ptv-selected);
+  background: var(--glass-hover-row);
 }
 
 .apex-room-page > .flex-1 > .ptv-content-in {
@@ -190,10 +195,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
   overflow: hidden;
-  border: 1px solid var(--ptv-line);
-  border-radius: 14px;
-  background: var(--ptv-surface);
-  box-shadow: var(--f1-shadow-xs);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--f1-card-radius);
+  background-color: var(--glass-surface-bg);
+  box-shadow: var(--glass-shadow-l2);
 }
 
 .f1-room-card {
@@ -202,16 +207,16 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  background: var(--ptv-surface);
+  background: transparent;
   transition: background-color 150ms;
 }
 
 .f1-room-card:hover {
-  background: var(--ptv-panel);
+  background: var(--glass-hover-row);
 }
 
 .f1-room-card + .f1-room-card {
-  border-top: 1px solid var(--ptv-line);
+  border-top: 1px solid var(--glass-border);
 }
 
 .f1-room-card-heading {
@@ -227,15 +232,11 @@
   flex: none;
   width: 58px;
   height: 44px;
-  border: 1px solid var(--ptv-line);
+  border: 1px solid var(--glass-border);
   border-radius: 8px;
-  background: var(--ptv-soft);
+  background: var(--glass-inner-bg);
   color: var(--ptv-accent);
   overflow: hidden;
-  --ptv-muted: var(--ptv-muted-on-soft);
-  --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
-  --ptv-accent: var(--ptv-accent-on-soft);
-  --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
 }
 
 .f1-room-type-art > img {
@@ -314,15 +315,11 @@
   margin: 0 18px 14px;
   padding: 10px 14px;
   border-radius: var(--f1-radius-sm, 8px);
-  background: var(--ptv-selected);
+  background: var(--glass-focus-row);
   color: var(--ptv-accent);
   font-size: 12.5px;
   line-height: 1.55;
   overflow-wrap: anywhere;
-  --ptv-muted: var(--ptv-muted-on-soft);
-  --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
-  --ptv-accent: var(--ptv-accent-on-soft);
-  --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
 }
 
 .f1-room-card-footer {
@@ -352,8 +349,8 @@
   min-height: 38px;
   padding: 0 18px;
   border: 1px solid var(--ptv-accent);
-  border-radius: var(--f1-radius-sm, 8px);
-  background: var(--ptv-selected);
+  border-radius: var(--f1-cta-radius);
+  background: var(--glass-focus-row);
   color: var(--ptv-accent);
   font-size: 13px;
   font-weight: 600;
@@ -380,9 +377,10 @@
 
 .f1-room-screen > div > div:first-child,
 .f1-room-screen .space-y-4 > .rounded-xl {
-  background: var(--ptv-surface);
-  border-color: var(--ptv-line);
-  box-shadow: var(--f1-shadow-xs);
+  background-color: var(--glass-quiet-bg);
+  border-color: var(--glass-border);
+  border-radius: var(--f1-card-radius);
+  box-shadow: var(--glass-shadow-quiet);
 }
 
 .f1-room-screen .grid > .relative {
@@ -434,15 +432,15 @@
 }
 
 .f1-shared-listening-record {
-  border-color: var(--ptv-line);
-  border-radius: 16px;
-  background: var(--ptv-surface);
-  box-shadow: var(--f1-shadow-sm);
+  border-color: var(--glass-border);
+  border-radius: var(--f1-card-radius);
+  background-color: var(--glass-surface-bg);
+  box-shadow: var(--glass-shadow-l2);
 }
 
 .f1-shared-listening-lyrics {
   border: 0;
-  border-left: 1px solid var(--ptv-line);
+  border-left: 1px solid var(--glass-border);
   border-radius: 0;
   background: transparent;
   overscroll-behavior: contain;
@@ -452,9 +450,12 @@
 /* Floating Room Chat & Embedded AI Panel */
 .f1-room-chat {
   max-height: min(80dvh, 560px);
-  border: 1px solid var(--ptv-line);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--f1-card-radius);
+  background-color: var(--glass-floating-bg);
+  background-image: var(--glass-local-glow);
   overflow: hidden;
-  box-shadow: var(--f1-shadow-lg);
+  box-shadow: var(--glass-shadow-l1);
 }
 
 .f1-room-chat > .flex-1 {
@@ -462,12 +463,12 @@
 }
 
 .f1-room-chat .f1-room-chat-heading {
-  border-bottom: 1px solid var(--ptv-line);
-  background: var(--ptv-panel);
+  border-bottom: 1px solid var(--glass-border);
+  background: var(--glass-inner-bg);
 }
 
 .f1-room-chat .f1-room-chat-toolbar {
-  border-color: var(--ptv-line);
+  border-color: var(--glass-border);
   padding: 10px 14px;
 }
 
@@ -481,6 +482,44 @@
   min-height: 160px;
   max-height: min(400px, 45dvh);
   overscroll-behavior: contain;
+}
+
+.f1-room-chat .f1-room-messages [class*='bg-[var(--ptv-soft)]'],
+.f1-room-chat input {
+  background-color: var(--glass-inner-bg);
+  border: 1px solid var(--glass-border);
+}
+
+.f1-room-chat > div:last-child {
+  background-color: var(--glass-inner-bg);
+  border-color: var(--glass-border);
+}
+
+.ptv-dialog > [data-panel-content] :is(.bg-gray-50, .dark\:bg-gray-800, .bg-white, .dark\:bg-gray-700) {
+  background-color: var(--glass-inner-bg);
+  border-color: var(--glass-border);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-room-form > div,
+  .apex-room-page .grid > .rounded-xl,
+  .f1-room-entry:not(.f1-room-entry-create),
+  .f1-room-directory,
+  .f1-shared-listening-record {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
+
+  .f1-room-screen > div > div:first-child,
+  .f1-room-screen .space-y-4 > .rounded-xl {
+    backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
+  }
+
+  .f1-room-chat {
+    backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+  }
 }
 
 .f1-ai-panel {
