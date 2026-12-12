@@ -1,12 +1,18 @@
 .f1-auth-brand { display: none; }
-.ptv-login-version { display: flex; justify-content: center; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--ptv-line); }
-.ptv-auth.f1-auth-split { background-color: var(--ptv-page); }
+.ptv-login-version { display: flex; justify-content: center; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--glass-border); }
+.ptv-auth.f1-auth-split { background: transparent; }
 .ptv-auth.f1-auth-split::before { pointer-events: none; }
-.f1-auth-split .ptv-auth-panel { background: rgb(var(--apex-panel-rgb) / .97); border: 1px solid var(--ptv-line); border-radius: 20px; box-shadow: var(--f1-elevation); padding: clamp(24px, 3vw, 40px); }
+html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); box-shadow: var(--glass-shadow-l1); padding: clamp(24px, 3vw, 40px); }
+.f1-auth-split .ptv-auth-panel::before { display: none; }
 .f1-auth-split .ptv-login-brand h1 { font-family: var(--f1-display); color: var(--ptv-text); letter-spacing: -.035em; }
 .f1-auth-split .ptv-login-eyebrow { color: var(--ptv-accent); letter-spacing: .16em; }
-.f1-auth-split .ptv-field-control { min-height: 52px; border-radius: 10px; }
-.f1-auth-split .ptv-login-submit { border-radius: 10px; }
+.f1-auth-split .ptv-field-control { min-height: 52px; border-radius: var(--f1-radius-sm); background: var(--glass-inner-bg); border-color: var(--glass-border); }
+.f1-auth-split .ptv-field-control:focus-within { background: var(--glass-hover-row); border-color: var(--ptv-accent); }
+.f1-auth-split .ptv-auth-panel button.ptv-login-submit { border-radius: var(--f1-cta-radius); }
+.f1-auth-split .ptv-login-alt { background: var(--glass-inner-bg); border-color: var(--glass-border); border-radius: var(--f1-cta-radius); }
+.f1-auth-split .ptv-login-alt:not(:disabled):hover { background: var(--glass-hover-row); border-color: var(--ptv-accent); color: var(--ptv-accent); }
+.f1-auth-split .ptv-turnstile { background: var(--glass-inner-bg); border-color: var(--glass-border); }
+.f1-auth-split .ptv-login-divider::before, .f1-auth-split .ptv-login-divider::after { background: var(--glass-border); }
 .f1-auth-split form label:not(.ptv-switch) { color: var(--ptv-text); }
 .f1-auth-split form .sr-only { position: static; display: block; width: auto; height: auto; padding: 0; margin: 0 0 8px; overflow: visible; clip: auto; white-space: normal; font-size: 13px; font-weight: 600; }
 .f1-auth-split .ptv-login-brand { text-align: left; align-items: flex-start; }
@@ -18,45 +24,55 @@
 .f1-qr-login > section { width: min(100%, 480px); }
 .f1-qr-login h1 { font-size: clamp(24px, 3vw, 30px); color: var(--ptv-text); }
 .f1-qr-login p { line-height: 1.75; color: var(--ptv-muted); }
-.f1-qr-login :is(button,a) { min-height: 48px; border-radius: 10px; }
-.f1-qr-login :is(.bg-rose-600) { background: var(--ptv-action); color: var(--ptv-action-ink); }
-.f1-qr-login :is(.bg-white\/10,.bg-white\/5) { background: var(--ptv-soft); color: var(--ptv-text); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-account-menu { padding: 6px; border: 1px solid var(--ptv-line); border-radius: 16px; }
+.f1-qr-login :is(button,a) { min-height: 48px; border-radius: var(--f1-radius-sm); }
+.f1-qr-login :is(.bg-rose-600) { background: var(--ptv-action); color: var(--ptv-action-ink); border-radius: var(--f1-cta-radius); }
+.f1-qr-login :is(.bg-white\/10,.bg-white\/5) { background: var(--glass-inner-bg); color: var(--ptv-text); }
+.ptv-account-menu { padding: 6px; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); }
 .ptv-account-header { padding: 4px 4px 10px; }
-.ptv-account-profile { padding: 10px; background: var(--ptv-soft); border-radius: 10px; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-account-menu .ptv-account-profile { padding: 10px; border: 1px solid var(--glass-border); background: var(--glass-inner-bg); border-radius: var(--f1-radius-sm); }
 .ptv-account-avatar, .ptv-personal-avatar { border-radius: 50%; font-family: var(--f1-display); }
-.ptv-account-menu > div > button:not(.ptv-account-profile) { margin-block: 2px; padding-inline: 12px; border-radius: 10px; }
-.ptv-personal-center, .ptv-tv-access { border-radius: 20px; }
-.ptv-tv-access section { border-radius: 12px; }
+.ptv-account-menu > div > button:not(.ptv-account-profile) { margin-block: 2px; padding-inline: 12px; border-radius: var(--f1-radius-sm); }
+.ptv-personal-center, .ptv-tv-access { border-radius: var(--f1-card-radius); }
+.ptv-tv-access section { border-radius: var(--f1-radius-md); background: var(--glass-inner-bg); border: 1px solid var(--glass-border); }
 .f1-task-dialog { overflow: hidden; }
 .f1-task-dialog :is(button,a) { min-height: 44px; border-radius: var(--f1-radius-sm); }
 .f1-task-dialog :is(select,input:not([type='checkbox']):not([type='radio']):not([type='range'])) { min-height: 44px; }
 .ptv-dialog :is(button[aria-label='Close'],button[aria-label='关闭'],button[aria-label^='关闭下载']) { min-width: 44px; min-height: 44px; border-radius: var(--f1-radius-sm); }
-.ptv-dialog > :is(header,div.border-b) { border-bottom-color: var(--ptv-line); }
-.ls-panel { border-radius: var(--f1-radius-lg); box-shadow: var(--f1-elevation); }
-.ls-header { background: var(--ptv-surface); }
-.ls-nav { background: var(--ptv-surface); }
+.ptv-dialog > :is(header,div.border-b) { border-bottom-color: var(--glass-border); }
+.ls-panel { border-radius: var(--f1-card-radius); box-shadow: var(--glass-shadow-l1); }
+.ls-header { background: transparent; }
+.ls-nav { background: var(--glass-inner-bg); }
 .ls-section h3 { display: flex; align-items: center; gap: 9px; }
-.ls-section h3::before { content: ''; width: 4px; height: 12px; flex-shrink: 0; transform: skewX(-18deg); background: var(--ptv-accent); }
+.ls-section h3::before { content: ''; width: 4px; height: 14px; flex-shrink: 0; border-radius: var(--f1-radius-pill); background: var(--ptv-accent); }
 .ls-row { padding-block: 20px; }
 .ls-row-copy label { font-size: 14px; }
-.ls-content-heading { padding-bottom: 22px; border-bottom: 1px solid var(--ptv-line); }
-.f1-more-page .apex-page-heading { padding-bottom: 24px; border-bottom: 1px solid var(--ptv-line); }
+.ls-content-heading { padding-bottom: 22px; border-bottom: 1px solid var(--glass-border); }
+.f1-more-page .apex-page-heading { padding-bottom: 24px; border-bottom: 1px solid var(--glass-border); }
 .f1-more-page .apex-destination-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-.f1-more-page .ptv-more-card { min-height: 84px; background: var(--ptv-panel); border-radius: var(--f1-radius); padding: 20px; }
-.f1-special-page :is(.bg-gray-50,.dark\:bg-white\/\[0\.03\]) { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-more-page .ptv-more-card { min-height: 84px; padding: 20px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
+.f1-special-page :is(.bg-gray-50,.dark\:bg-white\/\[0\.03\]) { background: var(--glass-inner-bg); }
 .f1-special-page :is(h1,.text-gray-900,.dark\:text-white) { color: var(--ptv-text); }
 .f1-special-page :is(p,.text-gray-500,.text-gray-600) { color: var(--ptv-muted); }
-.f1-special-page a { background: var(--ptv-action); color: var(--ptv-action-ink); min-height: 44px; }
-.f1-warning-page { background: var(--ptv-page); color: var(--ptv-text); }
-.f1-warning-panel { background: var(--ptv-panel); border-color: var(--ptv-error-on-line-28); box-shadow: var(--f1-elevation); }
+.f1-special-page a { background: var(--ptv-action); color: var(--ptv-action-ink); border-radius: var(--f1-cta-radius); min-height: 44px; }
+.f1-warning-page { background: transparent; color: var(--ptv-text); }
+.f1-warning-panel { border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-more-page .ptv-more-card,
+  .f1-warning-panel {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .f1-more-page .ptv-more-card:hover { background-color: var(--glass-floating-bg); border-color: var(--glass-border-strong); color: var(--ptv-accent); }
+}
 .f1-warning-panel :is(.text-gray-900,.text-gray-700) { color: var(--ptv-text); }
 .f1-warning-panel :is(.text-gray-500,.text-gray-600) { color: var(--ptv-muted); }
 .dark .f1-warning-panel .bg-red-50 { background: var(--ptv-danger-panel); }
 .dark .f1-warning-panel :is(.text-red-700,.text-red-800) { color: var(--ptv-error); }
-.dark .f1-warning-panel .bg-yellow-50 { background: var(--ptv-warning-bg); border-color: rgb(var(--apex-warning-rgb, 245 158 11) / 0.38); }
+.dark .f1-warning-panel .bg-yellow-50 { background: var(--ptv-warning-bg); border-color: rgb(var(--apex-warning-rgb) / 0.38); }
 .dark .f1-warning-panel :is(.text-yellow-700,.text-yellow-800) { color: var(--ptv-warning); }
-.dark .f1-warning-panel .bg-yellow-100 { background: var(--ptv-warning-bg); color: var(--ptv-warning); border: 1px solid rgb(var(--apex-warning-rgb, 245 158 11) / 0.35); }
+.dark .f1-warning-panel .bg-yellow-100 { background: var(--ptv-warning-bg); color: var(--ptv-warning); border: 1px solid rgb(var(--apex-warning-rgb) / 0.35); }
 .ptv-personal-center :is(input, select), .ptv-tv-access :is(input,select) { min-height: 44px; }
 @media (min-width: 1024px) {
   .ptv-auth.f1-auth-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); align-content: center; align-items: stretch; justify-content: center; gap: clamp(40px, 6vw, 120px); padding: 72px max(6vw, calc((100vw - 1440px)/2)); }
@@ -64,11 +80,11 @@
   .f1-auth-brand .ptv-brand { flex: none; gap: 12px; }
   .f1-auth-brand .ptv-brand-name { font-size: 30px; color: var(--ptv-text); }
   .f1-auth-message { position: relative; padding-block: 24px; }
-  .f1-auth-marker { display: block; width: 56px; height: 4px; margin-bottom: 28px; background: var(--ptv-accent); transform: skewX(-25deg); }
+  .f1-auth-marker { display: block; width: 44px; height: 4px; margin-bottom: 28px; border-radius: var(--f1-radius-pill); background: var(--ptv-accent); }
   .f1-auth-message h2 { font-size: clamp(32px, 3.2vw, 48px); font-weight: 650; line-height: 1.5; letter-spacing: -.04em; color: var(--ptv-text); }
   .f1-auth-message p { margin-top: 24px; color: var(--ptv-muted); font-size: 16px; line-height: 1.9; }
   .f1-auth-signature { display: flex; gap: 7px; height: 24px; }
-  .f1-auth-signature span { width: 64px; transform: skewX(-28deg); background: var(--ptv-accent); opacity: .6; }
+  .f1-auth-signature span { width: 64px; border-radius: var(--f1-radius-pill); background: var(--ptv-accent); opacity: .6; }
   .f1-auth-signature span:nth-child(2) { opacity: .25; }
   .f1-auth-signature span:nth-child(3) { opacity: .1; }
   .f1-auth-split .ptv-auth-panel { align-self: center; margin: 0; }
@@ -106,52 +122,64 @@
 @media (max-width: 479px) { .ls-panel { border-radius: 0; } .f1-more-page .apex-destination-grid { gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { .f1-auth-brand, .f1-auth-split .f1-auth-brand, .f1-auth-split .ptv-login-panel, .f1-shake { animation: none; } }
 
-/* Account tools share the same surfaces in both themes. */
-:is(.ptv-account-menu,.ptv-personal-center,.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) {
-  background: var(--ptv-elevated);
+/* Account tools share L1 floating frosted glass in both themes (zero nested blur inside). */
+html[data-moontvplus] :is(.ptv-account-menu,.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) {
+  background-color: var(--glass-floating-bg);
+  background-image: var(--glass-local-glow);
   color: var(--ptv-text);
-  border: 1px solid var(--ptv-line);
-  box-shadow: var(--f1-shadow-lg);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-l1);
 }
-.ptv-account-menu { width: min(292px, calc(100vw - 2rem)); border-radius: 16px; background: var(--f1-glass-strong, var(--ptv-elevated)); }
-@supports (backdrop-filter: blur(12px)) {
-  .ptv-account-menu {
-    backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
-    -webkit-backdrop-filter: blur(var(--f1-blur, 18px)) saturate(150%);
+.ptv-account-menu { width: min(292px, calc(100vw - 2rem)); border-radius: var(--f1-card-radius); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-moontvplus] :is(.ptv-account-menu,.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog),
+  .f1-auth-brand,
+  .f1-auth-split .ptv-auth-panel {
+    backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
   }
 }
-.ptv-account-header { border-bottom: 1px solid var(--ptv-line); }
-.ptv-account-profile { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-account-menu button { min-height: 44px; }
-.ptv-account-menu button:hover { background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+:is(.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']),select,textarea) {
+  background-color: var(--glass-inner-bg);
+  border-color: var(--glass-border);
+}
+.ptv-account-header { border-bottom: 1px solid var(--glass-border); }
+.ptv-account-menu .ptv-account-profile:hover { background: var(--glass-hover-row); }
+.ptv-account-menu button { min-height: 44px; transition: background-color var(--f1-fast) var(--f1-ease-standard), color var(--f1-fast) var(--f1-ease-standard); }
+.ptv-account-menu button:hover { background: var(--glass-hover-row); color: var(--ptv-text); }
+.ptv-account-menu button:is([aria-current='page'],[aria-selected='true'],[data-active='true']) { background: var(--glass-focus-row); color: var(--ptv-accent); }
 :is(.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) :is(h2,h3,h4,h5) { color: var(--ptv-text); }
-:is(.ptv-device-panel,.ptv-notification-panel,.f1-task-dialog) > div:first-child { border-color: var(--ptv-line); }
+:is(.ptv-device-panel,.ptv-notification-panel,.f1-task-dialog) > div:first-child { border-color: var(--glass-border); background: transparent; }
 .ptv-personal-center > div { padding: 20px; }
 .ptv-personal-center .ptv-personal-avatar { border-radius: 50%; }
-.ptv-personal-center > div > .space-y-3 { display: grid; gap: 0; overflow: hidden; border: 1px solid var(--ptv-line); border-radius: 10px; }
-.ptv-personal-center > div > .space-y-3 > button { min-height: 68px; margin: 0; padding: 12px 14px; border: 0; border-radius: 0; background: var(--ptv-surface); }
-.ptv-personal-center > div > .space-y-3 > button + button { border-top: 1px solid var(--ptv-line); }
-.ptv-personal-center > div > .space-y-3 > button > div:first-child { width: 36px; height: 36px; border-radius: 8px; background: var(--ptv-soft); color: var(--ptv-accent); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-personal-center > div > .space-y-3 > button:hover { background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-device-panel [data-panel-content] > div:first-child { padding: 16px 20px; border-color: var(--ptv-line); }
+.ptv-personal-center > div > .space-y-3 { display: grid; gap: 0; overflow: hidden; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-md); background: var(--glass-inner-bg); }
+.ptv-personal-center > div > .space-y-3 > button { min-height: 68px; margin: 0; padding: 12px 14px; border: 0; border-radius: 0; background: transparent; transition: background-color var(--f1-fast) var(--f1-ease-standard); }
+.ptv-personal-center > div > .space-y-3 > button + button { border-top: 1px solid var(--glass-border); }
+.ptv-personal-center > div > .space-y-3 > button > div:first-child { width: 36px; height: 36px; border-radius: var(--f1-radius-sm); background: var(--glass-focus-row); color: var(--ptv-accent); }
+.ptv-personal-center > div > .space-y-3 > button:hover { background: var(--glass-hover-row); }
+.ptv-personal-center > div > .space-y-3 > button:is(:focus-visible,[data-active='true']) { background: var(--glass-focus-row); }
+.ptv-device-panel [data-panel-content] > div:first-child { padding: 16px 20px; border-color: var(--glass-border); background: transparent; }
 .ptv-device-panel [data-panel-content] > div:nth-child(2) { padding: 16px 20px; }
-.ptv-device-panel [data-panel-content] > div:last-child { padding: 16px 20px; border-color: var(--ptv-line); }
-.ptv-device-panel [data-panel-content] > div:nth-child(2) > .space-y-3 > div { background: var(--ptv-soft); border-color: var(--ptv-line); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-device-panel [data-panel-content] > div:nth-child(2) > .space-y-3 > div:has(.bg-green-100) { background: var(--ptv-selected); border-color: var(--ptv-selected-line); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-notification-panel > div:first-child { background: var(--ptv-surface); }
-.ptv-notification-panel .group.relative { background: var(--ptv-soft); border-color: var(--ptv-line); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-notification-panel .group.relative:has(.bg-green-500) { background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-device-panel [data-panel-content] > div:last-child { padding: 16px 20px; border-color: var(--glass-border); background: transparent; }
+.ptv-device-panel [data-panel-content] > div:nth-child(2) > .space-y-3 > div { background: var(--glass-inner-bg); border-color: var(--glass-border); transition: background-color var(--f1-fast) var(--f1-ease-standard); }
+.ptv-device-panel [data-panel-content] > div:nth-child(2) > .space-y-3 > div:hover { background: var(--glass-hover-row); }
+.ptv-device-panel [data-panel-content] > div:nth-child(2) > .space-y-3 > div:has(.bg-green-100) { background: var(--glass-focus-row); border-color: var(--ptv-selected-line); }
+.ptv-notification-panel > div:first-child { background: transparent; border-color: var(--glass-border); }
+.ptv-notification-panel .group.relative { background: var(--glass-inner-bg); border-color: var(--glass-border); transition: background-color var(--f1-fast) var(--f1-ease-standard); }
+.ptv-notification-panel .group.relative:hover { background: var(--glass-hover-row); }
+.ptv-notification-panel .group.relative:has(.bg-green-500) { background: var(--glass-focus-row); border-color: var(--ptv-selected-line); }
 .ptv-notification-panel .group.relative p { color: var(--ptv-muted); }
 .ptv-notification-settings > div { padding: 20px; }
-.ptv-notification-settings section { background: var(--ptv-surface); border-color: var(--ptv-line); border-radius: 10px; }
-.ptv-notification-settings section > div:last-child { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-notification-settings section { background: var(--glass-inner-bg); border-color: var(--glass-border); border-radius: var(--f1-radius-md); }
+.ptv-notification-settings section > div:last-child { background: var(--glass-hover-row); }
 .ptv-notification-settings [role='switch'][aria-checked='true'] { background: var(--ptv-action); }
 .ptv-remote-panel > div { padding: 20px; }
-.ptv-remote-panel > div > div:not(:first-child):not(.grid) { background: var(--ptv-soft); border-color: var(--ptv-line); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-remote-panel > div > div:not(:first-child):not(.grid) { background: var(--glass-inner-bg); border-color: var(--glass-border); }
 .ptv-remote-panel button { min-width: 44px; min-height: 44px; }
 .ptv-remote-panel button:focus-visible, :is(.ptv-account-menu,.ptv-personal-center,.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.f1-task-dialog) :is(button,a,input):focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 2px; }
-.f1-task-dialog > div:nth-child(2) { background: var(--ptv-surface); border-color: var(--ptv-line); }
-.f1-task-dialog > div:nth-child(3) > .space-y-3 > div { border-color: var(--ptv-line); background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-task-dialog > div:nth-child(2) { background: transparent; border-color: var(--glass-border); }
+.f1-task-dialog > div:nth-child(3) > .space-y-3 > div { border-color: var(--glass-border); background: var(--glass-inner-bg); transition: background-color var(--f1-fast) var(--f1-ease-standard); }
+.f1-task-dialog > div:nth-child(3) > .space-y-3 > div:hover { background: var(--glass-hover-row); }
 .f1-task-dialog input[type='checkbox'] { accent-color: var(--ptv-accent); }
 @media (max-width: 479px) {
   .ptv-account-menu { right: max(8px, env(safe-area-inset-right)); }
@@ -159,16 +187,17 @@
   .ptv-device-panel [data-panel-content] > div { padding-inline: 16px; }
 }
 
-.ptv-offline-panel > div:first-child { flex-wrap: wrap; gap: 8px; background: var(--ptv-surface); border-color: var(--ptv-line); }
-.ptv-offline-panel > div:nth-child(2) > div { background: var(--ptv-soft); border-color: var(--ptv-line); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-offline-panel > div:first-child { flex-wrap: wrap; gap: 8px; background: transparent; border-color: var(--glass-border); }
+.ptv-offline-panel > div:nth-child(2) > div { background: var(--glass-inner-bg); border-color: var(--glass-border); transition: background-color var(--f1-fast) var(--f1-ease-standard); }
+.ptv-offline-panel > div:nth-child(2) > div:hover { background: var(--glass-hover-row); }
 .ptv-offline-panel > div:nth-child(2) img { width: 80px; height: 110px; object-fit: cover; }
 @media (max-width: 479px) { .ptv-offline-panel > div:nth-child(2) img { width: 64px; height: 88px; } .ptv-offline-panel .group button { opacity: 1; min-width: 36px; min-height: 36px; } }
 
 .ptv-notification-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.ptv-notification-toolbar > .ptv-notification-config { flex: 1; min-width: 0; margin: 0; background: var(--ptv-selected); border-color: var(--ptv-line); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-notification-toolbar > .ptv-notification-config { flex: 1; min-width: 0; margin: 0; background: var(--glass-focus-row); border-color: var(--glass-border); }
 .ptv-notification-toolbar > .ptv-notification-clear { min-height: 44px; flex-shrink: 0; padding: 8px; }
 .ptv-notification-list { display: grid; gap: 8px; }
-.ptv-notification-icon, .ptv-device-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 9px; background: var(--ptv-selected); color: var(--ptv-accent); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-notification-panel .ptv-notification-icon, .ptv-device-panel .ptv-device-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: var(--f1-radius-sm); background: var(--glass-focus-row); color: var(--ptv-accent); }
 .ptv-notification-row { align-items: flex-start; }
 .ptv-notification-row p { overflow-wrap: anywhere; line-height: 1.55; }
 .ptv-notification-row > .absolute:last-child button { min-width: 32px; min-height: 32px; display: grid; place-items: center; }
@@ -176,11 +205,12 @@
 .ptv-device-row { padding: 12px; }
 .ptv-device-row button { min-height: 44px; flex-shrink: 0; }
 .ptv-device-row .space-y-1 { overflow-wrap: anywhere; }
-.ptv-download-toolbar { background: var(--ptv-surface); }
+.f1-task-dialog .ptv-download-toolbar { background: var(--glass-inner-bg); border-color: var(--glass-border); }
 .ptv-download-group-heading { align-items: center; }
-.ptv-download-task + .ptv-download-task { border-top: 1px solid var(--ptv-line); }
-.ptv-download-task { background: var(--ptv-panel); }
-.ptv-offline-tabs { padding: 3px; border-radius: 8px; background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-download-task + .ptv-download-task { border-top: 1px solid var(--glass-border); }
+.f1-task-dialog .ptv-download-task { background: var(--glass-inner-bg); transition: background-color var(--f1-fast) var(--f1-ease-standard); }
+.f1-task-dialog .ptv-download-task:hover { background: var(--glass-hover-row); }
+.ptv-offline-panel .ptv-offline-tabs { padding: 3px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-sm); background: var(--glass-inner-bg); }
 .ptv-offline-tabs button { padding-inline: 12px; }
 .ptv-offline-tabs .bg-blue-500 { background: var(--ptv-action); color: var(--ptv-action-ink); }
 .ptv-offline-task { display: grid; gap: 10px; }
@@ -196,7 +226,7 @@
 }
 
 /* Authentication keeps the existing methods in a two-panel layout. */
-.f1-auth-tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--ptv-line); }
+.f1-auth-tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--glass-border); }
 .f1-auth-tabs :is(button,span) { display: grid; place-items: center; min-width: 92px; min-height: 46px; padding: 0 18px; border-bottom: 2px solid transparent; color: var(--ptv-muted); font-size: 14px; font-weight: 650; }
 .f1-auth-tabs [aria-current='page'] { color: var(--ptv-accent); border-color: var(--ptv-accent); }
 .f1-auth-tabs button:hover { color: var(--ptv-accent); }
@@ -206,7 +236,7 @@
 .f1-auth-split .ptv-login-brand h1, .f1-auth-split .ptv-login-panel > h1 { font-size: 24px; }
 .f1-auth-split .ptv-login-subtitle { margin-top: 5px; }
 .f1-auth-split .ptv-field-label > span { display: none; }
-.f1-auth-split .ptv-login-submit { min-height: 48px; }
+.f1-auth-split .ptv-auth-panel button.ptv-login-submit { min-height: 48px; border-radius: var(--f1-cta-radius); }
 @media (min-width: 1024px) {
   .ptv-auth.f1-auth-split {
     grid-template-columns: minmax(360px, 470px) minmax(360px, 440px);
@@ -217,13 +247,13 @@
   .f1-auth-brand {
     min-height: 560px;
     padding: 48px;
-    border: 1px solid var(--ptv-line);
+    border: 1px solid var(--glass-border-strong);
     border-right: 0;
-    border-radius: 20px 0 0 20px;
-    background-color: var(--f1-glass-bg);
-    background-image: var(--f1-ambient-glow);
+    border-radius: var(--f1-card-radius) 0 0 var(--f1-card-radius);
+    background-color: var(--glass-surface-bg);
+    background-image: var(--glass-local-glow);
     color: var(--ptv-text);
-    box-shadow: var(--f1-shadow-lg);
+    box-shadow: var(--glass-shadow-l1);
   }
   .f1-auth-brand .ptv-brand-name,
   .f1-auth-message h2 {
@@ -242,13 +272,15 @@
   .f1-auth-signature span {
     background: var(--ptv-action);
   }
-  .f1-auth-split .ptv-auth-panel {
+  html[data-moontvplus] .f1-auth-split .ptv-auth-panel {
     align-self: stretch;
     max-width: none;
-    border-radius: 0 20px 20px 0;
-    border-left: 1px solid var(--ptv-line);
-    background: var(--ptv-surface);
-    box-shadow: var(--f1-shadow-lg);
+    border: 1px solid var(--glass-border-strong);
+    border-left: 1px solid var(--glass-border);
+    border-radius: 0 var(--f1-card-radius) var(--f1-card-radius) 0;
+    background-color: var(--glass-floating-bg);
+    background-image: var(--glass-local-glow);
+    box-shadow: var(--glass-shadow-l1);
     padding: clamp(28px, 3vw, 44px);
   }
 }

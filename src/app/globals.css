@@ -18,6 +18,30 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+
+  /* 精细主题化滚动条（置于 @layer base，确保 @utility scrollbar-hide 可正常隐藏轨道滚动条） */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--apex-line-rgb) / 0.85) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--apex-line-rgb) / 0.85);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--apex-muted-rgb) / 0.6);
+  }
 }
 
 @theme {
@@ -96,30 +120,6 @@ body {
   overscroll-behavior-y: none;
   color: var(--ptv-text);
   background-color: var(--ptv-page);
-}
-
-/* 精细主题化滚动条（仅对显式 .scrollbar-hide 轨道隐藏，保留桌面端可滚动感知） */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--apex-line-rgb) / 0.85) transparent;
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgb(var(--apex-line-rgb) / 0.85);
-  border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--apex-muted-rgb) / 0.6);
 }
 
 /* 视频卡片悬停效果 */

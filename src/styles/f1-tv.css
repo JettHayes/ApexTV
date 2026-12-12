@@ -10,7 +10,13 @@
 .f1-tv-header {
   display: flex; flex-direction: column; align-items: stretch; gap: 18px;
   width: var(--tv-rail-width); height: 100dvh; min-height: 0; padding: 26px 14px 18px;
-  border-right: 1px solid var(--ptv-line); background: var(--ptv-panel);
+  border-right: 1px solid var(--glass-border); background-color: var(--glass-surface-bg);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-tv-header {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
 }
 .f1-tv-brand { min-width: 0; padding: 0 10px 12px; }
 .f1-tv-brand .ptv-brand { gap: 10px; }
@@ -23,7 +29,7 @@
   font-size: clamp(17px,1.1vw,22px); font-weight: 550;
 }
 .f1-tv-navigation a > svg { width: 23px; height: 23px; flex: none; }
-.f1-tv-header .f1-tv-navigation a[data-selected='true'] { color: var(--ptv-accent); background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-tv-header .f1-tv-navigation a[data-selected='true'] { color: var(--ptv-accent); background: var(--glass-focus-row); }
 .f1-tv-header .f1-tv-theme { align-self: flex-start; width: 48px; height: 48px; margin-left: 10px; border-radius: 8px; color: var(--ptv-text); }
 .f1-tv-shell .f1-tv-content { width: 100%; max-width: none; min-width: 0; margin: 0; padding: 32px var(--tv-gutter) 56px; }
 .f1-tv-shell .f1-tv-content--with-nav { width: calc(100% - var(--tv-rail-width)); margin-left: var(--tv-rail-width); }
@@ -31,7 +37,7 @@
 .f1-tv-row { margin-top: 32px; }
 .f1-tv-row-heading { margin-bottom: 12px; }
 .f1-tv-section-heading { display: flex; align-items: center; gap: 10px; color: var(--ptv-text); font-size: clamp(23px,1.7vw,32px); line-height: 1.3; }
-.f1-tv-section-heading::before { content: ''; width: 5px; height: 23px; background: var(--ptv-accent); transform: skewX(-18deg); }
+.f1-tv-section-heading::before { content: ''; width: 4px; height: 22px; border-radius: var(--f1-radius-pill); background: var(--ptv-accent); }
 .f1-tv-row-heading p { margin-top: 5px; font-size: clamp(15px,1vw,20px); color: var(--ptv-muted); }
 .f1-tv-row-heading > a { flex: none; padding: 8px 10px; font-size: clamp(15px,1vw,20px); }
 .f1-tv-row-track { gap: 16px; padding: 12px 4px 16px; margin: -4px -4px 0; scroll-padding-inline: 12px; }
@@ -64,8 +70,8 @@
 .f1-tv-root .tv-focusable.tv-focusable-light:is(:focus,:focus-visible,.tv-focused) { background: var(--ptv-panel); color: var(--ptv-text); }
 .f1-tv-content :is(h1,h2,h3,.text-white,.text-slate-50,.text-slate-100,.text-slate-200):not(.f1-tv-feature *):not(.f1-tv-poster *) { color: var(--ptv-text); }
 .f1-tv-content :is(.text-slate-300,.text-slate-400,.text-slate-500):not(.f1-tv-feature *):not(.f1-tv-poster *) { color: var(--ptv-muted); }
-.f1-tv-content :is([class*='bg-white/'],[class*='bg-slate-950']):not(.f1-tv-feature):not(.f1-tv-feature *):not(.f1-tv-poster *) { background-color: var(--ptv-panel); }
-.f1-tv-content [class*='border-white/'] { border-color: var(--ptv-line); }
+.f1-tv-content :is([class*='bg-white/'],[class*='bg-slate-950']):not(.f1-tv-feature):not(.f1-tv-feature *):not(.f1-tv-poster *) { background-color: var(--glass-surface-bg); }
+.f1-tv-content [class*='border-white/'] { border-color: var(--glass-border); }
 .f1-tv-content > :is(section,div)[class*='rounded-'] { border-radius: 16px; }
 .f1-tv-root :is(.bg-rose-600,.bg-rose-500) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
 .f1-tv-root :is(.bg-rose-600,.bg-rose-500) :is(span,svg) { color: inherit; }
@@ -89,10 +95,10 @@
 .f1-tv-browse-feature h1 { font-size: clamp(36px,3.4vw,64px); line-height: 1.15; }
 .f1-tv-browse-feature p { font-size: clamp(18px,1.3vw,25px); }
 .f1-tv-browse-feature .rounded-full { border-radius: 6px; padding: 5px 10px; font-size: 16px; }
-.f1-tv-detail-hero,.f1-tv-live-browser,.f1-tv-anime-browser,.f1-tv-login-panel,.f1-tv-private-browser,.f1-tv-me-panel { border-color: var(--ptv-line); border-radius: 16px; background: var(--ptv-panel); box-shadow: none; }
+.f1-tv-detail-hero,.f1-tv-live-browser,.f1-tv-anime-browser,.f1-tv-login-panel,.f1-tv-private-browser,.f1-tv-me-panel { border-color: var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
 .f1-tv-live-browser,.f1-tv-anime-browser,.f1-tv-private-browser { padding: clamp(20px,2vw,36px); }
 .f1-tv-live-browser h1,.f1-tv-anime-browser h1,.f1-tv-private-browser h1 { font-size: clamp(28px,2.3vw,44px); line-height: 1.2; }
-.f1-tv-me-panel { width: 100%; max-width: none; backdrop-filter: none; }
+.f1-tv-me-panel { width: 100%; max-width: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 @media (max-width: 1100px) {
   .f1-tv-shell { --tv-rail-width: 180px; --tv-gutter: 24px; --tv-card-width: 180px; }
   .f1-tv-header { padding: 20px 8px; gap: 12px; }
@@ -165,7 +171,7 @@
 
 /* Reference-aligned TV content surfaces */
 .f1-tv-search-page { color: var(--ptv-text); }
-.f1-tv-search-page .f1-tv-search-form { display:flex; align-items:center; gap:14px; width:100%; margin:0 0 24px; padding:8px 12px 8px 20px; border:1px solid var(--ptv-accent); border-radius:12px; background:var(--ptv-panel); }
+.f1-tv-search-page .f1-tv-search-form { display:flex; align-items:center; gap:14px; width:100%; margin:0 0 24px; padding:8px 12px 8px 20px; border:1px solid var(--ptv-accent); border-radius:12px; background-color:var(--glass-surface-bg); }
 .f1-tv-search-form > svg { width:28px; flex:none; color:var(--ptv-muted); }
 .f1-tv-search-form input { flex:1; min-width:0; height:56px; border:0; background:transparent; color:var(--ptv-text); font-size:24px; outline:none; }
 .f1-tv-search-form button, .f1-tv-login-status button { border-radius:999px; padding:12px 25px; background:var(--ptv-action); color:var(--ptv-action-ink); font-weight:700; }
@@ -179,11 +185,11 @@
 .f1-tv-search-heading span { display:flex; align-items:center; gap:8px; }
 .f1-tv-search-heading svg { width:20px; }
 .f1-tv-search-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; padding:10px 5px 12px; }
-.f1-tv-search-card { overflow:hidden; border:1px solid var(--ptv-line); border-radius:10px; background:var(--ptv-panel); text-align:left; }
+.f1-tv-search-card { overflow:hidden; border:1px solid var(--glass-border); border-radius:10px; background-color:var(--glass-surface-bg); text-align:left; }
 .f1-tv-search-image { position:relative; aspect-ratio:16/9; overflow:hidden; background:var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .f1-tv-search-image img { width:100%; height:100%; object-fit:cover; }
 .f1-tv-search-image > svg { position:absolute; inset:35%; width:30%; height:30%; color:var(--ptv-muted); }
-.f1-tv-search-image span { position:absolute; right:8px; bottom:8px; padding:3px 7px; border-radius:4px; background:var(--ptv-media-bg-alpha-80); color:white; font-size:13px; }
+.f1-tv-search-image span { position:absolute; right:8px; bottom:8px; padding:3px 7px; border-radius:4px; background:var(--ptv-media-bg-alpha-80); color:var(--ptv-media-text); font-size:13px; }
 .f1-tv-search-card-copy { display:flex; flex-direction:column; gap:7px; padding:14px 16px; }
 .f1-tv-search-card-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:19px; }
 .f1-tv-search-card-copy small { color:var(--ptv-muted); font-size:15px; }
@@ -193,15 +199,15 @@
 .f1-tv-login-title h1 { font-size:34px; font-weight:800; }
 .f1-tv-login-title p { color:var(--ptv-muted); }
 .f1-tv-login-content { display:grid; grid-template-columns:minmax(220px,300px) minmax(280px,1fr) minmax(240px,320px); align-items:center; gap:clamp(24px,3vw,48px); margin-top:32px; }
-.f1-tv-login-qr { display:grid; place-items:center; aspect-ratio:1; padding:10px; border:3px solid var(--ptv-accent); border-radius:12px; background:white; }
+.f1-tv-login-qr { display:grid; place-items:center; aspect-ratio:1; padding:10px; border:3px solid var(--ptv-accent); border-radius:12px; background:var(--palette-white); }
 .f1-tv-login-qr img { width:100%; height:100%; }
 .f1-tv-login-content ol { display:grid; gap:20px; list-style:decimal inside; font-size:20px; font-weight:600; }
-.f1-tv-login-status { display:grid; gap:15px; padding:24px; border:1px solid var(--ptv-line); border-radius:12px; background:var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-tv-login-status { display:grid; gap:15px; padding:24px; border:1px solid var(--glass-border); border-radius:12px; background:var(--glass-inner-bg); }
 .f1-tv-login-status strong { font-size:22px; }
 .f1-tv-login-status p { color:var(--ptv-accent); font-weight:700; }
 .f1-tv-login-status span { color:var(--ptv-muted); }
 .f1-tv-live-columns { display:grid; grid-template-columns:clamp(150px,13vw,210px) minmax(240px,.85fr) minmax(320px,1.45fr); gap:18px; margin-top:24px; }
-.f1-tv-live-columns aside, .f1-tv-live-channel-list { min-width:0; border:1px solid var(--ptv-line); border-radius:10px; background:var(--ptv-panel); padding:14px; }
+.f1-tv-live-columns aside, .f1-tv-live-channel-list { min-width:0; border:1px solid var(--glass-border); border-radius:10px; background-color:var(--glass-surface-bg); padding:14px; }
 .f1-tv-live-channel-rows { display:grid; gap:4px; max-height:65vh; overflow-y:auto; }
 .f1-tv-live-channel-rows button { min-height:68px; padding:10px; border-radius:7px; background:transparent; border-color:var(--ptv-line); }
 .f1-tv-live-channel-rows button img { width:48px; height:48px; }
@@ -219,10 +225,10 @@
 .f1-tv-detail-hero > .relative { grid-template-columns:clamp(180px,14vw,280px) minmax(0,1fr); align-items:start; gap:clamp(24px,3vw,48px); }
 .f1-tv-detail-hero > .relative > div:first-child { border-radius:10px; }
 .f1-tv-detail-hero h1 { font-size:clamp(34px,3vw,60px); line-height:1.15; font-weight:700; }
-.f1-tv-detail-sources, .f1-tv-detail-episodes { margin-top:16px; padding:16px; border-radius:10px; background:var(--ptv-panel); border-color:var(--ptv-line); }
+.f1-tv-detail-sources, .f1-tv-detail-episodes { margin-top:16px; padding:16px; border-radius:10px; background-color:var(--glass-surface-bg); border-color:var(--glass-border); }
 .f1-tv-detail-sources h2, .f1-tv-detail-episodes h2 { font-size:24px; }
 .f1-tv-me-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:24px; }
-.f1-tv-me-shortcuts button { display:grid; justify-items:center; gap:10px; padding:25px; border:1px solid var(--ptv-line); border-radius:12px; background:var(--ptv-panel); color:var(--ptv-text); font-size:20px; font-weight:700; }
+.f1-tv-me-shortcuts button { display:grid; justify-items:center; gap:10px; padding:25px; border:1px solid var(--glass-border); border-radius:12px; background-color:var(--glass-surface-bg); color:var(--ptv-text); font-size:20px; font-weight:700; }
 .f1-tv-me-shortcuts svg { color:var(--ptv-accent); }
 .f1-tv-anime-browser { padding:22px; }
 .f1-tv-anime-browser h1 { font-size:32px; }
@@ -240,7 +246,7 @@
 .f1-tv-anime-schedule .f1-tv-card-title { font-size:19px; }
 .f1-tv-me-panel > div > .pointer-events-none { display:none; }
 .f1-tv-me-panel :is(.text-white,.text-slate-200,.text-slate-300) { color:var(--ptv-text); }
-.f1-tv-me-panel aside { background:var(--ptv-soft); border-color:var(--ptv-line); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-tv-me-panel aside { background:var(--glass-inner-bg); border-color:var(--glass-border); }
 
 .f1-tv-live-preview-image { overflow:hidden; }
 .f1-tv-live-preview-image > .relative { width:100%; height:100%; }
@@ -294,12 +300,12 @@
 .f1-tv-detail-play { min-height:52px; margin-top:24px; padding:12px 28px; border-radius:9px; font-size:22px; font-weight:650; }
 .f1-tv-detail-play svg { width:26px; height:26px; }
 .f1-tv-detail-back { min-height:40px; margin-bottom:16px; padding:8px 12px; border-radius:8px; font-size:17px; }
-.f1-tv-detail-sources,.f1-tv-detail-episodes { margin-top:20px; padding:22px; border:1px solid var(--ptv-line); }
+.f1-tv-detail-sources,.f1-tv-detail-episodes { margin-top:20px; padding:22px; border:1px solid var(--glass-border); }
 .f1-tv-detail-episodes > div { grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:12px; }
 .f1-tv-detail-episodes button { min-height:58px; border-radius:8px; font-size:19px; font-weight:550; }
 .f1-tv-detail-sources button { min-width:180px; padding:12px 18px; border-radius:9px; font-size:20px; font-weight:550; }
 .f1-tv-shell[data-tv-page='/tv/login'] .f1-tv-content { display:grid; place-items:center; min-height:100dvh; padding:48px var(--tv-gutter); }
-.f1-tv-shell .f1-tv-login-panel { width:100%; max-width:1500px; padding:clamp(24px,3vw,48px); border:1px solid var(--ptv-line); border-radius:18px; }
+.f1-tv-shell .f1-tv-login-panel { width:100%; max-width:1500px; padding:clamp(24px,3vw,48px); border:1px solid var(--glass-border); border-radius:var(--f1-card-radius); }
 .f1-tv-login-title h1 { font-size:clamp(30px,2.4vw,46px); }
 .f1-tv-login-title p { margin-top:8px; color:var(--ptv-muted); font-size:19px; }
 .f1-tv-login-qr { width:100%; max-width:320px; justify-self:center; }
@@ -314,7 +320,7 @@
 .f1-tv-me-panel #tv-account aside h2 { font-size:28px; }
 .f1-tv-me-panel #tv-account aside p { font-size:18px; }
 .f1-tv-me-panel #tv-account aside button { min-height:52px; border-radius:8px; font-size:23px; padding:12px 20px; }
-.f1-tv-me-panel :is(#tv-remote,#tv-preferences) { margin-top:24px; border:1px solid var(--ptv-line); border-radius:12px; background:var(--ptv-soft); padding:24px; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-tv-me-panel :is(#tv-remote,#tv-preferences) { margin-top:24px; border:1px solid var(--glass-border); border-radius:12px; background:var(--glass-inner-bg); padding:24px; }
 .f1-tv-me-panel #tv-remote > .pointer-events-none { display:none; }
 .f1-tv-me-panel :is(#tv-remote,#tv-preferences) h2 { font-size:28px; }
 .f1-tv-me-panel :is(#tv-remote,#tv-preferences) p { font-size:18px; }
@@ -392,7 +398,7 @@
 .f1-tv-live-browser p { font-size: 18px; }
 .f1-tv-live-sources { justify-content: flex-end; margin: 0; padding: 8px; gap: 10px; }
 .f1-tv-live-sources button { flex: none; min-height: 44px; padding: 10px 16px; border-radius: 8px; font-size: 19px; font-weight: 550; }
-.f1-tv-live-search { grid-column: 1/-1; height: 56px; min-width: 0; margin: 0; padding: 0 16px; gap: 12px; border: 1px solid var(--ptv-line); border-radius: 10px; background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-tv-live-search { grid-column: 1/-1; height: 56px; min-width: 0; margin: 0; padding: 0 16px; gap: 12px; border: 1px solid var(--glass-border); border-radius: 10px; background: var(--glass-inner-bg); }
 .f1-tv-live-search > svg { width: 24px; height: 24px; flex: none; color: var(--ptv-muted); }
 .f1-tv-root .f1-tv-live-search input.tv-focusable,
 .f1-tv-root .f1-tv-live-search input.tv-focusable:is(:focus,:focus-visible,.tv-focused) { min-width: 0; min-height: 50px; height: 50px; background: transparent; border: 0; border-radius: 0; outline: none; box-shadow: none; scale: 1; font-size: 20px; font-weight: 400; }
