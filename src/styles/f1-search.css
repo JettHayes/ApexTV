@@ -53,7 +53,7 @@ html[data-moontvplus] .f1-search-field > input {
   width: 100%; min-height: 54px; padding: 14px 48px 14px 46px;
   border: 1px solid var(--glass-border-strong); border-radius: var(--f1-cta-radius);
   background-color: var(--glass-inner-bg); color: var(--ptv-text);
-  font-family: var(--f1-sans); font-size: 15.5px; line-height: 1.5;
+  font-family: var(--f1-sans); font-size: 16px; line-height: 1.5;
   outline: none; outline-offset: 0; box-shadow: none;
   transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard), box-shadow var(--f1-dur-fast) var(--f1-ease-standard);
 }
