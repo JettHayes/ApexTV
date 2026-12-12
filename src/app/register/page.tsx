@@ -5,7 +5,10 @@ import { reportAppError, formatAppError, readJsonResponse } from '@/lib/app-erro
 
 
 
-import AuthBrandPanel from '@/components/AuthBrandPanel';
+import AuthBrandPanel, {
+  AuthAmbientStage,
+  AuthBrandLockup,
+} from '@/components/AuthBrandPanel';
 
 import { CheckCircle, Eye, EyeOff, Lock,Send, User } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -177,8 +180,10 @@ function RegisterPageClient() {
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat'
       } : undefined}
+      data-has-bg={backgroundImage ? 'true' : undefined}
     >
-      <div className='absolute top-4 right-4 z-20'>
+      <AuthAmbientStage />
+      <div className='f1-auth-theme-toggle absolute top-4 right-4 z-20'>
         <ThemeToggle />
       </div>
       <AuthBrandPanel />
@@ -187,12 +192,13 @@ function RegisterPageClient() {
           <button type='button' onClick={() => router.push('/login')}>登录</button>
           <span aria-current='page'>注册</span>
         </nav>
-        <h1 className='text-green-600 tracking-tight text-center text-3xl font-extrabold mb-2 bg-clip-text drop-shadow-sm'>
-          {siteName}
-        </h1>
-        <p className='text-center text-sm text-gray-600 dark:text-gray-400 mb-8'>
-          创建新账号
-        </p>
+        <div className='ptv-login-brand'>
+          <div className='f1-auth-mobile-lockup'>
+            <AuthBrandLockup />
+          </div>
+          <h1>创建新账号</h1>
+          <p className='ptv-login-subtitle'>加入 {siteName}，开启多端同步观影</p>
+        </div>
         {registerSuccess ? (
           <div className='space-y-5'>
             <div className='rounded-2xl border border-green-200 bg-green-50 p-4 text-green-800 dark:border-green-800 dark:bg-green-900/30 dark:text-green-200'>

@@ -1,7 +1,213 @@
 .f1-auth-brand { display: none; }
 .ptv-login-version { display: flex; justify-content: center; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--glass-border); }
-.ptv-auth.f1-auth-split { background: transparent; }
-.ptv-auth.f1-auth-split::before { pointer-events: none; }
+.ptv-auth.f1-auth-split { position: relative; background: transparent; overflow: hidden; isolation: isolate; }
+.ptv-auth.f1-auth-split::before { z-index: 0; pointer-events: none; }
+/* Floating glass bubbles & soft luminous orbs behind the frosted login panels (compositor-only GPU transform/opacity). */
+.f1-auth-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+.ptv-auth.f1-auth-split[data-has-bg='true'] .f1-auth-ambient { opacity: 0.42; }
+.f1-auth-orb {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform, opacity;
+}
+.f1-auth-orb--1 {
+  top: -12vh;
+  left: -8vw;
+  width: clamp(320px, 44vw, 620px);
+  height: clamp(320px, 44vw, 620px);
+  background: radial-gradient(circle, rgb(var(--ambient-cool-rgb) / 0.34) 0%, transparent 68%);
+  animation: f1-orb-drift-a 22s ease-in-out -4s infinite alternate;
+}
+.f1-auth-orb--2 {
+  right: -10vw;
+  bottom: -14vh;
+  width: clamp(340px, 46vw, 660px);
+  height: clamp(340px, 46vw, 660px);
+  background: radial-gradient(circle, rgb(var(--ambient-violet-rgb) / 0.32) 0%, transparent 70%);
+  animation: f1-orb-drift-b 27s ease-in-out -11s infinite alternate;
+}
+.f1-auth-orb--3 {
+  top: 26vh;
+  right: 16vw;
+  width: clamp(240px, 32vw, 440px);
+  height: clamp(240px, 32vw, 440px);
+  background: radial-gradient(circle, rgb(var(--ambient-warm-rgb) / 0.28) 0%, transparent 68%);
+  animation: f1-orb-drift-a 25s ease-in-out -16s infinite alternate-reverse;
+}
+.f1-auth-bubble {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid var(--auth-bubble-rim);
+  box-shadow: var(--auth-bubble-shadow);
+  will-change: transform, opacity;
+}
+.f1-auth-bubble--1 {
+  top: 10%;
+  left: 7%;
+  width: 172px;
+  height: 172px;
+  background:
+    radial-gradient(circle at 28% 24%, var(--auth-bubble-spec) 0%, transparent 44%),
+    radial-gradient(circle at 74% 76%, rgb(var(--ambient-cool-rgb) / 0.34) 0%, transparent 64%),
+    radial-gradient(circle at 50% 50%, rgb(var(--palette-white-rgb) / 0.05) 0%, rgb(var(--ambient-cool-rgb) / 0.14) 100%);
+  animation: f1-bubble-drift-a 19s ease-in-out -3s infinite;
+}
+.f1-auth-bubble--2 {
+  top: 14%;
+  right: 11%;
+  width: 116px;
+  height: 116px;
+  background:
+    radial-gradient(circle at 30% 24%, var(--auth-bubble-spec) 0%, transparent 45%),
+    radial-gradient(circle at 72% 76%, rgb(var(--ambient-warm-rgb) / 0.36) 0%, transparent 64%),
+    radial-gradient(circle at 50% 50%, rgb(var(--palette-white-rgb) / 0.05) 0%, rgb(var(--ambient-warm-rgb) / 0.14) 100%);
+  animation: f1-bubble-drift-b 17s ease-in-out -7s infinite;
+}
+.f1-auth-bubble--3 {
+  bottom: 10%;
+  left: 13%;
+  width: 148px;
+  height: 148px;
+  background:
+    radial-gradient(circle at 28% 25%, var(--auth-bubble-spec) 0%, transparent 44%),
+    radial-gradient(circle at 74% 76%, rgb(var(--ambient-violet-rgb) / 0.34) 0%, transparent 64%),
+    radial-gradient(circle at 50% 50%, rgb(var(--palette-white-rgb) / 0.05) 0%, rgb(var(--ambient-violet-rgb) / 0.14) 100%);
+  animation: f1-bubble-drift-c 23s ease-in-out -11s infinite;
+}
+.f1-auth-bubble--4 {
+  right: 15%;
+  bottom: 13%;
+  width: 92px;
+  height: 92px;
+  background:
+    radial-gradient(circle at 30% 24%, var(--auth-bubble-spec) 0%, transparent 44%),
+    radial-gradient(circle at 70% 76%, rgb(var(--ambient-cool-rgb) / 0.34) 0%, transparent 64%),
+    radial-gradient(circle at 50% 50%, rgb(var(--palette-white-rgb) / 0.05) 0%, rgb(var(--ambient-cool-rgb) / 0.13) 100%);
+  animation: f1-bubble-drift-a 16s ease-in-out -5s infinite reverse;
+}
+.f1-auth-bubble--5 {
+  top: 26%;
+  left: 26%;
+  width: 66px;
+  height: 66px;
+  background:
+    radial-gradient(circle at 30% 26%, var(--auth-bubble-spec) 0%, transparent 46%),
+    radial-gradient(circle at 72% 76%, rgb(var(--ambient-warm-rgb) / 0.34) 0%, transparent 64%),
+    radial-gradient(circle at 50% 50%, rgb(var(--palette-white-rgb) / 0.05) 0%, rgb(var(--ambient-warm-rgb) / 0.12) 100%);
+  animation: f1-bubble-drift-b 15s ease-in-out -9s infinite;
+}
+.f1-auth-bubble--6 {
+  right: 26%;
+  bottom: 26%;
+  width: 78px;
+  height: 78px;
+  background:
+    radial-gradient(circle at 28% 24%, var(--auth-bubble-spec) 0%, transparent 45%),
+    radial-gradient(circle at 74% 74%, rgb(var(--ambient-violet-rgb) / 0.34) 0%, transparent 64%),
+    radial-gradient(circle at 50% 50%, rgb(var(--palette-white-rgb) / 0.05) 0%, rgb(var(--ambient-violet-rgb) / 0.13) 100%);
+  animation: f1-bubble-drift-c 21s ease-in-out -14s infinite;
+}
+.f1-auth-bubble--7 {
+  top: 7%;
+  left: 48%;
+  width: 48px;
+  height: 48px;
+  background:
+    radial-gradient(circle at 30% 26%, var(--auth-bubble-spec) 0%, transparent 46%),
+    radial-gradient(circle at 72% 74%, rgb(var(--apex-action-rgb) / 0.3) 0%, transparent 64%),
+    radial-gradient(circle at 50% 50%, rgb(var(--palette-white-rgb) / 0.05) 0%, rgb(var(--apex-action-rgb) / 0.1) 100%);
+  animation: f1-bubble-drift-b 18s ease-in-out -2s infinite reverse;
+}
+/* Unified brand emblem + wordmark lockup shared across desktop brand panel & mobile card header */
+.f1-auth-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  width: fit-content;
+  max-width: 100%;
+  text-decoration: none;
+  border-radius: 14px;
+}
+.f1-auth-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  border: 1px solid rgb(var(--apex-action-rgb) / 0.28);
+  background: linear-gradient(145deg, rgb(var(--apex-action-rgb) / 0.16), rgb(var(--apex-accent-rgb) / 0.07));
+  box-shadow: var(--glass-highlight-top), 0 10px 24px -10px rgb(var(--apex-action-rgb) / 0.36);
+}
+.f1-auth-emblem-mark {
+  display: block;
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, var(--ptv-action), var(--ptv-accent));
+  -webkit-mask: url('/logo.svg') center / contain no-repeat;
+  mask: url('/logo.svg') center / contain no-repeat;
+}
+.f1-auth-wordmark {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+.f1-auth-wordmark-name {
+  font-family: var(--f1-display);
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--ptv-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.f1-auth-wordmark-sub {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ptv-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.f1-auth-mobile-lockup {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.f1-auth-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.f1-auth-highlights li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 13px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--f1-radius-pill);
+  background-color: var(--glass-inner-bg);
+  color: var(--ptv-text);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.f1-auth-highlights li > svg { color: var(--ptv-accent); flex: none; }
 html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); box-shadow: var(--glass-shadow-l1); padding: clamp(24px, 3vw, 40px); }
 .f1-auth-split .ptv-auth-panel::before { display: none; }
 .f1-auth-split .ptv-login-brand h1 { font-family: var(--f1-display); color: var(--ptv-text); letter-spacing: -.035em; }
@@ -9,17 +215,21 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .f1-auth-split .ptv-field-control { min-height: 52px; border-radius: var(--f1-radius-sm); background: var(--glass-inner-bg); border-color: var(--glass-border); }
 .f1-auth-split .ptv-field-control:focus-within { background: var(--glass-hover-row); border-color: var(--ptv-accent); }
 .f1-auth-split .ptv-auth-panel button.ptv-login-submit { border-radius: var(--f1-cta-radius); }
+.f1-auth-split .ptv-login-submit::before { display: none; }
 .f1-auth-split .ptv-login-alt { background: var(--glass-inner-bg); border-color: var(--glass-border); border-radius: var(--f1-cta-radius); }
-.f1-auth-split .ptv-login-alt:not(:disabled):hover { background: var(--glass-hover-row); border-color: var(--ptv-accent); color: var(--ptv-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .f1-auth-split .ptv-login-alt:not(:disabled):hover { background: var(--glass-hover-row); border-color: var(--ptv-accent); color: var(--ptv-accent); }
+}
 .f1-auth-split .ptv-turnstile { background: var(--glass-inner-bg); border-color: var(--glass-border); }
 .f1-auth-split .ptv-login-divider::before, .f1-auth-split .ptv-login-divider::after { background: var(--glass-border); }
 .f1-auth-split form label:not(.ptv-switch) { color: var(--ptv-text); }
 .f1-auth-split form .sr-only { position: static; display: block; width: auto; height: auto; padding: 0; margin: 0 0 8px; overflow: visible; clip: auto; white-space: normal; font-size: 13px; font-weight: 600; }
 .f1-auth-split .ptv-login-brand { text-align: left; align-items: flex-start; }
-.f1-auth-split .ptv-login-brand > img { display: none; }
 .f1-auth-split .ptv-login-panel > h1 { text-align: left; color: var(--ptv-text); font-size: 30px; font-family: var(--f1-display); }
 .f1-auth-split .ptv-login-panel > h1 + p { text-align: left; color: var(--ptv-muted); }
 .f1-auth-split form input { min-height: 50px; font-size: 16px; }
+.f1-auth-split .relative > input:not([type='checkbox']):not([type='radio']) { border: 1px solid var(--glass-border); border-radius: var(--f1-radius-sm); background-color: var(--glass-inner-bg); box-shadow: none; }
+.f1-auth-split .relative > input:not([type='checkbox']):not([type='radio']):focus { border-color: var(--ptv-accent); background-color: var(--glass-hover-row); box-shadow: 0 0 0 3px rgb(var(--apex-accent-rgb) / 0.16); }
 .f1-qr-login { display: grid; align-content: center; }
 .f1-qr-login > section { width: min(100%, 480px); }
 .f1-qr-login h1 { font-size: clamp(24px, 3vw, 30px); color: var(--ptv-text); }
@@ -76,27 +286,54 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .ptv-personal-center :is(input, select), .ptv-tv-access :is(input,select) { min-height: 44px; }
 @media (min-width: 1024px) {
   .ptv-auth.f1-auth-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); align-content: center; align-items: stretch; justify-content: center; gap: clamp(40px, 6vw, 120px); padding: 72px max(6vw, calc((100vw - 1440px)/2)); }
-  .f1-auth-brand { display: flex; position: relative; z-index: 1; flex-direction: column; justify-content: space-between; gap: 64px; min-height: 540px; padding: 40px 0; overflow: hidden; }
-  .f1-auth-brand .ptv-brand { flex: none; gap: 12px; }
-  .f1-auth-brand .ptv-brand-name { font-size: 30px; color: var(--ptv-text); }
-  .f1-auth-message { position: relative; padding-block: 24px; }
-  .f1-auth-marker { display: block; width: 44px; height: 4px; margin-bottom: 28px; border-radius: var(--f1-radius-pill); background: var(--ptv-accent); }
-  .f1-auth-message h2 { font-size: clamp(32px, 3.2vw, 48px); font-weight: 650; line-height: 1.5; letter-spacing: -.04em; color: var(--ptv-text); }
-  .f1-auth-message p { margin-top: 24px; color: var(--ptv-muted); font-size: 16px; line-height: 1.9; }
-  .f1-auth-signature { display: flex; gap: 7px; height: 24px; }
-  .f1-auth-signature span { width: 64px; border-radius: var(--f1-radius-pill); background: var(--ptv-accent); opacity: .6; }
-  .f1-auth-signature span:nth-child(2) { opacity: .25; }
-  .f1-auth-signature span:nth-child(3) { opacity: .1; }
+  .f1-auth-brand { display: flex; position: relative; z-index: 1; flex-direction: column; justify-content: space-between; gap: 40px; min-height: 540px; padding: 40px 0; overflow: hidden; }
+  .f1-auth-mobile-lockup { display: none; }
+  .f1-auth-message { position: relative; padding-block: 16px; }
+  .f1-auth-marker { display: block; width: 40px; height: 4px; margin-bottom: 24px; border-radius: var(--f1-radius-pill); background: var(--ptv-accent); }
+  .f1-auth-message h2 { font-size: clamp(28px, 2.6vw, 38px); font-weight: 700; line-height: 1.36; letter-spacing: -.035em; color: var(--ptv-text); }
+  .f1-auth-message p { margin-top: 18px; color: var(--ptv-muted); font-size: 15px; line-height: 1.85; }
   .f1-auth-split .ptv-auth-panel { align-self: center; margin: 0; }
 }
 @media (max-width: 1023px) {
   .ptv-auth.f1-auth-split { padding: max(60px, env(safe-area-inset-top)) 20px max(40px, env(safe-area-inset-bottom)); }
-  .f1-auth-split .ptv-login-brand > img { display: block; }
-  .f1-auth-split .ptv-auth-panel { width: min(100%, 460px); }
+  .f1-auth-split .ptv-auth-panel { width: min(100%, 440px); }
+}
+@media (max-width: 767px) {
+  .f1-auth-bubble--1 { width: 124px; height: 124px; left: -24px; top: 8%; }
+  .f1-auth-bubble--2 { width: 84px; height: 84px; right: 4%; top: 12%; }
+  .f1-auth-bubble--3 { width: 112px; height: 112px; left: -16px; bottom: 8%; }
+  .f1-auth-bubble--4 { width: 72px; height: 72px; right: -10px; bottom: 14%; }
+  .f1-auth-bubble--5, .f1-auth-bubble--6 { display: none; }
+  .f1-auth-bubble--7 { width: 40px; height: 40px; }
+}
+@keyframes f1-orb-drift-a {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
+  50% { transform: translate3d(34px, 22px, 0) scale(1.06); opacity: 1; }
+  100% { transform: translate3d(-18px, 38px, 0) scale(0.96); opacity: 0.82; }
+}
+@keyframes f1-orb-drift-b {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.82; }
+  50% { transform: translate3d(-32px, -24px, 0) scale(1.08); opacity: 1; }
+  100% { transform: translate3d(20px, -36px, 0) scale(0.95); opacity: 0.86; }
+}
+@keyframes f1-bubble-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.82; }
+  33% { transform: translate3d(22px, -30px, 0) scale(1.04); opacity: 0.96; }
+  66% { transform: translate3d(-14px, -12px, 0) scale(0.97); opacity: 0.78; }
+}
+@keyframes f1-bubble-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.8; }
+  35% { transform: translate3d(-24px, -22px, 0) scale(1.05); opacity: 0.94; }
+  70% { transform: translate3d(16px, 18px, 0) scale(0.96); opacity: 0.76; }
+}
+@keyframes f1-bubble-drift-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.78; }
+  40% { transform: translate3d(26px, 18px, 0) scale(0.96); opacity: 0.94; }
+  75% { transform: translate3d(-16px, -24px, 0) scale(1.04); opacity: 0.84; }
 }
 @keyframes f1-auth-card-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes f1-shake {
   0%, 100% { transform: translateX(0); }
@@ -110,7 +347,7 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 }
 .f1-auth-split .f1-auth-brand,
 .f1-auth-split .ptv-login-panel {
-  animation: f1-auth-card-in 300ms var(--f1-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  animation: f1-auth-card-in 320ms var(--f1-ease-enter, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 .f1-auth-split .ptv-field-control[data-invalid='true'] {
   border-color: var(--ptv-error);
@@ -120,7 +357,14 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
   color: var(--ptv-error);
 }
 @media (max-width: 479px) { .ls-panel { border-radius: 0; } .f1-more-page .apex-destination-grid { gap: 10px; } }
-@media (prefers-reduced-motion: reduce) { .f1-auth-brand, .f1-auth-split .f1-auth-brand, .f1-auth-split .ptv-login-panel, .f1-shake { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .f1-auth-orb,
+  .f1-auth-bubble,
+  .f1-auth-brand,
+  .f1-auth-split .f1-auth-brand,
+  .f1-auth-split .ptv-login-panel,
+  .f1-shake { animation: none; }
+}
 
 /* Account tools share L1 floating frosted glass in both themes (zero nested blur inside). */
 html[data-moontvplus] :is(.ptv-account-menu,.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) {
@@ -225,28 +469,54 @@ html[data-moontvplus] :is(.ptv-account-menu,.ptv-personal-center,.ptv-tv-access,
   .ptv-offline-header > div { width: 100%; justify-content: space-between; }
 }
 
-/* Authentication keeps the existing methods in a two-panel layout. */
-.f1-auth-tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--glass-border); }
-.f1-auth-tabs :is(button,span) { display: grid; place-items: center; min-width: 92px; min-height: 46px; padding: 0 18px; border-bottom: 2px solid transparent; color: var(--ptv-muted); font-size: 14px; font-weight: 650; }
-.f1-auth-tabs [aria-current='page'] { color: var(--ptv-accent); border-color: var(--ptv-accent); }
-.f1-auth-tabs button:hover { color: var(--ptv-accent); }
+/* Authentication keeps the existing methods in a unified two-panel frosted glass layout. */
+.f1-auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--f1-radius-md);
+  background-color: var(--glass-inner-bg);
+}
+.f1-auth-tabs :is(button,span) {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--f1-radius-sm);
+  color: var(--ptv-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background-color var(--f1-fast) var(--f1-ease-standard), color var(--f1-fast) var(--f1-ease-standard);
+}
+.f1-auth-tabs [aria-current='page'] {
+  background-color: var(--glass-focus-row);
+  color: var(--ptv-accent);
+  font-weight: 650;
+  box-shadow: var(--glass-highlight-top);
+}
+@media (hover: hover) and (pointer: fine) {
+  .f1-auth-tabs button:hover { background-color: var(--glass-hover-row); color: var(--ptv-text); }
+}
 .f1-auth-tabs button:focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 2px; }
 .f1-auth-split .ptv-login-eyebrow { display: none; }
-.f1-auth-split .ptv-login-brand { margin-bottom: 22px; }
-.f1-auth-split .ptv-login-brand h1, .f1-auth-split .ptv-login-panel > h1 { font-size: 24px; }
-.f1-auth-split .ptv-login-subtitle { margin-top: 5px; }
+.f1-auth-split .ptv-login-brand { margin-bottom: 24px; gap: 4px; }
+.f1-auth-split .ptv-login-brand h1, .f1-auth-split .ptv-login-panel > h1 { font-size: 24px; font-weight: 700; line-height: 1.25; }
+.f1-auth-split .ptv-login-subtitle { margin-top: 4px; font-size: 13.5px; }
 .f1-auth-split .ptv-field-label > span { display: none; }
-.f1-auth-split .ptv-auth-panel button.ptv-login-submit { min-height: 48px; border-radius: var(--f1-cta-radius); }
+.f1-auth-split .ptv-auth-panel button.ptv-login-submit { min-height: 50px; border-radius: var(--f1-cta-radius); }
 @media (min-width: 1024px) {
   .ptv-auth.f1-auth-split {
-    grid-template-columns: minmax(360px, 470px) minmax(360px, 440px);
+    grid-template-columns: minmax(360px, 460px) minmax(360px, 440px);
     gap: 0;
     align-items: stretch;
-    padding: 64px 24px;
+    padding: 56px 24px;
   }
   .f1-auth-brand {
-    min-height: 560px;
-    padding: 48px;
+    min-height: 540px;
+    padding: 44px;
     border: 1px solid var(--glass-border-strong);
     border-right: 0;
     border-radius: var(--f1-card-radius) 0 0 var(--f1-card-radius);
@@ -255,7 +525,6 @@ html[data-moontvplus] :is(.ptv-account-menu,.ptv-personal-center,.ptv-tv-access,
     color: var(--ptv-text);
     box-shadow: var(--glass-shadow-l1);
   }
-  .f1-auth-brand .ptv-brand-name,
   .f1-auth-message h2 {
     color: var(--ptv-text);
   }
@@ -266,12 +535,6 @@ html[data-moontvplus] :is(.ptv-account-menu,.ptv-personal-center,.ptv-tv-access,
   .f1-auth-message p {
     color: var(--ptv-muted);
   }
-  .f1-auth-message h2 {
-    font-size: clamp(28px, 2.5vw, 36px);
-  }
-  .f1-auth-signature span {
-    background: var(--ptv-action);
-  }
   html[data-moontvplus] .f1-auth-split .ptv-auth-panel {
     align-self: stretch;
     max-width: none;
@@ -281,10 +544,10 @@ html[data-moontvplus] :is(.ptv-account-menu,.ptv-personal-center,.ptv-tv-access,
     background-color: var(--glass-floating-bg);
     background-image: var(--glass-local-glow);
     box-shadow: var(--glass-shadow-l1);
-    padding: clamp(28px, 3vw, 44px);
+    padding: clamp(30px, 3.2vw, 44px);
   }
 }
 @media (max-width: 1023px) {
   .f1-auth-split .ptv-login-brand { align-items: center; text-align: center; }
-  .f1-auth-tabs :is(button,span) { flex: 1; }
+  .f1-auth-split .ptv-login-brand h1 { font-size: 22px; }
 }
