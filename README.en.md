@@ -163,10 +163,13 @@ Use APIs, media, and related assets in accordance with their terms and permissio
 
 ## 📄 License and acknowledgments
 
-Original additions and modifications to Apex TV authored by [JettHayes](https://github.com/JettHayes) © 2026 JettHayes. Rights in upstream code and third-party content remain with their respective rights holders.
+Original additions and modifications to Apex TV authored by [JettHayes](https://github.com/JettHayes) © 2026 JettHayes. This project is distributed under **[CC BY-NC-SA 4.0](LICENSE)** within the scope of the upstream permissions. Noncommercial use, modification and sharing are allowed subject to attribution; shared adaptations must use the same or a compatible license.
 
-This project is licensed under **[CC BY-NC-SA 4.0](LICENSE)**.
+Thanks to [MoonTVPlus](https://github.com/mtvpls/MoonTVPlus) and its original upstream [MoonTV / LunaTV](https://github.com/MoonTechLab/LunaTV) (© 2025 MoonTV & Contributors) for the foundation that Apex TV customizes and extends. Rights in upstream code and third-party content remain with their respective rights holders; existing independent licenses and copyright notices remain in effect.
 
-Thanks to **[MoonTVPlus](https://github.com/mtvpls/MoonTVPlus)** for the original implementation.
+- Subtitles: [JASSUB](https://github.com/ThaUnknown/jassub) ([MIT license](public/assets/jassub/LICENSE-JASSUB)) and [Noto Sans CJK](https://github.com/notofonts/noto-cjk) ([OFL 1.1](public/assets/jassub/LICENSE-NotoSansCJK)); the exact versions and further license obligations of the bundled builds and their dependencies remain to be verified.
+- Fonts: Chakra Petch, JetBrains Mono and Plus Jakarta Sans retain their respective OFL licenses in `src/fonts/f1/`. MiSans is subject to [Xiaomi's license](https://hyperos.mi.com/font/en/download/) and is excluded from the project CC license; separate redistribution permission for the existing font file has not been verified.
+- Racing icons are provided by [Icons8](https://icons8.com/) under its [license terms](https://icons8.com/license); the specific redistribution permission for the existing original icon files has not been verified.
+- Third-party dependencies, brand marks, service and player icons, media assets and vendored code (including PanCheck) retain their respective rights and licenses; any unresolved independent permissions require separate verification. The project does not imply third-party affiliation, authorization or endorsement.
 
 <p align="center"><a href="#top">↑ Back to top</a></p>
