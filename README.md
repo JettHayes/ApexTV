@@ -163,10 +163,13 @@ pnpm install --frozen-lockfile
 
 ## 📄 许可与致谢
 
-Apex TV 中由 [JettHayes](https://github.com/JettHayes) 创作的原创新增与修改部分 © 2026 JettHayes。原有代码及第三方内容的权利归各自权利人所有。
+Apex TV 中由 [JettHayes](https://github.com/JettHayes) 创作的原创新增与修改部分 © 2026 JettHayes。本项目在上游授权范围内采用 **[CC BY-NC-SA 4.0](LICENSE)**；允许非商业使用、修改与分享，须遵守署名条件，公开分享衍生作品时须采用相同或兼容的许可证。
 
-本项目采用 **[CC BY-NC-SA 4.0](LICENSE)** 许可证。
+感谢 [MoonTVPlus](https://github.com/mtvpls/MoonTVPlus) 和原始上游 [MoonTV / LunaTV](https://github.com/MoonTechLab/LunaTV)（© 2025 MoonTV & Contributors）提供基础实现。Apex TV 已对其进行定制和扩展。原有代码及第三方内容的权利归各自权利人所有；已有的独立许可与版权声明继续有效。
 
-感谢 **[MoonTVPlus](https://github.com/mtvpls/MoonTVPlus)** 提供的基础实现。
+- 字幕组件：[JASSUB](https://github.com/ThaUnknown/jassub)（[MIT 许可](public/assets/jassub/LICENSE-JASSUB)）及 [Noto Sans CJK](https://github.com/notofonts/noto-cjk)（[OFL 1.1](public/assets/jassub/LICENSE-NotoSansCJK)）；随附构建产物及其依赖的具体版本与其他许可义务仍需核对。
+- 字体：Chakra Petch、JetBrains Mono、Plus Jakarta Sans 遵循 `src/fonts/f1/` 中各自的 OFL 许可；MiSans 遵循[小米官方许可](https://hyperos.mi.com/font/download)，不属于本项目 CC 授权，现有字体文件的独立再分发授权尚未核实。
+- 赛车图标由 [Icons8](https://icons8.com/) 提供，遵循其[许可条件](https://icons8.com/license)，现有原始图标文件的具体再分发授权尚未核实。
+- 第三方依赖、品牌标志、服务及播放器图标、媒体素材和直接引入的第三方代码（包括 PanCheck）不因本项目许可证而改变其权利或许可；尚未明确的独立授权需另行核对。项目不代表任何第三方官方合作、授权或背书。
 
 <p align="center"><a href="#top">↑ 回到顶部</a></p>
