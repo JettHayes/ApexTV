@@ -7,10 +7,12 @@ import { motionDuration } from '@/lib/motion';
 
 
 
-import AuthBrandPanel from '@/components/AuthBrandPanel';
+import AuthBrandPanel, {
+  AuthAmbientStage,
+  AuthBrandLockup,
+} from '@/components/AuthBrandPanel';
 
-import { AlertCircle, ArrowRight, Eye, EyeOff, Lock,Send, User } from 'lucide-react';
-import Image from 'next/image';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Send, User } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
@@ -46,7 +48,6 @@ function getOIDCProviderIcon(buttonText: string) {
 }
 function LoginPageClient() {
   const router = useRouter();
-  const [logoFailed, setLogoFailed] = useState(false);
   const searchParams = useSearchParams();
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -283,30 +284,24 @@ function LoginPageClient() {
       } : undefined}
       data-has-bg={backgroundImage ? 'true' : undefined}
     >
-      <div className='absolute top-4 right-4 z-20'>
+      <AuthAmbientStage />
+      <div className='f1-auth-theme-toggle absolute top-4 right-4 z-20'>
         <ThemeToggle />
       </div>
       <AuthBrandPanel />
       <div className='ptv-auth-panel ptv-login-panel z-10 w-full max-w-md'>
-        <nav className='f1-auth-tabs' aria-label='账户入口'>
-          <span aria-current='page'>登录</span>
-          {siteConfig?.EnableRegistration && shouldAskUsername && (
+        {siteConfig?.EnableRegistration && shouldAskUsername && (
+          <nav className='f1-auth-tabs' aria-label='账户入口'>
+            <span aria-current='page'>登录</span>
             <button type='button' onClick={() => router.push('/register')}>注册</button>
-          )}
-        </nav>
+          </nav>
+        )}
         <div className='ptv-login-brand'>
-          <Image
-            src={logoFailed ? '/logo.png' : '/logo.svg'}
-            alt=''
-            width={44}
-            height={44}
-            unoptimized
-            priority
-            onError={logoFailed ? undefined : () => setLogoFailed(true)}
-          />
-          <p className='ptv-login-eyebrow'>SIGN IN</p>
-          <h1>{siteName}</h1>
-          <p className='ptv-login-subtitle'>登录后继续你的观影进度</p>
+          <div className='f1-auth-mobile-lockup'>
+            <AuthBrandLockup />
+          </div>
+          <h1>欢迎回来</h1>
+          <p className='ptv-login-subtitle'>登录 {siteName}，继续你的观影进度</p>
         </div>
         <form onSubmit={handleSubmit} className='ptv-login-form'>
           {shouldAskUsername && (
