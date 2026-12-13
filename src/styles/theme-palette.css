@@ -22,6 +22,7 @@ html[data-moontvplus] {
   --apex-success-rgb: 21 115 71;
 
   /* 3-Tier Layered Glass Materials (L1 Floating / L2 Surface / L2-Quiet / L3 Inner Zero-Nest) */
+  --glass-tint: #ffffff;
   --glass-floating-bg: rgb(255 255 255 / 0.72);
   --glass-surface-bg: rgb(255 255 255 / 0.66);
   --glass-quiet-bg: rgb(255 255 255 / 0.78);
@@ -143,6 +144,7 @@ html[data-moontvplus].dark {
   --apex-success-rgb: 92 224 158;
 
   /* 3-Tier Layered Dark Glass Materials (Raycast 1px Top Rim + #2E2E38 Edge + 10% White Focus Row) */
+  --glass-tint: #1c1c22;
   --glass-floating-bg: rgb(28 28 34 / 0.76);
   --glass-surface-bg: rgb(28 28 34 / 0.68);
   --glass-quiet-bg: rgb(28 28 34 / 0.82);

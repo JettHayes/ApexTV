@@ -5,6 +5,9 @@ import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import unusedImports from 'eslint-plugin-unused-imports';
 
 const config = [
+  {
+    ignores: ['src/components/liquid-glass/**'],
+  },
   ...nextCoreWebVitals,
   ...nextTypescript,
   {

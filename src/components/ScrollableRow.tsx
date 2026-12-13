@@ -1,6 +1,9 @@
+'use client';
+
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { GlassButton } from '@/components/liquid-glass';
 import { smoothScrollBehavior } from '@/lib/motion';
 
 interface ScrollableRowProps {
@@ -160,17 +163,19 @@ export default function ScrollableRow({
             : 'opacity-0 -translate-x-1'
         }`}
       >
-        <button
-          type='button'
+        <GlassButton
+          size='md'
+          material='clear'
+          tint={0.25}
+          pull={false}
+          icon={<ChevronLeft aria-hidden='true' />}
           onClick={handleScrollLeftClick}
           aria-label='向左滚动'
           tabIndex={showLeftScroll ? undefined : -1}
-          className={`f1-rail-arrow flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95 ${
+          className={`w-10 px-0! ${
             leftArrowVisible ? 'pointer-events-auto' : 'pointer-events-none'
           }`}
-        >
-          <ChevronLeft className='h-5 w-5' />
-        </button>
+        />
       </div>
       <div
         aria-hidden={!rightArrowVisible}
@@ -180,17 +185,19 @@ export default function ScrollableRow({
             : 'opacity-0 translate-x-1'
         }`}
       >
-        <button
-          type='button'
+        <GlassButton
+          size='md'
+          material='clear'
+          tint={0.25}
+          pull={false}
+          icon={<ChevronRight aria-hidden='true' />}
           onClick={handleScrollRightClick}
           aria-label='向右滚动'
           tabIndex={showRightScroll ? undefined : -1}
-          className={`f1-rail-arrow flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95 ${
+          className={`w-10 px-0! ${
             rightArrowVisible ? 'pointer-events-auto' : 'pointer-events-none'
           }`}
-        >
-          <ChevronRight className='h-5 w-5' />
-        </button>
+        />
       </div>
     </div>
   );

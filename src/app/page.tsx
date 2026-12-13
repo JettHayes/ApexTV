@@ -26,6 +26,7 @@ import BannerCarousel from '@/components/BannerCarousel';
 import ContinueWatching from '@/components/ContinueWatching';
 import FireworksCanvas from '@/components/FireworksCanvas';
 import HttpWarningDialog from '@/components/HttpWarningDialog';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import PageLayout from '@/components/PageLayout';
 import ProxyImage from '@/components/ProxyImage';
 import ScrollableRow from '@/components/ScrollableRow';
@@ -590,30 +591,37 @@ function HomeClient() {
                 <h2>番剧时刻表</h2>
               </div>
               <div className='f1-section-controls'>
-                <div className='f1-weekday-pills' role='tablist' aria-label='新番放送星期切换'>
-                  {BANGUMI_WEEKDAYS.map((day) => {
-                    const isSelected = selectedBangumiDay === day.en;
-                    const isToday = todayWeekdayEn === day.en;
-                    return (
-                      <button
-                        key={day.en}
-                        type='button'
-                        role='tab'
-                        aria-selected={isSelected}
-                        data-today={isToday ? 'true' : undefined}
-                        className='f1-weekday-pill'
-                        onClick={() => setSelectedBangumiDay(day.en)}
-                      >
-                        <span>{day.label}</span>
-                        {isToday && <span className='f1-weekday-dot' aria-hidden='true' />}
-                      </button>
-                    );
-                  })}
+                <div className='max-w-full overflow-x-auto scrollbar-hide -my-3 py-3'>
+                  <GlassTabs
+                    size='sm'
+                    aria-label='新番放送星期切换'
+                    value={selectedBangumiDay}
+                    onValueChange={setSelectedBangumiDay}
+                    options={BANGUMI_WEEKDAYS.map((day) => {
+                      const isToday = todayWeekdayEn === day.en;
+                      return {
+                        value: day.en,
+                        'aria-label': isToday ? `${day.label}（今天）` : day.label,
+                        label: (
+                          <span className='inline-flex items-center gap-1'>
+                            <span>{day.label}</span>
+                            {isToday && <span className='f1-weekday-dot' aria-hidden='true' />}
+                          </span>
+                        ),
+                      };
+                    })}
+                  />
                 </div>
-                <Link href='/douban?type=anime' className='f1-section-more-link'>
-                  <span>查看更多</span>
-                  <ChevronRight className='h-4 w-4' aria-hidden='true' />
-                </Link>
+                <GlassButton
+                  asChild
+                  size='sm'
+                  material='clear'
+                  tint={0.35}
+                  icon={<ChevronRight aria-hidden='true' />}
+                  iconPosition='end'
+                >
+                  <Link href='/douban?type=anime'>查看更多</Link>
+                </GlassButton>
               </div>
             </div>
             {loading ? (
@@ -799,17 +807,18 @@ function HomeClient() {
               </div>
 
               <div className='f1-editorial-grid'>
-                <Link
-                  href={{
-                    pathname: '/play',
-                    query: {
+                <div
+                  className='f1-editorial-lead cursor-pointer'
+                  onClick={() => {
+                    const params = new URLSearchParams({
                       title: editorialLead.item.title,
-                      year: editorialLead.item.year,
                       stype: editorialLead.kind,
-                    },
+                    });
+                    if (editorialLead.item.year) {
+                      params.set('year', editorialLead.item.year);
+                    }
+                    router.push(`/play?${params.toString()}`);
                   }}
-                  prefetch={false}
-                  className='f1-editorial-lead'
                 >
                   <ProxyImage
                     originalSrc={editorialLead.item.poster}
@@ -841,12 +850,31 @@ function HomeClient() {
                       {editorialLead.item.year ? `${editorialLead.item.year} · ` : ''}
                       {editorialLead.category === 'movie' ? '电影' : editorialLead.category === 'show' ? '综艺' : '剧集'}
                     </p>
-                    <span className='f1-editorial-cta'>
-                      <Play className='h-3.5 w-3.5 fill-current' aria-hidden='true' />
-                      立即播放
-                    </span>
+                    <GlassButton
+                      asChild
+                      material='tinted'
+                      size='md'
+                      icon={<Play className='fill-current' aria-hidden='true' />}
+                      iconPosition='start'
+                      className='bg-apex-action text-apex-action-ink mt-1'
+                    >
+                      <Link
+                        href={{
+                          pathname: '/play',
+                          query: {
+                            title: editorialLead.item.title,
+                            year: editorialLead.item.year,
+                            stype: editorialLead.kind,
+                          },
+                        }}
+                        prefetch={false}
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        立即播放
+                      </Link>
+                    </GlassButton>
                   </div>
-                </Link>
+                </div>
 
                 <div className='f1-editorial-side'>
                   {editorialSide.map(({ item, kind, badge }) => (
@@ -897,27 +925,27 @@ function HomeClient() {
                 </div>
                 <div className='f1-section-controls'>
                   {availableRankings.length > 1 && (
-                    <div className='f1-top10-switch' role='tablist' aria-label='榜单分类切换'>
-                      {availableRankings.map((group) => (
-                      <button
-                        key={group.id}
-                        type='button'
-                        role='tab'
-                        aria-selected={activeRanking.id === group.id}
-                        onClick={() => setTop10Tab(group.id)}
-                      >
-                        {group.label}
-                      </button>
-                      ))}
-                    </div>
+                    <GlassTabs<HomeRankingTab>
+                      size='sm'
+                      aria-label='榜单分类切换'
+                      value={activeRanking.id}
+                      onValueChange={setTop10Tab}
+                      options={availableRankings.map((group) => ({
+                        value: group.id,
+                        label: group.label,
+                      }))}
+                    />
                   )}
-                  <Link
-                    href={activeRanking.href}
-                    className='f1-section-more-link'
+                  <GlassButton
+                    asChild
+                    size='sm'
+                    material='clear'
+                    tint={0.35}
+                    icon={<ChevronRight aria-hidden='true' />}
+                    iconPosition='end'
                   >
-                    <span>完整榜单</span>
-                    <ChevronRight className='h-4 w-4' aria-hidden='true' />
-                  </Link>
+                    <Link href={activeRanking.href}>完整榜单</Link>
+                  </GlassButton>
                 </div>
               </div>
 
@@ -971,14 +999,16 @@ function HomeClient() {
                 <p>结合你的观影口味、可用时间与实时口碑精准选片，默认防剧透，支持多端云同步历史记录。</p>
               </div>
               <div className='f1-ai-curator-actions'>
-                <button
-                  type='button'
-                  className='f1-ai-curator-cta'
+                <GlassButton
+                  material='tinted'
+                  size='md'
+                  icon={<Sparkles aria-hidden='true' />}
+                  iconPosition='start'
+                  className='bg-apex-action text-apex-action-ink max-md:w-full'
                   onClick={() => setShowAIChat(true)}
                 >
-                  <Sparkles className='h-4 w-4' aria-hidden='true' />
-                  <span>启动 AI 问片</span>
-                </button>
+                  启动 AI 问片
+                </GlassButton>
               </div>
             </section>
           )}

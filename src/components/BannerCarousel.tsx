@@ -27,6 +27,7 @@ import {
   getTMDBImageUrl,
 } from '@/lib/tmdb.client';
 
+import { GlassBadge, GlassButton } from '@/components/liquid-glass';
 import ProxyImage from '@/components/ProxyImage';
 import { useSite } from '@/components/SiteProvider';
 
@@ -708,7 +709,7 @@ export default function BannerCarousel({
         <div className='f1-hero-inner'>
           <div key={currentItem.id} className='ptv-hero-content max-w-2xl space-y-4'>
             <div className='f1-hero-eyebrow'>
-              <span className='f1-hero-eyebrow-dot' aria-hidden='true' />
+              <GlassBadge className='bg-apex-action! text-apex-action-ink'>热播</GlassBadge>
               <span>精选焦点</span>
               {currentItem.subtitle && <span className='f1-hero-eyebrow-sub'>· {currentItem.subtitle}</span>}
             </div>
@@ -754,29 +755,34 @@ export default function BannerCarousel({
             )}
 
             {/* 首页主操作 */}
-            <div className='f1-hero-actions'>
-              <button
-                type='button'
+            <div className='f1-hero-actions flex items-center flex-wrap gap-3'>
+              <GlassButton
+                material='tinted'
+                size='lg'
+                icon={<Play className='fill-current' aria-hidden='true' />}
+                iconPosition='start'
                 onClick={(e) => {
                   e.stopPropagation();
                   handlePlay(currentItem.title);
                 }}
-                className='ptv-hero-play flex items-center gap-2 px-6 py-3 font-semibold rounded-xl transition-[background-color,transform] duration-150 ease-[var(--f1-ease-standard)] active:scale-95 pointer-events-auto'
+                className='bg-apex-action text-apex-action-ink pointer-events-auto'
               >
-                <Play className='w-4 h-4 fill-current' />
                 立即播放
-              </button>
-              <button
-                type='button'
-                className='f1-hero-details'
+              </GlassButton>
+              <GlassButton
+                material='clear'
+                size='lg'
+                tint={0.22}
+                icon={<Info aria-hidden='true' />}
+                iconPosition='start'
                 onClick={(event) => {
                   event.stopPropagation();
                   setDetailsItem(currentItem);
                 }}
+                className='pointer-events-auto'
               >
-                <Info size={16} aria-hidden />
                 影片详情
-              </button>
+              </GlassButton>
             </div>
           </div>
 

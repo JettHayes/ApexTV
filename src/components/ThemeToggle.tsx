@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 
+import { GlassButton, GlassCard } from '@/components/liquid-glass';
 import { usePresence } from '@/hooks/usePresence';
 
 import { useTheme } from './ThemeProvider';
@@ -246,17 +247,20 @@ export function ThemeToggle({
 
   return (
     <>
-      <button
+      <GlassButton
         ref={triggerRef}
         type='button'
+        size='sm'
+        material='clear'
+        tint={0.3}
         onClick={() => setIsOpen((prev) => !prev)}
         disabled={!mounted}
         data-open={isOpen ? 'true' : undefined}
         data-variant={variant}
         className={
           variant === 'pill'
-            ? `ptv-theme-toggle ptv-theme-toggle--pill ${className}`
-            : `ptv-theme-toggle flex h-11 w-11 items-center justify-center rounded-full p-2 text-gray-600 transition-[color,background-color,transform] hover:bg-gray-200/50 active:scale-95 dark:text-gray-300 dark:hover:bg-gray-700/50 ${className}`
+            ? `ptv-theme-toggle ptv-theme-toggle--pill w-full !justify-between !px-3 ${className}`
+            : `ptv-theme-toggle w-8 !px-0 ${className}`
         }
         aria-label={triggerLabel}
         aria-haspopup='menu'
@@ -265,21 +269,19 @@ export function ThemeToggle({
       >
         {variant === 'pill' ? (
           <>
-            <span key={activePreference} className='ptv-theme-icon ptv-fade-in' aria-hidden='true'>
-              <TriggerIcon className='h-4 w-4' />
+            <span className='ptv-theme-icon inline-flex items-center' aria-hidden='true'>
+              <TriggerIcon />
             </span>
             <span className='f1-theme-pill-label'>{shortLabel}</span>
             <ChevronDown
-              className='f1-theme-pill-chevron h-3.5 w-3.5 shrink-0'
+              className='f1-theme-pill-chevron shrink-0'
               aria-hidden='true'
             />
           </>
         ) : (
-          <span key={activePreference} className='ptv-theme-icon ptv-fade-in' aria-hidden='true'>
-            <TriggerIcon className='h-5 w-5' />
-          </span>
+          <TriggerIcon aria-hidden='true' />
         )}
-      </button>
+      </GlassButton>
 
       {menuMounted &&
         mounted &&
@@ -291,10 +293,12 @@ export function ThemeToggle({
               }`}
               onClick={() => setIsOpen(false)}
             />
-            <div
+            <GlassCard
+              blur={10}
+              tint={0.62}
               role='menu'
               aria-label='外观主题'
-              className={`f1-theme-menu ${menuClosing ? 'ptv-pop-out' : 'ptv-pop-in'}`}
+              className={`f1-theme-glass-menu rounded-2xl ${menuClosing ? 'ptv-pop-out' : 'ptv-pop-in'}`}
               data-placement={menuBox?.bottom != null ? 'top' : 'bottom'}
               style={
                 menuBox
@@ -334,7 +338,7 @@ export function ThemeToggle({
                   </button>
                 );
               })}
-            </div>
+            </GlassCard>
           </>,
           document.body
         )}

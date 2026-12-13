@@ -21,8 +21,8 @@ html[data-moontvplus] body {
   color: var(--ptv-text);
 }
 
-html[data-moontvplus] body::before {
-  content: '';
+/* Real DOM ambient light field (not ::before) so Liquid Glass WebGL2 backdrop painter can refract it. */
+html[data-moontvplus] .f1-ambient-canvas {
   position: fixed;
   inset: 0;
   z-index: -2;

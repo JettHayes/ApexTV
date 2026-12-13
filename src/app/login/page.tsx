@@ -12,14 +12,18 @@ import AuthBrandPanel, {
   AuthBrandLockup,
 } from '@/components/AuthBrandPanel';
 
-import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Send, User } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Lock, Send, User } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
-
+import { GlassActionButton, GlassButton } from '@/components/liquid-glass';
+import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { useSite } from '@/components/SiteProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import TurnstileWidget, { type TurnstileWidgetHandle } from '@/components/TurnstileWidget';
+
+const SWEEP_LIGHT_COLORS = ['#004099', '#0071e3', '#4da3ff', '#cfe6ff'] as const;
+const SWEEP_DARK_COLORS = ['#991b2e', '#ff6363', '#ff9b9b', '#ffd6d6'] as const;
 
 // 根据按钮文本识别OIDC提供商并返回对应的图标
 function getOIDCProviderIcon(buttonText: string) {
@@ -65,8 +69,24 @@ function LoginPageClient() {
   const [telegramLoginEnabled, setTelegramLoginEnabled] = useState(false);
   const [telegramLoginLoading, setTelegramLoginLoading] = useState(false);
   const [telegramLoginHint, setTelegramLoginHint] = useState<string | null>(null);
+  const [isDarkTheme, setIsDarkTheme] = useState(false);
+  const redirectRef = useRef('/');
+  const handledInClickRef = useRef(false);
 
   const { siteName } = useSite();
+
+  useEffect(() => {
+    redirectRef.current = searchParams.get('redirect') || '/';
+  }, [searchParams]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const syncTheme = () => setIsDarkTheme(root.classList.contains('dark'));
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
 
   const triggerError = (message: string) => {
     setError(message);
@@ -150,18 +170,24 @@ function LoginPageClient() {
     }
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleLoginAction = async () => {
+    handledInClickRef.current = true;
+    queueMicrotask(() => {
+      handledInClickRef.current = false;
+    });
     setError(null);
 
-    if (!password || (shouldAskUsername && !username)) return;
+    if (!password || (shouldAskUsername && !username)) {
+      throw new Error('请填写完整的登录信息');
+    }
 
     // 检查Turnstile验证
     if (siteConfig?.LoginRequireTurnstile && !turnstileToken) {
       triggerError('请完成人机验证');
-      return;
+      throw new Error('请完成人机验证');
     }
 
+    let handledHttpError = false;
     try {
       setLoading(true);
       const res = await fetch('/api/login', {
@@ -188,32 +214,47 @@ function LoginPageClient() {
           localStorage.removeItem('rememberedCredentials');
         }
 
-        const redirect = searchParams.get('redirect') || '/';
-        window.location.replace(redirect);
-      } else {
-        // 登录失败，重置Turnstile
-        if (siteConfig?.LoginRequireTurnstile) {
-          turnstileRef.current?.reset();
-          setTurnstileToken(null);
-        }
-
-        if (res.status === 401) {
-          triggerError('密码错误');
-        } else {
-          const data = await readJsonResponse<any>(res, "账户登录");
-          triggerError(formatAppError(data.error ?? '服务器错误', "账户登录"));
-        }
+        redirectRef.current = searchParams.get('redirect') || '/';
+        return;
       }
+
+      handledHttpError = true;
+      // 登录失败，重置Turnstile
+      if (siteConfig?.LoginRequireTurnstile) {
+        turnstileRef.current?.reset();
+        setTurnstileToken(null);
+      }
+
+      let message = '服务器错误';
+      if (res.status === 401) {
+        message = '密码错误';
+      } else {
+        const data = await readJsonResponse<any>(res, "账户登录");
+        message = formatAppError(data.error ?? '服务器错误', "账户登录");
+      }
+      triggerError(message);
+      throw new Error(message);
     } catch (error) {
+      if (handledHttpError) {
+        throw error;
+      }
       // 网络错误，重置Turnstile
       if (siteConfig?.LoginRequireTurnstile) {
         turnstileRef.current?.reset();
         setTurnstileToken(null);
       }
-      triggerError(formatAppError(reportAppError(error, '账户请求'), '账户请求'));
+      const formatted = formatAppError(reportAppError(error, '账户请求'), '账户请求');
+      triggerError(formatted);
+      throw new Error(formatted);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (handledInClickRef.current) return;
+    e.currentTarget.querySelector<HTMLButtonElement>('[data-login-submit]')?.click();
   };
 
   const handleTelegramLogin = async () => {
@@ -382,39 +423,38 @@ function LoginPageClient() {
           )}
 
           {/* 记住密码开关 */}
-          <label htmlFor='remember-password' className='ptv-switch'>
-            <input
-              id='remember-password'
-              type='checkbox'
-              role='switch'
+          <div className='py-1'>
+            <Switch
               checked={rememberPassword}
-              onChange={(e) => setRememberPassword(e.target.checked)}
+              onChange={setRememberPassword}
+              label='记住密码'
+              size='sm'
+              name='remember-password'
             />
-            <span className='ptv-switch-track' aria-hidden='true' />
-            记住密码
-          </label>
+          </div>
 
           {/* 登录按钮 */}
-          <button
+          <GlassActionButton
             type='submit'
+            data-login-submit=''
+            material='tinted'
+            size='lg'
+            className='w-full justify-center bg-apex-action text-apex-action-ink'
+            pendingLabel='登录中…'
+            successLabel='登录成功'
             disabled={
               !password || loading || (shouldAskUsername && !username) ||
               (siteConfig?.LoginRequireTurnstile && !turnstileToken)
             }
-            className='ptv-login-submit'
+            onAction={handleLoginAction}
+            sweep={{
+              change: () => window.location.replace(redirectRef.current),
+              from: 'bottom',
+              colors: isDarkTheme ? SWEEP_DARK_COLORS : SWEEP_LIGHT_COLORS,
+            }}
           >
-            {loading ? (
-              <>
-                <span className='ptv-login-spinner' aria-hidden='true' />
-                登录中...
-              </>
-            ) : (
-              <>
-                登录
-                <ArrowRight className='h-5 w-5' aria-hidden='true' />
-              </>
-            )}
-          </button>
+            登录
+          </GlassActionButton>
 
         </form>
 
@@ -425,15 +465,17 @@ function LoginPageClient() {
             <div className='space-y-3'>
               {/* Telegram登录按钮 */}
               {telegramLoginEnabled && (
-                <button
-                  type='button'
+                <GlassButton
+                  material='clear'
+                  size='lg'
+                  className='w-full'
                   disabled={telegramLoginLoading}
+                  icon={<Send aria-hidden='true' />}
+                  iconPosition='start'
                   onClick={handleTelegramLogin}
-                  className='ptv-login-alt'
                 >
-                  <Send className='h-5 w-5' aria-hidden='true' />
                   {telegramLoginLoading ? '等待 Telegram 确认...' : '使用 Telegram 登录'}
-                </button>
+                </GlassButton>
               )}
               {telegramLoginHint && (
                 <p className='ptv-login-subtitle text-center'>
@@ -442,14 +484,18 @@ function LoginPageClient() {
               )}
               {/* OIDC登录按钮 */}
               {siteConfig?.EnableOIDCLogin && (
-                <button
-                  type='button'
-                  onClick={() => window.location.href = '/api/auth/oidc/login'}
-                  className='ptv-login-alt'
+                <GlassButton
+                  material='clear'
+                  size='lg'
+                  className='w-full'
+                  icon={getOIDCProviderIcon(siteConfig?.OIDCButtonText || '')}
+                  iconPosition='start'
+                  onClick={() => {
+                    window.location.href = '/api/auth/oidc/login';
+                  }}
                 >
-                  {getOIDCProviderIcon(siteConfig?.OIDCButtonText || '')}
                   {siteConfig?.OIDCButtonText || '使用OIDC登录'}
-                </button>
+                </GlassButton>
               )}
             </div>
           </div>
