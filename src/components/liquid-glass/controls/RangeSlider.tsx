@@ -6,7 +6,7 @@
 
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Slider, SliderThumb, SliderTrack } from '@ui-sdk/react/slider'
-import { useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 
 import { GlassCounter } from '../glass-counter'
 import { drawTrack, scaleOptics } from './glass/draw'
@@ -16,6 +16,10 @@ import { Icon, type IconName } from './Icon'
 import { useElementSize, useSyncedState, type Theme } from './shared'
 
 export type RangeSliderProps = {
+  id?: string
+  'aria-label'?: string
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
   value?: number
   onChange?: (value: number) => void
   min?: number
@@ -56,6 +60,10 @@ const MARGIN = { x: 80, top: 80, bottom: 220 }
 const trackHeights = { sm: 8, md: 12, lg: 18, xl: 26 }
 
 export function RangeSlider({
+  id: providedId,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
   value = 50,
   onChange,
   min = 0,
@@ -82,6 +90,19 @@ export function RangeSlider({
 }: RangeSliderProps) {
   const [current, setCurrent] = useSyncedState(value, onChange)
   const [areaRef, { width: areaW }] = useElementSize<HTMLDivElement>()
+  const externalLabel = Boolean(providedId || ariaLabel || ariaLabelledBy)
+
+  useEffect(() => {
+    if (!providedId) return
+    const input = areaRef.current?.querySelector<HTMLInputElement>('input[type="range"]')
+    if (!input) return
+    const previousId = input.getAttribute('id')
+    input.id = providedId
+    return () => {
+      if (previousId === null) input.removeAttribute('id')
+      else input.id = previousId
+    }
+  }, [providedId, areaRef])
 
   const unit = trackHeights[size] / TRACK
   const length = Math.max(areaW / unit, 1)
@@ -192,11 +213,15 @@ export function RangeSlider({
     sim.current.pressed = false
   }
 
-  return (
-    <Field data-theme={theme} className="flex w-full max-w-md flex-col gap-2">
+  const content = (
+    <>
       {(label || showValue) && (
         <div className="flex items-center justify-between px-1 text-[13px] font-medium">
-          <FieldLabel className="text-neutral-900 dark:text-white">{label}</FieldLabel>
+          {externalLabel ? (
+            <span className="text-neutral-900 dark:text-white">{label}</span>
+          ) : (
+            <FieldLabel className="text-neutral-900 dark:text-white">{label}</FieldLabel>
+          )}
           {showValue && <GlassCounter value={Math.round(current)} follow className="text-neutral-500" />}
         </div>
       )}
@@ -261,10 +286,29 @@ export function RangeSlider({
             />
           )}
           {/* The thumb carries the input that takes focus; the canvas draws the glass. */}
-          <SliderThumb className="pointer-events-none size-px" />
+          <SliderThumb
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
+            aria-describedby={ariaDescribedBy}
+            className="pointer-events-none size-px"
+          />
         </SliderTrack>
         {endIcon !== 'none' && <Icon name={endIcon} size={Math.max(14, trackHeights[size] + 4)} className="relative z-10" />}
       </Slider>
+    </>
+  )
+
+  if (externalLabel) {
+    return (
+      <div data-theme={theme} className="flex w-full max-w-md flex-col gap-2">
+        {content}
+      </div>
+    )
+  }
+
+  return (
+    <Field data-theme={theme} className="flex w-full max-w-md flex-col gap-2">
+      {content}
     </Field>
   )
 }
