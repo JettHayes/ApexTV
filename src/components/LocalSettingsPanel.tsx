@@ -476,6 +476,9 @@ export function LocalSettingsPanel({
       <SettingRow key={key} id={id(key)} title={title} description={description}>
         <div className='ls-slider-control'>
           <RangeSlider
+            id={id(key)}
+            aria-labelledby={`${id(key)}-label`}
+            aria-describedby={description ? `${id(key)}-help` : undefined}
             value={Math.min(clampedMax, Math.max(min, currentValue))}
             min={min}
             max={clampedMax}

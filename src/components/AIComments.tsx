@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { GlassActionButton } from '@/components/liquid-glass';
 import { toast } from '@/components/liquid-glass/glass-toast';
@@ -27,12 +27,17 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasStartedLoading, setHasStartedLoading] = useState(false);
+  const inFlightRef = useRef(false);
+  const requestIdRef = useRef(0);
 
   const fetchComments = useCallback(async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    const reqId = ++requestIdRef.current;
+
     try {
       console.log('正在生成AI评论...');
       setLoading(true);
-      setError(null);
 
       const params = new URLSearchParams({
         name: movieName,
@@ -57,11 +62,14 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
       }
 
       const nextComments: AIComment[] = data.comments || [];
+      if (reqId !== requestIdRef.current) return;
       console.log('AI评论生成成功:', nextComments.length);
+      setError(null);
       setComments(nextComments);
       setHasStartedLoading(true);
       toast.success(`已生成 ${nextComments.length} 条 AI 评论`);
     } catch (err) {
+      if (reqId !== requestIdRef.current) return;
       reportAppError(err, "生成AI评论失败");
       const errorMessage = formatAppError(err, "AI 请求");
       setError(errorMessage);
@@ -69,16 +77,25 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
       toast.error(errorMessage);
       throw err;
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        inFlightRef.current = false;
+        setLoading(false);
+      }
     }
   }, [movieName, movieInfo]);
 
   useEffect(() => {
     // 重置状态当 movieName 变化时
+    requestIdRef.current += 1;
+    inFlightRef.current = false;
     setHasStartedLoading(false);
     setComments([]);
     setLoading(false);
     setError(null);
+    return () => {
+      requestIdRef.current += 1;
+      inFlightRef.current = false;
+    };
   }, [movieName]);
 
   const startLoading = () => {
@@ -159,10 +176,14 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
   if (error && comments.length === 0) {
     return (
       <div className='flex flex-col items-center text-center py-12'>
-        <div className='text-red-500 mb-2'>❌</div>
-        <p className='text-gray-600 dark:text-gray-400 mb-1'>{error}</p>
+        <div className='text-red-500 mb-2'>{loading ? '✨' : '❌'}</div>
+        <p className='text-gray-600 dark:text-gray-400 mb-1'>
+          {loading ? '正在重新生成 AI 评论…' : error}
+        </p>
         <p className='text-xs text-gray-500 dark:text-gray-500 mb-4'>
-          请检查管理面板的AI配置是否正确
+          {loading
+            ? '基于影片信息和网络资料生成'
+            : '请检查管理面板的AI配置是否正确'}
         </p>
         <GlassActionButton
           material='tinted'
