@@ -44,6 +44,7 @@ import { StartupCacheCleanup } from '../components/DanmakuCacheCleanup';
 import { DownloadBubble } from '../components/DownloadBubble';
 import { DownloadPanel } from '../components/DownloadPanel';
 import { GlobalErrorIndicator } from '../components/GlobalErrorIndicator';
+import { GlassToaster } from '@/components/liquid-glass/glass-toast';
 import RouteScrollReset from '../components/RouteScrollReset';
 import { SiteProvider } from '../components/SiteProvider';
 import { ThemeProvider } from '../components/ThemeProvider';
@@ -495,6 +496,7 @@ export default async function RootLayout({
       <body
         className='min-h-dvh antialiased'
       >
+        <div className='f1-ambient-canvas' aria-hidden='true' />
         <ThemeProvider>
           <TopProgressBar />
           <RouteScrollReset />
@@ -510,6 +512,10 @@ export default async function RootLayout({
               <DownloadProvider>
                 <StartupCacheCleanup />
                 {children}
+                <GlassToaster
+                  title='提示'
+                  labels={{ less: '收起', clear: '清空' }}
+                />
                 <GlobalErrorIndicator />
                 <ChatFloatingWindow />
                 <DownloadBubble />
