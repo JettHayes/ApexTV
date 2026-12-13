@@ -243,56 +243,9 @@ html.dark .f1-home-hero .ptv-hero::after {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 11px;
+  gap: 12px;
   margin-top: 6px;
   pointer-events: auto;
-}
-
-.f1-home-hero .ptv-hero-play {
-  min-height: 44px;
-  padding: 10px 24px;
-  border-radius: var(--f1-cta-radius);
-  background: var(--ptv-action) !important;
-  color: var(--ptv-action-ink) !important;
-  font-size: 14px;
-  font-weight: 750;
-  white-space: nowrap;
-  box-shadow: var(--f1-shadow-accent);
-}
-
-.f1-home-hero .ptv-hero-play svg {
-  fill: currentColor;
-}
-
-.f1-home-hero .f1-hero-details {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 18px;
-  border: 1px solid rgb(var(--palette-white-rgb) / 0.24);
-  border-radius: var(--f1-cta-radius);
-  background-color: rgb(var(--palette-white-rgb) / 0.12);
-  color: var(--ptv-media-text);
-  box-shadow: inset 0 1px 0 rgb(var(--palette-white-rgb) / 0.22);
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition:
-    background-color 160ms var(--f1-ease-standard),
-    border-color 160ms var(--f1-ease-standard),
-    transform 140ms var(--f1-ease-standard);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-home-hero .f1-hero-details {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
-}
-
-.f1-home-hero .f1-hero-details:active {
-  transform: scale(0.97);
 }
 
 /* Bottom-Right Cinema Filmstrip Selector (Desktop >= 1024px) */
@@ -800,20 +753,6 @@ html.dark .f1-home-hero .ptv-hero::after {
   color: rgb(var(--palette-white-rgb) / 0.82);
 }
 
-.f1-editorial-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 4px;
-  padding: 9px 18px;
-  border-radius: var(--f1-cta-radius);
-  background: var(--ptv-action);
-  color: var(--ptv-action-ink);
-  font-size: 13px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
 .f1-editorial-side {
   display: grid;
   grid-template-rows: repeat(3, minmax(0, 1fr));
@@ -895,47 +834,6 @@ html.dark .f1-home-hero .ptv-hero::after {
 /* ==========================================================================
    5. TOP 10 CUTOUT-NUMERAL RANKING ROW
    ========================================================================== */
-.f1-top10-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px;
-  border-radius: var(--f1-radius-pill);
-  border: 1px solid var(--glass-border);
-  background-color: var(--glass-surface-bg);
-  box-shadow: var(--glass-highlight-top), var(--f1-shadow-xs);
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-top10-switch {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
-}
-
-.f1-top10-switch button {
-  flex: none;
-  min-height: 30px;
-  padding: 4px 13px;
-  border-radius: var(--f1-radius-pill);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ptv-muted);
-  white-space: nowrap;
-  transition:
-    background-color 150ms var(--f1-ease-standard),
-    color 150ms var(--f1-ease-standard);
-}
-
-.f1-top10-switch button[aria-selected='true'] {
-  background-color: var(--ptv-action);
-  color: var(--ptv-action-ink);
-  box-shadow: var(--f1-shadow-accent);
-}
-
 .f1-rank-card {
   position: relative;
   flex: 0 0 auto;
@@ -974,49 +872,8 @@ html.dark .f1-home-hero .ptv-hero::after {
 }
 
 /* ==========================================================================
-   6. BANGUMI WEEKDAY PILLS & MULTI-CHANNEL POSTER RAILS
+   6. BANGUMI WEEKDAY INDICATOR & MULTI-CHANNEL POSTER RAILS
    ========================================================================== */
-.f1-weekday-pills {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-
-.f1-weekday-pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: var(--f1-radius-pill);
-  border: 1px solid var(--glass-border);
-  background-color: var(--glass-surface-bg);
-  box-shadow: var(--glass-highlight-top);
-  color: var(--ptv-muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition:
-    background-color 150ms var(--f1-ease-standard),
-    color 150ms var(--f1-ease-standard),
-    border-color 150ms var(--f1-ease-standard);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-weekday-pill {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
-}
-
-.f1-weekday-pill[aria-selected='true'] {
-  background-color: var(--glass-focus-row);
-  border-color: rgb(var(--apex-accent-rgb) / 0.36);
-  color: var(--ptv-accent);
-}
-
 .f1-weekday-dot {
   width: 5px;
   height: 5px;
@@ -1145,28 +1002,6 @@ html.dark .f1-home-hero .ptv-hero::after {
   color: var(--ptv-muted);
 }
 
-.f1-ai-curator-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 22px;
-  border-radius: var(--f1-cta-radius);
-  background: var(--ptv-action);
-  color: var(--ptv-action-ink);
-  font-size: 14px;
-  font-weight: 750;
-  white-space: nowrap;
-  box-shadow: var(--f1-shadow-accent);
-  transition:
-    background-color 150ms var(--f1-ease-standard),
-    transform 150ms var(--f1-ease-enter);
-}
-
-.f1-ai-curator-cta:active {
-  transform: scale(0.97);
-}
-
 .f1-home-empty {
   display: grid;
   align-content: center;
@@ -1202,11 +1037,6 @@ html.dark .f1-home-hero .ptv-hero::after {
    8. HOVER & FINE-POINTER POLISH
    ========================================================================== */
 @media (hover: hover) and (pointer: fine) {
-  .f1-home-hero .f1-hero-details:hover {
-    background: rgb(var(--palette-white-rgb) / 0.22);
-    border-color: rgb(var(--palette-white-rgb) / 0.42);
-  }
-
   .f1-filmstrip-ctrl:hover {
     border-color: rgb(var(--apex-action-rgb) / 0.55);
     background: rgb(var(--apex-action-rgb) / 0.2);
@@ -1227,17 +1057,6 @@ html.dark .f1-home-hero .ptv-hero::after {
   .f1-section-more-link:hover {
     color: var(--ptv-accent);
     background-color: var(--glass-focus-row);
-  }
-
-  .f1-top10-switch button:not([aria-selected='true']):hover {
-    color: var(--ptv-text);
-    background-color: var(--glass-hover-row);
-  }
-
-  .f1-weekday-pill:not([aria-selected='true']):hover {
-    color: var(--ptv-text);
-    border-color: var(--glass-border-strong);
-    background-color: var(--glass-floating-bg);
   }
 
   .f1-editorial-lead:hover {
@@ -1262,11 +1081,6 @@ html.dark .f1-home-hero .ptv-hero::after {
   .f1-rank-card:hover .f1-rank-num {
     transform: translateX(-4px) scale(1.04);
     -webkit-text-stroke-color: var(--ptv-accent);
-  }
-
-  .f1-ai-curator-cta:hover {
-    background: var(--ptv-action-hover);
-    transform: translateY(-1px);
   }
 
   .f1-home-rail-section .ptv-video-card-menu,
@@ -1344,13 +1158,6 @@ html.dark .f1-home-hero .ptv-hero::after {
     font-size: clamp(17px, 4.4vw, 21px);
   }
 
-  .f1-home-hero .ptv-hero-play,
-  .f1-home-hero .f1-hero-details {
-    min-height: 40px;
-    padding: 8px 16px;
-    font-size: 13px;
-  }
-
   .f1-section-head {
     flex-direction: column;
     align-items: flex-start;
@@ -1400,15 +1207,12 @@ html.dark .f1-home-hero .ptv-hero::after {
     padding: 20px;
   }
 
-  .f1-ai-curator-cta {
+  .f1-ai-curator-actions {
     width: 100%;
-    justify-content: center;
   }
 }
 
 @media (pointer: coarse) {
-  .f1-top10-switch button { min-height: 44px; }
-
   .apex-paged-rail .f1-rail-arrow { min-width: 44px; min-height: 44px; }
 
   .f1-continue .ptv-video-card-menu,
@@ -1423,14 +1227,12 @@ html.dark .f1-home-hero .ptv-hero::after {
 
 @media (prefers-reduced-motion: reduce) {
   .f1-home-hero .f1-hero-nav,
-  .f1-home-hero .f1-hero-details,
   .f1-filmstrip-thumb,
   .f1-editorial-lead,
   .f1-editorial-lead-poster,
   .f1-editorial-mini,
   .f1-editorial-mini-thumb img,
-  .f1-rank-num,
-  .f1-ai-curator-cta {
+  .f1-rank-num {
     transition: none;
   }
 }

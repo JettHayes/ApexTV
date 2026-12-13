@@ -15,6 +15,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
 
+import { GlassActionButton, GlassButton } from '@/components/liquid-glass';
 import { useSite } from '@/components/SiteProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import TurnstileWidget, { type TurnstileWidgetHandle } from '@/components/TurnstileWidget';
@@ -37,6 +38,7 @@ function RegisterPageClient() {
   const [backgroundImage, setBackgroundImage] = useState<string>('');
   const [registerSuccess, setRegisterSuccess] = useState(false);
   const [telegramBind, setTelegramBind] = useState<{ code: string; deepLink?: string } | null>(null);
+  const handledInClickRef = useRef(false);
 
   const { siteName } = useSite();
 
@@ -76,36 +78,40 @@ function RegisterPageClient() {
     }
   }, [router]);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleRegisterAction = async () => {
+    handledInClickRef.current = true;
+    queueMicrotask(() => {
+      handledInClickRef.current = false;
+    });
     setError(null);
 
     if (!username || !password || !confirmPassword) {
       setError('请填写所有字段');
-      return;
+      throw new Error('请填写所有字段');
     }
 
     if (siteConfig?.RequireRegistrationInviteCode && !inviteCode.trim()) {
       setError('请输入邀请码');
-      return;
+      throw new Error('请输入邀请码');
     }
 
     if (password !== confirmPassword) {
       setError('两次输入的密码不一致');
-      return;
+      throw new Error('两次输入的密码不一致');
     }
 
     if (password.length < 6) {
       setError('密码长度至少为6位');
-      return;
+      throw new Error('密码长度至少为6位');
     }
 
     // 检查Turnstile验证
     if (siteConfig?.RegistrationRequireTurnstile && !turnstileToken) {
       setError('请完成人机验证');
-      return;
+      throw new Error('请完成人机验证');
     }
 
+    let handledHttpError = false;
     try {
       setLoading(true);
       const res = await fetch('/api/register', {
@@ -133,33 +139,49 @@ function RegisterPageClient() {
         // 注册成功，跳转到登录页
         const redirect = searchParams.get('redirect') || '/login';
         router.replace(redirect);
-      } else {
-        // 注册失败，重置Turnstile
-        if (siteConfig?.RegistrationRequireTurnstile) {
-          turnstileRef.current?.reset();
-          setTurnstileToken(null);
-        }
-
-        if (res.status === 400) {
-          const data = await readJsonResponse<any>(res, "账户注册");
-          setError(formatAppError(data.error || '注册失败', "账户注册"));
-        } else if (res.status === 409) {
-          setError('用户名已存在');
-        } else {
-          const data = await readJsonResponse<any>(res, "账户注册");
-          setError(formatAppError(data.error ?? '服务器错误', "账户注册"));
-        }
+        return;
       }
+
+      handledHttpError = true;
+      // 注册失败，重置Turnstile
+      if (siteConfig?.RegistrationRequireTurnstile) {
+        turnstileRef.current?.reset();
+        setTurnstileToken(null);
+      }
+
+      let message = '服务器错误';
+      if (res.status === 400) {
+        const data = await readJsonResponse<any>(res, "账户注册");
+        message = formatAppError(data.error || '注册失败', "账户注册");
+      } else if (res.status === 409) {
+        message = '用户名已存在';
+      } else {
+        const data = await readJsonResponse<any>(res, "账户注册");
+        message = formatAppError(data.error ?? '服务器错误', "账户注册");
+      }
+      setError(message);
+      throw new Error(message);
     } catch (error) {
+      if (handledHttpError) {
+        throw error;
+      }
       // 网络错误，重置Turnstile
       if (siteConfig?.RegistrationRequireTurnstile) {
         turnstileRef.current?.reset();
         setTurnstileToken(null);
       }
-      setError(formatAppError(reportAppError(error, '账户请求'), '账户请求'));
+      const formatted = formatAppError(reportAppError(error, '账户请求'), '账户请求');
+      setError(formatted);
+      throw new Error(formatted);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (handledInClickRef.current) return;
+    e.currentTarget.querySelector<HTMLButtonElement>('[data-register-submit]')?.click();
   };
 
   // 如果配置未加载或未开启注册，显示加载中
@@ -232,13 +254,14 @@ function RegisterPageClient() {
               </div>
             )}
 
-            <button
-              type='button'
+            <GlassButton
+              material='tinted'
+              size='lg'
+              className='w-full bg-apex-action text-apex-action-ink'
               onClick={() => router.replace(searchParams.get('redirect') || '/login')}
-              className='inline-flex w-full justify-center rounded-lg bg-green-600 py-3 text-base font-semibold text-white shadow-lg transition-all duration-200 hover:bg-green-700'
             >
               前往登录
-            </button>
+            </GlassButton>
           </div>
         ) : (
         <form onSubmit={handleSubmit} className='space-y-6'>
@@ -359,17 +382,23 @@ function RegisterPageClient() {
           )}
 
           {/* 注册按钮 */}
-          <button
+          <GlassActionButton
             type='submit'
+            data-register-submit=''
+            material='tinted'
+            size='lg'
+            className='w-full justify-center bg-apex-action text-apex-action-ink'
+            pendingLabel='注册中…'
+            successLabel='注册成功'
             disabled={
               !username || !password || !confirmPassword || loading ||
               (siteConfig?.RequireRegistrationInviteCode && !inviteCode.trim()) ||
               (siteConfig?.RegistrationRequireTurnstile && !turnstileToken)
             }
-            className='ptv-login-submit'
+            onAction={handleRegisterAction}
           >
-            {loading ? '注册中...' : '注册'}
-          </button>
+            注册
+          </GlassActionButton>
 
           {/* 返回登录链接 */}
         </form>

@@ -1,11 +1,15 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+'use client';
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { GlassTabs } from '@/components/liquid-glass';
 import { smoothScrollBehavior } from '@/lib/motion';
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+const GLASS_TABS_MAX_OPTIONS = 6;
 
 interface CapsuleSwitchProps {
   options: { label: string; value: string; icon?: React.ReactNode }[];
@@ -14,7 +18,7 @@ interface CapsuleSwitchProps {
   className?: string;
 }
 
-const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
+const ScrollableCapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
   options,
   active,
   onChange,
@@ -271,6 +275,35 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
         })}
       </div>
     </div>
+  );
+};
+
+const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
+  options,
+  active,
+  onChange,
+  className,
+}) => {
+  if (options.length <= GLASS_TABS_MAX_OPTIONS) {
+    return (
+      <GlassTabs
+        size='sm'
+        aria-label='切换选项'
+        value={active}
+        onValueChange={onChange}
+        options={options}
+        className={className}
+      />
+    );
+  }
+
+  return (
+    <ScrollableCapsuleSwitch
+      options={options}
+      active={active}
+      onChange={onChange}
+      className={className}
+    />
   );
 };
 

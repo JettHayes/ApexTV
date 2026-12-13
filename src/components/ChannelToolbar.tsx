@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { GlassButton } from '@/components/liquid-glass';
 import { usePresence } from '@/hooks/usePresence';
 
 import BrandLogo from './BrandLogo';
@@ -382,39 +383,52 @@ export default function ChannelToolbar({ sidebar = false, overHero = false }: { 
           </nav>
         )}
 
-        <div className='f1-channel-actions'>
+        <div className='f1-channel-actions gap-2'>
           {isWorkspace ? (
-            <button
-              type='button'
-              className='f1-icon-button'
+            <GlassButton
+              size='sm'
+              material='clear'
+              tint={0.3}
+              className='w-8 !px-0'
               aria-label='搜索管理项'
               title='搜索管理项'
               onClick={() => window.dispatchEvent(new Event('apex-admin-search'))}
             >
-              <Search size={19} aria-hidden='true' />
-            </button>
+              <Search aria-hidden='true' />
+            </GlassButton>
           ) : (
             <>
-              <Link
-                href='/search'
-                prefetch={false}
+              <GlassButton
+                asChild
+                size='sm'
+                material='clear'
+                tint={0.3}
+                icon={<Search aria-hidden='true' />}
+                iconPosition='start'
                 className='f1-nav-search-pill'
-                aria-label='搜索全站影视'
-                aria-current={isActive('/search') ? 'page' : undefined}
               >
-                <Search size={15} aria-hidden='true' />
-                <span className='f1-nav-search-label'>搜索</span>
-              </Link>
+                <Link
+                  href='/search'
+                  prefetch={false}
+                  aria-label='搜索全站影视'
+                  aria-current={isActive('/search') ? 'page' : undefined}
+                >
+                  <span className='f1-nav-search-label'>搜索</span>
+                </Link>
+              </GlassButton>
               {aiItem && (
-                <button
-                  type='button'
+                <GlassButton
+                  size='sm'
+                  material='clear'
+                  tint={0.3}
+                  icon={<Sparkles aria-hidden='true' />}
+                  iconPosition='start'
                   className='f1-nav-ai-pill'
                   onClick={handleOpenAI}
                   aria-label='打开 AI 问片'
                 >
-                  <Sparkles size={14} aria-hidden='true' />
-                  <span>AI 问片</span>
-                </button>
+                  <span className='f1-nav-ai-label'>AI 问片</span>
+                </GlassButton>
               )}
             </>
           )}

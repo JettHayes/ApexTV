@@ -26,6 +26,10 @@ import {
 } from 'lucide-react';
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 
+import { GlassButton, GlassSlideToConfirm } from '@/components/liquid-glass';
+import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
+import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { useLocalSettingsSync } from '@/hooks/useLocalSettingsSync';
 import { useBangumiProxyScript } from '@/hooks/useBangumiProxyScript';
 import { clearAllDanmakuCache, getDanmakuCacheStats } from '@/lib/danmaku/api';
@@ -253,8 +257,15 @@ export function LocalSettingsPanel({
   const [confirm, setConfirm] = useState<{
     title: string;
     message: string;
-    action: () => void;
+    action: () => void | Promise<void>;
+    slideConfirm?: {
+      label: string;
+      pendingLabel: string;
+      successLabel: string;
+      errorLabel?: string;
+    };
   } | null>(null);
+  const confirmCloseTimerRef = useRef<number | null>(null);
   const lastConfirmRef = useRef(confirm);
   if (confirm) lastConfirmRef.current = confirm;
   const activeConfirm = confirm ?? lastConfirmRef.current;
@@ -262,6 +273,23 @@ export function LocalSettingsPanel({
   const sync = useLocalSettingsSync(open);
   const current = categories.find((item) => item.id === category)!;
   const id = (key: string) => `${instanceId}-${key}`;
+
+  useEffect(() => {
+    return () => {
+      if (confirmCloseTimerRef.current !== null) {
+        window.clearTimeout(confirmCloseTimerRef.current);
+        confirmCloseTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const closeConfirm = () => {
+    if (confirmCloseTimerRef.current !== null) {
+      window.clearTimeout(confirmCloseTimerRef.current);
+      confirmCloseTimerRef.current = null;
+    }
+    setConfirm(null);
+  };
 
   useEffect(() => {
     const update = () => setSettings(readSettings());
@@ -352,20 +380,18 @@ export function LocalSettingsPanel({
       description={description}
       badge={badge}
     >
-      <label className='ls-toggle-hitbox' htmlFor={id(key)}>
-        <input
-          className='ls-switch'
-          type='checkbox'
-          role='switch'
+      <div className='ls-switch-slot'>
+        <Switch
           id={id(key)}
           aria-labelledby={`${id(key)}-label`}
-          aria-describedby={`${id(key)}-help`}
+          aria-describedby={description ? `${id(key)}-help` : undefined}
           checked={invert ? !settings[key] : Boolean(settings[key])}
-          onChange={(event) =>
-            update(key, invert ? !event.target.checked : event.target.checked)
-          }
+          onChange={(checked) => update(key, invert ? !checked : checked)}
+          label=''
+          size='md'
+          disabled={sync.busy}
         />
-      </label>
+      </div>
     </SettingRow>
   );
   const select = (
@@ -434,6 +460,43 @@ export function LocalSettingsPanel({
       />
     </SettingRow>
   );
+  const slider = (
+    key: LocalSettingKey,
+    title: string,
+    description: string,
+    min: number,
+    max: number,
+    step = 1,
+    scale = 1,
+    unit = '秒'
+  ) => {
+    const currentValue = Math.round(Number(settings[key]) / scale);
+    const clampedMax = Math.max(max, currentValue);
+    return (
+      <SettingRow key={key} id={id(key)} title={title} description={description}>
+        <div className='ls-slider-control'>
+          <RangeSlider
+            id={id(key)}
+            aria-labelledby={`${id(key)}-label`}
+            aria-describedby={description ? `${id(key)}-help` : undefined}
+            value={Math.min(clampedMax, Math.max(min, currentValue))}
+            min={min}
+            max={clampedMax}
+            step={step}
+            label={`当前（${unit}）`}
+            showValue
+            size='sm'
+            onChange={(nextValue) => {
+              const scaled = nextValue * scale;
+              if (scaled !== Number(settings[key])) {
+                update(key, scaled);
+              }
+            }}
+          />
+        </div>
+      </SettingRow>
+    );
+  };
   const moveModule = (index: number, direction: -1 | 1) => {
     const modules = [...settings.homeModules];
     const other = index + direction;
@@ -461,7 +524,7 @@ export function LocalSettingsPanel({
     }
   };
   const close = () => {
-    setConfirm(null);
+    closeConfirm();
     onClose();
   };
   const confirmReset = () =>
@@ -469,12 +532,21 @@ export function LocalSettingsPanel({
       title: '恢复全部本地设置？',
       message:
         '将恢复所有分类的默认设置。收藏、观看记录、已下载的视频和目录权限都会保留。',
+      slideConfirm: {
+        label: '滑动恢复默认设置',
+        pendingLabel: '正在恢复…',
+        successLabel: '已恢复默认',
+        errorLabel: '恢复失败，请重试',
+      },
       action: () => {
         try {
           resetLocalSettings();
           setNotice('已恢复默认设置');
-        } catch {
+          toast.success('已恢复全部默认设置');
+        } catch (err) {
           setNotice('恢复失败，请检查浏览器存储权限');
+          toast.error('恢复失败，请检查浏览器存储权限');
+          throw err;
         }
       },
     });
@@ -632,22 +704,26 @@ export function LocalSettingsPanel({
                           </li>
                         ))}
                       </ol>
-                      <button
-                        className='ls-text-button'
-                        onClick={() => {
-                          update(
-                            'homeModules',
-                            DEFAULT_HOME_MODULES.map((module) => ({
-                              ...module,
-                            }))
-                          );
-                          update('homeBannerEnabled', true);
-                          update('homeBannerHeightScale', '1');
-                          update('homeContinueWatchingEnabled', true);
-                        }}
-                      >
-                        恢复首页布局
-                      </button>
+                      <div className='ls-section-action'>
+                        <GlassButton
+                          material='clear'
+                          size='sm'
+                          onClick={() => {
+                            update(
+                              'homeModules',
+                              DEFAULT_HOME_MODULES.map((module) => ({
+                                ...module,
+                              }))
+                            );
+                            update('homeBannerEnabled', true);
+                            update('homeBannerHeightScale', '1');
+                            update('homeContinueWatchingEnabled', true);
+                            toast.success('已恢复首页默认布局');
+                          }}
+                        >
+                          恢复首页布局
+                        </GlassButton>
+                      </div>
                     </SettingSection>
                   </>
                 )}
@@ -675,13 +751,15 @@ export function LocalSettingsPanel({
                             ['resolution', '分辨率优先'],
                             ['speed', '网速优先'],
                           ])}
-                          {number(
+                          {slider(
                             'speedTestTimeout',
                             '换源测速超时',
                             '只影响换源面板；自动优选仍使用 4 秒超时。',
                             4,
                             30,
-                            1000
+                            1,
+                            1000,
+                            '秒'
                           )}
                         </>
                       )}
@@ -731,17 +809,25 @@ export function LocalSettingsPanel({
                       )}
                     </SettingSection>
                     <SettingSection title='快捷操作'>
-                      {number(
+                      {slider(
                         'seekStepSeconds',
                         '方向键快进 / 后退',
                         '普通播放页按 ← / → 的跳转时长。',
-                        1
+                        1,
+                        60,
+                        1,
+                        1,
+                        '秒'
                       )}
-                      {number(
+                      {slider(
                         'quickForwardSeconds',
                         '快捷快进',
                         '普通播放页按 P 或点击快捷快进按钮的跳转时长。',
-                        1
+                        1,
+                        300,
+                        1,
+                        1,
+                        '秒'
                       )}
                     </SettingSection>
                     <SettingSection title='电视直播'>
@@ -802,31 +888,41 @@ export function LocalSettingsPanel({
                           <span>当前占用</span>
                           <strong>{cacheSize}</strong>
                         </div>
-                        <button
-                          className='ls-button'
+                        <GlassButton
+                          material='clear'
+                          size='sm'
                           disabled={cacheBusy}
                           onClick={() =>
                             setConfirm({
                               title: '清除弹幕缓存？',
                               message:
                                 '只清除本机已缓存的弹幕，不影响影片、收藏和观看记录。',
-                              action: () => {
+                              slideConfirm: {
+                                label: '滑动清除弹幕缓存',
+                                pendingLabel: '正在清除…',
+                                successLabel: '已清除缓存',
+                                errorLabel: '清除失败，请重试',
+                              },
+                              action: async () => {
                                 setCacheBusy(true);
-                                void clearAllDanmakuCache()
-                                  .then(() => {
-                                    setCacheSize('0 B');
-                                    setNotice('弹幕缓存已清除');
-                                  })
-                                  .catch(() =>
-                                    setNotice('清除失败，请稍后重试')
-                                  )
-                                  .finally(() => setCacheBusy(false));
+                                try {
+                                  await clearAllDanmakuCache();
+                                  setCacheSize('0 B');
+                                  setNotice('弹幕缓存已清除');
+                                  toast.success('弹幕缓存已清除');
+                                } catch (err) {
+                                  setNotice('清除失败，请稍后重试');
+                                  toast.error('清除弹幕缓存失败，请稍后重试');
+                                  throw err;
+                                } finally {
+                                  setCacheBusy(false);
+                                }
                               },
                             })
                           }
                         >
                           {cacheBusy ? '清除中…' : '清除缓存'}
-                        </button>
+                        </GlassButton>
                       </div>
                     </SettingSection>
                   </>
@@ -834,31 +930,35 @@ export function LocalSettingsPanel({
                 {category === 'downloads' && (
                   <>
                     <SettingSection title='下载任务'>
-                      {number(
+                      {slider(
                         'maxConcurrentDownloads',
                         '同时下载任务',
                         '限制同时进行的任务数量，新任务或队列调度时生效。',
                         1,
                         10,
                         1,
+                        1,
                         '个'
                       )}
-                      {number(
+                      {slider(
                         'downloadThreadsPerTask',
                         '单任务分片并发',
                         '每个任务并行下载的分片数。手机建议适当降低，避免占满连接和内存。',
                         1,
                         32,
                         1,
+                        1,
                         '个'
                       )}
-                      {number(
+                      {slider(
                         'downloadSegmentTimeout',
                         '分片超时',
                         '超时后按当前分片重试策略处理，下一次启动任务生效。',
                         30,
                         300,
-                        1000
+                        5,
+                        1000,
+                        '秒'
                       )}
                       {select(
                         'downloadMode',
@@ -897,16 +997,18 @@ export function LocalSettingsPanel({
                           <div className='ls-inline-actions'>
                             {directory.name &&
                               directory.permission !== 'granted' && (
-                                <button
-                                  className='ls-button'
+                                <GlassButton
+                                  material='clear'
+                                  size='sm'
                                   disabled={directoryBusy}
                                   onClick={() => void changeDirectory(true)}
                                 >
                                   重新授权
-                                </button>
+                                </GlassButton>
                               )}
-                            <button
-                              className='ls-button'
+                            <GlassButton
+                              material='clear'
+                              size='sm'
                               disabled={directoryBusy}
                               onClick={() => void changeDirectory()}
                             >
@@ -915,7 +1017,7 @@ export function LocalSettingsPanel({
                                 : directory.name
                                 ? '更换目录'
                                 : '选择目录'}
-                            </button>
+                            </GlassButton>
                           </div>
                         </div>
                         {storageError && (
@@ -951,19 +1053,23 @@ export function LocalSettingsPanel({
                         </>
                       )}
                       <div className='ls-inline-actions'>
-                        <button
-                          className='ls-button ls-button-primary'
+                        <GlassButton
+                          material='tinted'
+                          size='md'
+                          className='bg-apex-action text-apex-action-ink'
+                          icon={<HardDrive aria-hidden='true' />}
+                          iconPosition='start'
                           onClick={onOpenDownloads}
                         >
-                          <HardDrive size={16} />
                           管理下载文件
-                        </button>
-                        <button
-                          className='ls-text-button'
+                        </GlassButton>
+                        <GlassButton
+                          material='clear'
+                          size='md'
                           onClick={() => void refreshStorage()}
                         >
                           刷新状态
-                        </button>
+                        </GlassButton>
                       </div>
                     </SettingSection>
                   </>
@@ -1082,16 +1188,26 @@ export function LocalSettingsPanel({
                             value={worker.preview}
                             rows={5}
                           />
-                          <button
-                            className='ls-button'
+                          <GlassButton
+                            material='clear'
+                            size='sm'
                             onClick={() =>
-                              void worker.copyScript()
-                                .then((copied) => { if (copied) setNotice('代理脚本已复制'); })
-                                .catch(() => setNotice('复制失败，请手动选择脚本复制'))
+                              void worker
+                                .copyScript()
+                                .then((copied) => {
+                                  if (copied) {
+                                    setNotice('代理脚本已复制');
+                                    toast.success('代理脚本已复制');
+                                  }
+                                })
+                                .catch(() => {
+                                  setNotice('复制失败，请手动选择脚本复制');
+                                  toast.error('复制失败，请手动选择脚本复制');
+                                })
                             }
                           >
                             {worker.copyLabel}
-                          </button>
+                          </GlassButton>
                         </details>
                       </div>
                     </details>
@@ -1101,14 +1217,18 @@ export function LocalSettingsPanel({
             </div>
           </div>
           <footer className='ls-footer'>
-            <button
-              className='ls-text-button ls-reset-mobile'
-              disabled={sync.busy}
-              onClick={confirmReset}
-            >
-              <RotateCcw size={14} />
-              恢复默认
-            </button>
+            <div className='ls-reset-mobile'>
+              <GlassButton
+                material='clear'
+                size='sm'
+                icon={<RotateCcw aria-hidden='true' />}
+                iconPosition='start'
+                disabled={sync.busy}
+                onClick={confirmReset}
+              >
+                恢复默认
+              </GlassButton>
+            </div>
             <div className='ls-save-state'>
               <Check size={15} aria-hidden='true' />
               <span>
@@ -1121,8 +1241,12 @@ export function LocalSettingsPanel({
             </div>
             {sync.available && (
               <div className='ls-inline-actions'>
-                <button
-                  className='ls-text-button'
+                <GlassButton
+                  material='tinted'
+                  size='sm'
+                  className='bg-apex-action text-apex-action-ink'
+                  icon={<Cloud aria-hidden='true' />}
+                  iconPosition='start'
                   disabled={sync.busy}
                   onClick={() =>
                     setConfirm({
@@ -1135,11 +1259,11 @@ export function LocalSettingsPanel({
                     })
                   }
                 >
-                  <Cloud size={15} />
                   {sync.busy ? '同步中…' : '备份'}
-                </button>
-                <button
-                  className='ls-text-button'
+                </GlassButton>
+                <GlassButton
+                  material='clear'
+                  size='sm'
                   disabled={sync.busy}
                   onClick={() =>
                     setConfirm({
@@ -1153,7 +1277,7 @@ export function LocalSettingsPanel({
                   }
                 >
                   恢复
-                </button>
+                </GlassButton>
               </div>
             )}
             {(notice || sync.message) && (
@@ -1167,7 +1291,7 @@ export function LocalSettingsPanel({
           </footer>
           <Dialog
             open={Boolean(confirm)}
-            onClose={() => setConfirm(null)}
+            onClose={closeConfirm}
             className='ls-confirm-dialog'
           >
             <DialogBackdrop transition className='ls-backdrop' />
@@ -1175,25 +1299,67 @@ export function LocalSettingsPanel({
               <DialogPanel transition className='ls-confirm'>
                 <DialogTitle>{activeConfirm?.title}</DialogTitle>
                 <p>{activeConfirm?.message}</p>
-                <div className='ls-inline-actions'>
-                  <button
-                    className='ls-button'
-                    data-autofocus
-                    onClick={() => setConfirm(null)}
-                  >
-                    取消
-                  </button>
-                  <button
-                    className='ls-button ls-button-primary'
-                    onClick={() => {
-                      const action = confirm?.action;
-                      setConfirm(null);
-                      action?.();
-                    }}
-                  >
-                    确认
-                  </button>
-                </div>
+                {activeConfirm?.slideConfirm ? (
+                  <div className='ls-confirm-slide-stack'>
+                    <GlassSlideToConfirm
+                      key={activeConfirm.title}
+                      size='sm'
+                      fillClassName='bg-apex-action text-apex-action-ink'
+                      className='w-full'
+                      pendingLabel={activeConfirm.slideConfirm.pendingLabel}
+                      successLabel={activeConfirm.slideConfirm.successLabel}
+                      errorLabel={activeConfirm.slideConfirm.errorLabel}
+                      onConfirm={async () => {
+                        const target = confirm;
+                        await target?.action();
+                        if (confirmCloseTimerRef.current !== null) {
+                          window.clearTimeout(confirmCloseTimerRef.current);
+                        }
+                        confirmCloseTimerRef.current = window.setTimeout(() => {
+                          confirmCloseTimerRef.current = null;
+                          setConfirm((currentConfirm) =>
+                            currentConfirm === target ? null : currentConfirm
+                          );
+                        }, 700);
+                      }}
+                    >
+                      {activeConfirm.slideConfirm.label}
+                    </GlassSlideToConfirm>
+                    <div className='ls-confirm-slide-cancel'>
+                      <GlassButton
+                        size='sm'
+                        material='clear'
+                        data-autofocus=''
+                        onClick={closeConfirm}
+                      >
+                        取消
+                      </GlassButton>
+                    </div>
+                  </div>
+                ) : (
+                  <div className='ls-inline-actions'>
+                    <GlassButton
+                      size='md'
+                      material='clear'
+                      data-autofocus=''
+                      onClick={closeConfirm}
+                    >
+                      取消
+                    </GlassButton>
+                    <GlassButton
+                      size='md'
+                      material='tinted'
+                      className='bg-apex-action text-apex-action-ink'
+                      onClick={() => {
+                        const action = confirm?.action;
+                        closeConfirm();
+                        void action?.();
+                      }}
+                    >
+                      确认
+                    </GlassButton>
+                  </div>
+                )}
               </DialogPanel>
             </div>
           </Dialog>

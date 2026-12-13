@@ -214,20 +214,14 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .f1-auth-split .ptv-login-eyebrow { color: var(--ptv-accent); letter-spacing: .16em; }
 .f1-auth-split .ptv-field-control { min-height: 52px; border-radius: var(--f1-radius-sm); background: var(--glass-inner-bg); border-color: var(--glass-border); }
 .f1-auth-split .ptv-field-control:focus-within { background: var(--glass-hover-row); border-color: var(--ptv-accent); }
-.f1-auth-split .ptv-auth-panel button.ptv-login-submit { border-radius: var(--f1-cta-radius); }
-.f1-auth-split .ptv-login-submit::before { display: none; }
-.f1-auth-split .ptv-login-alt { background: var(--glass-inner-bg); border-color: var(--glass-border); border-radius: var(--f1-cta-radius); }
-@media (hover: hover) and (pointer: fine) {
-  .f1-auth-split .ptv-login-alt:not(:disabled):hover { background: var(--glass-hover-row); border-color: var(--ptv-accent); color: var(--ptv-accent); }
-}
 .f1-auth-split .ptv-turnstile { background: var(--glass-inner-bg); border-color: var(--glass-border); }
 .f1-auth-split .ptv-login-divider::before, .f1-auth-split .ptv-login-divider::after { background: var(--glass-border); }
 .f1-auth-split form label:not(.ptv-switch) { color: var(--ptv-text); }
-.f1-auth-split form .sr-only { position: static; display: block; width: auto; height: auto; padding: 0; margin: 0 0 8px; overflow: visible; clip: auto; white-space: normal; font-size: 13px; font-weight: 600; }
+.f1-auth-split form label.sr-only { position: static; display: block; width: auto; height: auto; padding: 0; margin: 0 0 8px; overflow: visible; clip: auto; white-space: normal; font-size: 13px; font-weight: 600; }
 .f1-auth-split .ptv-login-brand { text-align: left; align-items: flex-start; }
 .f1-auth-split .ptv-login-panel > h1 { text-align: left; color: var(--ptv-text); font-size: 30px; font-family: var(--f1-display); }
 .f1-auth-split .ptv-login-panel > h1 + p { text-align: left; color: var(--ptv-muted); }
-.f1-auth-split form input { min-height: 50px; font-size: 16px; }
+.f1-auth-split form input:not([type='checkbox']):not([type='radio']) { min-height: 50px; font-size: 16px; }
 .f1-auth-split .relative > input:not([type='checkbox']):not([type='radio']) { border: 1px solid var(--glass-border); border-radius: var(--f1-radius-sm); background-color: var(--glass-inner-bg); box-shadow: none; }
 .f1-auth-split .relative > input:not([type='checkbox']):not([type='radio']):focus { border-color: var(--ptv-accent); background-color: var(--glass-hover-row); box-shadow: 0 0 0 3px rgb(var(--apex-accent-rgb) / 0.16); }
 .f1-qr-login { display: grid; align-content: center; }
@@ -506,7 +500,6 @@ html[data-moontvplus] :is(.ptv-account-menu,.ptv-personal-center,.ptv-tv-access,
 .f1-auth-split .ptv-login-brand h1, .f1-auth-split .ptv-login-panel > h1 { font-size: 24px; font-weight: 700; line-height: 1.25; }
 .f1-auth-split .ptv-login-subtitle { margin-top: 4px; font-size: 13.5px; }
 .f1-auth-split .ptv-field-label > span { display: none; }
-.f1-auth-split .ptv-auth-panel button.ptv-login-submit { min-height: 50px; border-radius: var(--f1-cta-radius); }
 @media (min-width: 1024px) {
   .ptv-auth.f1-auth-split {
     grid-template-columns: minmax(360px, 460px) minmax(360px, 440px);
