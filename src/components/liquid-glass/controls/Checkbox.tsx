@@ -59,7 +59,7 @@ export function useGlassCap({
   const sim = useRef({ fill: { x: on ? 1 : 0, v: 0 } as Spring, press: { x: 0, v: 0 } as Spring })
   const size = { width: (BOX + MARGIN.x * 2) * unit, height: (BOX + MARGIN.top + MARGIN.bottom) * unit }
 
-  const { canvasRef } = useGlassCanvas({
+  const { canvasRef, unavailable } = useGlassCanvas({
     ...size,
     unit,
     cursorLight: true,
@@ -100,6 +100,27 @@ export function useGlassCap({
       return { ...lens, x: MARGIN.x + BOX / 2, y: MARGIN.top + BOX / 2, stretchX: 1, stretchY: 1, shiftX: 0 }
     },
   })
+
+  if (unavailable) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-colors duration-150 motion-reduce:transition-none ${
+          on ? '' : 'bg-black/10 ring-1 ring-inset ring-black/15 dark:bg-white/10 dark:ring-white/20'
+        }`}
+        style={{
+          borderRadius: (radius / BOX) * box,
+          ...(on ? { backgroundColor: color ?? 'var(--ptv-action, #3291FF)' } : {}),
+        }}
+      >
+        {on && (
+          <svg width={box * 0.65} height={box * 0.65} viewBox="0 0 16 16" fill="none">
+            <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </span>
+    )
+  }
 
   const canvas: ReactNode = (
     <canvas

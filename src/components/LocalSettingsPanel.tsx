@@ -382,6 +382,9 @@ export function LocalSettingsPanel({
     >
       <div className='ls-switch-slot'>
         <Switch
+          id={id(key)}
+          aria-labelledby={`${id(key)}-label`}
+          aria-describedby={description ? `${id(key)}-help` : undefined}
           checked={invert ? !settings[key] : Boolean(settings[key])}
           onChange={(checked) => update(key, invert ? !checked : checked)}
           label=''

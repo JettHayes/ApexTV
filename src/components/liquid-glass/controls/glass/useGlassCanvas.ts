@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { GlassViewHandle, GlassViewSpec, GlassViewStats } from './runtime'
 
@@ -13,6 +13,7 @@ export function useGlassCanvas(spec: GlassViewSpec) {
   const specRef = useRef(spec)
   specRef.current = spec
   const handle = useRef<GlassViewHandle | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -26,7 +27,10 @@ export function useGlassCanvas(spec: GlassViewSpec) {
         if (disposed) view.dispose()
         else handle.current = view
       })
-      .catch((error) => console.warn('Liquid glass renderer unavailable', error))
+      .catch((error) => {
+        console.warn('Liquid glass renderer unavailable', error)
+        if (!disposed) setUnavailable(true)
+      })
     return () => {
       disposed = true
       handle.current?.dispose()
@@ -42,5 +46,5 @@ export function useGlassCanvas(spec: GlassViewSpec) {
   const invalidate = useCallback(() => handle.current?.invalidate(), [])
   /** Running totals of GPU passes for this canvas (zero until the renderer is up). */
   const stats = useCallback((): GlassViewStats => handle.current?.stats() ?? { renders: 0, ms: 0 }, [])
-  return { canvasRef, invalidate, stats }
+  return { canvasRef, invalidate, stats, unavailable }
 }

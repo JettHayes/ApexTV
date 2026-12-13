@@ -12,6 +12,10 @@ import { useGlassCanvas } from './glass/useGlassCanvas'
 import { focusRing, useSyncedState, type Theme } from './shared'
 
 export type SwitchProps = {
+  id?: string
+  'aria-label'?: string
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
   checked?: boolean
   onChange?: (checked: boolean) => void
   label?: string
@@ -40,6 +44,10 @@ const heights = { sm: 22, md: 28, lg: 36 }
 const FLICK = { speed: 0.11, window: 80 }
 
 export function Switch({
+  id: providedId,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
   checked = false,
   onChange,
   label = 'Notifications',
@@ -54,7 +62,8 @@ export function Switch({
   refraction = 26,
   knobBounce = 0.3,
 }: SwitchProps) {
-  const id = useId()
+  const generatedId = useId()
+  const controlId = providedId ?? generatedId
   const [on, setOn] = useSyncedState(checked, onChange)
   const unit = heights[size] / TRACK.h
   const w = TRACK.w * unit
@@ -71,7 +80,7 @@ export function Switch({
   const drag = useRef<{ id: number; startX: number; startPos: number; moved: boolean; trail: { x: number; t: number }[] } | null>(null)
   const pointerToggled = useRef(false)
 
-  const { canvasRef } = useGlassCanvas({
+  const { canvasRef, unavailable } = useGlassCanvas({
     width: (TRACK.w + MARGIN.x * 2) * unit,
     height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
     unit,
@@ -159,7 +168,10 @@ export function Switch({
 
   const control = (
     <SwitchControl
-      id={id}
+      id={controlId}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
       checked={on}
       // Pointer presses toggle on pointerup; keyboard and label clicks only arrive here.
       onCheckedChange={(next, details) => {
@@ -176,17 +188,38 @@ export function Switch({
       className={`relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
       style={{ width: w, height: h }}
     >
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute"
-        style={{
-          left: -MARGIN.x * unit,
-          top: -MARGIN.top * unit,
-          width: (TRACK.w + MARGIN.x * 2) * unit,
-          height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
-        }}
-      />
+      {unavailable ? (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 rounded-full transition-colors duration-200 motion-reduce:transition-none ${
+            on ? '' : theme === 'dark' ? 'bg-[#34353b]' : theme === 'light' ? 'bg-[#c6c5c9]' : 'bg-[#c6c5c9] dark:bg-[#34353b]'
+          }`}
+          style={on ? { backgroundColor: color ?? 'var(--ptv-action, #3291FF)' } : undefined}
+        >
+          <span
+            className="pointer-events-none absolute rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.22)] ring-1 ring-black/10 transition-transform duration-200 ease-out motion-reduce:transition-none"
+            style={{
+              width: KNOB.w * unit,
+              height: KNOB.h * unit,
+              top: PAD * unit,
+              left: PAD * unit,
+              transform: `translateX(${on ? travel * unit : 0}px)`,
+            }}
+          />
+        </span>
+      ) : (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute"
+          style={{
+            left: -MARGIN.x * unit,
+            top: -MARGIN.top * unit,
+            width: (TRACK.w + MARGIN.x * 2) * unit,
+            height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
+          }}
+        />
+      )}
     </SwitchControl>
   )
 
@@ -195,7 +228,7 @@ export function Switch({
   return (
     <div data-theme={theme} className={`inline-flex items-center gap-3 ${labelSide === 'left' ? 'flex-row-reverse' : ''}`}>
       {control}
-      <label htmlFor={id} className="relative flex cursor-pointer flex-col select-none">
+      <label htmlFor={controlId} className="relative flex cursor-pointer flex-col select-none">
         <span className="text-[13px] font-medium text-neutral-900 dark:text-white">{label}</span>
         {description && <span className="text-[12px] text-neutral-500">{description}</span>}
       </label>
