@@ -105,7 +105,7 @@ export function RangeSlider({
     return { lens, x: Math.min(length - inset, Math.max(inset, s.value.x * length - PRESS_LEAD * scale * pc)) }
   }
 
-  const { canvasRef } = useGlassCanvas({
+  const { canvasRef, unavailable } = useGlassCanvas({
     width: areaW + MARGIN.x * 2 * unit,
     height: (MARGIN.top + MARGIN.bottom) * unit,
     unit,
@@ -165,6 +165,7 @@ export function RangeSlider({
     e.currentTarget.setPointerCapture(e.pointerId)
     sim.current.pressed = true
     const x = localX(e)
+    if (unavailable) sim.current.value.x = fraction
     const { lens, x: gx } = glassCenter()
     let start = fraction
     // Clicked the track rather than the glass: jump there, then drag relative to it.
@@ -219,17 +220,46 @@ export function RangeSlider({
           className="relative flex-1 cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full select-none active:cursor-grabbing has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[#3291FF]"
           style={{ height: areaH }}
         >
-          <canvas
-            ref={canvasRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute"
-            style={{
-              left: -MARGIN.x * unit,
-              top: areaH / 2 - MARGIN.top * unit,
-              width: areaW + MARGIN.x * 2 * unit,
-              height: (MARGIN.top + MARGIN.bottom) * unit,
-            }}
-          />
+          {unavailable ? (
+            <>
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full ${
+                  theme === 'dark' ? 'bg-[#34353b]' : theme === 'light' ? 'bg-[#c6c5c9]' : 'bg-[#c6c5c9] dark:bg-[#34353b]'
+                }`}
+                style={{ height: trackHeights[size] }}
+              >
+                <span
+                  className="block h-full rounded-full"
+                  style={{
+                    width: `${fraction * 100}%`,
+                    backgroundColor: color ?? 'var(--ptv-action, #3291FF)',
+                  }}
+                />
+              </span>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.22)] ring-1 ring-black/10"
+                style={{
+                  width: REST.w * unit,
+                  height: REST.h * unit,
+                  left: `calc(${fraction * 100}% + ${(0.5 - fraction) * REST.w * unit}px)`,
+                }}
+              />
+            </>
+          ) : (
+            <canvas
+              ref={canvasRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute"
+              style={{
+                left: -MARGIN.x * unit,
+                top: areaH / 2 - MARGIN.top * unit,
+                width: areaW + MARGIN.x * 2 * unit,
+                height: (MARGIN.top + MARGIN.bottom) * unit,
+              }}
+            />
+          )}
           {/* The thumb carries the input that takes focus; the canvas draws the glass. */}
           <SliderThumb className="pointer-events-none size-px" />
         </SliderTrack>
