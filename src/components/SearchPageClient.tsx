@@ -52,6 +52,7 @@ import AcgSearch from '@/components/AcgSearch';
 import CapsuleSwitch from '@/components/CapsuleSwitch';
 import ContinueWatching from '@/components/ContinueWatching';
 import ImageViewer from '@/components/ImageViewer';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import { useLocalSetting } from '@/hooks/useLocalSetting';
 import { usePresence } from '@/hooks/usePresence';
 import { LOCAL_SETTINGS_CHANGED, readLocalSetting } from '@/lib/local-settings';
@@ -2013,7 +2014,17 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                 </section>
               )}
             </div>
-            <button type='submit' className='ptv-search-submit'><Search size={17} aria-hidden /><span>搜索</span></button>
+            <GlassButton
+              type='submit'
+              material='tinted'
+              size='lg'
+              icon={<Search aria-hidden='true' />}
+              iconPosition='start'
+              aria-label='搜索'
+              className='f1-search-submit-btn bg-apex-action text-apex-action-ink w-12 !px-0 md:w-auto md:!px-6'
+            >
+              <span className='hidden md:inline'>搜索</span>
+            </GlassButton>
           </form>
 
           <div className='f1-search-mode-bar'>
@@ -2253,26 +2264,48 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                       </h2>
                     </div>
                     <div className='f1-search-result-actions flex shrink-0 items-center gap-2'>
-                      <div className='f1-search-view-switch' role='group' aria-label='结果显示方式'>
-                        <button type='button' onClick={() => setResultDisplayMode('card')} aria-pressed={resultDisplayMode === 'card'} aria-label='切换为卡片视图'><Grid2x2 size={17} aria-hidden /><span>卡片</span></button>
-                        <button type='button' onClick={() => setResultDisplayMode('list')} aria-pressed={resultDisplayMode === 'list'} aria-label='切换为列表视图'><List size={17} aria-hidden /><span>列表</span></button>
-                      </div>
+                      <GlassTabs<'card' | 'list'>
+                        size='sm'
+                        aria-label='结果显示方式'
+                        value={resultDisplayMode}
+                        onValueChange={setResultDisplayMode}
+                        className='f1-search-view-tabs'
+                        options={[
+                          {
+                            value: 'card',
+                            label: '卡片',
+                            icon: <Grid2x2 aria-hidden='true' />,
+                            'aria-label': '切换为卡片视图',
+                          },
+                          {
+                            value: 'list',
+                            label: '列表',
+                            icon: <List aria-hidden='true' />,
+                            'aria-label': '切换为列表视图',
+                          },
+                        ]}
+                      />
                       {searchQuery && (
-                        <button
+                        <GlassButton
+                          size='sm'
+                          material='clear'
+                          tint={0.3}
                           onClick={() => {
                             setForceRefresh(true);
                           }}
                           disabled={isLoading}
-                          className='flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-3 py-1.5 text-sm font-medium text-apex-muted transition-colors hover:border-apex-accent hover:bg-apex-selected hover:text-apex-accent disabled:cursor-not-allowed disabled:opacity-50'
+                          icon={
+                            <RefreshCw
+                              aria-hidden='true'
+                              className={isLoading ? 'animate-spin' : ''}
+                            />
+                          }
+                          iconPosition='start'
+                          className='f1-search-refresh-btn w-8 !px-0 md:w-auto md:!px-4'
                           aria-label='强制刷新搜索结果'
                         >
-                          <RefreshCw
-                            className={`h-4 w-4 ${
-                              isLoading ? 'animate-spin' : ''
-                            }`}
-                          />
-                          <span>刷新</span>
-                        </button>
+                          <span className='hidden md:inline'>刷新</span>
+                        </GlassButton>
                       )}
                     </div>
                   </div>
@@ -2700,18 +2733,26 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
       )}
 
       {/* 返回顶部悬浮按钮 */}
-      <button
-        type='button'
-        onClick={scrollToTop}
-        className={`fixed bottom-20 md:bottom-6 right-6 z-[500] w-12 h-12 rounded-full border border-apex-action/30 bg-apex-action text-apex-action-ink shadow-lg transition-[opacity,transform,background-color,border-color] duration-200 ease-[var(--f1-ease-enter)] hover:bg-apex-action-hover hover:border-apex-action-hover active:scale-95 flex items-center justify-center group ${
+      <div
+        className={`fixed bottom-20 md:bottom-6 right-6 z-[500] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
           showBackToTop
-            ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
-            : 'opacity-0 translate-y-3 scale-95 pointer-events-none'
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 translate-y-3 pointer-events-none'
         }`}
-        aria-label='返回顶部'
       >
-        <ChevronUp className='w-6 h-6 transition-transform duration-150 group-hover:-translate-y-0.5' />
-      </button>
+        <GlassButton
+          type='button'
+          size='lg'
+          material='tinted'
+          onClick={scrollToTop}
+          tabIndex={showBackToTop ? 0 : -1}
+          aria-hidden={!showBackToTop}
+          className='w-12 !px-0 bg-apex-action text-apex-action-ink group'
+          aria-label='返回顶部'
+        >
+          <ChevronUp aria-hidden='true' className='transition-transform duration-150 group-hover:-translate-y-0.5' />
+        </GlassButton>
+      </div>
     </PageLayout>
   );
 }

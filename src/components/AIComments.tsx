@@ -1,9 +1,10 @@
 'use client';
 
-import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
-
-
 import { useCallback, useEffect, useState } from 'react';
+
+import { GlassActionButton } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
+import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 interface AIComment {
   id: string;
@@ -55,11 +56,18 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
         throw new Error(data.error || '生成AI评论失败');
       }
 
-      console.log('AI评论生成成功:', data.comments?.length ?? 0);
-      setComments(data.comments || []);
+      const nextComments: AIComment[] = data.comments || [];
+      console.log('AI评论生成成功:', nextComments.length);
+      setComments(nextComments);
+      setHasStartedLoading(true);
+      toast.success(`已生成 ${nextComments.length} 条 AI 评论`);
     } catch (err) {
       reportAppError(err, "生成AI评论失败");
-      setError(formatAppError(err, "AI 请求"));
+      const errorMessage = formatAppError(err, "AI 请求");
+      setError(errorMessage);
+      setHasStartedLoading(true);
+      toast.error(errorMessage);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -75,13 +83,12 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
 
   const startLoading = () => {
     console.log('开始生成AI评论');
-    setHasStartedLoading(true);
-    fetchComments();
+    return fetchComments();
   };
 
   const regenerate = () => {
     console.log('重新生成AI评论');
-    fetchComments();
+    return fetchComments();
   };
 
   // 星级渲染
@@ -104,7 +111,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
     );
   };
 
-  // 初始状态：显示生成按钮
+  // 初始状态：显示液态生成按钮（生成中保持挂载以展示水滴融合与加载动画）
   if (!hasStartedLoading) {
     return (
       <div className='flex flex-col items-center justify-center py-12'>
@@ -127,50 +134,54 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
             基于影片信息和网络资料生成
           </p>
         </div>
-        <button
-          onClick={startLoading}
-          className='px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:scale-[0.98] transition-[background-color,transform] duration-150 flex items-center gap-2'
+        <GlassActionButton
+          material='tinted'
+          size='md'
+          className='bg-apex-action text-apex-action-ink'
+          pendingLabel='正在生成…'
+          successLabel='已生成'
+          errorLabel='重试生成'
+          resetAfter={2000}
+          resetKey={movieName}
+          onAction={startLoading}
         >
-          <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-            <path
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              strokeWidth={2}
-              d='M13 10V3L4 14h7v7l9-11h-7z'
-            />
-          </svg>
           生成AI评论
-        </button>
-      </div>
-    );
-  }
-
-  if (loading && comments.length === 0) {
-    return (
-      <div className='flex flex-col items-center justify-center py-12'>
-        <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mb-3'></div>
-        <span className='text-gray-600 dark:text-gray-400'>AI正在生成评论...</span>
-        <span className='text-xs text-gray-500 dark:text-gray-500 mt-2'>
-          这可能需要几秒钟
-        </span>
+        </GlassActionButton>
+        {loading && (
+          <span className='text-xs text-gray-500 dark:text-gray-500 mt-3'>
+            这可能需要几秒钟
+          </span>
+        )}
       </div>
     );
   }
 
   if (error && comments.length === 0) {
     return (
-      <div className='text-center py-12'>
+      <div className='flex flex-col items-center text-center py-12'>
         <div className='text-red-500 mb-2'>❌</div>
         <p className='text-gray-600 dark:text-gray-400 mb-1'>{error}</p>
         <p className='text-xs text-gray-500 dark:text-gray-500 mb-4'>
           请检查管理面板的AI配置是否正确
         </p>
-        <button
-          onClick={startLoading}
-          className='px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:scale-[0.98] transition-[background-color,transform] duration-150'
+        <GlassActionButton
+          material='tinted'
+          size='md'
+          className='bg-apex-action text-apex-action-ink'
+          pendingLabel='正在生成…'
+          successLabel='已生成'
+          errorLabel='重试'
+          resetAfter={2000}
+          resetKey={movieName}
+          onAction={startLoading}
         >
           重试
-        </button>
+        </GlassActionButton>
+        {loading && (
+          <span className='text-xs text-gray-500 dark:text-gray-500 mt-3'>
+            这可能需要几秒钟
+          </span>
+        )}
       </div>
     );
   }
@@ -178,30 +189,23 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
   return (
     <div className='f1-ai-comments space-y-4'>
       {/* 头部统计和操作 */}
-      <div className='flex items-center justify-between'>
+      <div className='flex items-center justify-between gap-3'>
         <div className='text-sm text-gray-600 dark:text-gray-400'>
           已生成 {comments.length} 条AI评论
         </div>
-        <button
-          onClick={regenerate}
-          disabled={loading}
-          className='text-sm px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 active:scale-[0.98] transition-[background-color,transform] duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1'
+        <GlassActionButton
+          material='tinted'
+          size='md'
+          className='bg-apex-action text-apex-action-ink'
+          pendingLabel='正在生成…'
+          successLabel='已生成'
+          errorLabel='重试生成'
+          resetAfter={2000}
+          resetKey={movieName}
+          onAction={regenerate}
         >
-          <svg
-            className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`}
-            fill='none'
-            stroke='currentColor'
-            viewBox='0 0 24 24'
-          >
-            <path
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              strokeWidth={2}
-              d='M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'
-            />
-          </svg>
-          {loading ? '生成中...' : '重新生成'}
-        </button>
+          重新生成
+        </GlassActionButton>
       </div>
 
       {/* 评论列表 */}

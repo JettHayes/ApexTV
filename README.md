@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.7.1-0071E3?style=flat-square" alt="Apex TV 3.7.1"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.8.0-0071E3?style=flat-square" alt="Apex TV 3.8.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-007D78?style=flat-square&amp;logo=react" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
@@ -30,9 +30,9 @@
 
 ---
 
-Apex TV 是一个可自行部署的媒体聚合播放器，基于 [MoonTVPlus](https://github.com/mtvpls/MoonTVPlus) 定制。影视、私人影库、直播、音乐和阅读共用一套界面，也可以用收藏、片单和观看计划整理自己的内容。
+Apex TV 是一个可自行部署的媒体聚合播放器，将影视、私人影库、直播、音乐和阅读整合在同一套界面中，支持通过收藏、片单和观看计划整理个人内容。
 
-项目以 Vercel 为主要部署环境，采用柔光浅色与暗玻璃深色两套主题，结合渐变晕光、半透明浮层和清晰的内容面板，适配电脑、手机、平板和浏览器内的 TV 大屏。
+项目以 Vercel 为主要部署环境，采用柔光浅色与暗玻璃深色两套主题，将三阶毛玻璃容器、全视口弥散光场与 WebGL2 液态玻璃（Liquid Glass）核心交互控件相结合，适配电脑、手机、平板和浏览器内的 TV 大屏。
 
 > [!IMPORTANT]
 > 仓库不附带媒体资源、第三方账号或访问凭据。部署后需要自行配置有权使用的来源与服务。
@@ -63,7 +63,7 @@ Apex TV 是一个可自行部署的媒体聚合播放器，基于 [MoonTVPlus](h
 
 首页以影院画幅轮播与联动胶片选片条展示影片，搭配继续观看、编辑精选、今日热门榜单、番剧时刻表和即将上映。搜索使用独立工作台；桌面端通过顶部悬浮导航与分组下拉菜单访问各模块，账号、外观和通知入口集中在右侧。播放与直播页采用双栏布局，手机保留底部导航，平板根据可用宽度调整列表、面板与播放器，Web TV 提供大屏页面与遥控器导航。
 
-主界面默认跟随系统浅色／深色模式，可通过外观菜单在当前会话内切换跟随系统、浅色或深色。浅色以冷蓝、淡紫柔光搭配蓝色操作按钮，深色以珊瑚、暗紫晕光搭配暗玻璃浮层；两套主题共用排版与布局，字体优先使用设备系统字体。自定义背景可按需设置，阅读器保留独立的纸色和排版。支持的浏览器使用整页主题切换动画，并尊重“减少动态效果”设置。
+主界面默认跟随系统浅色／深色模式，可通过外观菜单在当前会话内切换跟随系统、浅色或深色。浅色以冷蓝、淡紫柔光搭配苹果蓝操作按钮，深色以珊瑚、暗紫晕光搭配暗玻璃浮层；导航入口、榜单与搜索切换透镜、开关滑块、液态提示、滑动确认与登录扫屏转场采用 WebGL2 液态玻璃实时折射（不支持 WebGL2 时自动保持 CSS 毛玻璃回退）。两套主题共用排版与布局，字体优先使用设备系统字体；自定义背景可按需设置，阅读器保留独立的纸色和排版，并尊重“减少动态效果”设置。
 
 视频编码、自动播放、画中画、超分和外部播放器唤起能力取决于设备与浏览器。PWA 可安装到设备，但安装本身不会下载媒体内容。
 
@@ -166,10 +166,5 @@ pnpm install --frozen-lockfile
 Apex TV 中由 [JettHayes](https://github.com/JettHayes) 创作的原创新增与修改部分 © 2026 JettHayes。本项目在上游授权范围内采用 **[CC BY-NC-SA 4.0](LICENSE)**；允许非商业使用、修改与分享，须遵守署名条件，公开分享衍生作品时须采用相同或兼容的许可证。
 
 感谢 [MoonTVPlus](https://github.com/mtvpls/MoonTVPlus) 和原始上游 [MoonTV / LunaTV](https://github.com/MoonTechLab/LunaTV)（© 2025 MoonTV & Contributors）提供基础实现。Apex TV 已对其进行定制和扩展。原有代码及第三方内容的权利归各自权利人所有；已有的独立许可与版权声明继续有效。
-
-- 字幕组件：[JASSUB](https://github.com/ThaUnknown/jassub)（[MIT 许可](public/assets/jassub/LICENSE-JASSUB)）及 [Noto Sans CJK](https://github.com/notofonts/noto-cjk)（[OFL 1.1](public/assets/jassub/LICENSE-NotoSansCJK)）；随附构建产物及其依赖的具体版本与其他许可义务仍需核对。
-- 字体：Chakra Petch、JetBrains Mono、Plus Jakarta Sans 遵循 `src/fonts/f1/` 中各自的 OFL 许可；MiSans 遵循[小米官方许可](https://hyperos.mi.com/font/download)，不属于本项目 CC 授权，现有字体文件的独立再分发授权尚未核实。
-- 赛车图标由 [Icons8](https://icons8.com/) 提供，遵循其[许可条件](https://icons8.com/license)，现有原始图标文件的具体再分发授权尚未核实。
-- 第三方依赖、品牌标志、服务及播放器图标、媒体素材和直接引入的第三方代码（包括 PanCheck）不因本项目许可证而改变其权利或许可；尚未明确的独立授权需另行核对。项目不代表任何第三方官方合作、授权或背书。
 
 <p align="center"><a href="#top">↑ 回到顶部</a></p>

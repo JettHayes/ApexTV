@@ -1,20 +1,24 @@
 'use client';
 
-import { formatAppError } from '@/lib/app-error';
-
-import dynamic from 'next/dynamic';
 import { Bookmark, Check, FolderPlus } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
+
+import { GlassButton } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { usePresence } from '@/hooks/usePresence';
-import { libraryKey } from '@/lib/personal-library';
+import { formatAppError } from '@/lib/app-error';
 import type { LibraryVideo } from '@/lib/personal-library';
+import { libraryKey } from '@/lib/personal-library';
 import {
   loadPersonalLibrary,
   organizeVideo,
   PERSONAL_LIBRARY_UPDATED,
   personalLibrarySnapshot,
 } from '@/lib/personal-library.client';
+
 import './PersonalLibrary.css';
+
 const OrganizeVideoDialog = dynamic(() => import('./OrganizeVideoDialog'), {
   ssr: false,
 });
@@ -31,20 +35,15 @@ export default function PlayerLibraryActions({
     [showLists, setShowLists] = useState(false);
   const [message, setMessage] = useState(''),
     [error, setError] = useState('');
-  const [feedbackCache, setFeedbackCache] = useState<{
-    text: string;
-    isError: boolean;
-  } | null>(null);
+  const [errorCache, setErrorCache] = useState('');
   const feedbackTimerRef = useRef<number | null>(null);
-  const feedbackPresence = usePresence(Boolean(message || error), 130);
+  const errorPresence = usePresence(Boolean(error), 130);
 
   useEffect(() => {
     if (error) {
-      setFeedbackCache({ text: error, isError: true });
-    } else if (message) {
-      setFeedbackCache({ text: message, isError: false });
+      setErrorCache(error);
     }
-  }, [message, error]);
+  }, [error]);
 
   useEffect(() => {
     if (feedbackTimerRef.current !== null) {
@@ -93,6 +92,7 @@ export default function PlayerLibraryActions({
       window.removeEventListener(PERSONAL_LIBRARY_UPDATED, update);
     };
   }, [video.source, video.id]);
+
   async function toggleLater() {
     if (busy) return;
     setBusy(true);
@@ -102,57 +102,58 @@ export default function PlayerLibraryActions({
       const data = await loadPersonalLibrary();
       const wasPlanned = data.entries[libraryKey(video)]?.status === 'later';
       await organizeVideo(video, { status: wasPlanned ? '' : 'later' });
+      const nextMessage = wasPlanned ? '已移出稍后观看' : '已加入稍后观看';
       setPlanned(!wasPlanned);
-      setMessage(wasPlanned ? '已移出稍后观看' : '已加入稍后观看');
-    } catch (error) {
-      setError(formatAppError(error, "影片整理"));
+      setMessage(nextMessage);
+      toast.success(nextMessage);
+    } catch (err) {
+      const errMsg = formatAppError(err, '影片整理');
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setBusy(false);
     }
   }
+
   if (inline) {
-    const activeFeedback = error
-      ? { text: error, isError: true }
-      : message
-        ? { text: message, isError: false }
-        : feedbackCache;
+    const activeError = error || errorCache;
 
     return (
       <>
-        <span className='relative inline-flex items-center flex-shrink-0'>
-          <button
-            type='button'
-            className={
-              'f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0' +
-              (planned ? ' my-planned' : '')
-            }
+        <span className='relative inline-flex items-center gap-2 flex-shrink-0'>
+          <GlassButton
+            size='sm'
+            material={planned ? 'tinted' : 'clear'}
+            className={planned ? 'bg-apex-action text-apex-action-ink' : undefined}
+            icon={planned ? <Check aria-hidden='true' /> : <Bookmark aria-hidden='true' />}
+            iconPosition='start'
             aria-pressed={planned}
             disabled={busy}
             onClick={toggleLater}
             title={planned ? '点击移出稍后观看' : '加入稍后观看'}
           >
-            {planned ? <Check size={15} aria-hidden='true' /> : <Bookmark size={15} aria-hidden='true' />}
-            <span className='whitespace-nowrap'>{busy ? '保存中…' : planned ? '已加入稍后' : '稍后观看'}</span>
-          </button>
-          {feedbackPresence.mounted && activeFeedback && (
+            {busy ? '保存中…' : planned ? '已加入稍后' : '稍后观看'}
+          </GlassButton>
+          <GlassButton
+            size='sm'
+            material='clear'
+            icon={<FolderPlus aria-hidden='true' />}
+            iconPosition='start'
+            disabled={busy}
+            onClick={() => setShowLists(true)}
+            title='加入自建片单'
+          >
+            加入片单
+          </GlassButton>
+          {errorPresence.mounted && activeError && (
             <span
-              className={`${activeFeedback.isError ? 'f1-tool-inline-error' : 'f1-tool-inline-feedback'} ${feedbackPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'}`}
-              role={activeFeedback.isError ? 'alert' : 'status'}
+              className={`f1-tool-inline-error ${errorPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'}`}
+              role='alert'
             >
-              {activeFeedback.text}
+              {activeError}
             </span>
           )}
         </span>
-        <button
-          type='button'
-          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
-          disabled={busy}
-          onClick={() => setShowLists(true)}
-          title='加入自建片单'
-        >
-          <FolderPlus size={15} aria-hidden='true' />
-          <span className='whitespace-nowrap'>加入片单</span>
-        </button>
         <span className='f1-tool-inline-divider' aria-hidden='true' />
         {showLists && (
           <OrganizeVideoDialog
@@ -168,26 +169,32 @@ export default function PlayerLibraryActions({
   return (
     <div className='my-play-actions' aria-label='影片收藏与观看计划'>
       <span className='my-play-actions-label'>观看计划</span>
-      <button
-        type='button'
-        className={'my-button' + (planned ? ' my-planned' : '')}
-        aria-pressed={planned}
-        disabled={busy}
-        onClick={toggleLater}
-        title={planned ? '点击移出稍后观看' : '加入稍后观看'}
-      >
-        {planned ? <Check size={16} /> : <Bookmark size={16} />}
-        <span>{busy ? '正在保存…' : planned ? '已加入稍后' : '稍后观看'}</span>
-      </button>
-      <button
-        type='button'
-        className='my-button'
-        disabled={busy}
-        onClick={() => setShowLists(true)}
-      >
-        <FolderPlus size={16} />
-        <span>加入片单</span>
-      </button>
+      <div className='inline-flex flex-wrap items-center gap-2'>
+        <GlassButton
+          size='sm'
+          material={planned ? 'tinted' : 'clear'}
+          className={planned ? 'bg-apex-action text-apex-action-ink' : undefined}
+          icon={planned ? <Check aria-hidden='true' /> : <Bookmark aria-hidden='true' />}
+          iconPosition='start'
+          aria-pressed={planned}
+          disabled={busy}
+          onClick={toggleLater}
+          title={planned ? '点击移出稍后观看' : '加入稍后观看'}
+        >
+          {busy ? '正在保存…' : planned ? '已加入稍后' : '稍后观看'}
+        </GlassButton>
+        <GlassButton
+          size='sm'
+          material='clear'
+          icon={<FolderPlus aria-hidden='true' />}
+          iconPosition='start'
+          disabled={busy}
+          onClick={() => setShowLists(true)}
+          title='加入自建片单'
+        >
+          加入片单
+        </GlassButton>
+      </div>
       {message && (
         <span className='my-play-actions-feedback' role='status'>
           {message}

@@ -5,7 +5,17 @@ import { AlertTriangle, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { usePresence } from '@/hooks/usePresence';
+import { GlassButton, GlassSlideToConfirm } from '@/components/liquid-glass';
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogIcon,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import type { PlayRecord } from '@/lib/db.client';
 import {
   clearAllPlayRecords,
@@ -31,13 +41,13 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
   const [playRecords, setPlayRecords] = useState<PlayRecordItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [confirmDialogMounted, setConfirmDialogMounted] = useState(false);
   const [showPlayRecordsPanel, setShowPlayRecordsPanel] = useState(false);
   const [removingKeys, setRemovingKeys] = useState<Record<string, boolean>>({});
   const removeTimersRef = useRef<Map<string, number>>(new Map());
+  const closeDialogTimerRef = useRef<number | null>(null);
   const playRecordsRef = useRef<PlayRecordItem[]>([]);
   playRecordsRef.current = playRecords;
-
-  const confirmPresence = usePresence(showConfirmDialog, 150);
 
   const clearRemoveTimers = () => {
     removeTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
@@ -69,6 +79,9 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
   useEffect(() => {
     return () => {
       clearRemoveTimers();
+      if (closeDialogTimerRef.current !== null) {
+        window.clearTimeout(closeDialogTimerRef.current);
+      }
     };
   }, []);
 
@@ -164,7 +177,8 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
   if (
     !loading &&
     playRecords.length === 0 &&
-    !confirmPresence.mounted &&
+    !showConfirmDialog &&
+    !confirmDialogMounted &&
     !showPlayRecordsPanel
   ) {
     return null;
@@ -180,10 +194,17 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
     return { source, id };
   };
 
-  const handleClearConfirm = async () => {
+  const handleConfirmClear = async () => {
     await clearAllPlayRecords();
     setPlayRecords([]);
-    setShowConfirmDialog(false);
+    toast.success('已清空全部播放记录');
+    if (closeDialogTimerRef.current !== null) {
+      window.clearTimeout(closeDialogTimerRef.current);
+    }
+    closeDialogTimerRef.current = window.setTimeout(() => {
+      closeDialogTimerRef.current = null;
+      setShowConfirmDialog(false);
+    }, 480);
   };
 
   return (
@@ -197,13 +218,17 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
           </div>
           {!loading && playRecords.length > 0 && (
             <div className='f1-section-actions'>
-              <button
-                type='button'
-                className='f1-section-action-btn'
-                onClick={() => setShowConfirmDialog(true)}
+              <GlassButton
+                size='sm'
+                material='clear'
+                tint={0.35}
+                onClick={() => {
+                  setConfirmDialogMounted(true);
+                  setShowConfirmDialog(true);
+                }}
               >
                 清空
-              </button>
+              </GlassButton>
               <button
                 type='button'
                 className='f1-section-more-link'
@@ -316,59 +341,38 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
       </section>
       )}
 
-      {confirmPresence.mounted &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className={`${
-              confirmPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-            } fixed inset-0 z-[400] flex items-center justify-center bg-black/60 p-4`}
-            onClick={() => setShowConfirmDialog(false)}
+      <GlassDialog
+        alert
+        open={showConfirmDialog}
+        onOpenChange={(open) => {
+          setShowConfirmDialog(open);
+        }}
+        onOpenChangeComplete={(open) => {
+          if (!open) setConfirmDialogMounted(false);
+        }}
+      >
+        <GlassDialogContent>
+          <GlassDialogIcon>
+            <AlertTriangle className='text-apex-error' aria-hidden='true' />
+          </GlassDialogIcon>
+          <GlassDialogTitle>清空播放记录？</GlassDialogTitle>
+          <GlassDialogDescription>
+            所有继续观看的进度将被永久清除，此操作不可恢复。
+          </GlassDialogDescription>
+          <GlassSlideToConfirm
+            pendingLabel='清空中…'
+            successLabel='已清空'
+            errorLabel='清空失败，请重试'
+            onConfirm={handleConfirmClear}
+            fillClassName='bg-apex-danger-fill text-white'
           >
-            <div
-              role='dialog'
-              aria-modal='true'
-              className={`ptv-dialog ${
-                confirmPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
-              } max-w-md w-full`}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className='p-6'>
-                <div className='mb-5 flex items-start gap-4'>
-                  <div className='flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-apex-error/[0.12] text-apex-error'>
-                    <AlertTriangle className='h-5 w-5' />
-                  </div>
-                  <div className='flex-1'>
-                    <h3 className='mb-1.5 text-lg font-semibold text-apex-text'>
-                      清空播放记录
-                    </h3>
-                    <p className='text-sm leading-relaxed text-apex-muted'>
-                      确定要清空所有播放记录吗？此操作不可恢复。
-                    </p>
-                  </div>
-                </div>
-
-                <div className='mt-6 flex gap-3'>
-                  <button
-                    type='button'
-                    onClick={() => setShowConfirmDialog(false)}
-                    className='flex-1 min-h-[42px] rounded-xl border border-apex-line bg-apex-panel px-4 py-2 text-sm font-medium text-apex-text transition-colors hover:bg-apex-soft'
-                  >
-                    取消
-                  </button>
-                  <button
-                    type='button'
-                    onClick={handleClearConfirm}
-                    className='flex-1 min-h-[42px] rounded-xl bg-apex-danger-fill px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-apex-error-hover'
-                  >
-                    确定清空
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+            滑动以清空全部播放记录
+          </GlassSlideToConfirm>
+          <GlassDialogFooter>
+            <GlassDialogClose>取消</GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
 
       {showPlayRecordsPanel &&
         createPortal(

@@ -45,12 +45,12 @@
 .f1-search-intro-brand span:first-child { color: var(--ptv-accent); font-family: var(--f1-display); font-weight: 750; letter-spacing: .04em; }
 .f1-search-intro-hint { font-size: 12px; letter-spacing: 0; color: var(--ptv-muted); white-space: nowrap; }
 .f1-search-page .ptv-search-form {
-  position: relative; display: flex; align-items: stretch; gap: 10px;
+  position: relative; display: flex; align-items: center; gap: 10px;
   width: 100%; max-width: none; margin-inline: 0;
 }
 .f1-search-field { flex: 1; min-width: 0; }
 html[data-moontvplus] .f1-search-field > input {
-  width: 100%; min-height: 54px; padding: 14px 48px 14px 46px;
+  width: 100%; min-height: 48px; height: 48px; padding: 11px 48px 11px 46px;
   border: 1px solid var(--glass-border-strong); border-radius: var(--f1-cta-radius);
   background-color: var(--glass-inner-bg); color: var(--ptv-text);
   font-family: var(--f1-sans); font-size: 16px; line-height: 1.5;
@@ -60,15 +60,6 @@ html[data-moontvplus] .f1-search-field > input {
 html[data-moontvplus] .f1-search-field > input::placeholder { color: var(--ptv-muted); opacity: 1; }
 html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { border-color: var(--ptv-accent); background-color: var(--glass-floating-bg); outline: none; box-shadow: var(--glass-highlight-top), 0 0 0 1px var(--ptv-accent); }
 .f1-search-field > svg { left: 17px; color: var(--ptv-muted); pointer-events: none; }
-.f1-search-page .ptv-search-submit {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none;
-  min-height: 54px; min-width: 112px; padding: 12px 26px; border: 0; border-radius: var(--f1-cta-radius);
-  background: var(--ptv-action); color: var(--ptv-action-ink);
-  font-size: 14px; font-weight: 650; box-shadow: var(--f1-shadow-accent);
-  transition: background-color var(--f1-dur-fast) var(--f1-ease-standard), transform var(--f1-dur-fast) var(--f1-ease-standard);
-}
-.f1-search-page .ptv-search-submit:hover { background: var(--ptv-action-hover) !important; }
-.f1-search-page .ptv-search-submit:active { transform: scale(.98); }
 .f1-search-mode-bar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-top: 14px; min-width: 0; }
 .f1-search-page .f1-search-source-tabs { display: flex; justify-content: flex-start; margin-top: 0; min-width: 0; max-width: 100%; }
 .f1-search-mode-bar > .f1-search-mode-controls { display: flex; align-items: center; justify-content: flex-end; flex: 0 1 auto; width: auto; margin: 0 0 0 auto; padding: 0; max-width: 100%; min-width: 0; }
@@ -79,8 +70,8 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
 .f1-search-source-tabs .apex-segmented { max-width: 100%; padding: 4px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-md); background-color: var(--glass-inner-bg); box-shadow: none; overflow-x: auto; scrollbar-width: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .f1-search-source-tabs .apex-segmented::-webkit-scrollbar { display: none; }
 .f1-search-source-tabs .apex-segment-indicator { border: 0; border-radius: var(--f1-radius-sm); background-color: var(--glass-focus-row); box-shadow: var(--glass-highlight-top); }
-.f1-search-source-tabs button { min-height: 36px; padding: 7px 15px; border-radius: var(--f1-radius-sm); font-size: 13px; white-space: nowrap; color: var(--ptv-muted); }
-.f1-search-source-tabs button[aria-pressed='true'] { color: var(--ptv-accent); font-weight: 650; }
+.f1-search-source-tabs .apex-segmented button { min-height: 36px; padding: 7px 15px; border-radius: var(--f1-radius-sm); font-size: 13px; white-space: nowrap; color: var(--ptv-muted); }
+.f1-search-source-tabs .apex-segmented button[aria-pressed='true'] { color: var(--ptv-accent); font-weight: 650; }
 /* Compact single-row recent search strip capped at 6 entries so history never bloats idle height. */
 .f1-search-recent-strip {
   display: flex; align-items: center; gap: 10px;
@@ -149,13 +140,12 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
 }
 .f1-search-page[data-search-state='results'] .f1-search-source-tabs { align-self: center; margin-top: 0; }
 html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-field > input {
-  min-height: 48px; padding-block: 11px; border-radius: var(--f1-radius-md);
+  min-height: 48px; height: 48px; padding-block: 11px; border-radius: var(--f1-radius-md);
   border-color: var(--glass-border); background-color: var(--glass-inner-bg); box-shadow: none;
 }
 html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-field > input:is(:focus, :focus-visible) {
   border-color: var(--ptv-accent); background-color: var(--glass-surface-bg); box-shadow: 0 0 0 1px var(--ptv-accent);
 }
-.f1-search-page[data-search-state='results'] .ptv-search-submit { min-height: 48px; border-radius: var(--f1-cta-radius); box-shadow: none; }
 .f1-search-tools { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: minmax(120px, 1fr) auto auto; align-items: center; gap: 8px 16px; min-width: 0; }
 .f1-search-results-head { display: contents; }
 .f1-search-results-head > div:first-child { min-width: 0; grid-column: 1; grid-row: 1; }
@@ -163,10 +153,7 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 .f1-search-term { display: block; max-width: min(26vw, 360px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .f1-search-results-head h2 > span:last-child { font-size: 11px; font-weight: 450; color: var(--ptv-muted); }
 .f1-search-result-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; grid-column: 3; grid-row: 1; }
-.f1-search-result-actions > button { min-height: 36px; border-radius: var(--f1-radius-sm); color: var(--ptv-muted); background-color: var(--glass-inner-bg); border: 1px solid var(--glass-border); }
-.f1-search-view-switch { display: inline-flex; align-items: center; padding: 3px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-sm); background-color: var(--glass-inner-bg); }
-.f1-search-view-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 4px 9px; border-radius: var(--f1-radius-xs); color: var(--ptv-muted); font-size: 12px; transition: background-color var(--f1-dur-fast) var(--f1-ease-standard), color var(--f1-dur-fast) var(--f1-ease-standard); }
-.f1-search-view-switch button[aria-pressed='true'] { background-color: var(--glass-focus-row); color: var(--ptv-accent); }
+.f1-search-result-actions > button:not([data-glass-host]) { min-height: 36px; border-radius: var(--f1-radius-sm); color: var(--ptv-muted); background-color: var(--glass-inner-bg); border: 1px solid var(--glass-border); }
 .f1-search-refinements { display: flex; align-items: center; gap: 8px; grid-column: 2; grid-row: 1; min-width: 0; }
 .f1-search-refinements > div:first-child { min-width: 0; }
 .f1-search-advanced > button { min-height: 36px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-sm); color: var(--ptv-muted); background-color: var(--glass-inner-bg); }
@@ -226,18 +213,6 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 .f1-search-discovery-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 14px; }
 .f1-search-discovery-heading h2 { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 20px; font-weight: 700; letter-spacing: -.025em; color: var(--ptv-text); }
 .f1-search-discovery-heading > span { color: var(--ptv-muted); font-size: 12px; }
-.f1-discovery-tabs {
-  display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 3px;
-  border: 1px solid var(--glass-border); border-radius: var(--f1-radius-pill);
-  background-color: var(--glass-inner-bg); overflow-x: auto; scrollbar-width: none;
-}
-.f1-discovery-tabs::-webkit-scrollbar { display: none; }
-.f1-discovery-tabs button {
-  flex: none; min-height: 30px; padding: 4px 12px; border-radius: var(--f1-radius-pill);
-  font-size: 12px; font-weight: 600; color: var(--ptv-muted); white-space: nowrap;
-  transition: background-color var(--f1-dur-fast) var(--f1-ease-standard), color var(--f1-dur-fast) var(--f1-ease-standard);
-}
-.f1-discovery-tabs button[aria-selected='true'] { background-color: var(--glass-focus-row); color: var(--ptv-accent); box-shadow: var(--glass-highlight-top); }
 .f1-discovery-queries { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 18px; }
 .f1-discovery-queries > span { margin-right: 2px; font-size: 12px; color: var(--ptv-muted); }
 .f1-discovery-queries button { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; max-width: 210px; padding: 4px 10px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-pill); background-color: var(--glass-inner-bg); color: var(--ptv-muted); font-size: 12px; transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard), color var(--f1-dur-fast) var(--f1-ease-standard); }
@@ -288,12 +263,7 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 .f1-shortcut-copy strong { color: var(--ptv-text); font-size: 12.5px; font-weight: 650; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .f1-shortcut-copy span { color: var(--ptv-muted); font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .f1-discovery-ai-cta {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  margin-top: 12px; min-height: 44px; padding: 10px 14px;
-  border: 1px solid rgb(var(--apex-accent-rgb) / 0.34); border-radius: var(--f1-cta-radius);
-  background-color: var(--glass-focus-row); color: var(--ptv-accent);
-  font-size: 12.5px; font-weight: 650;
-  transition: background-color var(--f1-dur-fast) var(--f1-ease-standard), border-color var(--f1-dur-fast) var(--f1-ease-standard);
+  margin-top: 12px;
 }
 .f1-discovery-ai-lead { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .f1-discovery-ai-lead > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -356,20 +326,17 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-discovery-card:hover .f1-discovery-poster > img { transform: scale(1.025); }
   .f1-discovery-card:hover .f1-discovery-action { opacity: 1; transform: translateY(0); }
   .f1-discovery-queries button:hover { border-color: rgb(var(--apex-accent-rgb) / .42); background-color: var(--glass-focus-row); color: var(--ptv-accent); }
-  .f1-discovery-tabs button:not([aria-selected='true']):hover { background-color: var(--glass-hover-row); color: var(--ptv-text); }
   .f1-trending-row:hover { background-color: var(--glass-focus-row); border-color: var(--glass-border); }
   .f1-trending-row:hover .f1-trending-arrow { opacity: 1; color: var(--ptv-accent); transform: translate(1px, -1px); }
   .f1-shortcut-tile:hover { background-color: var(--glass-focus-row); border-color: rgb(var(--apex-accent-rgb) / .34); }
-  .f1-discovery-ai-cta:hover { background-color: rgb(var(--apex-accent-rgb) / .16); border-color: rgb(var(--apex-accent-rgb) / .5); }
   .f1-search-recent-chip:hover { border-color: var(--glass-border-strong); background-color: var(--glass-hover-row); }
   .f1-search-recent-remove:hover { color: var(--ptv-error); background-color: var(--glass-hover-row); }
   .f1-search-recent-more:hover { background-color: var(--glass-focus-row); }
   .f1-search-recent-clear:hover { color: var(--ptv-error); background-color: var(--glass-hover-row); }
-  .f1-search-result-actions > button:hover,
+  .f1-search-result-actions > button:not([data-glass-host]):hover,
   .f1-search-advanced > button:not([aria-expanded='true']):hover,
   .f1-search-filter-buttons > div > button:not([data-selected='true']):hover,
   .f1-filter-mobile-trigger:hover { background-color: var(--glass-hover-row); border-color: var(--glass-border-strong); color: var(--ptv-text); }
-  .f1-search-view-switch button:not([aria-pressed='true']):hover,
   .f1-filter-options button:not([data-selected='true']):hover,
   .f1-filter-panel > header button:hover { background-color: var(--glass-hover-row); color: var(--ptv-text); }
   .f1-search-filter-chips button:not(.f1-search-reset-filters):hover,
@@ -398,16 +365,14 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-page[data-search-state='results'] .f1-search-console { display: block; padding: 10px 12px 12px; }
   .f1-search-intro { margin-bottom: 12px; font-size: 9px; }
   .f1-search-intro-hint { display: none; }
-  html[data-moontvplus] .f1-search-field > input { min-height: 48px; padding: 11px 42px 11px 40px; border-radius: var(--f1-cta-radius); }
-  .f1-search-page .ptv-search-submit { min-width: 48px; min-height: 48px; padding: 10px 14px; border-radius: var(--f1-cta-radius); box-shadow: none; }
-  .f1-search-page .ptv-search-submit > span { display: none; }
+  html[data-moontvplus] .f1-search-field > input { min-height: 48px; height: 48px; padding: 11px 42px 11px 40px; border-radius: var(--f1-cta-radius); }
   .f1-search-mode-bar { gap: 8px; margin-top: 10px; }
   .f1-search-recent-strip { margin-top: 10px; padding-top: 10px; gap: 8px; }
   .f1-search-recent-label > span { display: none; }
   .f1-search-mode-bar > .f1-search-mode-controls:not(.apex-search-options) { flex-basis: 100%; margin-left: 0; justify-content: flex-start; }
   .f1-search-mode-bar > .f1-search-mode-controls:not(.apex-search-options) > div { justify-content: flex-start; }
   .f1-search-source-tabs .apex-segmented { width: 100%; }
-  .f1-search-source-tabs button { flex: 1; min-height: 40px; padding: 7px 10px; font-size: 12px; }
+  .f1-search-source-tabs .apex-segmented button { flex: 1; min-height: 40px; padding: 7px 10px; font-size: 12px; }
   .f1-search-page[data-search-state='results'] .f1-search-mode-bar { margin-top: 8px; }
   .f1-search-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .f1-search-results-head > div:first-child { flex: 1; min-width: 42px; }
@@ -416,11 +381,11 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-term { display: none; }
   .f1-search-results-head h2 > span:last-child { font-size: 10px; }
   .f1-search-refinements { flex: none; gap: 5px; margin-left: auto; }
-  .f1-search-result-actions { flex: none; order: 3; gap: 5px; }
-  .f1-search-view-switch { padding: 2px; border-radius: 8px; }
-  .f1-search-view-switch button { min-height: 32px; min-width: 32px; padding: 5px; }
-  .f1-search-view-switch button span, .f1-search-result-actions > button span { display: none; }
-  .f1-search-result-actions > button { min-height: 38px; padding: 8px; }
+  .f1-search-result-actions { flex: none; order: 3; gap: 8px; }
+  .f1-search-view-tabs [role='radio'] { padding-inline: 8px; gap: 0; }
+  .f1-search-view-tabs [role='radio'] > span:last-child { display: none; }
+  .f1-search-result-actions > button:not([data-glass-host]) { min-height: 38px; padding: 8px; }
+  .f1-search-result-actions > button:not([data-glass-host]) span { display: none; }
   .f1-search-advanced > button { min-height: 38px; padding: 8px; }
   .f1-search-advanced > button > span { display: none; }
   .f1-search-filter-buttons { display: none; }
@@ -455,7 +420,7 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 }
 @media (pointer: coarse) {
   .f1-discovery-action { opacity: 1; transform: none; }
-  .f1-search-view-switch button, .f1-filter-mobile-trigger, .f1-search-result-actions > button, .f1-search-advanced > button, .f1-history-remove { min-width: 44px; min-height: 44px; }
+  .f1-filter-mobile-trigger, .f1-search-result-actions > button:not([data-glass-host]), .f1-search-advanced > button, .f1-history-remove { min-width: 44px; min-height: 44px; }
   .f1-search-recent-remove { width: 28px; height: 28px; }
   .f1-search-page .ptv-video-card-menu { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
   .f1-search-page .ptv-video-card-menu::after { content: ''; position: absolute; inset: -4px; }

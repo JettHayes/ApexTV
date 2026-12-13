@@ -17,6 +17,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import { reportAppError } from '@/lib/app-error';
 import { getDoubanCategories, getDoubanRecommends } from '@/lib/douban.client';
 import { readLocalSetting } from '@/lib/local-settings';
@@ -386,13 +387,20 @@ export default function SearchDiscovery({
             })}
           </div>
           {aiEnabled && (
-            <Link href='/?action=ai-chat' className='f1-discovery-ai-cta'>
-              <span className='f1-discovery-ai-lead'>
-                <Bot size={16} aria-hidden />
-                <span>不知道看什么？让「观影领航员」帮你挑片</span>
-              </span>
-              <ArrowUpRight size={15} aria-hidden />
-            </Link>
+            <GlassButton
+              asChild
+              material='tinted'
+              size='md'
+              className='f1-discovery-ai-cta w-full !justify-between bg-apex-action text-apex-action-ink'
+            >
+              <Link href='/?action=ai-chat'>
+                <span className='f1-discovery-ai-lead'>
+                  <Bot aria-hidden='true' />
+                  <span>不知道看什么？让「观影领航员」帮你挑片</span>
+                </span>
+                <ArrowUpRight aria-hidden='true' />
+              </Link>
+            </GlassButton>
           )}
         </div>
       </section>
@@ -417,27 +425,19 @@ export default function SearchDiscovery({
               </h2>
             </div>
             {availableCategories.length > 1 ? (
-              <div className='f1-discovery-tabs' role='tablist' aria-label='发现分类'>
-                <button
-                  type='button'
-                  role='tab'
-                  aria-selected={activeTab === 'all'}
-                  onClick={() => setActiveTab('all')}
-                >
-                  全部
-                </button>
-                {availableCategories.map((kind) => (
-                  <button
-                    key={kind}
-                    type='button'
-                    role='tab'
-                    aria-selected={activeTab === kind}
-                    onClick={() => setActiveTab(kind)}
-                  >
-                    {CATEGORY_META[kind].label}
-                  </button>
-                ))}
-              </div>
+              <GlassTabs<DiscoveryTab>
+                size='sm'
+                aria-label='发现分类'
+                value={activeTab}
+                onValueChange={setActiveTab}
+                options={[
+                  { value: 'all', label: '全部' },
+                  ...availableCategories.map((kind) => ({
+                    value: kind as DiscoveryTab,
+                    label: CATEGORY_META[kind].label,
+                  })),
+                ]}
+              />
             ) : (
               <span>从热门片名开始</span>
             )}
@@ -579,13 +579,20 @@ export default function SearchDiscovery({
             </div>
 
             {aiEnabled && (
-              <Link href='/?action=ai-chat' className='f1-discovery-ai-cta'>
-                <span className='f1-discovery-ai-lead'>
-                  <Bot size={16} aria-hidden />
-                  <span>不知道看什么？AI 帮你挑片</span>
-                </span>
-                <ArrowUpRight size={15} aria-hidden />
-              </Link>
+              <GlassButton
+                asChild
+                material='tinted'
+                size='md'
+                className='f1-discovery-ai-cta w-full !justify-between bg-apex-action text-apex-action-ink'
+              >
+                <Link href='/?action=ai-chat'>
+                  <span className='f1-discovery-ai-lead'>
+                    <Bot aria-hidden='true' />
+                    <span>不知道看什么？AI 帮你挑片</span>
+                  </span>
+                  <ArrowUpRight aria-hidden='true' />
+                </Link>
+              </GlassButton>
             )}
           </div>
         </aside>

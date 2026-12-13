@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.7.1-0071E3?style=flat-square" alt="Apex TV 3.7.1"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.8.0-0071E3?style=flat-square" alt="Apex TV 3.8.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-101619?style=flat-square&amp;logo=nextdotjs" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-007D78?style=flat-square&amp;logo=react" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-101619?style=flat-square&amp;logo=typescript" alt="TypeScript"></a>
@@ -30,9 +30,9 @@
 
 ---
 
-Apex TV is a self-hosted media aggregation player based on [MoonTVPlus](https://github.com/mtvpls/MoonTVPlus). It brings video, private libraries, live streams, music, and reading into one interface, with favorites, personal lists, and viewing plans to organize your collection.
+Apex TV is a self-hosted media aggregation player that brings video, private libraries, live streams, music, and reading into one unified interface, with favorites, personal lists, and viewing plans to organize your collection.
 
-The project primarily targets Vercel deployment. Soft Light and Dark Glass themes combine diffused gradients, translucent overlays, and clear content panels across desktops, phones, tablets, and browser-based TV screens.
+The project primarily targets Vercel deployment. Soft Light and Dark Glass themes combine three-tier frosted panels, full-viewport diffused ambient gradients, and WebGL2 Liquid Glass interactive controls across desktops, phones, tablets, and browser-based TV screens.
 
 > [!IMPORTANT]
 > This repository does not include media, third-party accounts, or access credentials. Configure sources and services you are authorized to use after deployment.
@@ -63,7 +63,7 @@ Entries depend on site settings and account permissions. Persistent storage make
 
 The home page pairs a cinematic hero and linked filmstrip with continue watching, curated picks, trending charts, anime schedules, and upcoming releases. Search has its own workspace. On desktop, a floating top navigation bar and grouped dropdown menus connect the modules, with account, appearance, and notification controls on the right. Playback and live pages use two columns. Phones keep bottom navigation, tablets adapt lists, panels, and players to available width, and Web TV provides a large-screen interface with remote navigation.
 
-The main interface follows the system light/dark appearance by default, with an appearance menu (`System` / `Light` / `Dark`) for per-session switching. The light theme pairs blue and lilac ambient light with blue actions; the dark theme uses coral and violet glows behind charcoal glass. Both share typography and layout, using device system fonts where available. Custom backgrounds are optional, and the reader keeps its own paper colors and typography settings. Supported browsers use a full-page theme transition and respect reduced-motion preferences.
+The main interface follows the system light/dark appearance by default, with an appearance menu (`System` / `Light` / `Dark`) for per-session switching. The light theme pairs blue and lilac ambient light with blue actions; the dark theme uses coral and violet glows behind charcoal glass. Core controls—including navigation pills, travelling-lens tabs, settings switches and sliders, toasts, slide-to-confirm destructive actions, and sign-in sweep transitions—use WebGL2 Liquid Glass refraction with automatic CSS fallback where WebGL2 is unavailable. Both themes share typography and layout using device system fonts where available, keep custom backgrounds optional and reader paper settings independent, and respect reduced-motion preferences.
 
 Codec support, autoplay, picture-in-picture, upscaling, and external player links vary by device and browser. The PWA can be installed, but installation does not download media.
 
@@ -166,10 +166,5 @@ Use APIs, media, and related assets in accordance with their terms and permissio
 Original additions and modifications to Apex TV authored by [JettHayes](https://github.com/JettHayes) © 2026 JettHayes. This project is distributed under **[CC BY-NC-SA 4.0](LICENSE)** within the scope of the upstream permissions. Noncommercial use, modification and sharing are allowed subject to attribution; shared adaptations must use the same or a compatible license.
 
 Thanks to [MoonTVPlus](https://github.com/mtvpls/MoonTVPlus) and its original upstream [MoonTV / LunaTV](https://github.com/MoonTechLab/LunaTV) (© 2025 MoonTV & Contributors) for the foundation that Apex TV customizes and extends. Rights in upstream code and third-party content remain with their respective rights holders; existing independent licenses and copyright notices remain in effect.
-
-- Subtitles: [JASSUB](https://github.com/ThaUnknown/jassub) ([MIT license](public/assets/jassub/LICENSE-JASSUB)) and [Noto Sans CJK](https://github.com/notofonts/noto-cjk) ([OFL 1.1](public/assets/jassub/LICENSE-NotoSansCJK)); the exact versions and further license obligations of the bundled builds and their dependencies remain to be verified.
-- Fonts: Chakra Petch, JetBrains Mono and Plus Jakarta Sans retain their respective OFL licenses in `src/fonts/f1/`. MiSans is subject to [Xiaomi's license](https://hyperos.mi.com/font/en/download/) and is excluded from the project CC license; separate redistribution permission for the existing font file has not been verified.
-- Racing icons are provided by [Icons8](https://icons8.com/) under its [license terms](https://icons8.com/license); the specific redistribution permission for the existing original icon files has not been verified.
-- Third-party dependencies, brand marks, service and player icons, media assets and vendored code (including PanCheck) retain their respective rights and licenses; any unresolved independent permissions require separate verification. The project does not imply third-party affiliation, authorization or endorsement.
 
 <p align="center"><a href="#top">↑ Back to top</a></p>
