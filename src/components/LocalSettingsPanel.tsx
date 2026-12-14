@@ -26,10 +26,11 @@ import {
 } from 'lucide-react';
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 
-import { GlassButton, GlassSlideToConfirm } from '@/components/liquid-glass';
+import { GlassSlideToConfirm } from '@/components/liquid-glass';
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { toast } from '@/components/liquid-glass/glass-toast';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { useLocalSettingsSync } from '@/hooks/useLocalSettingsSync';
 import { useBangumiProxyScript } from '@/hooks/useBangumiProxyScript';
 import { clearAllDanmakuCache, getDanmakuCacheStats } from '@/lib/danmaku/api';
@@ -705,8 +706,8 @@ export function LocalSettingsPanel({
                         ))}
                       </ol>
                       <div className='ls-section-action'>
-                        <GlassButton
-                          material='clear'
+                        <ApexButton
+                          tone='surface'
                           size='sm'
                           onClick={() => {
                             update(
@@ -722,7 +723,7 @@ export function LocalSettingsPanel({
                           }}
                         >
                           恢复首页布局
-                        </GlassButton>
+                        </ApexButton>
                       </div>
                     </SettingSection>
                   </>
@@ -888,8 +889,8 @@ export function LocalSettingsPanel({
                           <span>当前占用</span>
                           <strong>{cacheSize}</strong>
                         </div>
-                        <GlassButton
-                          material='clear'
+                        <ApexButton
+                          tone='surface'
                           size='sm'
                           disabled={cacheBusy}
                           onClick={() =>
@@ -922,7 +923,7 @@ export function LocalSettingsPanel({
                           }
                         >
                           {cacheBusy ? '清除中…' : '清除缓存'}
-                        </GlassButton>
+                        </ApexButton>
                       </div>
                     </SettingSection>
                   </>
@@ -997,17 +998,17 @@ export function LocalSettingsPanel({
                           <div className='ls-inline-actions'>
                             {directory.name &&
                               directory.permission !== 'granted' && (
-                                <GlassButton
-                                  material='clear'
+                                <ApexButton
+                                  tone='surface'
                                   size='sm'
                                   disabled={directoryBusy}
                                   onClick={() => void changeDirectory(true)}
                                 >
                                   重新授权
-                                </GlassButton>
+                                </ApexButton>
                               )}
-                            <GlassButton
-                              material='clear'
+                            <ApexButton
+                              tone='surface'
                               size='sm'
                               disabled={directoryBusy}
                               onClick={() => void changeDirectory()}
@@ -1017,7 +1018,7 @@ export function LocalSettingsPanel({
                                 : directory.name
                                 ? '更换目录'
                                 : '选择目录'}
-                            </GlassButton>
+                            </ApexButton>
                           </div>
                         </div>
                         {storageError && (
@@ -1053,23 +1054,22 @@ export function LocalSettingsPanel({
                         </>
                       )}
                       <div className='ls-inline-actions'>
-                        <GlassButton
-                          material='tinted'
+                        <ApexButton
+                          tone='primary'
                           size='md'
-                          className='bg-apex-action text-apex-action-ink'
                           icon={<HardDrive aria-hidden='true' />}
                           iconPosition='start'
                           onClick={onOpenDownloads}
                         >
                           管理下载文件
-                        </GlassButton>
-                        <GlassButton
-                          material='clear'
+                        </ApexButton>
+                        <ApexButton
+                          tone='surface'
                           size='md'
                           onClick={() => void refreshStorage()}
                         >
                           刷新状态
-                        </GlassButton>
+                        </ApexButton>
                       </div>
                     </SettingSection>
                   </>
@@ -1188,8 +1188,8 @@ export function LocalSettingsPanel({
                             value={worker.preview}
                             rows={5}
                           />
-                          <GlassButton
-                            material='clear'
+                          <ApexButton
+                            tone='surface'
                             size='sm'
                             onClick={() =>
                               void worker
@@ -1207,7 +1207,7 @@ export function LocalSettingsPanel({
                             }
                           >
                             {worker.copyLabel}
-                          </GlassButton>
+                          </ApexButton>
                         </details>
                       </div>
                     </details>
@@ -1218,8 +1218,8 @@ export function LocalSettingsPanel({
           </div>
           <footer className='ls-footer'>
             <div className='ls-reset-mobile'>
-              <GlassButton
-                material='clear'
+              <ApexButton
+                tone='surface'
                 size='sm'
                 icon={<RotateCcw aria-hidden='true' />}
                 iconPosition='start'
@@ -1227,7 +1227,7 @@ export function LocalSettingsPanel({
                 onClick={confirmReset}
               >
                 恢复默认
-              </GlassButton>
+              </ApexButton>
             </div>
             <div className='ls-save-state'>
               <Check size={15} aria-hidden='true' />
@@ -1241,10 +1241,9 @@ export function LocalSettingsPanel({
             </div>
             {sync.available && (
               <div className='ls-inline-actions'>
-                <GlassButton
-                  material='tinted'
+                <ApexButton
+                  tone='primary'
                   size='sm'
-                  className='bg-apex-action text-apex-action-ink'
                   icon={<Cloud aria-hidden='true' />}
                   iconPosition='start'
                   disabled={sync.busy}
@@ -1260,9 +1259,9 @@ export function LocalSettingsPanel({
                   }
                 >
                   {sync.busy ? '同步中…' : '备份'}
-                </GlassButton>
-                <GlassButton
-                  material='clear'
+                </ApexButton>
+                <ApexButton
+                  tone='surface'
                   size='sm'
                   disabled={sync.busy}
                   onClick={() =>
@@ -1277,7 +1276,7 @@ export function LocalSettingsPanel({
                   }
                 >
                   恢复
-                </GlassButton>
+                </ApexButton>
               </div>
             )}
             {(notice || sync.message) && (
@@ -1326,30 +1325,29 @@ export function LocalSettingsPanel({
                       {activeConfirm.slideConfirm.label}
                     </GlassSlideToConfirm>
                     <div className='ls-confirm-slide-cancel'>
-                      <GlassButton
+                      <ApexButton
                         size='sm'
-                        material='clear'
+                        tone='surface'
                         data-autofocus=''
                         onClick={closeConfirm}
                       >
                         取消
-                      </GlassButton>
+                      </ApexButton>
                     </div>
                   </div>
                 ) : (
                   <div className='ls-inline-actions'>
-                    <GlassButton
+                    <ApexButton
                       size='md'
-                      material='clear'
+                      tone='surface'
                       data-autofocus=''
                       onClick={closeConfirm}
                     >
                       取消
-                    </GlassButton>
-                    <GlassButton
+                    </ApexButton>
+                    <ApexButton
                       size='md'
-                      material='tinted'
-                      className='bg-apex-action text-apex-action-ink'
+                      tone='primary'
                       onClick={() => {
                         const action = confirm?.action;
                         closeConfirm();
@@ -1357,7 +1355,7 @@ export function LocalSettingsPanel({
                       }}
                     >
                       确认
-                    </GlassButton>
+                    </ApexButton>
                   </div>
                 )}
               </DialogPanel>
