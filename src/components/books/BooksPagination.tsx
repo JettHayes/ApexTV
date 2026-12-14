@@ -1,31 +1,47 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { RefObject } from 'react';
 
 import { smoothScrollBehavior } from '@/lib/motion';
 
-import {
-  LIBRARY_GHOST_BUTTON,
-  LIBRARY_MUTED,
-} from '@/components/media/library';
+import { LIBRARY_MUTED } from '@/components/media/library';
+import { ApexButton } from '@/components/ui/ApexButton';
+
+function scrollListToTop(scrollTargetRef?: RefObject<HTMLElement | null>) {
+  const behavior = smoothScrollBehavior();
+  if (scrollTargetRef?.current) {
+    scrollTargetRef.current.scrollIntoView({ behavior, block: 'start' });
+    return;
+  }
+  window.scrollTo({ top: 0, behavior });
+  if (document.documentElement.scrollTop > 0) {
+    document.documentElement.scrollTo({ top: 0, behavior });
+  }
+  if (document.body.scrollTop > 0) {
+    document.body.scrollTo({ top: 0, behavior });
+  }
+}
 
 export default function BooksPagination({
   page,
   total,
   pageSize,
   onChange,
+  scrollTargetRef,
 }: {
   page: number;
   total: number;
   pageSize: number;
   onChange: (page: number) => void;
+  scrollTargetRef?: RefObject<HTMLElement | null>;
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages === 1) return null;
   const current = Math.min(page, pages);
   const changePage = (next: number) => {
     onChange(next);
-    window.scrollTo({ top: 0, behavior: smoothScrollBehavior() });
+    window.requestAnimationFrame(() => scrollListToTop(scrollTargetRef));
   };
   return (
     <nav
@@ -36,32 +52,32 @@ export default function BooksPagination({
         {current} / {pages} 页 · 共 {total} 项
       </span>
       <div className='flex items-center gap-2'>
-        <button
-          type='button'
+        <ApexButton
+          tone='surface'
+          size='md'
+          touchExpand
           aria-label='上一页'
           disabled={current <= 1}
+          icon={<ChevronLeft aria-hidden='true' />}
+          iconPosition='start'
           onClick={() => changePage(current - 1)}
-          className={
-            LIBRARY_GHOST_BUTTON +
-            ' min-h-11 disabled:cursor-not-allowed disabled:opacity-40'
-          }
+          className='min-h-[40px]'
         >
-          <ChevronLeft className='h-4 w-4' />
           上一页
-        </button>
-        <button
-          type='button'
+        </ApexButton>
+        <ApexButton
+          tone='surface'
+          size='md'
+          touchExpand
           aria-label='下一页'
           disabled={current >= pages}
+          icon={<ChevronRight aria-hidden='true' />}
+          iconPosition='end'
           onClick={() => changePage(current + 1)}
-          className={
-            LIBRARY_GHOST_BUTTON +
-            ' min-h-11 disabled:cursor-not-allowed disabled:opacity-40'
-          }
+          className='min-h-[40px]'
         >
           下一页
-          <ChevronRight className='h-4 w-4' />
-        </button>
+        </ApexButton>
       </div>
     </nav>
   );

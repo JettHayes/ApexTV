@@ -1,6 +1,7 @@
 .f1-auth-brand { display: none; }
 .ptv-login-version { display: flex; justify-content: center; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--glass-border); }
-.ptv-auth.f1-auth-split { position: relative; background: transparent; overflow: hidden; isolation: isolate; }
+.ptv-auth.f1-auth-split { position: relative; background: transparent; overflow-x: clip; overflow-y: visible; isolation: isolate; }
+.f1-auth-theme-toggle { top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }
 .ptv-auth.f1-auth-split::before { z-index: 0; pointer-events: none; }
 /* Floating glass bubbles & soft luminous orbs behind the frosted login panels (compositor-only GPU transform/opacity). */
 .f1-auth-ambient {
@@ -135,6 +136,10 @@
   text-decoration: none;
   border-radius: 14px;
 }
+.f1-auth-lockup:focus-visible {
+  outline: 2px solid var(--ptv-accent);
+  outline-offset: 3px;
+}
 .f1-auth-emblem {
   display: grid;
   place-items: center;
@@ -208,27 +213,35 @@
   font-weight: 550;
 }
 .f1-auth-highlights li > svg { color: var(--ptv-accent); flex: none; }
-html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); box-shadow: var(--glass-shadow-l1); padding: clamp(24px, 3vw, 40px); }
+html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); box-shadow: var(--glass-shadow-l1); padding: clamp(20px, 3vw, 40px); overflow: visible; }
 .f1-auth-split .ptv-auth-panel::before { display: none; }
 .f1-auth-split .ptv-login-brand h1 { font-family: var(--f1-display); color: var(--ptv-text); letter-spacing: -.035em; }
+.f1-auth-split .ptv-login-brand h1.f1-oidc-title { color: var(--ptv-accent); }
 .f1-auth-split .ptv-login-eyebrow { color: var(--ptv-accent); letter-spacing: .16em; }
 .f1-auth-split .ptv-field-control { min-height: 52px; border-radius: var(--f1-radius-sm); background: var(--glass-inner-bg); border-color: var(--glass-border); }
 .f1-auth-split .ptv-field-control:focus-within { background: var(--glass-hover-row); border-color: var(--ptv-accent); }
-.f1-auth-split .ptv-turnstile { background: var(--glass-inner-bg); border-color: var(--glass-border); }
+.f1-auth-split .ptv-field-toggle:focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 2px; }
+.f1-auth-split .ptv-turnstile { max-width: 100%; overflow-x: auto; background: var(--glass-inner-bg); border-color: var(--glass-border); }
+.f1-auth-split .ptv-turnstile-widget { min-width: 0; max-width: 100%; overflow-x: auto; }
+.f1-auth-split .ptv-login-error { width: 100%; box-sizing: border-box; border-color: rgb(var(--apex-error-rgb) / 0.32); background: var(--ptv-danger-panel); color: var(--ptv-error); overflow-wrap: anywhere; word-break: break-word; }
+.f1-auth-split .f1-field-hint { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ptv-muted); overflow-wrap: anywhere; }
+.f1-auth-split .f1-oidc-info { margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-md); background: var(--glass-inner-bg); color: var(--ptv-text); font-size: 13.5px; line-height: 1.65; overflow-wrap: anywhere; }
+.f1-auth-split .f1-oidc-info-label { color: var(--ptv-muted); }
+.f1-auth-split .ptv-auth-panel :is(button, a)[data-glass-host] { min-height: 0; border-radius: 9999px; }
 .f1-auth-split .ptv-login-divider::before, .f1-auth-split .ptv-login-divider::after { background: var(--glass-border); }
 .f1-auth-split form label:not(.ptv-switch) { color: var(--ptv-text); }
 .f1-auth-split form label.sr-only { position: static; display: block; width: auto; height: auto; padding: 0; margin: 0 0 8px; overflow: visible; clip: auto; white-space: normal; font-size: 13px; font-weight: 600; }
 .f1-auth-split .ptv-login-brand { text-align: left; align-items: flex-start; }
 .f1-auth-split .ptv-login-panel > h1 { text-align: left; color: var(--ptv-text); font-size: 30px; font-family: var(--f1-display); }
 .f1-auth-split .ptv-login-panel > h1 + p { text-align: left; color: var(--ptv-muted); }
-.f1-auth-split form input:not([type='checkbox']):not([type='radio']) { min-height: 50px; font-size: 16px; }
+.f1-auth-split form :is(input:not([type='checkbox']):not([type='radio']), select, textarea) { min-height: 50px; font-size: 16px; line-height: 1.4; }
 .f1-auth-split .relative > input:not([type='checkbox']):not([type='radio']) { border: 1px solid var(--glass-border); border-radius: var(--f1-radius-sm); background-color: var(--glass-inner-bg); box-shadow: none; }
 .f1-auth-split .relative > input:not([type='checkbox']):not([type='radio']):focus { border-color: var(--ptv-accent); background-color: var(--glass-hover-row); box-shadow: 0 0 0 3px rgb(var(--apex-accent-rgb) / 0.16); }
 .f1-qr-login { display: grid; align-content: center; }
 .f1-qr-login > section { width: min(100%, 480px); }
 .f1-qr-login h1 { font-size: clamp(24px, 3vw, 30px); color: var(--ptv-text); }
 .f1-qr-login p { line-height: 1.75; color: var(--ptv-muted); }
-.f1-qr-login :is(button,a) { min-height: 48px; border-radius: var(--f1-radius-sm); }
+.f1-qr-login :is(button,a):not([data-glass-host]) { min-height: 44px; border-radius: var(--f1-radius-sm); }
 .f1-qr-login :is(.bg-rose-600) { background: var(--ptv-action); color: var(--ptv-action-ink); border-radius: var(--f1-cta-radius); }
 .f1-qr-login :is(.bg-white\/10,.bg-white\/5) { background: var(--glass-inner-bg); color: var(--ptv-text); }
 .ptv-account-menu { padding: 6px; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); }
@@ -257,9 +270,10 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .f1-special-page :is(.bg-gray-50,.dark\:bg-white\/\[0\.03\]) { background: var(--glass-inner-bg); }
 .f1-special-page :is(h1,.text-gray-900,.dark\:text-white) { color: var(--ptv-text); }
 .f1-special-page :is(p,.text-gray-500,.text-gray-600) { color: var(--ptv-muted); }
-.f1-special-page a { background: var(--ptv-action); color: var(--ptv-action-ink); border-radius: var(--f1-cta-radius); min-height: 44px; }
+.f1-special-page a:not([data-glass-host]) { background: var(--ptv-action); color: var(--ptv-action-ink); border-radius: var(--f1-cta-radius); min-height: 44px; }
 .f1-warning-page { background: transparent; color: var(--ptv-text); }
-.f1-warning-panel { border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
+.f1-warning-panel { border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-surface); box-shadow: var(--glass-shadow-l2); }
+.f1-warning-code { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .f1-more-page .ptv-more-card,
   .f1-warning-panel {
@@ -289,8 +303,35 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
   .f1-auth-split .ptv-auth-panel { align-self: center; margin: 0; }
 }
 @media (max-width: 1023px) {
-  .ptv-auth.f1-auth-split { padding: max(60px, env(safe-area-inset-top)) 20px max(40px, env(safe-area-inset-bottom)); }
-  .f1-auth-split .ptv-auth-panel { width: min(100%, 440px); }
+  .ptv-auth.f1-auth-split {
+    justify-content: flex-start;
+    padding: max(68px, calc(env(safe-area-inset-top) + 56px)) 16px max(48px, calc(env(safe-area-inset-bottom) + 32px));
+  }
+  .f1-auth-split .ptv-auth-panel {
+    width: min(100%, 440px);
+    margin-block: auto;
+  }
+}
+@media (max-height: 560px) {
+  .ptv-auth.f1-auth-split {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: max(64px, calc(env(safe-area-inset-top) + 48px)) 16px max(48px, calc(env(safe-area-inset-bottom) + 32px));
+  }
+  .f1-auth-split .f1-auth-brand {
+    display: none;
+  }
+  .f1-auth-split .f1-auth-mobile-lockup {
+    display: flex;
+  }
+  html[data-moontvplus] .f1-auth-split .ptv-auth-panel {
+    width: min(100%, 440px);
+    border-radius: var(--f1-card-radius);
+    border-left: 1px solid var(--glass-border-strong);
+    margin-block: 0;
+  }
 }
 @media (max-width: 767px) {
   .f1-auth-bubble--1 { width: 124px; height: 124px; left: -24px; top: 8%; }

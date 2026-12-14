@@ -4,7 +4,16 @@
 
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Film, Search, X } from 'lucide-react';
+import {
+  ArrowDownWideNarrow,
+  ArrowLeft,
+  ArrowUpNarrowWide,
+  Film,
+  LayoutGrid,
+  List,
+  Search,
+  X,
+} from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,6 +22,7 @@ import { base58Encode } from '@/lib/utils';
 
 import CapsuleSwitch from '@/components/CapsuleSwitch';
 import PageLayout from '@/components/PageLayout';
+import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
 
 type LibrarySourceType = 'openlist' | 'emby' | 'xiaoya' | `emby:${string}` | `emby_${string}`;
@@ -91,6 +101,8 @@ export default function PrivateLibraryPage() {
   const [xiaoyaFiles, setXiaoyaFiles] = useState<Array<{ name: string; path: string }>>([]);
   const [xiaoyaSearchKeyword, setXiaoyaSearchKeyword] = useState<string>('');
   const [xiaoyaSearchResults, setXiaoyaSearchResults] = useState<Array<{ name: string; path: string }>>([]);
+  const [xiaoyaViewMode, setXiaoyaViewMode] = useState<'grid' | 'list'>('grid');
+  const xiaoyaBreadcrumbRef = useRef<HTMLDivElement>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [mounted, setMounted] = useState(false);
   // OpenList 分类筛选（PathMeta 完全匹配后的 category）
@@ -139,6 +151,24 @@ export default function PrivateLibraryPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // 小雅深层目录：路径变化或视口变更时优先滚动到末级目录，长路径仅在自身横滚
+  useEffect(() => {
+    if (sourceType !== 'xiaoya') return;
+    const syncBreadcrumbEnd = () => {
+      const el = xiaoyaBreadcrumbRef.current;
+      if (!el) return;
+      if (el.scrollWidth > el.clientWidth) {
+        el.scrollLeft = el.scrollWidth - el.clientWidth;
+      }
+    };
+    const rafId = window.requestAnimationFrame(syncBreadcrumbEnd);
+    window.addEventListener('resize', syncBreadcrumbEnd);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', syncBreadcrumbEnd);
+    };
+  }, [sourceType, xiaoyaPath, xiaoyaSearchResults.length]);
 
   useEffect(() => {
     if (mounted && !runtimeConfig.PRIVATE_LIBRARY_ENABLED) {
@@ -633,13 +663,17 @@ export default function PrivateLibraryPage() {
             </p>
           </div>
           {mounted && (
-            <button
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              icon={<Film aria-hidden='true' />}
+              iconPosition='start'
               onClick={() => router.push('/movie-request')}
-              className='apex-secondary-button'
+              className='shrink-0'
             >
-              <Film size={20} />
-              <span>求片</span>
-            </button>
+              求片
+            </ApexButton>
           )}
         </div>
 
@@ -647,6 +681,7 @@ export default function PrivateLibraryPage() {
         {mounted && (
           <div className='ptv-library-tools f1-library-toolbar mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
             <CapsuleSwitch
+              ariaLabel='选择私人影库来源'
               options={[
                 ...(runtimeConfig.OPENLIST_ENABLED ? [{ label: 'OpenList', value: 'openlist' }] : []),
                 ...(runtimeConfig.EMBY_ENABLED ? [{ label: 'Emby', value: 'emby' }] : []),
@@ -692,9 +727,9 @@ export default function PrivateLibraryPage() {
                   </button>
                 )}
                 </div>
-                <button type='submit' className='shrink-0 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700'>
+                <ApexButton type='submit' tone='primary' size='md' className='shrink-0'>
                   搜索
-                </button>
+                </ApexButton>
               </form>
             )}
           </div>
@@ -877,25 +912,26 @@ export default function PrivateLibraryPage() {
                 {/* 排序字段选择 */}
                 <div ref={sortButtonRef} className='relative'>
                   <button
+                    type='button'
                     onClick={handleSortButtonClick}
-                    className={`relative z-10 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-4 md:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
-                      showSortDropdown
-                        ? isDefaultSort()
-                          ? 'text-gray-900 dark:text-gray-100 cursor-default'
-                          : 'text-green-600 dark:text-green-400 cursor-default'
-                        : isDefaultSort()
-                          ? 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
-                          : 'text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 cursor-pointer'
+                    aria-expanded={showSortDropdown}
+                    aria-haspopup='listbox'
+                    aria-label={`排序方式：${getSortDisplayText()}`}
+                    className={`relative z-10 inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap ${
+                      showSortDropdown || !isDefaultSort()
+                        ? 'border-apex-accent/35 bg-apex-selected text-apex-accent font-semibold'
+                        : 'border-apex-line bg-apex-soft/75 text-apex-muted-on-soft hover:text-apex-text cursor-pointer'
                     }`}
                   >
                     <span>{getSortDisplayText()}</span>
                     <svg
-                      className={`inline-block w-2.5 h-2.5 sm:w-3 sm:h-3 ml-0.5 sm:ml-1 transition-transform duration-200 ${
+                      className={`inline-block w-3 h-3 transition-transform duration-200 ${
                         showSortDropdown ? 'rotate-180' : ''
                       }`}
                       fill='none'
                       stroke='currentColor'
                       viewBox='0 0 24 24'
+                      aria-hidden='true'
                     >
                       <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 9l-7 7-7-7' />
                     </svg>
@@ -905,18 +941,20 @@ export default function PrivateLibraryPage() {
                 {/* 排序方向切换 */}
                 <div className='relative'>
                   <button
+                    type='button'
                     onClick={toggleSortOrder}
-                    className={`relative z-10 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-4 md:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
+                    className={`relative z-10 inline-flex items-center justify-center min-h-[36px] min-w-[36px] px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                       isDefaultSort()
-                        ? 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
-                        : 'text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 cursor-pointer'
+                        ? 'border-apex-line bg-apex-soft/75 text-apex-muted-on-soft hover:text-apex-text'
+                        : 'border-apex-accent/35 bg-apex-selected text-apex-accent'
                     }`}
-                    aria-label={sortOrder === 'Ascending' ? '升序' : '降序'}
+                    aria-label={sortOrder === 'Ascending' ? '切换为降序（当前升序）' : '切换为升序（当前降序）'}
+                    title={sortOrder === 'Ascending' ? '当前升序，点击切换降序' : '当前降序，点击切换升序'}
                   >
                     {sortOrder === 'Ascending' ? (
-                      <ArrowUpNarrowWide className='inline-block w-4 h-4 sm:w-4 sm:h-4' />
+                      <ArrowUpNarrowWide className='inline-block w-4 h-4' aria-hidden='true' />
                     ) : (
-                      <ArrowDownWideNarrow className='inline-block w-4 h-4 sm:w-4 sm:h-4' />
+                      <ArrowDownWideNarrow className='inline-block w-4 h-4' aria-hidden='true' />
                     )}
                   </button>
                 </div>
@@ -960,9 +998,16 @@ export default function PrivateLibraryPage() {
         )}
 
         {error && (
-          <div role='alert' className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6'>
-            <p className='text-red-800 dark:text-red-200'>{error}</p>
-            <button type='button' className='mt-3 min-h-11 rounded-lg border border-current px-4 text-red-800 dark:text-red-200' onClick={() => setRetryIndex((value) => value + 1)}>重试加载</button>
+          <div role='alert' className='flex flex-wrap items-center justify-between gap-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4 mb-6'>
+            <p className='min-w-0 flex-1 text-sm text-red-800 dark:text-red-200'>{error}</p>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              onClick={() => setRetryIndex((value) => value + 1)}
+            >
+              重试加载
+            </ApexButton>
           </div>
         )}
 
@@ -999,9 +1044,10 @@ export default function PrivateLibraryPage() {
           <div className='space-y-4'>
             {/* 搜索框 */}
             <div className='flex justify-center md:justify-end'>
-              <div className='relative w-full max-w-md'>
+              <div className='relative w-full md:max-w-md'>
                 <input
                   type='text'
+                  aria-label='搜索小雅目录视频'
                   placeholder='搜索视频...'
                   value={xiaoyaSearchKeyword}
                   onChange={(e) => setXiaoyaSearchKeyword(e.target.value)}
@@ -1010,29 +1056,29 @@ export default function PrivateLibraryPage() {
                       handleXiaoyaSearch();
                     }
                   }}
-                  className="w-full px-4 py-2 pr-10 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
+                  className="w-full min-h-[44px] px-4 py-2 pr-11 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
                 />
                 {xiaoyaSearchKeyword ? (
                   <button
+                    type='button'
+                    aria-label='清空小雅搜索'
                     onClick={() => {
                       setXiaoyaSearchKeyword('');
                       setXiaoyaSearchResults([]);
                     }}
-                    className='absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                    className='absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
                   >
-                    <svg className='w-5 h-5' fill='currentColor' viewBox='0 0 20 20'>
-                      <path fillRule='evenodd' d='M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z' clipRule='evenodd' />
-                    </svg>
+                    <X className='w-4 h-4' aria-hidden='true' />
                   </button>
                 ) : (
                   <button
+                    type='button'
+                    aria-label='搜索小雅资源'
                     onClick={handleXiaoyaSearch}
                     disabled={!xiaoyaSearchKeyword.trim() || isSearching}
-                    className='absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-50 disabled:cursor-not-allowed'
+                    className='absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-gray-400 hover:text-apex-accent disabled:opacity-50 disabled:cursor-not-allowed'
                   >
-                    <svg className='w-5 h-5' fill='currentColor' viewBox='0 0 20 20'>
-                      <path fillRule='evenodd' d='M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z' clipRule='evenodd' />
-                    </svg>
+                    <Search className='w-4 h-4' aria-hidden='true' />
                   </button>
                 )}
               </div>
@@ -1115,45 +1161,131 @@ export default function PrivateLibraryPage() {
               </div>
             ) : (
               <>
-            {/* 面包屑导航 */}
-            <div className='flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400'>
-              <button
-                onClick={() => setXiaoyaPath('/')}
-                className='hover:text-blue-600 dark:hover:text-blue-400'
-              >
-                根目录
-              </button>
-              {xiaoyaPath.split('/').filter(Boolean).map((part, index, arr) => {
-                const path = '/' + arr.slice(0, index + 1).join('/');
-                return (
-                  <span key={path} className='flex items-center gap-2'>
-                    <span>/</span>
-                    <button
-                      onClick={() => setXiaoyaPath(path)}
-                      className='hover:text-blue-600 dark:hover:text-blue-400'
-                    >
-                      {part}
-                    </button>
-                  </span>
-                );
-              })}
+            {/* 面包屑路径与目录工具栏：移动端上下分行，长路径仅在自身横滚并优先显示末级目录 */}
+            <div className='flex flex-col gap-3 rounded-xl border border-apex-line/80 bg-apex-panel/70 p-3 sm:flex-row sm:items-center sm:justify-between'>
+              <nav aria-label='当前目录路径' className='min-w-0 flex-1'>
+                <div
+                  ref={xiaoyaBreadcrumbRef}
+                  className='flex items-center gap-1.5 overflow-x-auto scrollbar-hide whitespace-nowrap py-1 text-sm text-apex-muted'
+                  style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                >
+                  <button
+                    type='button'
+                    onClick={() => setXiaoyaPath('/')}
+                    aria-current={xiaoyaPath === '/' ? 'location' : undefined}
+                    className={`shrink-0 rounded-md px-2 py-1 transition-colors ${
+                      xiaoyaPath === '/'
+                        ? 'font-semibold text-apex-text bg-apex-soft/70'
+                        : 'hover:text-apex-accent'
+                    }`}
+                  >
+                    根目录
+                  </button>
+                  {xiaoyaPath.split('/').filter(Boolean).map((part, index, arr) => {
+                    const path = '/' + arr.slice(0, index + 1).join('/');
+                    const isLast = index === arr.length - 1;
+                    return (
+                      <span key={path} className='inline-flex shrink-0 items-center gap-1.5'>
+                        <span className='opacity-50' aria-hidden='true'>/</span>
+                        <button
+                          type='button'
+                          onClick={() => setXiaoyaPath(path)}
+                          aria-current={isLast ? 'location' : undefined}
+                          className={`shrink-0 rounded-md px-2 py-1 transition-colors ${
+                            isLast
+                              ? 'font-semibold text-apex-text bg-apex-soft/70'
+                              : 'hover:text-apex-accent'
+                          }`}
+                        >
+                          {part}
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              </nav>
+
+              <div className='flex shrink-0 items-center justify-between gap-2 border-t border-apex-line/70 pt-2.5 sm:justify-end sm:border-t-0 sm:pt-0'>
+                {xiaoyaPath !== '/' ? (
+                  <button
+                    type='button'
+                    aria-label='返回上级目录'
+                    onClick={() => {
+                      const parts = xiaoyaPath.split('/').filter(Boolean);
+                      const parentPath =
+                        parts.length > 1
+                          ? '/' + parts.slice(0, -1).join('/')
+                          : '/';
+                      setXiaoyaPath(parentPath);
+                    }}
+                    className='inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-apex-line bg-apex-soft/70 px-3 text-xs sm:text-sm font-medium text-apex-text transition-colors hover:border-apex-accent/40 hover:text-apex-accent'
+                  >
+                    <ArrowLeft className='h-4 w-4 shrink-0' aria-hidden='true' />
+                    <span>返回上级</span>
+                  </button>
+                ) : (
+                  <span className='text-xs text-apex-muted sm:hidden'>目录视图</span>
+                )}
+
+                <div
+                  role='group'
+                  aria-label='切换目录视图'
+                  className='inline-flex items-center gap-1 rounded-lg border border-apex-line bg-apex-soft/60 p-0.5'
+                >
+                  <button
+                    type='button'
+                    aria-label='切换为卡片视图'
+                    title='卡片视图'
+                    aria-pressed={xiaoyaViewMode === 'grid'}
+                    onClick={() => setXiaoyaViewMode('grid')}
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors ${
+                      xiaoyaViewMode === 'grid'
+                        ? 'bg-apex-selected text-apex-accent font-semibold'
+                        : 'text-apex-muted hover:text-apex-text'
+                    }`}
+                  >
+                    <LayoutGrid className='h-4 w-4' aria-hidden='true' />
+                  </button>
+                  <button
+                    type='button'
+                    aria-label='切换为列表视图'
+                    title='列表视图'
+                    aria-pressed={xiaoyaViewMode === 'list'}
+                    onClick={() => setXiaoyaViewMode('list')}
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors ${
+                      xiaoyaViewMode === 'list'
+                        ? 'bg-apex-selected text-apex-accent font-semibold'
+                        : 'text-apex-muted hover:text-apex-text'
+                    }`}
+                  >
+                    <List className='h-4 w-4' aria-hidden='true' />
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* 文件夹列表 */}
             {xiaoyaFolders.length > 0 && (
               <div key={xiaoyaPath} className='ptv-content-in space-y-2'>
                 <h3 className='text-sm font-medium text-gray-700 dark:text-gray-300'>文件夹</h3>
-                <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2'>
+                <div
+                  className={
+                    xiaoyaViewMode === 'list'
+                      ? 'grid grid-cols-1 gap-2'
+                      : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2'
+                  }
+                >
                   {xiaoyaFolders.map((folder) => (
                     <button
+                      type='button'
                       key={folder.path}
                       onClick={() => setXiaoyaPath(folder.path)}
-                      className='flex items-center gap-2 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-[background-color,transform] active:scale-[.985] text-left'
+                      className='flex w-full min-w-0 items-center gap-2.5 min-h-[44px] p-3 bg-gray-100 dark:bg-gray-800 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-[background-color,transform] active:scale-[.985] text-left'
                     >
-                      <svg className='w-5 h-5 text-blue-600' fill='currentColor' viewBox='0 0 20 20'>
+                      <svg className='w-5 h-5 text-blue-600 shrink-0' fill='currentColor' viewBox='0 0 20 20' aria-hidden='true'>
                         <path d='M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z' />
                       </svg>
-                      <span className='text-sm truncate'>{folder.name}</span>
+                      <span className='min-w-0 flex-1 text-sm truncate'>{folder.name}</span>
                     </button>
                   ))}
                 </div>
@@ -1164,7 +1296,13 @@ export default function PrivateLibraryPage() {
             {xiaoyaFiles.length > 0 && (
               <div key={xiaoyaPath} className='ptv-content-in space-y-2'>
                 <h3 className='text-sm font-medium text-gray-700 dark:text-gray-300'>视频文件</h3>
-                <div className='grid grid-cols-1 gap-2'>
+                <div
+                  className={
+                    xiaoyaViewMode === 'list'
+                      ? 'grid grid-cols-1 gap-2'
+                      : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2'
+                  }
+                >
                   {xiaoyaFiles.map((file) => {
                     // 从当前路径提取文件夹名作为标题
                     const pathParts = xiaoyaPath.split('/').filter(Boolean);
@@ -1176,18 +1314,19 @@ export default function PrivateLibraryPage() {
 
                     return (
                       <button
+                        type='button'
                         key={file.path}
                         onClick={() => {
                           // ID使用目录路径，额外传递文件名（不需要编码）
                           const encodedDirPath = base58Encode(xiaoyaPath);
                           router.push(`/play?source=xiaoya&id=${encodeURIComponent(encodedDirPath)}&fileName=${encodeURIComponent(file.name)}&title=${encodeURIComponent(title)}`);
                         }}
-                        className='flex items-center gap-2 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-[background-color,transform] active:scale-[.985] text-left'
+                        className='flex w-full min-w-0 items-center gap-2.5 min-h-[44px] p-3 bg-gray-100 dark:bg-gray-800 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-[background-color,transform] active:scale-[.985] text-left'
                       >
-                        <svg className='w-5 h-5 text-green-600' fill='currentColor' viewBox='0 0 20 20'>
+                        <svg className='w-5 h-5 text-green-600 shrink-0' fill='currentColor' viewBox='0 0 20 20' aria-hidden='true'>
                           <path d='M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z' />
                         </svg>
-                        <span className='text-sm truncate'>{file.name}</span>
+                        <span className='min-w-0 flex-1 text-sm truncate'>{file.name}</span>
                       </button>
                     );
                   })}
@@ -1259,7 +1398,16 @@ export default function PrivateLibraryPage() {
                 </div>
               )}
               {hasMore && !loadingMore && !error && (
-                <button type='button' onClick={() => { if (!isFetchingRef.current) setPage((value) => value + 1); }}>加载更多</button>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  onClick={() => {
+                    if (!isFetchingRef.current) setPage((value) => value + 1);
+                  }}
+                >
+                  加载更多
+                </ApexButton>
               )}
             </div>
           </>

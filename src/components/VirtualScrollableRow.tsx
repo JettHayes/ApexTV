@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { smoothScrollBehavior } from '@/lib/motion';
 
 interface VirtualScrollableRowProps {
@@ -19,6 +20,8 @@ export default function VirtualScrollableRow({
   const containerRef = useRef<HTMLDivElement>(null);
   const [showLeftScroll, setShowLeftScroll] = useState(false);
   const [showRightScroll, setShowRightScroll] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isKeyboardFocused, setIsKeyboardFocused] = useState(false);
   const [visibleRange, setVisibleRange] = useState({ start: 0, end: maxVisible });
 
   const strideRef = useRef(208);
@@ -96,22 +99,43 @@ export default function VirtualScrollableRow({
 
   // 渲染可见项目
   const visibleChildren = children.slice(visibleRange.start, visibleRange.end);
+  const revealArrows = isHovered || isKeyboardFocused;
+  const leftArrowVisible = revealArrows && showLeftScroll;
+  const rightArrowVisible = revealArrows && showRightScroll;
 
   return (
-    <div className="relative group/row">
-      {/* 左侧滚动按钮（常驻挂载，不可滚动时隐藏） */}
-      <button
-        type='button'
-        onClick={scrollLeft}
-        className={`f1-rail-arrow absolute left-1.5 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-[opacity,transform] duration-200 hover:scale-105 active:scale-95 ${
-          showLeftScroll ? 'group-hover/row:opacity-100 focus-visible:opacity-100' : 'pointer-events-none'
-        }`}
-        aria-label='向左滚动'
+    <div
+      className='relative'
+      onMouseEnter={() => {
+        setIsHovered(true);
+        checkScroll();
+      }}
+      onMouseLeave={() => setIsHovered(false)}
+      onPointerDownCapture={() => setIsKeyboardFocused(false)}
+      onFocusCapture={(event) => setIsKeyboardFocused(event.target.matches(':focus-visible'))}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsKeyboardFocused(false);
+      }}
+    >
+      {/* 左侧滚动按钮（父层 pointer-events-none 防止遮挡卡片点击） */}
+      <div
         aria-hidden={!showLeftScroll}
-        tabIndex={showLeftScroll ? undefined : -1}
+        className={`hidden sm:flex absolute left-0 top-0 bottom-0 w-14 items-center justify-start pl-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
+          leftArrowVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-1'
+        }`}
       >
-        <ChevronLeft className='h-5 w-5' />
-      </button>
+        <ApexButton
+          tone='surface'
+          iconOnly
+          size='md'
+          pull={false}
+          onClick={scrollLeft}
+          aria-label='向左滚动'
+          tabIndex={showLeftScroll ? undefined : -1}
+          icon={<ChevronLeft aria-hidden='true' />}
+          className={leftArrowVisible ? 'pointer-events-auto' : 'pointer-events-none'}
+        />
+      </div>
 
       {/* 滚动容器 */}
       <div
@@ -133,19 +157,25 @@ export default function VirtualScrollableRow({
         )}
       </div>
 
-      {/* 右侧滚动按钮（常驻挂载，不可滚动时隐藏） */}
-      <button
-        type='button'
-        onClick={scrollRight}
-        className={`f1-rail-arrow absolute right-1.5 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-[opacity,transform] duration-200 hover:scale-105 active:scale-95 ${
-          showRightScroll ? 'group-hover/row:opacity-100 focus-visible:opacity-100' : 'pointer-events-none'
-        }`}
-        aria-label='向右滚动'
+      {/* 右侧滚动按钮 */}
+      <div
         aria-hidden={!showRightScroll}
-        tabIndex={showRightScroll ? undefined : -1}
+        className={`hidden sm:flex absolute right-0 top-0 bottom-0 w-14 items-center justify-end pr-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
+          rightArrowVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-1'
+        }`}
       >
-        <ChevronRight className='h-5 w-5' />
-      </button>
+        <ApexButton
+          tone='surface'
+          iconOnly
+          size='md'
+          pull={false}
+          onClick={scrollRight}
+          aria-label='向右滚动'
+          tabIndex={showRightScroll ? undefined : -1}
+          icon={<ChevronRight aria-hidden='true' />}
+          className={rightArrowVisible ? 'pointer-events-auto' : 'pointer-events-none'}
+        />
+      </div>
     </div>
   );
 }

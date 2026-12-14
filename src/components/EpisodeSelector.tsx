@@ -35,6 +35,7 @@ import DanmakuPanel from '@/components/DanmakuPanel';
 import EpisodeFilterSettings from '@/components/EpisodeFilterSettings';
 import EpisodeTitleCorrectDialog from '@/components/EpisodeTitleCorrectDialog';
 import ProxyImage from '@/components/ProxyImage';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { useLocalSetting } from '@/hooks/useLocalSetting';
 import { useLongPress } from '@/hooks/useLongPress';
 
@@ -991,7 +992,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     setEpisodeViewMode('list');
   }, [hasRichEpisodeNames]);
 
-  // 点击菜单外部关闭三点菜单
+  // 点击菜单外部或按 Escape 关闭三点菜单
   useEffect(() => {
     if (!showEpisodeMenu) return;
     const handleClickOutside = (e: MouseEvent) => {
@@ -1002,9 +1003,17 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
         setShowEpisodeMenu(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowEpisodeMenu(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () =>
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [showEpisodeMenu]);
 
   return (
@@ -1083,22 +1092,24 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           {/* 分类标签 */}
           <div className='f1-episode-range relative z-30 flex items-center gap-2 flex-shrink-0'>
             <div
-              className='flex-1 overflow-x-auto'
+              className='flex-1 min-w-0 overflow-x-auto scrollbar-hide'
               ref={categoryContainerRef}
               onMouseEnter={() => setIsCategoryHovered(true)}
               onMouseLeave={() => setIsCategoryHovered(false)}
             >
-              <div className='flex gap-2 min-w-max'>
+              <div className='flex gap-1.5 min-w-max'>
                 {categories.map((label, idx) => {
                   const isActive = idx === displayPage;
                   return (
                     <button
+                      type='button'
                       key={label}
                       ref={(el) => {
                         buttonRefs.current[idx] = el;
                       }}
+                      aria-pressed={isActive}
                       onClick={() => handleCategoryClick(idx)}
-                      className={`w-20 relative py-2 text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 text-center
+                      className={`min-w-[4.5rem] px-3 relative py-2 text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 text-center
                         ${isActive
                           ? 'text-apex-accent font-semibold'
                           : inactiveActionTextClass
@@ -1114,7 +1125,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             </div>
             {/* 向上/向下按钮 */}
             <button
+              type='button'
               aria-label={descending ? '切换为正序' : '切换为倒序'}
+              aria-pressed={descending}
+              title={descending ? '切换为正序' : '切换为倒序'}
               className={`f1-episode-icon flex-shrink-0 flex items-center justify-center ${iconButtonClass} transition-[color,background-color,transform] duration-150 active:scale-[0.95]`}
               onClick={() => {
                 // 切换集数排序（正序/倒序）
@@ -1126,6 +1140,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                 fill='none'
                 stroke='currentColor'
                 viewBox='0 0 24 24'
+                aria-hidden='true'
               >
                 <path
                   strokeLinecap='round'
@@ -1141,13 +1156,15 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
               ref={episodeMenuRef}
             >
               <button
+                type='button'
                 className={`f1-episode-icon flex items-center justify-center ${iconButtonClass} transition-colors`}
                 onClick={() => setShowEpisodeMenu((v) => !v)}
-                title='更多'
+                title='更多选集选项'
+                aria-label='更多选集选项'
                 aria-haspopup='menu'
                 aria-expanded={showEpisodeMenu}
               >
-                <MoreVertical className='w-4 h-4' />
+                <MoreVertical className='w-4 h-4' aria-hidden='true' />
               </button>
               {showEpisodeMenu && (
                 <div
@@ -1208,7 +1225,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           {episodeViewMode === 'list' ? (
             <div
               key={`list-${currentPage}-${descending ? 'desc' : 'asc'}`}
-              className='ptv-fade-in flex flex-col gap-2 overflow-y-auto flex-1 content-start pb-4'
+              className='ptv-fade-in flex flex-col gap-2 overflow-y-auto overscroll-contain flex-1 min-h-0 content-start pb-[max(1rem,env(safe-area-inset-bottom))]'
             >
               {(() => {
                 const episodes = descending
@@ -1240,7 +1257,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           ) : (
             <div
               key={`grid-${currentPage}-${descending ? 'desc' : 'asc'}`}
-              className='ptv-fade-in grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2 overflow-y-auto flex-1 content-start pb-4'
+              className='ptv-fade-in grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2 overflow-y-auto overscroll-contain flex-1 min-h-0 content-start pb-[max(1rem,env(safe-area-inset-bottom))]'
             >
               {(() => {
                 const episodes = descending
@@ -1270,22 +1287,22 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
 
       {/* 换源 Tab 内容 */}
       {activeTab === 'sources' && (
-        <div className='ptv-content-in flex flex-col h-full mt-2'>
+        <div className='ptv-content-in flex flex-1 min-h-0 flex-col overflow-hidden'>
           {/* 全部重测按钮 - 右上角 */}
           {!sourceSearchLoading && !sourceSearchError && availableSources.length > 0 && (
-            <div className='flex justify-end mb-2 px-2 pb-2 border-b border-apex-line'>
-              <button
-                type='button'
+            <div className='flex flex-shrink-0 items-center justify-between gap-2 mb-2 px-1 pb-2 border-b border-apex-line'>
+              <span className={`text-xs ${mutedTextClass}`}>
+                共 {availableSources.length} 个播放源
+              </span>
+              <ApexButton
+                tone='surface'
+                size='sm'
+                pull={false}
                 onClick={retestAllSources}
                 disabled={isRetestingAll || retestingSources.size > 0 || isInitialTesting}
-                className={`text-xs font-medium transition-colors ${
-                  isRetestingAll || retestingSources.size > 0 || isInitialTesting
-                    ? disabledTextClass
-                    : 'text-apex-accent hover:underline cursor-pointer'
-                }`}
               >
                 {isRetestingAll ? '重测中...' : isInitialTesting ? '测速中...' : '全部重测'}
-              </button>
+              </ApexButton>
             </div>
           )}
 
@@ -1325,7 +1342,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           {!sourceSearchLoading &&
             !sourceSearchError &&
             availableSources.length > 0 && (
-              <div className='flex-1 overflow-y-auto space-y-2 pb-20'>
+              <div className='flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]'>
                 {[...availableSources]
                   .sort((a, b) => {
                     const aIsCurrent =
@@ -1513,6 +1530,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                               if (videoInfo) {
                                 return (
                                   <button
+                                    type='button'
                                     onClick={(e) => handleRetestSource(source, e)}
                                     disabled={isTesting}
                                     className={`text-xs font-medium transition-colors ${
@@ -1541,8 +1559,9 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                     </span>
                   </div>
                 )}
-                <div className='flex-shrink-0 mt-auto pt-2 border-t border-gray-400 dark:border-gray-700'>
+                <div className='flex-shrink-0 mt-auto pt-2 border-t border-apex-line'>
                   <button
+                    type='button'
                     onClick={() => {
                       if (videoTitle) {
                         router.push(
@@ -1550,7 +1569,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         );
                       }
                     }}
-                    className={`w-full text-center text-xs ${faintTextClass} hover:text-green-500 dark:hover:text-green-400 transition-colors py-2`}
+                    className={`w-full text-center text-xs ${faintTextClass} hover:text-apex-accent transition-colors py-2`}
                   >
                     影片匹配有误？点击去搜索
                   </button>

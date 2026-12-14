@@ -16,6 +16,7 @@ interface CapsuleSwitchProps {
   active: string;
   onChange: (value: string) => void;
   className?: string;
+  ariaLabel?: string;
 }
 
 const ScrollableCapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
@@ -23,6 +24,7 @@ const ScrollableCapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
   active,
   onChange,
   className,
+  ariaLabel = '切换选项',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -214,6 +216,8 @@ const ScrollableCapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
   return (
     <div
       ref={containerRef}
+      role='group'
+      aria-label={ariaLabel}
       className={`apex-segmented relative inline-flex max-w-full p-1 ${
         className || ''
       }`}
@@ -278,21 +282,123 @@ const ScrollableCapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
   );
 };
 
+const GlassCapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
+  options,
+  active,
+  onChange,
+  className,
+  ariaLabel = '切换选项',
+}) => {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const optionsSignature = options.map((opt) => opt.value).join(',');
+
+  const scrollSelectedIntoView = (behavior: ScrollBehavior) => {
+    const scrollContainer = scrollContainerRef.current;
+    if (!scrollContainer) return;
+
+    // 仅在内容真实超出可视宽度时调整横向滚动位置
+    if (scrollContainer.scrollWidth <= scrollContainer.clientWidth + 1) {
+      if (scrollContainer.scrollLeft !== 0) {
+        scrollContainer.scrollTo({ left: 0, behavior: 'auto' });
+      }
+      return;
+    }
+
+    const selectedEl =
+      scrollContainer.querySelector<HTMLElement>(
+        '[role="radio"][aria-checked="true"]'
+      ) ??
+      (scrollContainer.querySelector<HTMLElement>('[data-glass-highlight]')
+        ?.parentElement as HTMLElement | null);
+
+    if (!selectedEl) return;
+
+    const containerRect = scrollContainer.getBoundingClientRect();
+    const itemRect = selectedEl.getBoundingClientRect();
+    const edgePadding = 8;
+    const isFullyVisible =
+      itemRect.left >= containerRect.left + edgePadding &&
+      itemRect.right <= containerRect.right - edgePadding;
+
+    if (!isFullyVisible) {
+      const itemCenter =
+        scrollContainer.scrollLeft +
+        (itemRect.left - containerRect.left) +
+        itemRect.width / 2;
+      const maxScrollLeft =
+        scrollContainer.scrollWidth - scrollContainer.clientWidth;
+      const targetLeft = Math.max(
+        0,
+        Math.min(maxScrollLeft, itemCenter - scrollContainer.clientWidth / 2)
+      );
+      scrollContainer.scrollTo({ left: targetLeft, behavior });
+    }
+  };
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      scrollSelectedIntoView(smoothScrollBehavior());
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [active, optionsSignature]);
+
+  useEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    if (!scrollContainer) return;
+
+    const handleResize = () => {
+      scrollSelectedIntoView('auto');
+    };
+
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(handleResize);
+    observer?.observe(scrollContainer);
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [active, optionsSignature]);
+
+  return (
+    <div
+      ref={scrollContainerRef}
+      className='inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-hide px-1 -mx-1 py-1.5 -my-1.5'
+      style={{
+        scrollbarWidth: 'none',
+        msOverflowStyle: 'none',
+      }}
+    >
+      <GlassTabs
+        size='sm'
+        aria-label={ariaLabel}
+        value={active}
+        onValueChange={onChange}
+        options={options}
+        className={className ? `shrink-0 ${className}` : 'shrink-0'}
+      />
+    </div>
+  );
+};
+
 const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
   options,
   active,
   onChange,
   className,
+  ariaLabel = '切换选项',
 }) => {
   if (options.length <= GLASS_TABS_MAX_OPTIONS) {
     return (
-      <GlassTabs
-        size='sm'
-        aria-label='切换选项'
-        value={active}
-        onValueChange={onChange}
+      <GlassCapsuleSwitch
         options={options}
+        active={active}
+        onChange={onChange}
         className={className}
+        ariaLabel={ariaLabel}
       />
     );
   }
@@ -303,6 +409,7 @@ const CapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
       active={active}
       onChange={onChange}
       className={className}
+      ariaLabel={ariaLabel}
     />
   );
 };

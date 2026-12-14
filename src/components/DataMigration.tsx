@@ -1,9 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { AlertCircle, AlertTriangle, CheckCircle, Download, FileCheck, Lock, Upload } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle, Download, FileCheck, Loader2, Lock, Upload } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface DataMigrationProps {
   onRefreshConfig?: () => Promise<void>;
@@ -34,14 +36,38 @@ const AlertModal = ({
   showConfirm = false,
   timer
 }: AlertModalProps) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   // 自动关闭定时器
   useEffect(() => {
-    if (isOpen && timer) {
-      setTimeout(() => {
-        onClose();
-      }, timer);
-    }
-  }, [isOpen, timer, onClose]);
+    if (!isOpen || !timer) return;
+    const handle = window.setTimeout(() => {
+      onCloseRef.current();
+    }, timer);
+    return () => window.clearTimeout(handle);
+  }, [isOpen, timer]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialogRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -73,7 +99,13 @@ const AlertModal = ({
 
   return createPortal(
     <div className={`ptv-dialog apex-admin-overlay fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 ptv-scrim-in`} onClick={onClose}>
-      <div className={`apex-admin-feedback bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full border ${getBgColor()} ptv-modal-in`} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        role={showConfirm && onConfirm ? 'alertdialog' : 'dialog'}
+        aria-modal="true"
+        className={`apex-admin-feedback bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full border ${getBgColor()} ptv-modal-in`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="p-6 text-center">
           <div className="flex justify-center mb-4">
             {getIcon()}
@@ -382,8 +414,8 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
           </p>
         </div>
 
-        {/* 主要操作区域 - 响应式布局 */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
+        {/* 主要操作区域 - 响应式容器布局 */}
+        <div className="apex-migration-grid">
           {/* 数据导出 */}
           <div className="min-w-0 border border-[var(--ptv-line)] rounded-xl p-5 sm:p-6 bg-[var(--ptv-panel)] flex flex-col">
             <div className="flex items-center gap-3 mb-6 pb-5 border-b border-[var(--ptv-line)]">
@@ -400,7 +432,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               <div className="space-y-4">
                 {/* 密码输入 */}
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <Lock className="w-4 h-4" />
                     加密密码
                   </label>
@@ -456,41 +488,40 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               </div>
 
               {/* 导出按钮 */}
-              <button
-                onClick={handleExport}
-                disabled={isExporting || !exportPassword.trim()}
-                className={`w-full min-h-11 px-4 py-2.5 rounded-lg font-medium transition-colors mt-8 ${isExporting || !exportPassword.trim()
-                  ? 'bg-gray-100 dark:bg-gray-700 cursor-not-allowed text-gray-500 dark:text-gray-400'
-                  : 'bg-[var(--ptv-action)] hover:bg-[var(--ptv-action-hover)] text-[var(--ptv-action-ink)]'
-                  }`}
-              >
-                {isExporting ? (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      导出中...
-                    </div>
-                    {exportProgress && (
-                      <div className="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 space-y-2">
-                        <div className="text-xs text-gray-900 dark:text-gray-100 font-medium">{exportProgress.message}</div>
-                        {exportProgress.total > 0 && (
-                          <div className="w-full bg-gray-300 dark:bg-gray-600 rounded-full h-3">
-                            <div
-                              className="bg-yellow-500 h-3 rounded-full transition-[width] duration-300"
-                              style={{ width: `${(exportProgress.current / exportProgress.total) * 100}%` }}
-                            ></div>
-                          </div>
-                        )}
+              <div className="mt-8 space-y-3">
+                <ApexButton
+                  type="button"
+                  tone="primary"
+                  size="md"
+                  pull={false}
+                  icon={
+                    isExporting ? (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Download className="w-4 h-4" aria-hidden="true" />
+                    )
+                  }
+                  iconPosition="start"
+                  onClick={handleExport}
+                  disabled={isExporting || !exportPassword.trim()}
+                  className="w-full"
+                >
+                  {isExporting ? '导出中...' : '导出数据'}
+                </ApexButton>
+                {isExporting && exportProgress && (
+                  <div className="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 space-y-2">
+                    <div className="text-xs text-gray-900 dark:text-gray-100 font-medium">{exportProgress.message}</div>
+                    {exportProgress.total > 0 && (
+                      <div className="w-full bg-gray-300 dark:bg-gray-600 rounded-full h-3">
+                        <div
+                          className="bg-yellow-500 h-3 rounded-full transition-[width] duration-300"
+                          style={{ width: `${(exportProgress.current / exportProgress.total) * 100}%` }}
+                        ></div>
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="flex items-center justify-center gap-2">
-                    <Download className="w-4 h-4" />
-                    导出数据
-                  </div>
                 )}
-              </button>
+              </div>
             </div>
           </div>
 
@@ -510,7 +541,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               <div className="space-y-4">
                 {/* 文件选择 */}
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <FileCheck className="w-4 h-4" />
                     备份文件
                     {selectedFile && (
@@ -531,7 +562,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
 
                 {/* 密码输入 */}
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <Lock className="w-4 h-4" />
                     解密密码
                   </label>
@@ -548,41 +579,40 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               </div>
 
               {/* 导入按钮 */}
-              <button
-                onClick={handleImport}
-                disabled={isImporting || !selectedFile || !importPassword.trim()}
-                className={`w-full min-h-11 px-4 py-2.5 rounded-lg font-medium transition-colors mt-8 ${isImporting || !selectedFile || !importPassword.trim()
-                  ? 'bg-gray-100 dark:bg-gray-700 cursor-not-allowed text-gray-500 dark:text-gray-400'
-                  : 'bg-red-600 hover:bg-red-700 text-white'
-                  }`}
-              >
-                {isImporting ? (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      导入中...
-                    </div>
-                    {importProgress && (
-                      <div className="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 space-y-2">
-                        <div className="text-xs text-gray-900 dark:text-gray-100 font-medium">{importProgress.message}</div>
-                        {importProgress.total > 0 && (
-                          <div className="w-full bg-gray-300 dark:bg-gray-600 rounded-full h-3">
-                            <div
-                              className="bg-yellow-500 h-3 rounded-full transition-[width] duration-300"
-                              style={{ width: `${(importProgress.current / importProgress.total) * 100}%` }}
-                            ></div>
-                          </div>
-                        )}
+              <div className="mt-8 space-y-3">
+                <ApexButton
+                  type="button"
+                  tone="surface"
+                  size="md"
+                  pull={false}
+                  icon={
+                    isImporting ? (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Upload className="w-4 h-4" aria-hidden="true" />
+                    )
+                  }
+                  iconPosition="start"
+                  onClick={handleImport}
+                  disabled={isImporting || !selectedFile || !importPassword.trim()}
+                  className="apex-admin-danger-cta w-full"
+                >
+                  {isImporting ? '导入中...' : '导入数据'}
+                </ApexButton>
+                {isImporting && importProgress && (
+                  <div className="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 space-y-2">
+                    <div className="text-xs text-gray-900 dark:text-gray-100 font-medium">{importProgress.message}</div>
+                    {importProgress.total > 0 && (
+                      <div className="w-full bg-gray-300 dark:bg-gray-600 rounded-full h-3">
+                        <div
+                          className="bg-yellow-500 h-3 rounded-full transition-[width] duration-300"
+                          style={{ width: `${(importProgress.current / importProgress.total) * 100}%` }}
+                        ></div>
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="flex items-center justify-center gap-2">
-                    <Upload className="w-4 h-4" />
-                    导入数据
-                  </div>
                 )}
-              </button>
+              </div>
             </div>
           </div>
         </div>

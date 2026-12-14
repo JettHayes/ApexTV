@@ -15,6 +15,7 @@ import MusicPage from '@/components/music/MusicPage';
 import MusicSwitch from '@/components/music/MusicSwitch';
 import SleeveCard from '@/components/music/SleeveCard';
 import { MUSIC_SLEEVE_GRID } from '@/components/music/tokens';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 /** 榜单卡的键名方块用音源缩写，和音源切换共用一套标识。 */
 const sourceOptions = musicSources.map((item) => ({
@@ -33,6 +34,7 @@ export default function MusicRankingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [retry, setRetry] = useState(0);
+  const [failedFeatureCover, setFailedFeatureCover] = useState<string | null>(null);
 
   useEffect(() => {
     const source = normalizeSource(searchParams.get('source'));
@@ -87,14 +89,33 @@ export default function MusicRankingsPage() {
       ) : playlists.length > 0 ? (
         <>
           <section className='f1-music-ranking-feature'>
-            {playlists[0].cover && <img src={playlists[0].cover} alt='' referrerPolicy='no-referrer' />}
+            {playlists[0].cover && playlists[0].cover !== failedFeatureCover ? (
+              <img
+                src={playlists[0].cover}
+                alt=''
+                referrerPolicy='no-referrer'
+                onError={() => setFailedFeatureCover(playlists[0].cover || null)}
+              />
+            ) : null}
             <div className='f1-music-ranking-feature-copy'>
               <span>{currentSourceLabel} · 榜单</span>
               <h2>{playlists[0].name}</h2>
               {playlists[0].updateFrequency && <p>{playlists[0].updateFrequency}</p>}
-              <button type='button' onClick={() => router.push(
-                `/music/rankings/${playlists[0].source || currentSource}/${encodeURIComponent(playlists[0].id)}?name=${encodeURIComponent(playlists[0].name)}`
-              )}><Play size={15} fill='currentColor' />查看榜单</button>
+              <ApexButton
+                asChild
+                tone='primary'
+                size='md'
+                pull={false}
+                icon={<Play className='fill-current' aria-hidden='true' />}
+                iconPosition='start'
+                className='mt-4'
+              >
+                <Link
+                  href={`/music/rankings/${playlists[0].source || currentSource}/${encodeURIComponent(playlists[0].id)}?name=${encodeURIComponent(playlists[0].name)}`}
+                >
+                  查看榜单
+                </Link>
+              </ApexButton>
             </div>
           </section>
           <section className='f1-music-ranking-quick'>

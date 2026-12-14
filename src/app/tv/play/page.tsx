@@ -1438,23 +1438,24 @@ function TVPlayClient() {
       </div>
 
       <div
-        className={`f1-tv-player-heading absolute left-8 right-8 top-8 flex items-center justify-between transition-opacity duration-300 ${
+        className={`f1-tv-player-heading absolute left-8 right-8 top-8 flex flex-wrap items-center justify-between gap-3 transition-opacity duration-300 ${
           showPanel ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
         <button
+          type='button'
           onClick={() => router.back()}
           data-tv-player-control
-          className='tv-focusable flex cursor-pointer items-center gap-3 rounded-2xl bg-black/70 px-5 py-4 text-2xl font-black outline-none backdrop-blur'
+          className='tv-focusable flex shrink-0 cursor-pointer items-center gap-3 rounded-2xl bg-black/70 px-5 py-4 text-2xl font-black outline-none backdrop-blur'
         >
-          <ArrowLeft className='h-7 w-7' />
+          <ArrowLeft className='h-7 w-7' aria-hidden='true' />
           返回
         </button>
-        <div className='rounded-2xl bg-black/70 px-6 py-4 text-right backdrop-blur'>
+        <div className='min-w-0 rounded-2xl bg-black/70 px-6 py-4 text-right backdrop-blur'>
           <div className='max-w-[60vw] truncate text-3xl font-black'>
             {detail.title}
           </div>
-          <div className='mt-1 text-xl text-slate-300'>
+          <div className='mt-1 truncate text-xl text-slate-300'>
             {episodeTitle} · {detail.source_name}
           </div>
         </div>
@@ -1469,125 +1470,149 @@ function TVPlayClient() {
         <div className='f1-tv-control-surface'>
           <div
             onFocusCapture={scrollFocusedControlIntoView}
-            className='flex items-center gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:shrink-0 [&_button]:whitespace-nowrap'
+            className='flex items-center gap-3 overflow-x-auto px-1.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:shrink-0 [&_button]:whitespace-nowrap'
           >
             <button
+              type='button'
               onClick={() => switchEpisode(episodeIndex - 1)}
               data-tv-player-control
               className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
             >
-              <SkipBack className='h-6 w-6' />
+              <SkipBack className='h-6 w-6' aria-hidden='true' />
               上一集
             </button>
             <button
+              type='button'
               onClick={() => setToggleCommand((value) => value + 1)}
               data-tv-player-control
               className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-rose-600 px-6 py-4 text-xl font-black outline-none'
             >
               {isPlaying ? (
-                <Pause className='h-6 w-6' />
+                <Pause className='h-6 w-6' aria-hidden='true' />
               ) : (
-                <Play className='h-6 w-6 fill-current' />
+                <Play className='h-6 w-6 fill-current' aria-hidden='true' />
               )}
               {isPlaying ? '暂停' : '播放'}
             </button>
             <button
+              type='button'
               onClick={() => switchEpisode(episodeIndex + 1)}
               data-tv-player-control
               className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
             >
               下一集
-              <SkipForward className='h-6 w-6' />
+              <SkipForward className='h-6 w-6' aria-hidden='true' />
             </button>
             <button
+              type='button'
               onClick={() => setShowEpisodes((v) => !v)}
               data-tv-player-control
+              data-selected={showEpisodes}
+              aria-expanded={showEpisodes}
               className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
             >
-              <ListVideo className='h-6 w-6' />
+              <ListVideo className='h-6 w-6' aria-hidden='true' />
               选集
             </button>
             <button
+              type='button'
               onClick={toggleFavorite}
               data-tv-player-control
               data-selected={favorited}
+              aria-pressed={favorited}
               className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl px-5 py-4 text-xl font-bold outline-none ${
                 favorited ? 'bg-rose-600' : 'bg-white/10'
               }`}
             >
-              <Heart className={`h-6 w-6 ${favorited ? 'fill-current' : ''}`} />
+              <Heart className={`h-6 w-6 ${favorited ? 'fill-current' : ''}`} aria-hidden='true' />
               收藏
             </button>
             <button
+              type='button'
               onClick={() => {
                 setShowDetail(true);
                 revealPanel();
               }}
               data-tv-player-control
+              data-selected={showDetail}
+              aria-expanded={showDetail}
               className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
             >
-              <Info className='h-6 w-6' />
+              <Info className='h-6 w-6' aria-hidden='true' />
               详情
             </button>
             <button
+              type='button'
               onClick={() => setDanmakuEnabled((v) => !v)}
               data-tv-player-control
               data-selected={danmakuEnabled}
+              aria-pressed={danmakuEnabled}
               className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl px-5 py-4 text-xl font-bold outline-none ${
                 danmakuEnabled ? 'bg-rose-600' : 'bg-white/10'
               }`}
             >
-              <MessageCircle className='h-6 w-6' />
+              <MessageCircle className='h-6 w-6' aria-hidden='true' />
               弹幕
             </button>
             <button
+              type='button'
               onClick={() => {
                 setShowEpisodes(false);
                 setShowDanmakuSettings(true);
                 revealPanel();
               }}
               data-tv-player-control
+              data-selected={showDanmakuSettings}
+              aria-expanded={showDanmakuSettings}
               className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
             >
-              <SlidersHorizontal className='h-6 w-6' />
+              <SlidersHorizontal className='h-6 w-6' aria-hidden='true' />
               弹幕设置
             </button>
             <button
+              type='button'
               onClick={() => setAdFilterEnabled((v) => !v)}
               data-tv-player-control
               data-selected={adFilterEnabled}
+              aria-pressed={adFilterEnabled}
               className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl px-5 py-4 text-xl font-bold outline-none ${
                 adFilterEnabled ? 'bg-rose-600' : 'bg-white/10'
               }`}
             >
-              <ShieldOff className='h-6 w-6' />
+              <ShieldOff className='h-6 w-6' aria-hidden='true' />
               去广告
             </button>
             <button
+              type='button'
               onClick={cyclePlaybackRate}
               data-tv-player-control
+              aria-label={`播放倍速 ${playbackRate} 倍`}
               className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
             >
               {playbackRate}x
             </button>
             <button
+              type='button'
               onClick={toggleMute}
               data-tv-player-control
+              aria-label={muted ? '取消静音' : '静音'}
               className='tv-focusable rounded-2xl bg-white/10 p-4 outline-none'
               title='静音'
             >
               {muted ? (
-                <VolumeX className='h-6 w-6' />
+                <VolumeX className='h-6 w-6' aria-hidden='true' />
               ) : (
-                <Volume2 className='h-6 w-6' />
+                <Volume2 className='h-6 w-6' aria-hidden='true' />
               )}
             </button>
             <button
+              type='button'
               onClick={toggleFullscreen}
               data-tv-player-control
+              aria-label='切换全屏'
               className='tv-focusable rounded-2xl bg-white/10 p-4 outline-none'
             >
-              <Maximize className='h-6 w-6' />
+              <Maximize className='h-6 w-6' aria-hidden='true' />
             </button>
             <span className='shrink-0 whitespace-nowrap px-2 text-xl font-bold text-slate-200'>
               {formatTVTime(time.current)} / {formatTVTime(time.duration)}
@@ -1626,32 +1651,37 @@ function TVPlayClient() {
         <aside
           ref={episodesPanelRef}
           data-tv-episode-panel
-          className='ptv-content-in f1-tv-episode-panel absolute bottom-40 right-8 max-h-[55vh] w-[560px] overflow-y-auto'
+          className='ptv-content-in f1-tv-episode-panel absolute bottom-40 right-8 max-h-[min(58dvh,calc(100dvh-2rem))] w-[560px] overflow-y-auto'
         >
           <h2 className='f1-tv-panel-title flex items-center gap-3 text-3xl font-black'>
-            <Layers className='h-8 w-8 text-rose-500' />
+            <Layers className='h-8 w-8 text-rose-500' aria-hidden='true' />
             选集与线路
           </h2>
           <div className='f1-tv-source-section'>
             <div className='mb-2 text-xl font-black text-slate-300'>播放源</div>
             <div className='-my-5 flex gap-3 overflow-x-auto px-2 py-8 [scrollbar-width:none]'>
               {sources.length > 0 ? (
-                sources.map((item) => (
-                  <button
-                    key={`${item.source}-${item.id}`}
-                    onClick={() => switchSource(item)}
-                    data-tv-player-control
-                    data-tv-episode-focus-group='sources'
-                    data-selected={detail.source === item.source && detail.id === item.id}
-                    className={`tv-focusable shrink-0 cursor-pointer rounded-2xl px-5 py-3 text-xl font-bold outline-none focus:ring-4 focus:ring-rose-300 ${
-                      detail.source === item.source && detail.id === item.id
-                        ? 'bg-rose-600'
-                        : 'bg-white/10'
-                    }`}
-                  >
-                    {item.source_name || item.source}
-                  </button>
-                ))
+                sources.map((item) => {
+                  const playingSource =
+                    detail.source === item.source && detail.id === item.id;
+                  return (
+                    <button
+                      key={`${item.source}-${item.id}`}
+                      type='button'
+                      onClick={() => switchSource(item)}
+                      data-tv-player-control
+                      data-tv-episode-focus-group='sources'
+                      data-selected={playingSource}
+                      data-playing={playingSource ? 'true' : undefined}
+                      aria-current={playingSource ? 'true' : undefined}
+                      className={`tv-focusable shrink-0 cursor-pointer rounded-2xl px-5 py-3 text-xl font-bold outline-none ${
+                        playingSource ? 'bg-rose-600' : 'bg-white/10'
+                      }`}
+                    >
+                      {item.source_name || item.source}
+                    </button>
+                  );
+                })
               ) : (
                 <span className='text-xl text-slate-400'>暂无其他播放源</span>
               )}
@@ -1662,11 +1692,13 @@ function TVPlayClient() {
               {Array.from({ length: episodePages }, (_, page) => (
                 <button
                   key={page}
+                  type='button'
                   onClick={() => setEpisodePage(page)}
                   data-tv-player-control
                   data-tv-episode-focus-group='pages'
                   data-selected={page === episodePage}
-                  className={`tv-focusable shrink-0 cursor-pointer rounded-2xl px-5 py-3 text-xl font-black outline-none focus:ring-4 focus:ring-rose-300 ${
+                  aria-pressed={page === episodePage}
+                  className={`tv-focusable shrink-0 cursor-pointer rounded-2xl px-5 py-3 text-xl font-black outline-none ${
                     page === episodePage ? 'bg-rose-600' : 'bg-white/10'
                   }`}
                 >
@@ -1677,34 +1709,40 @@ function TVPlayClient() {
             </div>
           )}
           <div className='f1-tv-episode-grid grid grid-cols-4 gap-3'>
-            {visibleEpisodeIndexes.map((index) => (
-              <button
-                key={index}
-                ref={(el) => {
-                  episodeButtonRefs.current[index] = el;
-                }}
-                onClick={() => switchEpisode(index)}
-                data-tv-player-control
-                data-tv-episode-focus-group='episodes'
-                data-tv-episode-index={index}
-                data-selected={index === episodeIndex}
-                className={`tv-focusable min-h-16 cursor-pointer rounded-2xl px-3 py-3 text-lg font-black outline-none focus:ring-4 focus:ring-rose-300 ${
-                  index === episodeIndex ? 'bg-rose-600' : 'bg-white/10'
-                }`}
-              >
-                {detail.episodes_titles?.[index] || `第 ${index + 1} 集`}
-              </button>
-            ))}
+            {visibleEpisodeIndexes.map((index) => {
+              const playingEp = index === episodeIndex;
+              return (
+                <button
+                  key={index}
+                  type='button'
+                  ref={(el) => {
+                    episodeButtonRefs.current[index] = el;
+                  }}
+                  onClick={() => switchEpisode(index)}
+                  data-tv-player-control
+                  data-tv-episode-focus-group='episodes'
+                  data-tv-episode-index={index}
+                  data-selected={playingEp}
+                  data-playing={playingEp ? 'true' : undefined}
+                  aria-current={playingEp ? 'true' : undefined}
+                  className={`tv-focusable min-h-16 cursor-pointer rounded-2xl px-3 py-3 text-lg font-black outline-none ${
+                    playingEp ? 'bg-rose-600' : 'bg-white/10'
+                  }`}
+                >
+                  {detail.episodes_titles?.[index] || `第 ${index + 1} 集`}
+                </button>
+              );
+            })}
           </div>
         </aside>
       )}
       {showDanmakuSettings && (
-        <div className='ptv-fade-in absolute inset-0 z-40 flex items-center justify-center bg-black/60 p-10 backdrop-blur-sm'>
+        <div className='ptv-fade-in absolute inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm sm:p-10'>
           <section
             data-tv-player-control
             data-tv-focus-scope='active'
             data-tv-danmaku-settings
-            className='ptv-modal-in f1-tv-settings-panel w-[720px] max-w-[92vw] p-7 text-white'
+            className='ptv-modal-in f1-tv-settings-panel max-h-[calc(100dvh-2rem)] w-[720px] max-w-[92vw] overflow-y-auto p-6 text-white sm:p-7'
             onKeyDownCapture={(event) => {
               const target = event.target;
               if (
@@ -1845,10 +1883,10 @@ function TVPlayClient() {
         </div>
       )}
       {showDetail && (
-        <div className='ptv-fade-in absolute inset-0 z-40 flex items-center justify-center bg-black/72 p-10 backdrop-blur-sm'>
+        <div className='ptv-fade-in absolute inset-0 z-40 flex items-center justify-center bg-black/72 p-4 backdrop-blur-sm sm:p-10'>
           <section
             data-tv-player-control
-            className='ptv-modal-in f1-tv-detail-panel max-h-[82vh] w-[980px] max-w-[92vw] overflow-y-auto p-8 text-white'
+            className='ptv-modal-in f1-tv-detail-panel max-h-[calc(100dvh-2rem)] w-[980px] max-w-[92vw] overflow-y-auto p-6 text-white sm:p-8'
           >
             <div className='f1-tv-detail-header mb-6 flex items-start justify-between gap-6'>
               <div>

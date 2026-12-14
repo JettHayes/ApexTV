@@ -1,10 +1,36 @@
 /* Focused listening canvas: metadata, lyrics and a bounded queue preview. */
 @keyframes f1-music-dock-in {
-  from { opacity: 0; translate: 0 16px; }
-  to { opacity: 1; translate: 0 0; }
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+:where(.f1-music-dock) {
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  width: 95%;
+  max-width: 48rem;
 }
 .f1-music-dock {
+  position: fixed;
+  transform: translateX(-50%);
+  translate: none;
+  animation: none;
+  z-index: 50;
+}
+.f1-music-dock-enter {
   animation: f1-music-dock-in var(--f1-dur-enter, 220ms) var(--f1-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+}
+@media (max-width: 767px) {
+  .f1-music-dock {
+    left: 50%;
+    bottom: calc(var(--apex-nav-mobile, 56px) + env(safe-area-inset-bottom) + 12px);
+    width: 95%;
+  }
 }
 .f1-listening-room { max-width: 1480px; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); color: var(--ptv-text); box-shadow: var(--glass-shadow-l1); }
 .f1-listening-heading { display: flex; align-items: center; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--glass-border); background: transparent; }
@@ -84,6 +110,6 @@ html[data-moontvplus] .f1-music-effects {
 .f1-music-effects :is(section,[class*='border-white/']) { border-color:var(--glass-border); }
 .f1-music-effects input[type='range'], .f1-music-effects input[type='checkbox'] { accent-color:var(--ptv-accent); }
 @media (prefers-reduced-motion: reduce) {
-  .f1-music-dock { animation: none; }
+  .f1-music-dock-enter { animation: none; }
   .f1-listening-lyrics button { transition: none; transform: none; }
 }

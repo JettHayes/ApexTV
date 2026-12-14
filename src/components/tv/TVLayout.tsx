@@ -15,6 +15,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ReactNode, useEffect } from 'react';
 
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
+
 import TVVirtualRemote from './TVVirtualRemote';
 import BrandLogo from '../BrandLogo';
 import { ThemeToggle } from '../ThemeToggle';
@@ -72,20 +74,22 @@ export default function TVLayout({
                   href={item.href}
                   data-tv-home-nav={item.href === '/tv' ? 'true' : undefined}
                   data-selected={active}
+                  data-glass-host={active ? '' : undefined}
                   aria-current={active ? 'page' : undefined}
-                  className={`group flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-3 text-xl font-semibold outline-none transition duration-200 tv-focusable ${
+                  className={`group relative flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-3 text-xl font-semibold outline-none transition duration-200 tv-focusable ${
                     active
-                      ? 'bg-apex-action text-apex-action-ink shadow-md'
-                      : 'bg-apex-soft/40 text-apex-muted hover:bg-apex-soft hover:text-apex-text focus:bg-apex-soft'
+                      ? 'f1-tv-nav-link--active'
+                      : 'text-apex-muted hover:bg-apex-soft hover:text-apex-text focus:bg-apex-soft'
                   }`}
                 >
-                  <Icon className='h-6 w-6' />
-                  <span>{item.label}</span>
+                  {active && <GlassLayer material='tinted' pull={false} />}
+                  <Icon className='relative z-[1] h-6 w-6' aria-hidden='true' />
+                  <span className='relative z-[1]'>{item.label}</span>
                 </Link>
               );
             })}
           </nav>
-          <ThemeToggle className='tv-focusable f1-tv-theme' />
+          <ThemeToggle size='md' className='tv-focusable f1-tv-theme' />
         </header>
       )}
       <div className={`f1-tv-content relative z-10 ${showNav ? 'f1-tv-content--with-nav' : ''}`}>{children}</div>

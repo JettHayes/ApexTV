@@ -1,14 +1,11 @@
-import { Search } from 'lucide-react';
 import { cookies } from 'next/headers';
-import Link from 'next/link';
 
 import { getConfig } from '@/lib/config';
-import {
-  SPECIAL_SOURCE_COOKIE,
-  SPECIAL_SOURCE_PATH,
-} from '@/lib/special-source.client';
+import { SPECIAL_SOURCE_COOKIE } from '@/lib/special-source.client';
 
-import SpecialSourceToggle from './SpecialSourceToggle';
+import SpecialSourceToggle, {
+  SpecialSourceEntryAction,
+} from './SpecialSourceToggle';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,22 +20,22 @@ export default async function SpecialPage() {
   const specialCount = (config.SpecialSourceApis || []).length;
 
   return (
-    <main className='f1-standalone f1-special-page min-h-screen'>
-      <section className='mx-auto flex min-h-screen w-full max-w-xl items-center px-5 py-10'>
+    <main className='f1-standalone f1-special-page min-h-[100dvh]'>
+      <section className='mx-auto flex min-h-[100dvh] w-full max-w-xl items-center px-4 py-10 sm:px-5'>
         <div className='f1-surface w-full p-6 sm:p-8'>
-          <h1 className='text-2xl font-semibold tracking-tight text-gray-900 dark:text-white'>
+          <h1 className='text-2xl font-semibold tracking-tight text-apex-text'>
             特殊源
           </h1>
 
-          <div className='mt-8 flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/[0.03]'>
-            <div>
-              <div className='text-sm text-gray-600 dark:text-slate-400'>
+          <div className='mt-8 flex items-center justify-between gap-4 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-inner-bg)] p-4'>
+            <div className='min-w-0'>
+              <div className='text-sm text-apex-muted'>
                 本机状态
               </div>
-              <div className='mt-1 text-lg font-medium text-gray-900 dark:text-white'>
+              <div className='mt-1 text-lg font-medium text-apex-text'>
                 {enabled ? '已开启' : '已关闭'}
               </div>
-              <div className='mt-1 text-xs text-gray-500 dark:text-slate-500'>
+              <div className='mt-1 text-xs text-apex-muted'>
                 已标记特殊源 {specialCount} 个
               </div>
             </div>
@@ -46,31 +43,12 @@ export default async function SpecialPage() {
             <SpecialSourceToggle initialEnabled={enabled} />
           </div>
 
-          <p className='mt-4 text-xs leading-5 text-gray-500 dark:text-slate-500'>
+          <p className='mt-4 text-xs leading-5 text-apex-muted'>
             此开关对 TVBox、OrionTV、WebTV 渠道无效，这些渠道始终无法使用特殊源。
           </p>
 
           <div className='mt-8 flex flex-col gap-3 sm:flex-row'>
-            {enabled ? (
-              <Link
-                href={SPECIAL_SOURCE_PATH}
-                className='inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-medium text-white transition hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-400'
-              >
-                <Search className='h-4 w-4' />
-                前往里世界
-              </Link>
-            ) : (
-              <button
-                type='button'
-                disabled
-                aria-disabled='true'
-                title='请先打开上方开关'
-                className='inline-flex flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-gray-200 px-4 py-3 text-sm font-medium text-gray-400 opacity-60 dark:bg-white/10 dark:text-slate-500'
-              >
-                <Search className='h-4 w-4' />
-                前往里世界
-              </button>
-            )}
+            <SpecialSourceEntryAction enabled={enabled} />
           </div>
         </div>
       </section>

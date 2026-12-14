@@ -10,6 +10,7 @@ import { Loader2, Play } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { processImageUrl } from '@/lib/utils';
 
 import {
@@ -135,9 +136,20 @@ export default function TVHomeClient() {
               {featured.poster ? <img className='f1-tv-feature-backdrop' src={processImageUrl(featured.poster)} alt='' /> : null}
               <div className='f1-tv-feature-copy'>
                 <span className='f1-tv-feature-kicker'>热门推荐</span>
-                <h1>{featured.title}</h1>
+                <h1 className='line-clamp-2 break-words'>{featured.title}</h1>
                 <div className='f1-tv-feature-meta'>{featured.year ? <span>{featured.year}</span> : null}{featured.rate ? <span>{featured.rate}</span> : null}</div>
-                <Link href={featuredHref} className='f1-tv-feature-action tv-focusable'><Play size={22} fill='currentColor' /> {featured.href ? '播放' : '查看详情'}</Link>
+                <ApexButton
+                  asChild
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  className='f1-tv-feature-action tv-focusable'
+                >
+                  <Link href={featuredHref}>
+                    <Play size={20} fill='currentColor' aria-hidden='true' />
+                    <span>{featured.href ? '立即播放' : '查看详情'}</span>
+                  </Link>
+                </ApexButton>
               </div>
               {featured.poster ? <img className='f1-tv-feature-poster' src={processImageUrl(featured.poster)} alt='' /> : null}
             </section>

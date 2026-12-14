@@ -3,8 +3,8 @@
 import { Clock3, Heart, ImageOff } from 'lucide-react';
 import { useState } from 'react';
 
-import { addMusicSongToPlaylist, playMusicLater, playMusicSong } from '@/lib/music/actions';
 import { cn } from '@/lib/cn';
+import { addMusicSongToPlaylist, playMusicLater, playMusicSong } from '@/lib/music/actions';
 import { songKey, useNowPlaying } from '@/lib/music/now-playing';
 import { musicSources } from '@/lib/music/shared';
 import type { Song } from '@/lib/music/types';
@@ -13,7 +13,6 @@ import {
   MUSIC_ART_BROKEN,
   MUSIC_ICON_BUTTON,
   MUSIC_LIST,
-  MUSIC_ROW,
   MUSIC_ROW_ACTIONS,
   MUSIC_ROW_ART,
   MUSIC_ROW_ARTIST,
@@ -69,57 +68,55 @@ function SongRow({
 
   return (
     <div
-      role='button'
-      tabIndex={0}
       aria-current={playing ? 'true' : undefined}
-      onClick={() => playMusicSong(song, index)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          playMusicSong(song, index);
-        }
-      }}
-      className={cn('f1-song-row', MUSIC_ROW, playing && MUSIC_ROW_PLAYING)}
+      className={cn(
+        'f1-song-row group relative transition-colors duration-150 hover:bg-music-card-2/70 dark:hover:bg-music-night-card-2/70',
+        playing && MUSIC_ROW_PLAYING
+      )}
     >
-      <span className={MUSIC_ROW_INDEX}>{String(index + 1).padStart(2, '0')}</span>
+      <button
+        type='button'
+        onClick={() => playMusicSong(song, index)}
+        aria-label={`播放《${song.name}》 - ${song.artist}`}
+        className='f1-song-play-trigger'
+      >
+        <span className={MUSIC_ROW_INDEX}>{String(index + 1).padStart(2, '0')}</span>
 
-      <span className={MUSIC_ROW_ART}>
-        {cover ? (
-          <img
-            src={cover}
-            alt=''
-            loading='lazy'
-            referrerPolicy='no-referrer'
-            onError={() => setFailedCover(cover)}
-            className='h-full w-full object-cover'
-          />
-        ) : (
-          // 缺少封面或图片加载失败时保留歌曲信息和播放操作。
-          <span className={MUSIC_ART_BROKEN}>
-            <ImageOff className='h-3.5 w-3.5' strokeWidth={1.6} />
-          </span>
-        )}
-      </span>
-
-      <span className={MUSIC_ROW_TEXT}>
-        <span className={cn(MUSIC_ROW_NAME, playing && MUSIC_ROW_NAME_THEME)}>
-          {song.name}
+        <span className={MUSIC_ROW_ART}>
+          {cover ? (
+            <img
+              src={cover}
+              alt=''
+              loading='lazy'
+              referrerPolicy='no-referrer'
+              onError={() => setFailedCover(cover)}
+              className='h-full w-full object-cover'
+            />
+          ) : (
+            // 缺少封面或图片加载失败时保留歌曲信息和播放操作。
+            <span className={MUSIC_ART_BROKEN}>
+              <ImageOff className='h-3.5 w-3.5' strokeWidth={1.6} />
+            </span>
+          )}
         </span>
-        <span className={MUSIC_ROW_ARTIST}>{song.artist}</span>
-      </span>
 
-      <span className={MUSIC_ROW_DURATION}>{duration}</span>
-      <span className={MUSIC_ROW_SOURCE}>{label}</span>
+        <span className={MUSIC_ROW_TEXT}>
+          <span className={cn(MUSIC_ROW_NAME, playing && MUSIC_ROW_NAME_THEME)}>
+            {song.name}
+          </span>
+          <span className={MUSIC_ROW_ARTIST}>{song.artist}</span>
+        </span>
 
-      <span className={MUSIC_ROW_ACTIONS}>
+        <span className={MUSIC_ROW_DURATION}>{duration}</span>
+        <span className={MUSIC_ROW_SOURCE}>{label}</span>
+      </button>
+
+      <div className={cn(MUSIC_ROW_ACTIONS, 'f1-song-actions')}>
         <button
           type='button'
           title='添加到歌单'
-          aria-label='添加到歌单'
-          onClick={(event) => {
-            event.stopPropagation();
-            addMusicSongToPlaylist(song);
-          }}
+          aria-label={`添加《${song.name}》到歌单`}
+          onClick={() => addMusicSongToPlaylist(song)}
           className={MUSIC_ICON_BUTTON}
         >
           <Heart className='h-3.5 w-3.5' strokeWidth={1.9} />
@@ -127,17 +124,14 @@ function SongRow({
         <button
           type='button'
           title='稍后播放'
-          aria-label='稍后播放'
-          onClick={(event) => {
-            event.stopPropagation();
-            playMusicLater(song);
-          }}
+          aria-label={`稍后播放《${song.name}》`}
+          onClick={() => playMusicLater(song)}
           className={MUSIC_ICON_BUTTON}
         >
           <Clock3 className='h-3.5 w-3.5' strokeWidth={1.9} />
         </button>
         {extraActions}
-      </span>
+      </div>
     </div>
   );
 }

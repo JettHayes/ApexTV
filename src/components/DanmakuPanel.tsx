@@ -3,6 +3,7 @@
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { getEpisodes, searchAnime } from '@/lib/danmaku/api';
 import { stripDanmakuSource } from '@/lib/danmaku/format';
 import type {
@@ -299,10 +300,10 @@ export default function DanmakuPanel({
   }, [displayEpisodeGroupIndex]);
 
   return (
-    <div className='flex h-full flex-col overflow-hidden'>
+    <div className='flex h-full min-h-0 flex-col overflow-hidden'>
       {/* 搜索区域 - 固定在顶部 */}
-      <div className='mb-4 flex-shrink-0'>
-        <div className='flex flex-wrap gap-2'>
+      <div className='mb-3 flex-shrink-0'>
+        <div className='flex items-center gap-2'>
           <input
             type='text'
             value={searchKeyword}
@@ -319,34 +320,34 @@ export default function DanmakuPanel({
             spellCheck='false'
             data-form-type='other'
             data-lpignore='true'
-            className="flex-1 min-w-[220px] rounded-lg border border-gray-300 px-3 py-2 text-sm\n                     transition-colors focus:border-apex-accent focus:outline-none\n                     focus:ring-2 focus:ring-apex-accent/20\n                     dark:border-gray-600 dark:bg-gray-800 dark:text-white\n                     sm:px-4"
+            className='flex-1 min-w-0 rounded-lg border border-apex-field-line bg-apex-panel px-3 py-2 text-sm text-apex-text placeholder:text-apex-muted transition-colors focus:border-apex-accent focus:outline-none focus:ring-2 focus:ring-apex-accent/20'
             disabled={isSearching}
           />
-          <button
-            onClick={() => handleSearch(searchKeyword)}
+          <ApexButton
+            tone='primary'
+            size='sm'
+            pull={false}
+            aria-label={isSearching ? '正在搜索弹幕' : '搜索弹幕'}
             disabled={isSearching}
-            className='flex flex-shrink-0 items-center justify-center gap-2 rounded-lg bg-green-500 px-3 py-2
-                     text-sm font-medium text-white transition-colors
-                     hover:bg-green-600 disabled:cursor-not-allowed
-                     disabled:opacity-50 dark:bg-green-600 dark:hover:bg-green-700
-                     lg:px-4 min-w-[44px]'
+            onClick={() => handleSearch(searchKeyword)}
+            icon={
+              isSearching ? (
+                <div className='h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent' />
+              ) : (
+                <MagnifyingGlassIcon className='h-3.5 w-3.5' aria-hidden='true' />
+              )
+            }
+            iconPosition='start'
           >
-            {isSearching ? (
-              <div className='h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent' />
-            ) : (
-              <MagnifyingGlassIcon className='h-4 w-4' />
-            )}
-            <span className='hidden lg:inline'>
-              {isSearching ? '搜索中...' : '搜索'}
-            </span>
-          </button>
+            {isSearching ? '搜索中' : '搜索'}
+          </ApexButton>
         </div>
 
         {/* 错误提示 */}
         {searchError && (
           <div
-            className='mt-3 rounded-lg border border-red-500/30 bg-red-500/10
-                        px-3 py-2 text-sm text-red-600 dark:text-red-400'
+            role='alert'
+            className='mt-2.5 rounded-lg border border-apex-error/30 bg-apex-error/10 px-3 py-2 text-xs text-apex-error'
           >
             {searchError}
           </div>
@@ -354,24 +355,21 @@ export default function DanmakuPanel({
       </div>
 
       {/* 可滚动内容区域 */}
-      <div className='flex-1 overflow-y-auto min-h-0'>
+      <div className='flex-1 overflow-y-auto overscroll-contain min-h-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
         {/* 当前选择的弹幕信息 */}
         {currentSelection && (
-          <div
-            className='mb-4 rounded-lg border border-green-500/30 bg-green-500/10
-                        px-3 py-2 text-sm'
-          >
-            <p className='font-semibold text-green-600 dark:text-green-400'>
+          <div className='mb-3 rounded-lg border border-apex-accent/30 bg-apex-selected/75 px-3 py-2 text-sm'>
+            <p className='text-xs font-semibold text-apex-accent-on-soft'>
               当前弹幕
             </p>
-            <p className='mt-1 text-gray-700 dark:text-gray-300'>
+            <p className='mt-0.5 truncate font-medium text-apex-text'>
               {currentSelection.animeTitle}
             </p>
-            <p className='text-xs text-gray-600 dark:text-gray-400'>
+            <p className='truncate text-xs text-apex-muted'>
               {stripDanmakuSource(currentSelection.episodeTitle)}
             </p>
             {currentSelection.danmakuCount !== undefined && (
-              <p className='mt-1 text-xs text-gray-500 dark:text-gray-500'>
+              <p className='mt-1 font-mono text-[11px] tabular-nums text-apex-muted'>
                 弹幕数量: {currentSelection.danmakuCount}
                 {currentSelection.danmakuOriginalCount && ` (原始 ${currentSelection.danmakuOriginalCount} 条)`}
               </p>
@@ -386,35 +384,32 @@ export default function DanmakuPanel({
           <div key={selectedAnime.animeId} className='ptv-content-in space-y-2'>
             {/* 返回按钮 */}
             <button
+              type='button'
               onClick={handleBackToResults}
-              className='mb-2 text-sm text-green-600 hover:underline
-                       dark:text-green-400'
+              className='mb-1 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-apex-accent hover:bg-apex-soft transition-colors'
             >
               ← 返回搜索结果
             </button>
 
             {/* 动漫标题 */}
-            <h3 className='mb-3 text-base font-semibold text-gray-800 dark:text-white'>
+            <h3 className='mb-2 text-sm font-semibold text-apex-text break-words'>
               {selectedAnime.animeTitle}
             </h3>
 
             {/* 加载中 */}
             {isLoadingEpisodes && (
               <div className='flex items-center justify-center py-8'>
-                <div
-                  className='h-8 w-8 animate-spin rounded-full border-4
-                              border-gray-300 border-t-green-500'
-                />
+                <div className='h-7 w-7 animate-spin rounded-full border-2 border-apex-line border-t-apex-action' />
               </div>
             )}
 
             {/* 剧集列表 */}
             {!isLoadingEpisodes && episodes.length > 0 && (
-              <div className='pb-4'>
-                <div className='mb-4 border-b border-gray-300 dark:border-gray-700'>
+              <div className='pb-3'>
+                <div className='mb-3 flex items-center gap-2 border-b border-apex-line pb-2'>
                   <div
                     ref={episodeGroupContainerRef}
-                    className='flex items-center gap-4 overflow-x-auto pb-3'
+                    className='flex flex-1 min-w-0 items-center gap-2 overflow-x-auto scrollbar-hide'
                     onMouseEnter={() => setIsEpisodeGroupHovered(true)}
                     onMouseLeave={() => setIsEpisodeGroupHovered(false)}
                   >
@@ -422,59 +417,72 @@ export default function DanmakuPanel({
                       const isActive = idx === displayEpisodeGroupIndex;
                       return (
                         <button
+                          type='button'
                           key={label}
                           ref={(el) => {
                             episodeGroupButtonRefs.current[idx] = el;
                           }}
+                          aria-pressed={isActive}
                           onClick={() =>
                             setEpisodeGroupIndex(
                               episodeDescending ? episodeGroupCount - 1 - idx : idx
                             )
                           }
-                          className={`relative w-20 py-2 text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 text-center ${
+                          className={`relative min-w-[4.25rem] px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap flex-shrink-0 text-center tabular-nums ${
                             isActive
-                              ? 'text-green-500 dark:text-green-400'
-                              : 'text-gray-700 hover:text-green-600 dark:text-gray-300 dark:hover:text-green-400'
+                              ? 'text-apex-accent font-semibold'
+                              : 'text-apex-muted hover:text-apex-text'
                           }`}
                         >
                           {label}
-                          <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-green-500 dark:bg-green-400 origin-center transition-transform duration-200 ${isActive ? 'scale-x-100' : 'scale-x-0'}`} />
+                          <div className={`absolute bottom-0 left-1.5 right-1.5 h-0.5 rounded-full bg-apex-accent origin-center transition-transform duration-200 ${isActive ? 'scale-x-100' : 'scale-x-0'}`} />
                         </button>
                       );
                     })}
+                  </div>
+                  <div className='flex flex-shrink-0 items-center gap-1'>
                     <button
+                      type='button'
                       onClick={() => setEpisodeDescending((prev) => !prev)}
-                      className='flex-shrink-0 rounded-md p-2 text-gray-700 hover:bg-gray-100 hover:text-green-600 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-green-400'
+                      aria-label={episodeDescending ? '切换正序' : '切换倒序'}
+                      aria-pressed={episodeDescending}
+                      className='flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-apex-line/70 bg-apex-panel text-apex-muted hover:border-apex-accent/40 hover:bg-apex-soft hover:text-apex-accent transition-colors'
                       title={episodeDescending ? '切换正序' : '切换倒序'}
                     >
-                      <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                      <svg className={`h-3.5 w-3.5 transition-transform duration-200 ${episodeDescending ? 'rotate-180' : ''}`} fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
                         <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4' />
                       </svg>
                     </button>
-                    <div className='ml-auto flex items-center gap-1 rounded-md bg-gray-100 p-1 dark:bg-gray-800'>
+                    <div className='flex items-center gap-0.5 rounded-lg border border-apex-line/70 bg-apex-soft p-0.5'>
                       <button
+                        type='button'
                         onClick={() => setEpisodeViewMode('list')}
                         title='列表视图'
-                        className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+                        aria-label='列表视图'
+                        aria-pressed={episodeViewMode === 'list'}
+                        className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
                           episodeViewMode === 'list'
-                            ? 'bg-white text-green-600 shadow-sm dark:bg-gray-700 dark:text-green-400'
-                            : 'text-gray-600 dark:text-gray-400'
+                            ? 'bg-apex-surface text-apex-accent shadow-sm'
+                            : 'text-apex-muted hover:text-apex-text'
                         }`}
                       >
-                        <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='h-3.5 w-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' />
                         </svg>
                       </button>
                       <button
+                        type='button'
                         onClick={() => setEpisodeViewMode('grid')}
                         title='格子视图'
-                        className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+                        aria-label='格子视图'
+                        aria-pressed={episodeViewMode === 'grid'}
+                        className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
                           episodeViewMode === 'grid'
-                            ? 'bg-white text-green-600 shadow-sm dark:bg-gray-700 dark:text-green-400'
-                            : 'text-gray-600 dark:text-gray-400'
+                            ? 'bg-apex-surface text-apex-accent shadow-sm'
+                            : 'text-apex-muted hover:text-apex-text'
                         }`}
                       >
-                        <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='h-3.5 w-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z' />
                         </svg>
                       </button>
@@ -488,12 +496,14 @@ export default function DanmakuPanel({
                       const isSelected = isEpisodeSelected(episode.episodeId);
                       return (
                         <button
+                          type='button'
                           key={episode.episodeId}
+                          aria-pressed={isSelected}
                           onClick={() => handleEpisodeSelect(episode)}
-                          className={`rounded-lg px-3 py-2 text-sm font-medium active:scale-[0.97] transition-[transform,background-color,color,border-color] duration-150 ${
+                          className={`rounded-lg border px-2.5 py-2 text-xs font-medium tabular-nums active:scale-[0.97] transition-[transform,background-color,color,border-color] duration-150 ${
                             isSelected
-                              ? 'bg-green-500 text-white shadow-md'
-                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                              ? 'bg-apex-action text-apex-action-ink border-transparent shadow-sm'
+                              : 'bg-apex-soft text-apex-text border-transparent hover:bg-apex-surface hover:border-apex-line'
                           }`}
                           title={stripDanmakuSource(episode.episodeTitle)}
                         >
@@ -505,53 +515,53 @@ export default function DanmakuPanel({
                     })}
                   </div>
                 ) : (
-                  <div className='space-y-2'>
+                  <div className='space-y-1.5'>
                     {currentGroupEpisodes.map((episode) => {
                       const isSelected = isEpisodeSelected(episode.episodeId);
                       return (
                         <button
+                          type='button'
                           key={episode.episodeId}
+                          aria-pressed={isSelected}
                           onClick={() => handleEpisodeSelect(episode)}
-                          className={`w-full flex items-center gap-3 p-3 rounded-lg text-left active:scale-[0.97] transition-[transform,background-color,color,border-color] duration-150 group border ${
+                          className={`w-full flex items-center gap-2.5 p-2.5 rounded-lg text-left active:scale-[0.98] transition-[transform,background-color,color,border-color] duration-150 group border ${
                             isSelected
-                              ? 'bg-green-500 text-white border-green-600 shadow-md'
-                              : 'bg-gray-100 hover:bg-gray-200 border-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 dark:border-gray-700 hover:border-green-500/50 hover:shadow-sm'
+                              ? 'bg-apex-action text-apex-action-ink border-transparent shadow-sm'
+                              : 'bg-apex-soft/80 hover:bg-apex-surface border-apex-line/60 hover:border-apex-accent/45 text-apex-text'
                           }`}
                         >
                           <div
-                            className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${
+                            className={`flex-shrink-0 h-8 min-w-[2rem] px-1.5 rounded-md flex items-center justify-center font-semibold text-xs tabular-nums ${
                               isSelected
-                                ? 'bg-white/20 text-white'
-                                : 'bg-green-500 text-white group-hover:bg-green-600'
+                                ? 'bg-black/15 text-inherit'
+                                : 'bg-apex-selected text-apex-accent-on-soft'
                             }`}
                           >
                             {episode.episodeNumber}
                           </div>
 
                           <div className='flex-1 min-w-0'>
-                            <div className='font-semibold text-sm mb-1 truncate'>
+                            <div className='font-medium text-sm truncate'>
                               {stripDanmakuSource(episode.episodeTitle)}
                             </div>
                             <div
-                              className={`flex items-center gap-2 text-xs ${
-                                isSelected ? 'text-white/80' : 'text-gray-500 dark:text-gray-400'
+                              className={`mt-0.5 font-mono text-[11px] tabular-nums truncate ${
+                                isSelected ? 'opacity-80' : 'text-apex-muted'
                               }`}
                             >
-                              <span className='flex items-center gap-1'>
-                                🆔 ID: {episode.episodeId}
-                              </span>
+                              ID: {episode.episodeId}
                             </div>
                           </div>
 
                           {isSelected ? (
                             <div className='flex-shrink-0'>
-                              <svg className='w-6 h-6 text-white' fill='currentColor' viewBox='0 0 20 20'>
+                              <svg className='w-5 h-5' fill='currentColor' viewBox='0 0 20 20' aria-hidden='true'>
                                 <path fillRule='evenodd' d='M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z' clipRule='evenodd' />
                               </svg>
                             </div>
                           ) : (
                             <div className='flex-shrink-0'>
-                              <svg className='w-5 h-5 text-gray-400 group-hover:text-green-500 transition-colors' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                              <svg className='w-4 h-4 text-apex-muted group-hover:text-apex-accent transition-colors' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
                                 <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M9 5l7 7-7 7' />
                               </svg>
                             </div>
@@ -565,7 +575,7 @@ export default function DanmakuPanel({
             )}
 
             {!isLoadingEpisodes && episodes.length === 0 && (
-              <div className='py-8 text-center text-sm text-gray-500'>
+              <div className='py-8 text-center text-sm text-apex-muted'>
                 暂无剧集信息
               </div>
             )}
@@ -574,14 +584,13 @@ export default function DanmakuPanel({
 
         {/* 显示搜索结果 */}
         {!selectedAnime && searchResults.length > 0 && (
-          <div className='ptv-content-in space-y-2 pb-4'>
+          <div className='ptv-content-in space-y-2 pb-3'>
             {searchResults.map((anime) => (
-              <div
+              <button
+                type='button'
                 key={anime.animeId}
                 onClick={() => handleAnimeSelect(anime)}
-                className='flex cursor-pointer items-start gap-3 rounded-lg
-                         bg-gray-100 p-3 transition-colors hover:bg-gray-200
-                         dark:bg-gray-800 dark:hover:bg-gray-700'
+                className='w-full flex cursor-pointer items-start gap-3 rounded-lg border border-apex-line/60 bg-apex-soft/75 p-2.5 text-left transition-colors hover:border-apex-accent/40 hover:bg-apex-surface'
               >
                 {/* 封面 */}
                 {anime.imageUrl && (
@@ -599,38 +608,29 @@ export default function DanmakuPanel({
 
                 {/* 信息 */}
                 <div className='min-w-0 flex-1'>
-                  <div className='relative'>
-                    <p className='truncate font-semibold text-gray-800 dark:text-white peer'>
-                      {anime.animeTitle}
-                    </p>
-                    {/* 自定义 tooltip */}
-                    <div
-                      className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-1 bg-gray-800 text-white text-xs rounded-md shadow-lg opacity-0 invisible peer-hover:opacity-100 peer-hover:visible transition-all duration-200 ease-out delay-100 whitespace-nowrap pointer-events-none z-[100]'
-                    >
-                      {anime.animeTitle}
-                      <div className='absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800' />
-                    </div>
-                  </div>
-                  <div className='mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-400'>
-                    <span className='rounded bg-gray-200 px-2 py-0.5 dark:bg-gray-700'>
+                  <p className='truncate font-semibold text-sm text-apex-text' title={anime.animeTitle}>
+                    {anime.animeTitle}
+                  </p>
+                  <div className='mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-apex-muted'>
+                    <span className='rounded bg-apex-panel px-1.5 py-0.5 text-[11px] border border-apex-line/70'>
                       {anime.typeDescription || anime.type}
                     </span>
                     {anime.episodeCount && (
-                      <span>{anime.episodeCount} 集</span>
+                      <span className='tabular-nums'>{anime.episodeCount} 集</span>
                     )}
-                    {anime.startDate && <span>{anime.startDate}</span>}
+                    {anime.startDate && <span className='tabular-nums'>{anime.startDate}</span>}
                   </div>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )}
 
         {/* 空状态 */}
         {!selectedAnime && searchResults.length === 0 && !isSearching && (
-          <div className='flex flex-col items-center justify-center py-12 text-center'>
-            <MagnifyingGlassIcon className='mb-3 h-12 w-12 text-gray-400' />
-            <p className='text-sm text-gray-500 dark:text-gray-400'>
+          <div className='flex flex-col items-center justify-center py-10 text-center'>
+            <MagnifyingGlassIcon className='mb-2.5 h-10 w-10 text-apex-muted/60' aria-hidden='true' />
+            <p className='text-sm text-apex-muted'>
               输入剧集名称搜索弹幕
             </p>
           </div>
@@ -639,7 +639,7 @@ export default function DanmakuPanel({
 
         {/* 上传弹幕区域 - 移动端：在滚动容器内 */}
         {onUploadDanmaku && (
-          <div className='mt-3 border-t border-gray-200 pt-3 dark:border-gray-700 md:hidden'>
+          <div className='mt-3 border-t border-apex-line pt-3 md:hidden'>
             <input
               ref={fileInputRef}
               type='file'
@@ -648,8 +648,9 @@ export default function DanmakuPanel({
               className='hidden'
             />
             <button
+              type='button'
               onClick={() => fileInputRef.current?.click()}
-              className='w-full text-center text-xs text-gray-500 dark:text-gray-400 hover:text-green-500 dark:hover:text-green-400 transition-colors py-2'
+              className='w-full text-center text-xs text-apex-muted hover:text-apex-accent transition-colors py-2'
             >
               搜不到想要的弹幕？自行上传
             </button>
@@ -659,10 +660,11 @@ export default function DanmakuPanel({
 
       {/* 上传弹幕区域 - PC端：固定在底部 */}
       {onUploadDanmaku && (
-        <div className='mt-3 flex-shrink-0 border-t border-gray-200 pt-3 dark:border-gray-700 hidden md:block'>
+        <div className='mt-2 flex-shrink-0 border-t border-apex-line pt-2.5 hidden md:block'>
           <button
+            type='button'
             onClick={() => fileInputRef.current?.click()}
-            className='w-full text-center text-xs text-gray-500 dark:text-gray-400 hover:text-green-500 dark:hover:text-green-400 transition-colors py-2'
+            className='w-full text-center text-xs text-apex-muted hover:text-apex-accent transition-colors py-1.5'
           >
             搜不到想要的弹幕？自行上传
           </button>

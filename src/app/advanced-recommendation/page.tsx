@@ -2,7 +2,7 @@
 
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
-import { Blend, Loader2 } from 'lucide-react';
+import { Blend, Loader2, RefreshCw } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -10,6 +10,7 @@ import { SearchResult } from '@/lib/types';
 
 import CapsuleSwitch from '@/components/CapsuleSwitch';
 import PageLayout from '@/components/PageLayout';
+import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
 
 interface ScriptSourceOption {
@@ -32,12 +33,15 @@ export default function AdvancedRecommendationPage() {
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const [sourceRetryKey, setSourceRetryKey] = useState(0);
+  const [videoRetryKey, setVideoRetryKey] = useState(0);
   const initializedRef = useRef(false);
   const hasSyncedUrlRef = useRef(false);
 
   useEffect(() => {
     const fetchSources = async () => {
       setIsLoadingSources(true);
+      setError('');
       try {
         const response = await fetch('/api/advanced-recommendation/sources');
         const data = await readJsonResponse<any>(response, '获取脚本源');
@@ -64,7 +68,7 @@ export default function AdvancedRecommendationPage() {
     };
 
     fetchSources();
-  }, []);
+  }, [sourceRetryKey]);
 
   useEffect(() => {
     if (!initializedRef.current || !selectedSource) return;
@@ -94,6 +98,7 @@ export default function AdvancedRecommendationPage() {
 
     const fetchVideos = async () => {
       setIsLoadingVideos(true);
+      setError('');
       try {
         const response = await fetch(
           `/api/advanced-recommendation/videos?source=${encodeURIComponent(selectedSource)}&page=${page}`
@@ -113,7 +118,17 @@ export default function AdvancedRecommendationPage() {
     };
 
     fetchVideos();
-  }, [selectedSource, page]);
+  }, [selectedSource, page, videoRetryKey]);
+
+  const handleRetry = () => {
+    setError('');
+    if (sources.length === 0) {
+      setSourceRetryKey((prev) => prev + 1);
+      return;
+    }
+    setHasMore(true);
+    setVideoRetryKey((prev) => prev + 1);
+  };
 
   useEffect(() => {
     if (!loadMoreRef.current || !hasMore || isLoadingVideos || !!error) return;
@@ -145,24 +160,32 @@ export default function AdvancedRecommendationPage() {
         </div>
 
         <div className='space-y-6'>
-          <div className='f1-source-toolbar'>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3'>
-              选择脚本源
-            </label>
+          <section className='f1-source-toolbar' aria-label='脚本源选择'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+              <span className='block text-xs sm:text-sm font-semibold text-apex-muted shrink-0'>
+                选择脚本源
+              </span>
+              {!isLoadingSources && sources.length === 1 && (
+                <span className='inline-flex items-center self-start sm:self-auto rounded-full border border-apex-accent/30 bg-apex-selected px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-apex-accent'>
+                  {sources[0].name}
+                </span>
+              )}
+            </div>
             {isLoadingSources ? (
-              <div className='flex items-center justify-center h-12 bg-gray-50/80 rounded-lg border border-gray-200/50 dark:bg-gray-800 dark:border-gray-700'>
-                <Loader2 className='h-5 w-5 animate-spin text-gray-400' />
-                <span className='ml-2 text-sm text-gray-500 dark:text-gray-400'>
+              <div className='mt-3 flex items-center justify-center h-12 bg-apex-soft/60 rounded-lg border border-apex-line'>
+                <Loader2 className='h-5 w-5 animate-spin text-apex-muted' />
+                <span className='ml-2 text-sm text-apex-muted'>
                   加载脚本源中...
                 </span>
               </div>
             ) : sources.length === 0 ? (
-              <div className='flex items-center justify-center h-24 rounded-xl border border-dashed border-gray-300 bg-gray-50/70 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-400'>
-                暂无可用的视频源脚本
+              <div className='mt-3 flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-apex-line bg-apex-soft/40 px-4 py-6 text-sm text-apex-muted'>
+                <span>暂无可用的视频源脚本</span>
               </div>
-            ) : (
-              <div className='flex justify-center'>
+            ) : sources.length > 1 ? (
+              <div className='mt-3 flex min-w-0 max-w-full justify-start'>
                 <CapsuleSwitch
+                  ariaLabel='选择推荐脚本源'
                   options={sources.map((item) => ({
                     label: item.name,
                     value: item.key,
@@ -171,12 +194,26 @@ export default function AdvancedRecommendationPage() {
                   onChange={setSelectedSource}
                 />
               </div>
-            )}
-          </div>
+            ) : null}
+          </section>
 
           {!!error && (
-            <div className='rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-900/10 dark:text-red-300'>
-              {error}
+            <div
+              role='alert'
+              className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-900/10 dark:text-red-300'
+            >
+              <span className='min-w-0 flex-1'>{error}</span>
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='sm'
+                icon={<RefreshCw aria-hidden='true' />}
+                iconPosition='start'
+                onClick={handleRetry}
+                disabled={isLoadingSources || isLoadingVideos}
+              >
+                重试
+              </ApexButton>
             </div>
           )}
 

@@ -3,7 +3,7 @@
 
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
-import { ArrowLeft, ChevronUp, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChevronUp, Loader2, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import {
   Suspense,
@@ -26,6 +26,7 @@ import { SearchResult } from '@/lib/types';
 
 import CapsuleSwitch from '@/components/CapsuleSwitch';
 import PageLayout from '@/components/PageLayout';
+import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
 
 interface DuanjuSource {
@@ -436,10 +437,8 @@ function DuanjuPageClient() {
   return (
     <PageLayout activePath='/duanju'>
       <div className='apex-page f1-duanju-page overflow-visible'>
-        {videoError && videos.length > 0 && <p role='alert' className='text-red-500'>{videoError}</p>}
-        {(sourceError || categoryError || videoError) && <button type='button' onClick={() => window.location.reload()} className='text-red-500 underline'>重试</button>}
-        <div className='apex-page-heading f1-media-heading flex items-start justify-between gap-4'>
-          <div>
+        <div className='apex-page-heading f1-media-heading f1-duanju-heading flex flex-wrap items-start justify-between gap-4'>
+          <div className='min-w-0'>
             <h1 className='text-2xl font-bold text-gray-800 dark:text-gray-200'>
               短剧
             </h1>
@@ -447,20 +446,42 @@ function DuanjuPageClient() {
               浏览所有采集源中的短剧内容
             </p>
           </div>
-          <Link
-            href='/'
-            className='inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-100'
+          <ApexButton
+            asChild
+            tone='surface'
+            size='sm'
+            icon={<ArrowLeft aria-hidden='true' />}
+            iconPosition='start'
+            className='shrink-0'
           >
-            <ArrowLeft className='h-4 w-4' />
-            返回首页
-          </Link>
+            <Link href='/'>返回首页</Link>
+          </ApexButton>
         </div>
 
-        <div className='f1-source-toolbar mb-8'>
-          <div className='relative'>
-            <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-4'>
-              服务
-            </div>
+        {(sourceError || categoryError || videoError) && (
+          <div
+            role='alert'
+            className='mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-900/10 dark:text-red-300'
+          >
+            <span className='min-w-0 flex-1'>
+              {videoError || categoryError || sourceError}
+            </span>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              icon={<RefreshCw aria-hidden='true' />}
+              iconPosition='start'
+              onClick={() => window.location.reload()}
+            >
+              重试
+            </ApexButton>
+          </div>
+        )}
+
+        <div className='f1-source-toolbar f1-duanju-toolbar mb-8'>
+          <div className='f1-duanju-filter-group relative'>
+            <div className='f1-duanju-filter-label'>服务</div>
             {isLoadingSources ? (
               <div className='flex items-center justify-center h-12 bg-gray-50/80 rounded-lg border border-gray-200/50 dark:bg-gray-800 dark:border-gray-700'>
                 <Loader2 className='h-5 w-5 animate-spin text-gray-400' />
@@ -475,10 +496,12 @@ function DuanjuPageClient() {
                 </span>
               </div>
             ) : (
-              <div className='relative'>
+              <div className='relative min-w-0 max-w-full'>
                 <div
                   ref={sourceScrollContainerRef}
-                  className='overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing'
+                  role='group'
+                  aria-label='选择短剧采集源'
+                  className='overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing py-1 -my-1'
                   onMouseDown={(e) => {
                     if (!sourceScrollContainerRef.current) return;
                     isDraggingRef.current = true;
@@ -507,15 +530,17 @@ function DuanjuPageClient() {
                     sourceScrollContainerRef.current.scrollLeft = scrollLeftRef.current - walk;
                   }}
                 >
-                  <div className='flex gap-2 px-4 min-w-min'>
+                  <div className='flex gap-2 min-w-min'>
                     {sources.map((source) => (
                       <button
+                        type='button'
                         key={source.key}
+                        aria-pressed={selectedSource === source.key}
                         onClick={() => handleSourceChange(source.key)}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
+                        className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-colors whitespace-nowrap flex-shrink-0 ${
                           selectedSource === source.key
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                            ? 'border-apex-accent/40 bg-apex-selected text-apex-accent font-semibold'
+                            : 'border-apex-line bg-apex-soft/75 text-apex-muted-on-soft hover:text-apex-text hover:border-apex-accent/25'
                         }`}
                       >
                         {source.name}
@@ -526,63 +551,62 @@ function DuanjuPageClient() {
               </div>
             )}
           </div>
-        </div>
 
-        {/* 分类选择：源有二级分类时联动展示 */}
-        {selectedSource && categories.length > 1 && (
-          <div className='max-w-4xl mx-auto mb-8'>
-            {isMultiParent ? (
-              <>
-                <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-4'>
-                  类型
-                </div>
-                <div className='flex px-4 mb-4'>
-                  <CapsuleSwitch
-                    options={parentCategories.map((category) => ({
-                      label: category.name,
-                      value: category.id,
-                    }))}
-                    active={selectedParentCategory}
-                    onChange={handleParentCategoryChange}
-                  />
-                </div>
-                {subCategories.length > 0 && (
-                  <div>
-                    <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-4'>
-                      分类
-                    </div>
-                    <div className='flex px-4'>
+          {/* 分类选择：源有二级分类时联动展示 */}
+          {selectedSource && categories.length > 1 && (
+            <div className='f1-duanju-categories'>
+              {isMultiParent ? (
+                <>
+                  <div className='f1-duanju-filter-group'>
+                    <div className='f1-duanju-filter-label'>类型</div>
+                    <div className='flex min-w-0 max-w-full'>
                       <CapsuleSwitch
-                        options={subCategories.map((category) => ({
+                        ariaLabel='选择短剧类型'
+                        options={parentCategories.map((category) => ({
                           label: category.name,
                           value: category.id,
                         }))}
-                        active={selectedCategory}
-                        onChange={handleCategoryChange}
+                        active={selectedParentCategory}
+                        onChange={handleParentCategoryChange}
                       />
                     </div>
                   </div>
-                )}
-              </>
-            ) : (
-              <div>
-                <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-4'>
-                  分类
+                  {subCategories.length > 0 && (
+                    <div className='f1-duanju-filter-group'>
+                      <div className='f1-duanju-filter-label'>分类</div>
+                      <div className='flex min-w-0 max-w-full'>
+                        <CapsuleSwitch
+                          ariaLabel='选择短剧子分类'
+                          options={subCategories.map((category) => ({
+                            label: category.name,
+                            value: category.id,
+                          }))}
+                          active={selectedCategory}
+                          onChange={handleCategoryChange}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className='f1-duanju-filter-group'>
+                  <div className='f1-duanju-filter-label'>分类</div>
+                  <div className='flex min-w-0 max-w-full'>
+                    <CapsuleSwitch
+                      ariaLabel='选择短剧分类'
+                      options={flatCategories.map((category) => ({
+                        label: category.name,
+                        value: category.id,
+                      }))}
+                      active={selectedCategory}
+                      onChange={handleCategoryChange}
+                    />
+                  </div>
                 </div>
-                <div className='flex px-4'>
-                  <CapsuleSwitch
-                    options={flatCategories.map((category) => ({
-                      label: category.name,
-                      value: category.id,
-                    }))}
-                    active={selectedCategory}
-                    onChange={handleCategoryChange}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
+        </div>
 
         {selectedSource && !selectedCategory && (
           <div className='text-center text-gray-500 py-8 dark:text-gray-400'>
@@ -591,7 +615,7 @@ function DuanjuPageClient() {
         )}
 
         {selectedSource && selectedCategory && (
-          <div className='max-w-[95%] mx-auto mt-8'>
+          <div className='f1-duanju-results'>
             <div className='mb-4'>
               <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
                 短剧列表
@@ -651,17 +675,31 @@ function DuanjuPageClient() {
       </div>
 
       {/* 置顶（返回顶部）悬浮按钮 */}
-      <button
-        onClick={scrollToTop}
-        className={`fixed bottom-20 md:bottom-6 right-6 z-[500] w-12 h-12 bg-green-500/90 hover:bg-green-500 text-white rounded-full shadow-lg backdrop-blur-sm transition-all duration-300 ease-in-out flex items-center justify-center group ${
+      <div
+        className={`fixed bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+16px)] md:bottom-6 right-4 md:right-6 z-[500] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
           showBackToTop
             ? 'opacity-100 translate-y-0 pointer-events-auto'
-            : 'opacity-0 translate-y-4 pointer-events-none'
+            : 'opacity-0 translate-y-3 pointer-events-none'
         }`}
-        aria-label='返回顶部'
       >
-        <ChevronUp className='w-6 h-6 transition-transform group-hover:scale-110' />
-      </button>
+        <ApexButton
+          type='button'
+          tone='primary'
+          iconOnly
+          size='lg'
+          onClick={scrollToTop}
+          tabIndex={showBackToTop ? 0 : -1}
+          aria-hidden={!showBackToTop}
+          className='group'
+          aria-label='返回顶部'
+          icon={
+            <ChevronUp
+              aria-hidden='true'
+              className='transition-transform duration-150 group-hover:-translate-y-0.5'
+            />
+          }
+        />
+      </div>
     </PageLayout>
   );
 }

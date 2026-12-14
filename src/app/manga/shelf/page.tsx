@@ -78,7 +78,10 @@ export default function MangaShelfPage() {
       </div>
 
       {error && (
-        <p role='alert' className='f1-manga-action-error'>
+        <p
+          role='alert'
+          className='f1-manga-action-error rounded-md border border-red-300/60 bg-red-50/90 px-3.5 py-2.5 text-sm dark:border-red-900 dark:bg-red-950/35'
+        >
           {error}
         </p>
       )}
@@ -111,9 +114,16 @@ export default function MangaShelfPage() {
                 />
                 <button
                   type='button'
-                  className='f1-manga-card-action'
+                  data-button='true'
+                  className='f1-manga-card-action f1-manga-card-action--danger touch-manipulation'
                   disabled={removing !== null}
-                  onClick={() => void removeItem(item.sourceId, item.mangaId)}
+                  onTouchStart={(event) => event.stopPropagation()}
+                  onTouchEnd={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    void removeItem(item.sourceId, item.mangaId);
+                  }}
                   aria-label={'移出书架：' + item.title}
                 >
                   <CircleMinus size={16} aria-hidden='true' />

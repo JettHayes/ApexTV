@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  ArrowLeft,
   BadgeCheck,
+  Check,
   Clock3,
   Loader2,
   LogOut,
@@ -85,6 +87,7 @@ export default function TVMePage() {
   const [ready, setReady] = useState(false);
   const [authInfo, setAuthInfo] = useState<AuthInfo | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [error, setError] = useState('');
   const [localRemoteUrl, setLocalRemoteUrl] = useState('');
   const [upDownAction, setUpDownAction] = useState<TVPlayerUpDownAction>(
@@ -92,6 +95,8 @@ export default function TVMePage() {
   );
   const wakeMenuButtonRef = useRef<HTMLButtonElement | null>(null);
   const volumeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const logoutButtonRef = useRef<HTMLButtonElement | null>(null);
+  const cancelLogoutButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const auth = getAuthInfoFromBrowserCookie();
@@ -201,10 +206,20 @@ export default function TVMePage() {
       <section className='f1-tv-me-panel mx-auto max-w-6xl overflow-hidden rounded-[42px] border border-white/10 bg-slate-950/75 shadow-2xl shadow-black/60 backdrop-blur-xl'>
         <div className='relative p-10 md:p-12'>
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,var(--ptv-media-bg-alpha-25),transparent_34%),radial-gradient(circle_at_85%_0%,var(--ptv-media-bg-alpha-28),transparent_30%)]" />
-          <div className='f1-tv-me-shortcuts'>
-            <button className='tv-focusable' onClick={() => document.getElementById('tv-account')?.scrollIntoView({ behavior: 'smooth' })}><User />我的账号</button>
-            <button className='tv-focusable' onClick={() => document.getElementById('tv-remote')?.scrollIntoView({ behavior: 'smooth' })}><QrCode />手机遥控</button>
-            <button className='tv-focusable' onClick={() => document.getElementById('tv-preferences')?.scrollIntoView({ behavior: 'smooth' })}><SlidersHorizontal />设置</button>
+          <div className='mb-5 flex flex-wrap items-center justify-between gap-3'>
+            <button
+              type='button'
+              onClick={() => router.back()}
+              className='tv-focusable f1-tv-me-back inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-4 py-2.5 text-lg font-bold outline-none'
+            >
+              <ArrowLeft className='h-5 w-5' aria-hidden='true' />
+              返回
+            </button>
+          </div>
+          <div data-tv-focus-row='horizontal' className='f1-tv-me-shortcuts'>
+            <button type='button' className='tv-focusable' onClick={() => document.getElementById('tv-account')?.scrollIntoView({ behavior: 'smooth' })}><User aria-hidden='true' />我的账号</button>
+            <button type='button' className='tv-focusable' onClick={() => document.getElementById('tv-remote')?.scrollIntoView({ behavior: 'smooth' })}><QrCode aria-hidden='true' />手机遥控</button>
+            <button type='button' className='tv-focusable' onClick={() => document.getElementById('tv-preferences')?.scrollIntoView({ behavior: 'smooth' })}><SlidersHorizontal aria-hidden='true' />设置</button>
           </div>
           <div id='tv-account' className='relative grid gap-10 lg:grid-cols-[1fr_340px]'>
             <div>
@@ -268,19 +283,58 @@ export default function TVMePage() {
                     {error}
                   </p>
                 )}
-                <button
-                  type='button'
-                  onClick={handleLogout}
-                  disabled={loggingOut}
-                  className='tv-focusable flex w-full cursor-pointer items-center justify-center gap-3 rounded-3xl bg-rose-600 px-7 py-5 text-3xl font-black text-white outline-none transition duration-200 hover:bg-rose-500 focus:ring-4 focus:ring-rose-300 disabled:cursor-not-allowed disabled:opacity-70'
-                >
-                  {loggingOut ? (
-                    <Loader2 className='h-8 w-8 animate-spin' />
-                  ) : (
-                    <LogOut className='h-8 w-8' />
-                  )}
-                  {loggingOut ? '正在登出' : '登出'}
-                </button>
+                {confirmingLogout ? (
+                  <div className='space-y-3 rounded-2xl border border-red-400/40 bg-red-950/30 p-4'>
+                    <p className='text-base font-bold'>
+                      确认退出当前账号并返回扫码登录页？
+                    </p>
+                    <div className='grid grid-cols-2 gap-3'>
+                      <button
+                        ref={cancelLogoutButtonRef}
+                        type='button'
+                        disabled={loggingOut}
+                        onClick={() => {
+                          setConfirmingLogout(false);
+                          window.requestAnimationFrame(() =>
+                            logoutButtonRef.current?.focus({ preventScroll: true })
+                          );
+                        }}
+                        className='tv-focusable flex cursor-pointer items-center justify-center rounded-2xl bg-white/10 px-4 py-3 text-lg font-bold outline-none disabled:opacity-60'
+                      >
+                        取消
+                      </button>
+                      <button
+                        type='button'
+                        disabled={loggingOut}
+                        onClick={handleLogout}
+                        className='tv-focusable flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-rose-600 px-4 py-3 text-lg font-black text-white outline-none disabled:cursor-not-allowed disabled:opacity-70'
+                      >
+                        {loggingOut ? (
+                          <Loader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
+                        ) : (
+                          <LogOut className='h-5 w-5' aria-hidden='true' />
+                        )}
+                        {loggingOut ? '登出中' : '确认登出'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    ref={logoutButtonRef}
+                    type='button'
+                    onClick={() => {
+                      setConfirmingLogout(true);
+                      window.requestAnimationFrame(() =>
+                        cancelLogoutButtonRef.current?.focus({ preventScroll: true })
+                      );
+                    }}
+                    disabled={loggingOut}
+                    className='tv-focusable flex w-full cursor-pointer items-center justify-center gap-3 rounded-3xl bg-rose-600 px-7 py-5 text-3xl font-black text-white outline-none transition duration-200 hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-70'
+                  >
+                    <LogOut className='h-8 w-8' aria-hidden='true' />
+                    登出
+                  </button>
+                )}
               </div>
             </aside>
           </div>
@@ -320,12 +374,12 @@ export default function TVMePage() {
                   tabIndex={0}
                   role='img'
                   aria-label='局域网遥控地址二维码，手机扫码打开遥控器'
-                  className='tv-focusable tv-focusable-light shrink-0 rounded-[32px] border border-white/15 bg-white p-4 shadow-2xl shadow-black/40 outline-none'
+                  className='tv-focusable tv-focusable-light f1-tv-remote-qr shrink-0 rounded-[28px] border border-white/15 bg-white p-5 shadow-2xl shadow-black/40 outline-none'
                 >
                   <img
                     src={`/api/auth/qr/image?data=${encodeURIComponent(localRemoteUrl)}`}
                     alt='局域网遥控地址二维码'
-                    className='pointer-events-none h-64 w-64 rounded-2xl'
+                    className='pointer-events-none h-52 w-52 max-w-full rounded-xl sm:h-64 sm:w-64'
                     draggable={false}
                   />
                   <div className='mt-3 text-center text-base font-black text-slate-950'>
@@ -373,28 +427,36 @@ export default function TVMePage() {
                     type='button'
                     onClick={() => handleUpDownActionChange('wake-menu')}
                     data-selected={upDownAction === 'wake-menu'}
-                    className={`tv-focusable flex cursor-pointer items-center justify-center gap-3 rounded-2xl px-5 py-4 text-xl font-black outline-none transition focus:ring-4 focus:ring-rose-300 ${
+                    aria-pressed={upDownAction === 'wake-menu'}
+                    className={`tv-focusable flex cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-5 py-4 text-xl font-black outline-none transition ${
                       upDownAction === 'wake-menu'
-                        ? 'bg-rose-600 text-white shadow-lg shadow-rose-950/40'
+                        ? 'bg-apex-selected text-apex-accent'
                         : 'bg-white/10 text-slate-200 hover:bg-white/15'
                     }`}
                   >
-                    <Menu className='h-6 w-6' />
-                    唤醒菜单
+                    <Menu className='h-6 w-6 shrink-0' aria-hidden='true' />
+                    <span>唤醒菜单</span>
+                    {upDownAction === 'wake-menu' && (
+                      <Check className='h-5 w-5 shrink-0' aria-hidden='true' />
+                    )}
                   </button>
                   <button
                     ref={volumeButtonRef}
                     type='button'
                     onClick={() => handleUpDownActionChange('volume')}
                     data-selected={upDownAction === 'volume'}
-                    className={`tv-focusable flex cursor-pointer items-center justify-center gap-3 rounded-2xl px-5 py-4 text-xl font-black outline-none transition focus:ring-4 focus:ring-rose-300 ${
+                    aria-pressed={upDownAction === 'volume'}
+                    className={`tv-focusable flex cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-5 py-4 text-xl font-black outline-none transition ${
                       upDownAction === 'volume'
-                        ? 'bg-rose-600 text-white shadow-lg shadow-rose-950/40'
+                        ? 'bg-apex-selected text-apex-accent'
                         : 'bg-white/10 text-slate-200 hover:bg-white/15'
                     }`}
                   >
-                    <Volume2 className='h-6 w-6' />
-                    音量控制
+                    <Volume2 className='h-6 w-6 shrink-0' aria-hidden='true' />
+                    <span>音量控制</span>
+                    {upDownAction === 'volume' && (
+                      <Check className='h-5 w-5 shrink-0' aria-hidden='true' />
+                    )}
                   </button>
                 </div>
               </div>

@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ChevronDown,
   Download,
+  ExternalLink,
   Info,
   LayoutGrid,
   Loader2,
@@ -37,6 +38,7 @@ import WebLivePlayer, { type WebLivePlayerState } from '@/components/WebLivePlay
 import WebLivePlatformIcon from '@/components/WebLivePlatformIcon';
 import TwitchLivePlayer from '@/components/TwitchLivePlayer';
 import OfficialLiveFrame from '@/components/OfficialLiveFrame';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 
 /* 初始化加载动画（后台「个性化配置 → 初始化加载样式」可切换旧版/方格/魔法阵）。
@@ -88,6 +90,8 @@ export default function WebLivePage() {
   const [isChannelListCollapsed, setIsChannelListCollapsed] = useState(false);
   const [isPanelClosing, setIsPanelClosing] = useState(false);
   const panelCloseTimerRef = useRef<number | null>(null);
+  const broadcastWorkspaceRef = useRef<HTMLDivElement | null>(null);
+  const [canSplitBroadcast, setCanSplitBroadcast] = useState<boolean | null>(null);
 
   useEffect(() => () => {
     if (panelCloseTimerRef.current !== null) {
@@ -128,6 +132,23 @@ export default function WebLivePage() {
   const [isWebLiveEnabled, setIsWebLiveEnabled] = useState<boolean | null>(null);
   const hasAutoLoadedRef = useRef(false); // 防止重复自动加载
   const streamRequestRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const el = broadcastWorkspaceRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const updateSplit = (width: number) => {
+      // Only place right panel (>=320px + 16px gap) beside player when player area keeps >=600px
+      const next = width >= 936;
+      setCanSplitBroadcast((prev) => (prev === next ? prev : next));
+    };
+    updateSplit(el.getBoundingClientRect().width);
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) updateSplit(entry.contentRect.width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loading, isWebLiveEnabled]);
 
   useYouTubeLiveRefresh(currentSource, isVideoLoading, (result) => {
     setPlayback(previous => previous?.embedUrl === result.embedUrl && previous?.liveStatus === result.liveStatus ? previous : result);
@@ -597,7 +618,7 @@ export default function WebLivePage() {
               {currentSource?.name && (
                 <>
                   <span className='text-apex-line flex-shrink-0' aria-hidden='true'>/</span>
-                  <span className='truncate text-apex-text'>
+                  <span className='truncate text-apex-text' title={currentSource.name}>
                     {currentSource.name}
                   </span>
                 </>
@@ -606,24 +627,33 @@ export default function WebLivePage() {
           </div>
 
           <div className='f1-broadcast-view-toggle hidden lg:flex flex-shrink-0'>
-            <button
-              type='button'
+            <ApexButton
+              tone={isChannelListCollapsed || isPanelClosing ? 'primary' : 'surface'}
+              size='sm'
+              pull={false}
+              className='f1-tv-toggle-btn'
+              icon={
+                isChannelListCollapsed || isPanelClosing ? (
+                  <PanelRightOpen aria-hidden='true' />
+                ) : (
+                  <PanelRightClose aria-hidden='true' />
+                )
+              }
+              iconPosition='start'
               onClick={toggleChannelListCollapsed}
-              className='f1-tv-toggle-btn inline-flex items-center gap-2 rounded-xl border border-apex-line bg-apex-surface px-3.5 py-2 text-xs font-medium text-apex-text transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
               title={isChannelListCollapsed || isPanelClosing ? '展开房间列表' : '收起房间列表'}
               aria-pressed={!(isChannelListCollapsed || isPanelClosing)}
             >
-              {isChannelListCollapsed || isPanelClosing ? (
-                <PanelRightOpen className='h-4 w-4 text-apex-accent' />
-              ) : (
-                <PanelRightClose className='h-4 w-4 text-apex-muted' />
-              )}
-              <span>{isChannelListCollapsed || isPanelClosing ? '展开列表' : '收起列表'}</span>
-            </button>
+              {isChannelListCollapsed || isPanelClosing ? '展开列表' : '收起列表'}
+            </ApexButton>
           </div>
         </header>
 
-        <div className='f1-broadcast-workspace'>
+        <div
+          ref={broadcastWorkspaceRef}
+          className='f1-broadcast-workspace'
+          data-broadcast-split={canSplitBroadcast === null ? undefined : canSplitBroadcast ? 'true' : 'false'}
+        >
 
           <div className={`ptv-player-grid f1-network-broadcast-grid ${isChannelListCollapsed ? 'ptv-player-grid-collapsed' : ''}`}>
             <div className='ptv-player-stage'>
@@ -643,7 +673,14 @@ export default function WebLivePage() {
                     <Radio className='h-8 w-8' aria-hidden />
                     <h3>直播间当前未开播</h3>
                     <p>开播后会自动连接，无需重新添加直播地址。</p>
-                    <button type='button' onClick={() => currentSource && handleSourceClick(currentSource)}>立即检查</button>
+                    <ApexButton
+                      tone='primary'
+                      size='md'
+                      pull={false}
+                      onClick={() => currentSource && handleSourceClick(currentSource)}
+                    >
+                      立即检查
+                    </ApexButton>
                   </div>
                 )}
 
@@ -654,8 +691,24 @@ export default function WebLivePage() {
                       <h3>{errorCode === 'PLATFORM_RESTRICTED' ? '平台限制了当前访问' : errorCode === 'LINE_UNAVAILABLE' ? '请确认播放线路' : errorCode === 'CUSTOM_URL_EXPIRED' ? '播放地址需要更新' : officialEmbed ? '暂时无法连接官方播放器' : '当前线路暂时无法播放'}</h3>
                       <p>{errorMessage}</p>
                       <div className='ptv-bili-error-actions'>
-                        <button type='button' onClick={() => errorCode === 'LINE_UNAVAILABLE' && variant ? selectVariant(variant, '已按你的确认播放所选线路。') : currentSource && handleSourceClick(currentSource)}>{errorCode === 'LINE_UNAVAILABLE' ? '播放所选线路' : officialEmbed ? '重新连接' : '重试当前线路'}</button>
-                        {alternativeLine && <button type='button' onClick={() => selectVariant(alternativeLine, '已按你的选择切换线路；不会自动更换画质或线路。')}>尝试其他线路</button>}
+                        <ApexButton
+                          tone='primary'
+                          size='md'
+                          pull={false}
+                          onClick={() => errorCode === 'LINE_UNAVAILABLE' && variant ? selectVariant(variant, '已按你的确认播放所选线路。') : currentSource && handleSourceClick(currentSource)}
+                        >
+                          {errorCode === 'LINE_UNAVAILABLE' ? '播放所选线路' : officialEmbed ? '重新连接' : '重试当前线路'}
+                        </ApexButton>
+                        {alternativeLine && (
+                          <ApexButton
+                            tone='media'
+                            size='md'
+                            pull={false}
+                            onClick={() => selectVariant(alternativeLine, '已按你的选择切换线路；不会自动更换画质或线路。')}
+                          >
+                            尝试其他线路
+                          </ApexButton>
+                        )}
                       </div>
                       {canAutoRetry && <p>稍后会再次检查，也可以立即重试。</p>}
                       <details className='ptv-bili-diagnostics'>
@@ -710,14 +763,18 @@ export default function WebLivePage() {
 
                   {/* 外部播放器栏 - 与电视直播保持一致 */}
                   {currentSource && playback?.kind === 'stream' && originalVideoUrl && !webLiveSync.isInRoom && (
-                    <div className='flex flex-col sm:flex-row sm:items-center gap-2 border-t border-apex-line/70 bg-apex-panel/60 px-4 py-2.5 sm:px-5'>
+                    <div className='f1-ext-player-bar'>
                       <span className='text-[11px] font-medium tracking-wide text-apex-muted flex-shrink-0'>
                         外部播放
                       </span>
-                      <div className='flex items-center gap-1.5 overflow-x-auto scrollbar-hide sm:flex-wrap'>
-                        {/* 网页播放 */}
-                        <button
-                          type='button'
+                      <div className='f1-ext-player-actions'>
+                        {/* 网页打开（主操作） */}
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          icon={<ExternalLink aria-hidden='true' />}
+                          iconPosition='start'
                           onClick={(e) => {
                             e.preventDefault();
                             const roomUrl = getRoomUrl(currentSource);
@@ -725,129 +782,122 @@ export default function WebLivePage() {
                               window.open(roomUrl, '_blank');
                             }
                           }}
-                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
-                          title='网页播放'
+                          title='在原平台网页打开'
                         >
-                          <svg
-                            className='h-3.5 w-3.5 flex-shrink-0 text-apex-muted'
-                            fill='none'
-                            stroke='currentColor'
-                            viewBox='0 0 24 24'
-                            xmlns='http://www.w3.org/2000/svg'
-                          >
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth={2}
-                              d='M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25'
-                            />
-                          </svg>
-                          <span>网页</span>
-                        </button>
+                          网页打开
+                        </ApexButton>
 
-                        {/* PotPlayer */}
-                        <button
-                          type='button'
-                          onClick={(e) => {
-                            e.preventDefault();
-                            if (originalVideoUrl) {
-                              window.open(`potplayer://${originalVideoUrl}`, '_blank');
-                            }
-                          }}
-                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
-                          title='PotPlayer'
-                        >
-                          <img src='/players/potplayer.png' alt='PotPlayer' className='h-3.5 w-3.5 flex-shrink-0' />
-                          <span>PotPlayer</span>
-                        </button>
+                        <details className='ptv-player-more f1-ext-player-menu'>
+                          <summary className='f1-ext-player-summary'>
+                            <span>更多播放器</span>
+                            <ChevronDown className='f1-ext-player-chevron h-3.5 w-3.5' aria-hidden='true' />
+                          </summary>
+                          <div className='ptv-player-more-options'>
+                            {/* PotPlayer */}
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.preventDefault();
+                                if (originalVideoUrl) {
+                                  window.open(`potplayer://${originalVideoUrl}`, '_blank');
+                                }
+                              }}
+                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              title='PotPlayer'
+                            >
+                              <img src='/players/potplayer.png' alt='PotPlayer' className='h-3.5 w-3.5 flex-shrink-0' />
+                              <span>PotPlayer</span>
+                            </button>
 
-                        {/* VLC */}
-                        <button
-                          type='button'
-                          onClick={(e) => {
-                            e.preventDefault();
-                            if (originalVideoUrl) {
-                              window.open(`vlc://${originalVideoUrl}`, '_blank');
-                            }
-                          }}
-                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
-                          title='VLC'
-                        >
-                          <img src='/players/vlc.png' alt='VLC' className='h-3.5 w-3.5 flex-shrink-0' />
-                          <span>VLC</span>
-                        </button>
+                            {/* VLC */}
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.preventDefault();
+                                if (originalVideoUrl) {
+                                  window.open(`vlc://${originalVideoUrl}`, '_blank');
+                                }
+                              }}
+                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              title='VLC'
+                            >
+                              <img src='/players/vlc.png' alt='VLC' className='h-3.5 w-3.5 flex-shrink-0' />
+                              <span>VLC</span>
+                            </button>
 
-                        {/* MPV */}
-                        <button
-                          type='button'
-                          onClick={(e) => {
-                            e.preventDefault();
-                            if (originalVideoUrl) {
-                              window.open(`mpv://${originalVideoUrl}`, '_blank');
-                            }
-                          }}
-                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
-                          title='MPV'
-                        >
-                          <img src='/players/mpv.png' alt='MPV' className='h-3.5 w-3.5 flex-shrink-0' />
-                          <span>MPV</span>
-                        </button>
+                            {/* MPV */}
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.preventDefault();
+                                if (originalVideoUrl) {
+                                  window.open(`mpv://${originalVideoUrl}`, '_blank');
+                                }
+                              }}
+                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              title='MPV'
+                            >
+                              <img src='/players/mpv.png' alt='MPV' className='h-3.5 w-3.5 flex-shrink-0' />
+                              <span>MPV</span>
+                            </button>
 
-                        {/* MX Player */}
-                        <button
-                          type='button'
-                          onClick={(e) => {
-                            e.preventDefault();
-                            if (originalVideoUrl) {
-                              window.open(
-                                `intent://${originalVideoUrl}#Intent;package=com.mxtech.videoplayer.ad;S.title=${encodeURIComponent(
-                                  currentSource?.name || '直播'
-                                )};end`,
-                                '_blank'
-                              );
-                            }
-                          }}
-                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
-                          title='MX Player'
-                        >
-                          <img src='/players/mxplayer.png' alt='MX Player' className='h-3.5 w-3.5 flex-shrink-0' />
-                          <span>MX Player</span>
-                        </button>
+                            {/* MX Player */}
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.preventDefault();
+                                if (originalVideoUrl) {
+                                  window.open(
+                                    `intent://${originalVideoUrl}#Intent;package=com.mxtech.videoplayer.ad;S.title=${encodeURIComponent(
+                                      currentSource?.name || '直播'
+                                    )};end`,
+                                    '_blank'
+                                  );
+                                }
+                              }}
+                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              title='MX Player'
+                            >
+                              <img src='/players/mxplayer.png' alt='MX Player' className='h-3.5 w-3.5 flex-shrink-0' />
+                              <span>MX Player</span>
+                            </button>
 
-                        {/* nPlayer */}
-                        <button
-                          type='button'
-                          onClick={(e) => {
-                            e.preventDefault();
-                            if (originalVideoUrl) {
-                              window.open(`nplayer-${originalVideoUrl}`, '_blank');
-                            }
-                          }}
-                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
-                          title='nPlayer'
-                        >
-                          <img src='/players/nplayer.png' alt='nPlayer' className='h-3.5 w-3.5 flex-shrink-0' />
-                          <span>nPlayer</span>
-                        </button>
+                            {/* nPlayer */}
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.preventDefault();
+                                if (originalVideoUrl) {
+                                  window.open(`nplayer-${originalVideoUrl}`, '_blank');
+                                }
+                              }}
+                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              title='nPlayer'
+                            >
+                              <img src='/players/nplayer.png' alt='nPlayer' className='h-3.5 w-3.5 flex-shrink-0' />
+                              <span>nPlayer</span>
+                            </button>
 
-                        {/* IINA */}
-                        <button
-                          type='button'
-                          onClick={(e) => {
-                            e.preventDefault();
-                            if (originalVideoUrl) {
-                              window.open(
-                                `iina://weblink?url=${encodeURIComponent(originalVideoUrl)}`,
-                                '_blank'
-                              );
-                            }
-                          }}
-                          className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
-                          title='IINA'
-                        >
-                          <img src='/players/iina.png' alt='IINA' className='h-3.5 w-3.5 flex-shrink-0' />
-                          <span>IINA</span>
-                        </button>
+                            {/* IINA */}
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.preventDefault();
+                                if (originalVideoUrl) {
+                                  window.open(
+                                    `iina://weblink?url=${encodeURIComponent(originalVideoUrl)}`,
+                                    '_blank'
+                                  );
+                                }
+                              }}
+                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              title='IINA'
+                            >
+                              <img src='/players/iina.png' alt='IINA' className='h-3.5 w-3.5 flex-shrink-0' />
+                              <span>IINA</span>
+                            </button>
+                          </div>
+                        </details>
                       </div>
                     </div>
                   )}
@@ -891,9 +941,22 @@ export default function WebLivePage() {
                         </span>
                       </label>}
                       {protocolTypes.length > 1 && (
-                        <button type='button' className='ptv-live-advanced-toggle' aria-expanded={showAdvancedPlayback} aria-controls='web-live-advanced' onClick={() => setShowAdvancedPlayback((open) => !open)}>
-                          <SlidersHorizontal aria-hidden='true' />高级选项<ChevronDown aria-hidden='true' className='ptv-live-disclosure-arrow' />
-                        </button>
+                        <ApexButton
+                          tone={showAdvancedPlayback ? 'primary' : 'surface'}
+                          size='sm'
+                          pull={false}
+                          className='ptv-live-advanced-toggle'
+                          icon={<SlidersHorizontal aria-hidden='true' />}
+                          iconPosition='start'
+                          aria-expanded={showAdvancedPlayback}
+                          aria-controls='web-live-advanced'
+                          onClick={() => setShowAdvancedPlayback((open) => !open)}
+                        >
+                          <span className='inline-flex items-center gap-1'>
+                            <span>高级选项</span>
+                            <ChevronDown aria-hidden='true' className='ptv-live-disclosure-arrow h-3.5 w-3.5' />
+                          </span>
+                        </ApexButton>
                       )}
                     </div>
                   )}
@@ -980,11 +1043,13 @@ export default function WebLivePage() {
                   </nav>
                 </div>
 
-                <div id='network-room-list' key={selectedPlatform ?? 'all'} className='ptv-fade-in flex-1 overflow-y-auto p-3 space-y-2'>
+                <div id='network-room-list' key={selectedPlatform ?? 'all'} className='ptv-fade-in flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2'>
                   {sourcesError ? (
                     <div role='alert' className='rounded-xl border border-apex-error/30 bg-apex-error/10 p-4 text-sm text-apex-error space-y-3'>
                       <p>{sourcesError}</p>
-                      <button type='button' onClick={() => window.location.reload()} className='f1-manga-retry'>重试</button>
+                      <ApexButton tone='primary' size='sm' pull={false} onClick={() => window.location.reload()}>
+                        重试
+                      </ApexButton>
                     </div>
                   ) : filteredSources.length > 0 ? (
                     filteredSources.map((source) => {
@@ -1016,7 +1081,7 @@ export default function WebLivePage() {
                                   </span>
                                 )}
                               </div>
-                              <div className='mt-1 truncate text-xs text-apex-muted'>
+                              <div className='mt-1 truncate text-xs text-apex-muted' title={webLiveSourceLabel(source)}>
                                 {webLiveSourceLabel(source)}
                               </div>
                             </div>

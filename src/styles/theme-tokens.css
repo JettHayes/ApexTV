@@ -42,6 +42,10 @@ html[data-moontvplus] {
   --ptv-section-gap: clamp(28px, 3vw, 44px);
   --ptv-title-size: clamp(24px, 2.1vw, 32px);
   --ptv-sidebar-collapsed-width: 80px;
+  --apex-control-gap: 8px;
+  --apex-group-gap: 16px;
+  --apex-nav-mobile: 56px;
+  --apex-control-on-media: rgb(var(--apex-media-bg-rgb));
 
   /* Standardized F1 2.0 Motion Tokens (GPU-first transform / opacity) */
   --f1-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
@@ -150,6 +154,7 @@ html[data-moontvplus] {
 
 
   --ptv-media-bg: rgb(var(--apex-media-bg-rgb));
+  --apex-control-on-media: var(--ptv-media-bg);
   --ptv-media-panel: rgb(var(--apex-media-panel-rgb));
   --ptv-media-high: rgb(var(--apex-media-high-rgb));
   --ptv-media-text: rgb(var(--apex-media-text-rgb));

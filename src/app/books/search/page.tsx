@@ -38,7 +38,6 @@ import BooksPagination from '@/components/books/BooksPagination';
 import { bookCardItem } from '@/components/media/adapters';
 import EmptyState from '@/components/media/EmptyState';
 import {
-  LIBRARY_BUTTON,
   LIBRARY_FIELD,
   LIBRARY_FOCUS,
   LIBRARY_GHOST_BUTTON,
@@ -50,6 +49,7 @@ import {
 import MediaCard from '@/components/media/MediaCard';
 import MediaGrid from '@/components/media/MediaGrid';
 import MediaGridSkeleton from '@/components/media/MediaGridSkeleton';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 type SearchStatus = 'idle' | 'running' | 'complete' | 'stopped' | 'error';
 type SearchView = {
@@ -133,6 +133,7 @@ export default function BooksSearchPage() {
   );
   const restored = useRef(false);
   const forceNext = useRef(false);
+  const resultsTopRef = useRef<HTMLElement | null>(null);
   const loading = view.status === 'running';
 
   const publish = useCallback((next: SearchView) => {
@@ -395,8 +396,8 @@ export default function BooksSearchPage() {
           }}
           className='mt-6'
         >
-          <div className='grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_auto]'>
-            <label className='min-w-0 sm:col-span-3 lg:col-span-1'>
+          <div className='grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(12rem,15rem)_auto]'>
+            <label className='col-span-full min-w-0 lg:col-span-1'>
               <span className={cn('mb-2 block text-xs', LIBRARY_MUTED)}>
                 关键词
               </span>
@@ -413,7 +414,7 @@ export default function BooksSearchPage() {
                   onChange={(event) => setQ(event.target.value)}
                   placeholder='搜索书名 / 作者'
                   aria-label='搜索书名或作者'
-                  className={cn(LIBRARY_FIELD, 'h-12 pl-11 pr-11 text-base')}
+                  className={cn(LIBRARY_FIELD, 'h-11 pl-11 pr-11 text-base')}
                 />
                 {q && (
                   <button
@@ -421,7 +422,7 @@ export default function BooksSearchPage() {
                     onClick={() => setQ('')}
                     aria-label='清空搜索关键词'
                     className={cn(
-                      'absolute right-0 top-0 inline-flex h-12 w-11 items-center justify-center rounded-md',
+                      'absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-md',
                       LIBRARY_MUTED,
                       LIBRARY_FOCUS
                     )}
@@ -431,7 +432,7 @@ export default function BooksSearchPage() {
                 )}
               </span>
             </label>
-            <label className='min-w-0 sm:col-span-2 lg:col-span-1'>
+            <label className='min-w-0'>
               <span className={cn('mb-2 block text-xs', LIBRARY_MUTED)}>
                 搜索范围{sourceFilter.trim() ? ' · 已筛选选项' : ''}
               </span>
@@ -441,7 +442,7 @@ export default function BooksSearchPage() {
                 onChange={(event) => setSourceId(event.target.value)}
                 className={cn(
                   LIBRARY_FIELD,
-                  'h-12 cursor-pointer truncate text-base'
+                  'h-11 cursor-pointer truncate text-base'
                 )}
               >
                 <option value=''>全部书源</option>
@@ -460,34 +461,33 @@ export default function BooksSearchPage() {
                 ))}
               </select>
             </label>
-            <div className='flex gap-2'>
-              <button
-                type='submit'
-                disabled={!q.trim() || loading}
-                className={cn(
-                  LIBRARY_BUTTON,
-                  'h-12 flex-1 px-5 disabled:opacity-50'
-                )}
-              >
-                {loading ? (
-                  <Loader2
-                    aria-hidden
-                    className='h-4 w-4 animate-spin motion-reduce:animate-none'
-                  />
-                ) : (
-                  <Search aria-hidden className='h-4 w-4' />
-                )}
-                搜索
-              </button>
-              {loading && (
-                <button
+            <div className='flex items-center sm:pb-0.5'>
+              {loading ? (
+                <ApexButton
                   type='button'
+                  tone='primary'
+                  size='md'
+                  touchExpand
                   onClick={stopSearch}
-                  className={cn(LIBRARY_GHOST_BUTTON, 'h-12 px-4')}
+                  icon={<Square aria-hidden='true' />}
+                  iconPosition='start'
+                  className='w-full sm:w-auto sm:min-w-[6.5rem]'
                 >
-                  <Square aria-hidden className='h-3.5 w-3.5' />
                   停止
-                </button>
+                </ApexButton>
+              ) : (
+                <ApexButton
+                  type='submit'
+                  tone='primary'
+                  size='md'
+                  touchExpand
+                  disabled={!q.trim()}
+                  icon={<Search aria-hidden='true' />}
+                  iconPosition='start'
+                  className='w-full sm:w-auto sm:min-w-[6.5rem]'
+                >
+                  搜索
+                </ApexButton>
               )}
             </div>
           </div>
@@ -512,84 +512,86 @@ export default function BooksSearchPage() {
               className='h-4 w-4 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none'
             />
           </summary>
-          <div className='grid gap-5 pb-3 pt-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
-            <div className='min-w-0'>
-              <label
-                className={cn('mb-2 block text-xs', LIBRARY_MUTED)}
-                htmlFor='book-source-filter'
-              >
-                名称或域名
-              </label>
-              <div className='relative'>
-                <input
-                  id='book-source-filter'
-                  value={sourceFilter}
-                  onChange={(event) => setSourceFilter(event.target.value)}
-                  placeholder='例如：起点、qidian.com'
-                  autoComplete='off'
-                  aria-describedby='book-source-filter-help'
-                  className={cn(LIBRARY_FIELD, 'h-11 pr-11 text-base')}
-                />
-                {sourceFilter && (
-                  <button
-                    type='button'
-                    onClick={() => setSourceFilter('')}
-                    aria-label='清除书源筛选'
-                    className={cn(
-                      'absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-md',
-                      LIBRARY_MUTED,
-                      LIBRARY_FOCUS
-                    )}
-                  >
-                    <X aria-hidden className='h-4 w-4' />
-                  </button>
+          <div className='mt-2 max-h-[min(45vh,20rem)] overflow-y-auto overscroll-contain pr-1'>
+            <div className='grid gap-4 pb-3 pt-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-5'>
+              <div className='min-w-0'>
+                <label
+                  className={cn('mb-2 block text-xs', LIBRARY_MUTED)}
+                  htmlFor='book-source-filter'
+                >
+                  名称或域名
+                </label>
+                <div className='relative'>
+                  <input
+                    id='book-source-filter'
+                    value={sourceFilter}
+                    onChange={(event) => setSourceFilter(event.target.value)}
+                    placeholder='例如：起点、qidian.com'
+                    autoComplete='off'
+                    aria-describedby='book-source-filter-help'
+                    className={cn(LIBRARY_FIELD, 'h-11 pr-11 text-base')}
+                  />
+                  {sourceFilter && (
+                    <button
+                      type='button'
+                      onClick={() => setSourceFilter('')}
+                      aria-label='清除书源筛选'
+                      className={cn(
+                        'absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-md',
+                        LIBRARY_MUTED,
+                        LIBRARY_FOCUS
+                      )}
+                    >
+                      <X aria-hidden className='h-4 w-4' />
+                    </button>
+                  )}
+                </div>
+                <p
+                  id='book-source-filter-help'
+                  className={cn('mt-2 text-xs leading-relaxed', LIBRARY_MUTED)}
+                >
+                  只筛选上方选项；“全部书源”仍搜索全部来源。
+                </p>
+                {!matchingSources.length && sourceFilter.trim() && (
+                  <p role='status' className={cn('mt-2 text-xs', LIBRARY_MUTED)}>
+                    没有匹配的书源，可以清除筛选。
+                    {selectionOutsideFilter ? '当前选择已保留。' : ''}
+                  </p>
                 )}
               </div>
-              <p
-                id='book-source-filter-help'
-                className={cn('mt-2 text-xs leading-relaxed', LIBRARY_MUTED)}
+              <div
+                className={cn(
+                  'min-w-0 border-t border-library-edge pt-3 dark:border-library-night-edge sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0',
+                  LIBRARY_MUTED
+                )}
               >
-                只筛选上方选项；“全部书源”仍搜索全部来源。
-              </p>
-              {!matchingSources.length && sourceFilter.trim() && (
-                <p role='status' className={cn('mt-2 text-xs', LIBRARY_MUTED)}>
-                  没有匹配的书源，可以清除筛选。
-                  {selectionOutsideFilter ? '当前选择已保留。' : ''}
+                <p className={cn('text-sm font-medium', LIBRARY_TEXT)}>
+                  {selectedSource
+                    ? selectedSource.label
+                    : sourceId
+                    ? '当前书源信息暂不可用'
+                    : '全部书源'}
                 </p>
-              )}
-            </div>
-            <div
-              className={cn(
-                'min-w-0 border-l border-library-edge pl-4 dark:border-library-night-edge',
-                LIBRARY_MUTED
-              )}
-            >
-              <p className={cn('text-sm font-medium', LIBRARY_TEXT)}>
-                {selectedSource
-                  ? selectedSource.label
-                  : sourceId
-                  ? '当前书源信息暂不可用'
-                  : '全部书源'}
-              </p>
-              {selectedSource ? (
-                <>
-                  {selectedSource.hostname && (
-                    <p className='mt-1 break-all text-xs'>
-                      {selectedSource.hostname}
+                {selectedSource ? (
+                  <>
+                    {selectedSource.hostname && (
+                      <p className='mt-1 break-all text-xs'>
+                        {selectedSource.hostname}
+                      </p>
+                    )}
+                    <p className='mt-3 text-xs'>原始名称与说明</p>
+                    <p className='mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed'>
+                      {selectedSource.originalName}
                     </p>
-                  )}
-                  <p className='mt-3 text-xs'>原始名称与说明</p>
-                  <p className='mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed'>
-                    {selectedSource.originalName}
+                  </>
+                ) : (
+                  <p className='mt-2 text-xs leading-relaxed'>
+                    {sourceId
+                      ? '列表恢复后可查看完整名称与说明；当前选择不会被清空。'
+                      : '精简名称仅用于展示；选择具体书源后，可在这里查看完整名称与说明。'}
                   </p>
-                </>
-              ) : (
-                <p className='mt-2 text-xs leading-relaxed'>
-                  {sourceId
-                    ? '列表恢复后可查看完整名称与说明；当前选择不会被清空。'
-                    : '精简名称仅用于展示；选择具体书源后，可在这里查看完整名称与说明。'}
-                </p>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </details>
@@ -736,7 +738,11 @@ export default function BooksSearchPage() {
         </section>
       )}
 
-      <section aria-label='搜索结果' className='space-y-5'>
+      <section
+        ref={resultsTopRef}
+        aria-label='搜索结果'
+        className='scroll-mt-20 space-y-5'
+      >
         {view.status === 'idle' ? (
           <EmptyState
             icon={<Search className='h-6 w-6' />}
@@ -794,7 +800,12 @@ export default function BooksSearchPage() {
                 </div>
               )}
             </div>
-            {loading && !view.results.length && <MediaGridSkeleton count={6} />}
+            {loading && !view.results.length && (
+              <MediaGridSkeleton
+                count={6}
+                className='sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'
+              />
+            )}
             {visible.length > 0 && (
               <MediaGrid className='sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
                 {visible.map((item) => (
@@ -812,6 +823,7 @@ export default function BooksSearchPage() {
               total={view.results.length}
               pageSize={PAGE_SIZE}
               onChange={setPage}
+              scrollTargetRef={resultsTopRef}
             />
             {!loading && !view.results.length && (
               <EmptyState

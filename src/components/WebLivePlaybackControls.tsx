@@ -2,6 +2,7 @@
 
 import { ChevronDown, Info, SlidersHorizontal } from 'lucide-react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import type { WebLiveVariant } from '@/lib/web-live';
 import { chooseVariant, formatName, qualityDisplayName, qualityName, qualityOptions, variantFormat } from '@/lib/web-live-variants';
 
@@ -49,9 +50,24 @@ export default function WebLivePlaybackControls({ variants, selected, notice, ex
           </span>
         </label> : <><span>当前线路</span><div className='ptv-live-readonly'>线路 1 · {selected.type.toUpperCase()}</div></>}
       </div>
-      {formats.length > 1 && <button type='button' className='ptv-live-advanced-toggle' aria-expanded={expanded} aria-controls='web-live-advanced' onClick={onExpand}>
-        <SlidersHorizontal aria-hidden='true' />高级选项<ChevronDown aria-hidden='true' className='ptv-live-disclosure-arrow' />
-      </button>}
+      {formats.length > 1 && (
+        <ApexButton
+          tone={expanded ? 'primary' : 'surface'}
+          size='sm'
+          pull={false}
+          className='ptv-live-advanced-toggle'
+          icon={<SlidersHorizontal aria-hidden='true' />}
+          iconPosition='start'
+          aria-expanded={expanded}
+          aria-controls='web-live-advanced'
+          onClick={onExpand}
+        >
+          <span className='inline-flex items-center gap-1'>
+            <span>高级选项</span>
+            <ChevronDown aria-hidden='true' className='ptv-live-disclosure-arrow h-3.5 w-3.5' />
+          </span>
+        </ApexButton>
+      )}
     </div>
     {expanded && formats.length > 1 && <div id='web-live-advanced' className='ptv-live-advanced ptv-content-in'>
       <label className='ptv-live-field ptv-live-field--protocol'>

@@ -33,6 +33,7 @@ import {
 import MediaCard from '@/components/media/MediaCard';
 import MediaGrid from '@/components/media/MediaGrid';
 import MediaGridSkeleton from '@/components/media/MediaGridSkeleton';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 const PAGE_SIZE = 48;
 
@@ -61,6 +62,7 @@ export default function BooksCatalogPage() {
   const loaded = useRef(new Set<string>());
   const failed = useRef(new Set<string>());
   const loader = useRef<HTMLDivElement | null>(null);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -287,8 +289,8 @@ export default function BooksCatalogPage() {
   return (
     <div className='f1-reading-catalog space-y-6'>
       <section className='f1-catalog-tools border-b border-library-edge pb-5 dark:border-library-night-edge'>
-        <div className='flex flex-wrap items-start justify-between gap-3'>
-          <div className='min-w-0'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
+          <div className='min-w-0 flex-1'>
             <p className={cn('text-xs', LIBRARY_MUTED)}>浏览目录</p>
             <h1
               className={cn(
@@ -301,18 +303,26 @@ export default function BooksCatalogPage() {
             </h1>
           </div>
           {sourceId && (
-            <Link
-              prefetch={false}
-              href={'/books/search?' + new URLSearchParams({ sourceId })}
-              className={LIBRARY_GHOST_BUTTON}
+            <ApexButton
+              tone='surface'
+              size='md'
+              touchExpand
+              asChild
+              icon={<Search aria-hidden='true' />}
+              iconPosition='start'
+              className='self-start'
             >
-              <Search className='h-4 w-4' />
-              搜索此书源
-            </Link>
+              <Link
+                prefetch={false}
+                href={'/books/search?' + new URLSearchParams({ sourceId })}
+              >
+                搜索此书源
+              </Link>
+            </ApexButton>
           )}
         </div>
         <div className='mt-4 grid gap-3 sm:grid-cols-[minmax(10rem,1fr)_2fr]'>
-          <label>
+          <label className='min-w-0'>
             <span className={cn('mb-2 block text-xs', LIBRARY_MUTED)}>
               查找书源
             </span>
@@ -411,7 +421,7 @@ export default function BooksCatalogPage() {
           }
         />
       ) : (
-        <>
+        <div ref={listTopRef} className='scroll-mt-20 space-y-5'>
           {error && (
             <div
               role='alert'
@@ -420,23 +430,28 @@ export default function BooksCatalogPage() {
               <p className='min-w-0 flex-1 basis-56 break-words leading-relaxed'>
                 {error}
               </p>
-              <button
-                type='button'
+              <ApexButton
+                tone='surface'
+                size='md'
+                touchExpand
+                icon={<RefreshCw aria-hidden='true' />}
+                iconPosition='start'
                 onClick={() =>
                   void loadCatalog(
                     entries.length && nextHref ? nextHref : href,
                     !!entries.length && !!nextHref
                   )
                 }
-                className={cn(LIBRARY_GHOST_BUTTON, 'min-h-11')}
               >
-                <RefreshCw className='h-4 w-4' />
                 重试
-              </button>
+              </ApexButton>
             </div>
           )}
           {loading ? (
-            <MediaGridSkeleton count={6} />
+            <MediaGridSkeleton
+              count={6}
+              className='sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'
+            />
           ) : entries.length > 0 ? (
             <>
               <p className={cn('text-xs tabular-nums', LIBRARY_MUTED)}>
@@ -459,6 +474,7 @@ export default function BooksCatalogPage() {
                 total={entries.length}
                 pageSize={PAGE_SIZE}
                 onChange={setPage}
+                scrollTargetRef={listTopRef}
               />
             </>
           ) : !error && data && !navigationItems.length ? (
@@ -483,7 +499,7 @@ export default function BooksCatalogPage() {
               </button>
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );

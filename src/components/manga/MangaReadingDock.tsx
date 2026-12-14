@@ -100,13 +100,24 @@ export default function MangaReadingDock() {
             )}
           </span>
           <span className='f1-manga-dock-copy'>
-            <span className='f1-manga-dock-kicker'>正在读</span>
+            <span
+              className='f1-manga-dock-kicker'
+              aria-hidden={collapsed || undefined}
+            >
+              正在读
+            </span>
             <strong>{record.title}</strong>
-            <span className='f1-manga-dock-meta'>
+            <span
+              className='f1-manga-dock-meta'
+              aria-hidden={collapsed || undefined}
+            >
               {record.chapterName} · {pageLabel}
             </span>
           </span>
-          <span className='f1-manga-dock-cta'>
+          <span
+            className='f1-manga-dock-cta'
+            aria-hidden={collapsed || undefined}
+          >
             继续阅读 <ArrowRight size={16} aria-hidden='true' />
           </span>
         </Link>

@@ -41,10 +41,13 @@ export default function TVAnimePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [activeDay, setActiveDay] = useState('');
+  const [todayDay, setTodayDay] = useState('');
 
   useEffect(() => {
     const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    setActiveDay(weekdays[new Date().getDay()]);
+    const today = weekdays[new Date().getDay()];
+    setTodayDay(today);
+    setActiveDay(today);
   }, []);
 
   useEffect(() => {
@@ -103,31 +106,50 @@ export default function TVAnimePage() {
       {scheduleError != null && <ErrorNotice error={scheduleError} context='电视番剧时刻表' onRetry={reloadSchedule} />}
       {loadError != null && <ErrorNotice error={loadError} context='电视动漫加载' onRetry={() => window.location.reload()} />}
       <section className='f1-tv-anime-browser rounded-[42px] border border-white/10 bg-slate-950/70 p-8 shadow-2xl shadow-black/60'>
-        <div className='flex items-center gap-4'>
-          <CalendarDays className='h-14 w-14 text-rose-500' />
-          <div>
+        <div className='f1-tv-anime-header flex items-center gap-4'>
+          <CalendarDays className='h-14 w-14 shrink-0 text-rose-500' aria-hidden='true' />
+          <div className='min-w-0'>
             <h1 className='text-6xl font-black'>动漫更新时间表</h1>
-            <p className='mt-2 text-2xl text-slate-300'>按周查看新番放送，遥控器左右选择日期。</p>
+            <p className='mt-2 text-2xl text-slate-300'>按周查看新番放送，遥控器左右选择日期，下键进入番剧列表。</p>
           </div>
         </div>
 
-        <div className='mt-8 flex justify-center gap-3 overflow-x-auto px-4 py-4 [scrollbar-width:none]'>
-          {calendar.map((day) => (
-            <button
-              key={day.en}
-              type='button'
-              onClick={() => setActiveDay(day.en)}
-              data-selected={activeDay === day.en}
-              className={`tv-focusable cursor-pointer rounded-2xl px-7 py-4 text-2xl font-black outline-none transition ${
-                activeDay === day.en
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-white/8 text-slate-200 hover:bg-white/12'
-              }`}
-            >
-              {weekdayMap[day.en] || day.en}
-              <span className='ml-2 text-lg text-slate-300'>{day.slots.reduce((count, slot) => count + slot.items.length, 0) + (day.unknown?.length || 0)}</span>
-            </button>
-          ))}
+        <div
+          role='toolbar'
+          aria-label='选择星期'
+          data-tv-focus-row='horizontal'
+          className='f1-tv-anime-days mt-6 flex gap-3 overflow-x-auto [scrollbar-width:none]'
+        >
+          {calendar.map((day) => {
+            const selected = activeDay === day.en;
+            const isToday = todayDay === day.en;
+            const totalCount =
+              day.slots.reduce((count, slot) => count + slot.items.length, 0) +
+              (day.unknown?.length || 0);
+            return (
+              <button
+                key={day.en}
+                type='button'
+                onClick={() => setActiveDay(day.en)}
+                data-selected={selected}
+                data-today={isToday ? 'true' : undefined}
+                aria-pressed={selected}
+                className={`tv-focusable f1-tv-anime-day-btn flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3.5 text-xl font-black outline-none transition ${
+                  selected
+                    ? 'bg-apex-selected text-apex-accent'
+                    : 'bg-white/8 text-slate-200 hover:bg-white/12'
+                }`}
+              >
+                <span>{weekdayMap[day.en] || day.en}</span>
+                {isToday && (
+                  <span className='f1-tv-today-pill rounded-full px-2 py-0.5 text-xs font-bold'>
+                    今日
+                  </span>
+                )}
+                <span className='f1-tv-day-count text-base opacity-80'>{totalCount}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -138,16 +160,24 @@ export default function TVAnimePage() {
       ) : (
         <>
           <section className='f1-tv-anime-schedule mt-10'>
-            <div className='mb-5 flex items-end justify-between'>
-              <div>
-                <h2 className='text-4xl font-black tracking-tight text-white'>
+            <div className='f1-tv-row-heading mb-4 flex items-end justify-between gap-4'>
+              <div className='min-w-0'>
+                <h2 className='f1-tv-section-heading font-black tracking-tight'>
                   {weekdayMap[activeDay] || activeDay} 更新
+                  {activeDay && activeDay === todayDay && (
+                    <span className='f1-tv-today-pill ml-2 rounded-full px-2.5 py-0.5 text-sm font-bold'>
+                      今日放送
+                    </span>
+                  )}
                 </h2>
                 <p className='mt-2 text-xl text-slate-400'>{schedule ? `数据来源：${ANIME_SCHEDULE_LABELS[schedule.source]}` : '当天放送的新番列表'}</p>
               </div>
             </div>
             {activeItems.length > 0 ? (
-              <div className='flex gap-5 overflow-x-auto px-5 py-6 [scrollbar-width:none]'>
+              <div
+                data-tv-focus-row='horizontal'
+                className='f1-tv-row-track f1-tv-anime-track flex gap-5 overflow-x-auto [scrollbar-width:none]'
+              >
                 {activeItems.map((item) => <TVCard key={item.id} item={item} />)}
               </div>
             ) : (

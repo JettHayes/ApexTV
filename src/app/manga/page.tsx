@@ -1,6 +1,7 @@
 'use client';
 
 import { Compass, Flame, Sparkles } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -26,10 +27,10 @@ import MediaGridSkeleton from '@/components/media/MediaGridSkeleton';
 import MediaSectionHeader from '@/components/media/MediaSectionHeader';
 import ShelfChipButton from '@/components/media/ShelfChipButton';
 import ProxyImage from '@/components/ProxyImage';
+import { ApexButton } from '@/components/ui/ApexButton';
 
-/** 书墙：比通用网格更密，一眼看过去全是封面。 */
-const WALL_CLASS =
-  'grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8';
+/** 书墙：骨架与真实网格共用同一套未分层网格类，确保各断点列宽一致。 */
+const WALL_CLASS = 'f1-manga-wall-grid';
 
 function buildDetailHref(item: {
   id: string;
@@ -313,9 +314,15 @@ export default function MangaRecommendPage() {
                   <span>{badge}</span>
                   <h2>{item.title}</h2>
                   {item.description && <p>{item.description}</p>}
-                  <button type='button' onClick={() => router.push(href)}>
-                    查看详情
-                  </button>
+                  <ApexButton
+                    tone='primary'
+                    size='md'
+                    touchExpand
+                    asChild
+                    className='mt-4'
+                  >
+                    <Link href={href}>查看详情</Link>
+                  </ApexButton>
                 </div>
                 {result.mangas.length > 1 && (
                   <>
@@ -358,15 +365,16 @@ export default function MangaRecommendPage() {
           />
 
           {error ? (
-            <div>
+            <div className='space-y-3 text-center'>
               <EmptyState tone='error' description={error} />
-              <button
-                type='button'
-                className='f1-manga-retry'
+              <ApexButton
+                tone='primary'
+                size='md'
+                touchExpand
                 onClick={() => void fetchRecommend(1, false)}
               >
                 重试
-              </button>
+              </ApexButton>
             </div>
           ) : booting ? (
             <MediaGridSkeleton count={18} className={WALL_CLASS} />
