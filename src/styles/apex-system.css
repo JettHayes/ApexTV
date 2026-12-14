@@ -524,8 +524,8 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
   background-color: transparent;
   background-image: linear-gradient(
     180deg,
-    rgb(var(--apex-media-bg-rgb) / 0.56) 0%,
-    rgb(var(--apex-media-bg-rgb) / 0.18) 65%,
+    rgb(var(--apex-media-bg-rgb) / 0.42) 0%,
+    rgb(var(--apex-media-bg-rgb) / 0.14) 65%,
     transparent 100%
   );
   border-bottom-color: transparent;
@@ -669,11 +669,44 @@ html[data-moontvplus].dark .apex-btn-surface {
 }
 
 .apex-btn-media {
-  --glass-tint: var(--apex-control-on-media);
-  background-color: rgb(var(--apex-media-bg-rgb) / 0.62);
-  border-color: rgb(var(--apex-media-text-rgb) / 0.24);
+  position: relative;
+  border: 1px solid rgb(var(--palette-white-rgb) / 0.3);
+  background-color: rgb(var(--palette-white-rgb) / 0.15);
+  background-image: linear-gradient(
+    180deg,
+    rgb(var(--palette-white-rgb) / 0.24) 0%,
+    rgb(var(--palette-white-rgb) / 0.06) 52%,
+    rgb(var(--palette-white-rgb) / 0.12) 100%
+  );
   color: var(--ptv-media-text);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.28);
+  text-shadow: 0 1px 4px rgb(var(--palette-black-rgb) / 0.42);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--palette-white-rgb) / 0.44),
+    inset 0 -1px 0 rgb(var(--palette-white-rgb) / 0.1),
+    0 6px 20px rgb(var(--palette-black-rgb) / 0.2);
+  transition:
+    transform var(--f1-dur-fast, 140ms) var(--f1-ease-enter),
+    background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard),
+    border-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard),
+    box-shadow var(--f1-dur-fast, 140ms) var(--f1-ease-standard);
+}
+
+.apex-btn-media svg {
+  filter: drop-shadow(0 1px 2px rgb(var(--palette-black-rgb) / 0.35));
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .apex-btn-media {
+    backdrop-filter: blur(18px) saturate(185%);
+    -webkit-backdrop-filter: blur(18px) saturate(185%);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .apex-btn-media {
+    background-color: rgb(var(--apex-media-panel-rgb) / 0.82);
+    background-image: none;
+  }
 }
 
 .apex-btn-media[data-glass-tone='light'],
@@ -681,9 +714,33 @@ html[data-moontvplus].dark .apex-btn-surface {
   color: var(--ptv-media-text);
 }
 
-.apex-btn-media:hover:not(:disabled) {
-  background-color: rgb(var(--apex-media-bg-rgb) / 0.74);
-  border-color: rgb(var(--apex-media-text-rgb) / 0.36);
+@media (hover: hover) {
+  .apex-btn-media:hover:not(:disabled) {
+    background-color: rgb(var(--palette-white-rgb) / 0.24);
+    border-color: rgb(var(--palette-white-rgb) / 0.46);
+    box-shadow:
+      inset 0 1px 0 rgb(var(--palette-white-rgb) / 0.58),
+      inset 0 -1px 0 rgb(var(--palette-white-rgb) / 0.14),
+      0 8px 24px rgb(var(--palette-black-rgb) / 0.26);
+    transform: translateY(-1px) scale(1.02);
+  }
+}
+
+.apex-btn-media:active:not(:disabled) {
+  background-color: rgb(var(--palette-white-rgb) / 0.28);
+  border-color: rgb(var(--palette-white-rgb) / 0.5);
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apex-btn-media {
+    transition: none;
+  }
+
+  .apex-btn-media:hover:not(:disabled),
+  .apex-btn-media:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 .apex-btn-icon {
