@@ -3,7 +3,7 @@
 import { ArrowDownWideNarrow, ArrowUpWideNarrow, ChevronLeft, ChevronRight, List, Settings, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, reportAppError, requestJson } from '@/lib/app-error';
@@ -187,6 +187,14 @@ export default function MangaReadPage() {
   const overlayPrevFocusRef = useRef<HTMLElement | null>(null);
   const overlayWasOpenRef = useRef(false);
 
+  const captureOverlayTrigger = useCallback(() => {
+    if (overlayWasOpenRef.current || overlayPrevFocusRef.current) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body) {
+      overlayPrevFocusRef.current = active;
+    }
+  }, []);
+
   const releasePendingAnchor = () => {
     pendingAnchorPageRef.current = null;
   };
@@ -306,6 +314,7 @@ export default function MangaReadPage() {
 
   useEffect(() => {
     const handleToggleSettings = () => {
+      captureOverlayTrigger();
       setSettingsOpen((prev) => !prev);
       setControlsVisible(false);
       setChapterListOpen(false);
@@ -315,10 +324,11 @@ export default function MangaReadPage() {
     return () => {
       window.removeEventListener('manga-read-toggle-settings', handleToggleSettings);
     };
-  }, []);
+  }, [captureOverlayTrigger]);
 
   useEffect(() => {
     const handleToggleChapters = () => {
+      captureOverlayTrigger();
       setChapterListOpen((prev) => !prev);
       setControlsVisible(false);
       setSettingsOpen(false);
@@ -328,7 +338,7 @@ export default function MangaReadPage() {
     return () => {
       window.removeEventListener('manga-read-toggle-chapters', handleToggleChapters);
     };
-  }, []);
+  }, [captureOverlayTrigger]);
 
   useEffect(() => {
     if (!chapterId) return;
@@ -717,6 +727,7 @@ export default function MangaReadPage() {
 
   const openChapterComplete = () => {
     if (!isAtChapterEnd()) return false;
+    captureOverlayTrigger();
     setShowChapterComplete(true);
     setControlsVisible(false);
     setSettingsOpen(false);
@@ -741,6 +752,7 @@ export default function MangaReadPage() {
 
   const openJumpDialog = () => {
     if (pages.length <= 1) return;
+    captureOverlayTrigger();
     setJumpValue(String(Math.min(activePage + 1, pages.length)));
     setJumpDialogOpen(true);
   };
@@ -918,52 +930,26 @@ export default function MangaReadPage() {
     settingsOpen || chapterListOpen || showChapterComplete || jumpDialogOpen;
 
   useEffect(() => {
-    const el = modeBarRef.current;
-    if (!el) return;
-    el.toggleAttribute('inert', !showModeBar);
-    if (!showModeBar && el.contains(document.activeElement)) {
-      (document.activeElement as HTMLElement).blur();
-    }
-  }, [showModeBar]);
-
-  useEffect(() => {
-    const el = controlsBarRef.current;
-    if (!el) return;
-    el.toggleAttribute('inert', !showControlsBar);
-    if (!showControlsBar && el.contains(document.activeElement)) {
-      (document.activeElement as HTMLElement).blur();
-    }
-  }, [showControlsBar]);
-
-  useEffect(() => {
-    const el = pageHudRef.current;
-    if (!el) return;
-    const hudHidden = controlsVisible || pages.length <= 1;
-    el.toggleAttribute('inert', hudHidden);
-    if (hudHidden && el.contains(document.activeElement)) {
-      (document.activeElement as HTMLElement).blur();
-    }
-  }, [controlsVisible, pages.length]);
-
-  useEffect(() => {
     if (!anyOverlayOpen) {
       if (overlayWasOpenRef.current) {
         overlayWasOpenRef.current = false;
         const target = overlayPrevFocusRef.current;
         overlayPrevFocusRef.current = null;
         if (target && target.isConnected) {
-          window.requestAnimationFrame(() => {
-            target.focus({ preventScroll: true });
+          const restoreRafId = window.requestAnimationFrame(() => {
+            if (target.isConnected && !target.closest('[inert]')) {
+              target.focus({ preventScroll: true });
+            }
           });
+          return () => window.cancelAnimationFrame(restoreRafId);
         }
       }
       return;
     }
 
     if (!overlayWasOpenRef.current) {
+      captureOverlayTrigger();
       overlayWasOpenRef.current = true;
-      const active = document.activeElement;
-      overlayPrevFocusRef.current = active instanceof HTMLElement ? active : null;
     }
 
     const prevBodyOverflow = document.body.style.overflow;
@@ -990,7 +976,42 @@ export default function MangaReadPage() {
       document.documentElement.style.overflow = prevHtmlOverflow;
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [anyOverlayOpen, chapterListOpen, jumpDialogOpen, settingsOpen, showChapterComplete]);
+  }, [
+    anyOverlayOpen,
+    captureOverlayTrigger,
+    chapterListOpen,
+    jumpDialogOpen,
+    settingsOpen,
+    showChapterComplete,
+  ]);
+
+  useEffect(() => {
+    const el = modeBarRef.current;
+    if (!el) return;
+    el.toggleAttribute('inert', !showModeBar);
+    if (!showModeBar && el.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
+  }, [showModeBar]);
+
+  useEffect(() => {
+    const el = controlsBarRef.current;
+    if (!el) return;
+    el.toggleAttribute('inert', !showControlsBar);
+    if (!showControlsBar && el.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
+  }, [showControlsBar]);
+
+  useEffect(() => {
+    const el = pageHudRef.current;
+    if (!el) return;
+    const hudHidden = controlsVisible || pages.length <= 1;
+    el.toggleAttribute('inert', hudHidden);
+    if (hudHidden && el.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
+  }, [controlsVisible, pages.length]);
 
   useEffect(() => {
     const container = jumpDialogOpen
@@ -1505,13 +1526,13 @@ export default function MangaReadPage() {
         data-visible={String(showControlsBar)}
         aria-hidden={!showControlsBar}
       >
-        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={() => { setChapterListOpen(true); setSettingsOpen(false); }} aria-label='打开章节目录'><List size={19} /><span>目录</span></button>
+        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={() => { captureOverlayTrigger(); setChapterListOpen(true); setSettingsOpen(false); }} aria-label='打开章节目录'><List size={19} /><span>目录</span></button>
         <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={goPrev} aria-label='上一页'><ChevronLeft size={20} /><span>上一页</span></button>
         <button type='button' tabIndex={showControlsBar ? undefined : -1} className='f1-comic-progress' onClick={openJumpDialog} aria-label={`跳转页面，当前第 ${activePage + 1} 页，共 ${pages.length} 页`}>
           <span className='f1-comic-progress-track'><span style={{ width: `${progress}%` }} /></span><span>{Math.min(activePage + 1, pages.length)} / {pages.length}</span>
         </button>
         <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={goNext} aria-label='下一页'><ChevronRight size={20} /><span>下一页</span></button>
-        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={() => { setSettingsOpen(true); setChapterListOpen(false); }} aria-label='打开阅读设置'><Settings size={19} /><span>设置</span></button>
+        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={() => { captureOverlayTrigger(); setSettingsOpen(true); setChapterListOpen(false); }} aria-label='打开阅读设置'><Settings size={19} /><span>设置</span></button>
       </nav>
 
       <Link
