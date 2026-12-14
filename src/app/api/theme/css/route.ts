@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // 基础主题来自 petronas.css；旧配色不再输出，仅按独立开关叠加 CSS。
+    // 基础主题来自 apex-base.css；旧配色不再输出，仅按独立开关叠加 CSS。
     const css = isCustomCSSEnabled(themeConfig) ? themeConfig.customCSS || '' : '';
 
     // 设置缓存控制
