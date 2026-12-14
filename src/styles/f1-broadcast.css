@@ -258,12 +258,6 @@
   border-color: rgb(var(--apex-action-rgb) / 0.25);
 }
 
-.ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-bili-error-actions button[data-glass-host].apex-btn-media {
-  background-color: rgb(var(--apex-media-bg-rgb) / 0.62);
-  color: var(--ptv-media-text);
-  border-color: rgb(var(--apex-media-text-rgb) / 0.24);
-}
-
 .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-live-advanced-toggle[data-glass-host] {
   height: 36px;
   min-height: 36px;

@@ -207,23 +207,19 @@ export default function ChannelToolbar({
   const renderDirectLink = (item: NavigationLink) => {
     const Icon = item.icon;
     const active = isActive(item.href);
+    const useWebglGlass = active && !overMedia;
     return (
       <Link
         key={item.href}
         href={item.href}
         prefetch={false}
-        data-glass-host={active ? '' : undefined}
+        data-glass-host={useWebglGlass ? '' : undefined}
         className={`f1-site-link ${
           active ? (overMedia ? 'f1-site-nav-glass f1-site-nav-glass--media' : 'f1-site-nav-glass') : ''
         }`}
         aria-current={active ? 'page' : undefined}
       >
-        {active && (
-          <GlassLayer
-            material={overMedia ? 'clear' : 'tinted'}
-            tint={overMedia ? 0.36 : undefined}
-          />
-        )}
+        {useWebglGlass && <GlassLayer material='tinted' />}
         <Icon size={16} className='f1-nav-icon relative z-[1]' aria-hidden='true' />
         <span className='relative z-[1]'>{item.label}</span>
       </Link>
@@ -266,7 +262,7 @@ export default function ChannelToolbar({
       >
         <button
           type='button'
-          data-glass-host={active || isMenuOpen ? '' : undefined}
+          data-glass-host={(active || isMenuOpen) && !overMedia ? '' : undefined}
           className={`f1-site-trigger ${
             active || isMenuOpen
               ? overMedia
@@ -283,12 +279,7 @@ export default function ChannelToolbar({
             setOpenMenu((current) => current === key && !hoverPointer ? null : key);
           }}
         >
-          {(active || isMenuOpen) && (
-            <GlassLayer
-              material={overMedia ? 'clear' : 'tinted'}
-              tint={overMedia ? 0.36 : undefined}
-            />
-          )}
+          {(active || isMenuOpen) && !overMedia && <GlassLayer material='tinted' />}
           <Icon size={16} className='f1-nav-icon relative z-[1]' aria-hidden='true' />
           <span className='relative z-[1]'>{label}</span>
           <ChevronDown size={13} className='f1-site-chev relative z-[1]' aria-hidden='true' />
