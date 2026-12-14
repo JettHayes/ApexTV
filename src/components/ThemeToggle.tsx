@@ -11,7 +11,9 @@ import {
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 
-import { GlassButton, GlassCard } from '@/components/liquid-glass';
+import { GlassCard } from '@/components/liquid-glass';
+import type { GlassButtonSize } from '@/components/liquid-glass/glass-button';
+import { ApexButton, type ApexButtonTone } from '@/components/ui/ApexButton';
 import { usePresence } from '@/hooks/usePresence';
 
 import { useTheme } from './ThemeProvider';
@@ -49,9 +51,13 @@ const THEME_OPTIONS: ReadonlyArray<{
 export function ThemeToggle({
   className = '',
   variant = 'icon',
+  tone = 'surface',
+  size = 'sm',
 }: {
   className?: string;
   variant?: 'icon' | 'pill';
+  tone?: ApexButtonTone;
+  size?: GlassButtonSize;
 }) {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -108,7 +114,10 @@ export function ThemeToggle({
     if (!isOpen) return;
     const place = () => {
       const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
+      if (!rect || (rect.width === 0 && rect.height === 0)) {
+        setIsOpen(false);
+        return;
+      }
       const estimatedMenuHeight = 168;
       const openUpward = rect.bottom + estimatedMenuHeight > window.innerHeight - 12;
       const alignLeft = rect.left < window.innerWidth * 0.45;
@@ -247,12 +256,13 @@ export function ThemeToggle({
 
   return (
     <>
-      <GlassButton
+      <ApexButton
         ref={triggerRef}
         type='button'
-        size='sm'
-        material='clear'
-        tint={0.3}
+        tone={tone}
+        size={size}
+        iconOnly={variant !== 'pill'}
+        icon={variant !== 'pill' ? <TriggerIcon aria-hidden='true' /> : undefined}
         onClick={() => setIsOpen((prev) => !prev)}
         disabled={!mounted}
         data-open={isOpen ? 'true' : undefined}
@@ -260,7 +270,7 @@ export function ThemeToggle({
         className={
           variant === 'pill'
             ? `ptv-theme-toggle ptv-theme-toggle--pill w-full !justify-between !px-3 ${className}`
-            : `ptv-theme-toggle w-8 !px-0 ${className}`
+            : `ptv-theme-toggle ${className}`
         }
         aria-label={triggerLabel}
         aria-haspopup='menu'
@@ -278,10 +288,8 @@ export function ThemeToggle({
               aria-hidden='true'
             />
           </>
-        ) : (
-          <TriggerIcon aria-hidden='true' />
-        )}
-      </GlassButton>
+        ) : undefined}
+      </ApexButton>
 
       {menuMounted &&
         mounted &&

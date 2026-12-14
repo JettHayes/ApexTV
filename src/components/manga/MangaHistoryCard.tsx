@@ -66,31 +66,54 @@ export default function MangaHistoryCard({
         }}
         href={readHref}
       />
-      <div className='f1-manga-card-actions'>
-        <Link href={readHref} className='f1-manga-card-action'>
-          <BookOpen size={15} />
+      <div
+        data-button='true'
+        className='f1-manga-card-actions'
+        onClick={(event) => event.stopPropagation()}
+        onTouchStart={(event) => event.stopPropagation()}
+        onTouchEnd={(event) => event.stopPropagation()}
+      >
+        <Link href={readHref} className='f1-manga-card-action touch-manipulation'>
+          <BookOpen size={15} aria-hidden='true' />
           继续阅读
         </Link>
-        <Link href={detailHref} className='f1-manga-card-action'>
-          <Info size={15} />
+        <Link href={detailHref} className='f1-manga-card-action touch-manipulation'>
+          <Info size={15} aria-hidden='true' />
           详情
         </Link>
         <button
           type='button'
+          data-button='true'
           disabled={pending}
-          className='f1-manga-card-action'
-          onClick={() => void handleAction(onToggleShelf)}
+          aria-pressed={inShelf}
+          aria-label={`${inShelf ? '移出书架' : '加入书架'}：${item.title}`}
+          className='f1-manga-card-action touch-manipulation'
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            void handleAction(onToggleShelf);
+          }}
         >
-          {inShelf ? <BookmarkCheck size={15} /> : <BookmarkPlus size={15} />}
+          {inShelf ? (
+            <BookmarkCheck size={15} aria-hidden='true' />
+          ) : (
+            <BookmarkPlus size={15} aria-hidden='true' />
+          )}
           {inShelf ? '移出书架' : '加入书架'}
         </button>
         <button
           type='button'
+          data-button='true'
           disabled={pending}
-          className='f1-manga-card-action'
-          onClick={() => void handleAction(onDelete)}
+          aria-label={`移除阅读记录：${item.title}`}
+          className='f1-manga-card-action f1-manga-card-action--danger touch-manipulation'
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            void handleAction(onDelete);
+          }}
         >
-          <Trash2 size={15} />
+          <Trash2 size={15} aria-hidden='true' />
           移除记录
         </button>
       </div>

@@ -33,6 +33,8 @@ interface MediaPressCardProps {
   poster?: string;
   sourceName?: string;
   actions: ActionItem[];
+  /** 渲染在卡片链接之外的兄弟操作区，避免与卡片点击/长按互相嵌套触发 */
+  extraActions?: React.ReactNode;
 }
 
 export default function MediaPressCard({
@@ -44,6 +46,7 @@ export default function MediaPressCard({
   poster,
   sourceName,
   actions,
+  extraActions,
 }: MediaPressCardProps) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -71,33 +74,55 @@ export default function MediaPressCard({
 
   return (
     <>
-      {/*
-        触摸手势挂在卡片外层：MediaCard 内部只负责鼠标与键盘可达性。
-        右键菜单也挂在这一层——卡片是 <a> 还是按钮都无所谓，事件会冒泡上来。
-      */}
-      <div
-        {...longPressProps}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          openMenu();
-        }}
-        style={{
-          WebkitUserSelect: 'none',
-          userSelect: 'none',
-          WebkitTouchCallout: 'none',
-          WebkitTapHighlightColor: 'transparent',
-          touchAction: 'manipulation',
-        }}
-      >
-        <MediaCard
-          item={item}
-          href={href}
-          onNavigate={onNavigate}
-          interactive={href ? 'link' : 'press'}
-          onPress={primaryAction}
-        />
-      </div>
+      <article className='f1-press-card flex min-w-0 flex-col gap-2'>
+        {/*
+          触摸手势挂在卡片外层：MediaCard 内部只负责鼠标与键盘可达性。
+          右键菜单也挂在这一层——卡片是 <a> 还是按钮都无所谓，事件会冒泡上来。
+          附加操作区放在兄弟节点中，彻底与卡片链接与长按手势隔离。
+        */}
+        <div
+          {...longPressProps}
+          onContextMenu={(event) => {
+            if (
+              (event.target as HTMLElement | null)?.closest(
+                'button, [data-button]'
+              )
+            ) {
+              return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            openMenu();
+          }}
+          style={{
+            WebkitUserSelect: 'none',
+            userSelect: 'none',
+            WebkitTouchCallout: 'none',
+            WebkitTapHighlightColor: 'transparent',
+            touchAction: 'manipulation',
+          }}
+        >
+          <MediaCard
+            item={item}
+            href={href}
+            onNavigate={onNavigate}
+            interactive={href ? 'link' : 'press'}
+            onPress={primaryAction}
+          />
+        </div>
+        {extraActions ? (
+          <div
+            data-button='true'
+            className='f1-press-card-actions'
+            onClick={(event) => event.stopPropagation()}
+            onTouchStart={(event) => event.stopPropagation()}
+            onTouchEnd={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+          >
+            {extraActions}
+          </div>
+        ) : null}
+      </article>
 
       <MobileActionSheet
         isOpen={menuOpen}

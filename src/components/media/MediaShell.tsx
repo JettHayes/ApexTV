@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 
 import { cn } from '@/lib/cn';
 
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import {
   LIBRARY_FOCUS,
   LIBRARY_ICON_BUTTON_GHOST,
@@ -13,7 +14,6 @@ import {
   LIBRARY_PAGE,
   LIBRARY_SERIF,
   LIBRARY_TEXT,
-  SPINE_TAB_ACTIVE,
   SPINE_TAB_IDLE,
 } from '@/components/media/library';
 import PageLayout from '@/components/PageLayout';
@@ -73,7 +73,15 @@ export default function MediaShell({
             ? 'fixed inset-x-0 top-0 z-40 border-b border-library-edge bg-library-paper/95 dark:border-library-night-edge dark:bg-library-night/95'
             : 'apex-media-header'
         }
-        style={isReader ? { paddingTop: 'var(--safe-top)' } : undefined}
+        style={
+          isReader
+            ? {
+                paddingTop: 'var(--safe-top)',
+                paddingLeft: 'env(safe-area-inset-left)',
+                paddingRight: 'env(safe-area-inset-right)',
+              }
+            : undefined
+        }
       >
         <div
           className={
@@ -143,14 +151,17 @@ export default function MediaShell({
                       key={tab.href}
                       href={tab.href}
                       aria-current={active ? 'page' : undefined}
+                      data-active={active ? 'true' : 'false'}
+                      data-glass-host={active ? '' : undefined}
                       className={cn(
-                        'inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm transition-colors duration-200',
+                        'relative inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm transition-colors duration-200',
                         LIBRARY_FOCUS,
-                        active ? SPINE_TAB_ACTIVE : SPINE_TAB_IDLE
+                        active ? 'apex-media-tab--active font-semibold' : SPINE_TAB_IDLE
                       )}
                     >
-                      <Icon className='h-4 w-4' />
-                      {tab.label}
+                      {active && <GlassLayer material='tinted' />}
+                      <Icon className='relative z-[1] h-4 w-4' aria-hidden='true' />
+                      <span className='relative z-[1]'>{tab.label}</span>
                     </Link>
                   );
                 })}

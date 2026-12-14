@@ -10,13 +10,13 @@ export default function TVRow({ section }: { section: TVSection }) {
   return (
     <section className='f1-tv-row' data-layout={section.layout || 'poster'}>
       <div className='f1-tv-row-heading flex items-end justify-between gap-4'>
-        <div>
+        <div className='min-w-0'>
           <h2 className='f1-tv-section-heading font-bold tracking-tight'>{section.title}</h2>
-          {section.subtitle && <p className='mt-2 text-xl text-slate-400'>{section.subtitle}</p>}
+          {section.subtitle && <p className='mt-2 truncate text-xl text-apex-muted'>{section.subtitle}</p>}
         </div>
         {section.href && (
-          <Link href={section.href} className='flex cursor-pointer items-center gap-1 rounded-full px-4 py-2 text-xl font-semibold text-slate-300 outline-none transition hover:bg-white/10 hover:text-white tv-focusable'>
-            查看更多 <ChevronRight className='h-6 w-6' />
+          <Link href={section.href} className='flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-4 py-2 text-xl font-semibold text-apex-muted outline-none transition hover:bg-apex-soft hover:text-apex-text tv-focusable'>
+            查看更多 <ChevronRight className='h-6 w-6' aria-hidden='true' />
           </Link>
         )}
       </div>

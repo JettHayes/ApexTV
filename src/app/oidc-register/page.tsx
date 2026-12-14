@@ -1,16 +1,19 @@
 'use client';
 
-import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
-
-
-import AuthBrandPanel from '@/components/AuthBrandPanel';
-
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { AlertCircle, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
+import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
+import AuthBrandPanel, {
+  AuthAmbientStage,
+  AuthBrandLockup,
+} from '@/components/AuthBrandPanel';
 import { useSite } from '@/components/SiteProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 function OIDCRegisterPageClient() {
   const router = useRouter();
@@ -75,91 +78,111 @@ function OIDCRegisterPageClient() {
 
   if (!oidcInfo) {
     return (
-      <div className='relative min-h-screen flex items-center justify-center px-4'>
-        <div className='text-gray-500 dark:text-gray-400'>加载中...</div>
+      <div className='ptv-auth relative min-h-screen min-h-[100dvh] flex items-center justify-center px-4'>
+        <div className='text-sm text-apex-muted'>加载中...</div>
       </div>
     );
   }
 
   return (
     <div className='ptv-auth f1-auth-split relative min-h-screen min-h-[100dvh] flex flex-col items-center justify-center px-4 py-16'>
-      <div className='absolute top-4 right-4'>
-        <ThemeToggle />
+      <AuthAmbientStage />
+      <div className='f1-auth-theme-toggle absolute top-4 right-4 z-20'>
+        <ThemeToggle size='md' />
       </div>
       <AuthBrandPanel />
       <div className='ptv-auth-panel ptv-login-panel relative z-10 w-full max-w-md'>
-        <h1 className='text-green-600 tracking-tight text-center text-3xl font-extrabold mb-2 bg-clip-text drop-shadow-sm'>
-          {siteName}
-        </h1>
-        <p className='text-center text-sm text-gray-600 dark:text-gray-400 mb-8'>
-          完成OIDC注册
-        </p>
+        <div className='ptv-login-brand'>
+          <div className='f1-auth-mobile-lockup'>
+            <AuthBrandLockup />
+          </div>
+          <h1 className='f1-oidc-title text-apex-accent'>{siteName}</h1>
+          <p className='ptv-login-subtitle'>完成 OIDC 注册</p>
+        </div>
 
         {/* OIDC信息显示 */}
         {oidcInfo && (
-          <div className='mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg'>
-            <p className='text-sm text-blue-700 dark:text-blue-400'>
+          <div className='f1-oidc-info'>
+            <p className='m-0'>
               {oidcInfo.email && (
                 <>
-                  邮箱: <strong>{oidcInfo.email}</strong>
+                  <span className='f1-oidc-info-label'>邮箱：</span>
+                  <strong>{oidcInfo.email}</strong>
                   <br />
                 </>
               )}
               {oidcInfo.name && (
                 <>
-                  名称: <strong>{oidcInfo.name}</strong>
+                  <span className='f1-oidc-info-label'>名称：</span>
+                  <strong>{oidcInfo.name}</strong>
                   <br />
                 </>
               )}
               {oidcInfo.trust_level !== undefined && (
                 <>
-                  信任等级: <strong>{oidcInfo.trust_level}</strong>
+                  <span className='f1-oidc-info-label'>信任等级：</span>
+                  <strong>{oidcInfo.trust_level}</strong>
                 </>
               )}
             </p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className='space-y-6'>
-          <div>
-            <label htmlFor='username' className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+        <form onSubmit={handleSubmit} className='ptv-login-form'>
+          <div className='ptv-field'>
+            <label htmlFor='username' className='ptv-field-label'>
               选择用户名
             </label>
-            <input
-              id='username'
-              type='text'
-              autoComplete='username'
-              className="block w-full rounded-lg border-0 py-3 px-4 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-white/60 dark:ring-white/20 placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:ring-2 focus:ring-apex-accent focus:outline-none sm:text-base bg-white/60 dark:bg-zinc-800/60 backdrop-blur"
-              placeholder='输入用户名（3-20位字母、数字、下划线）'
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-            />
-            <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-              用户名只能包含字母、数字、下划线，长度3-20位
+            <div
+              className='ptv-field-control'
+              data-invalid={error ? 'true' : undefined}
+            >
+              <User aria-hidden='true' />
+              <input
+                id='username'
+                name='username'
+                type='text'
+                autoComplete='username'
+                placeholder='输入用户名（3-20位字母、数字、下划线）'
+                aria-invalid={error ? true : undefined}
+                aria-describedby='oidc-username-hint'
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </div>
+            <p id='oidc-username-hint' className='f1-field-hint'>
+              用户名只能包含字母、数字、下划线，长度 3-20 位
             </p>
           </div>
 
           {error && (
-            <p className='text-sm text-red-600 dark:text-red-400'>{error}</p>
+            <p role='alert' className='ptv-login-error ptv-content-in'>
+              <AlertCircle className='mt-0.5 h-4 w-4 shrink-0' aria-hidden='true' />
+              <span>{error}</span>
+            </p>
           )}
 
-          <button
-            type='submit'
-            disabled={!username || loading}
-            className="inline-flex w-full justify-center rounded-lg bg-green-600 py-3 text-base font-semibold text-apex-action-ink shadow-lg transition-all duration-200 hover:from-apex-action hover:to-apex-action disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {loading ? '注册中...' : '完成注册'}
-          </button>
+          <div className='flex flex-col gap-3'>
+            <ApexButton
+              type='submit'
+              tone='primary'
+              size='md'
+              disabled={!username || loading}
+              className='w-full justify-center'
+            >
+              {loading ? '注册中...' : '完成注册'}
+            </ApexButton>
 
-          {/* 返回登录链接 */}
-          <div className='text-center'>
-            <button
+            {/* 返回登录 */}
+            <ApexButton
               type='button'
+              tone='surface'
+              size='md'
               onClick={() => router.push('/login')}
-              className='text-sm text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 transition-colors'
+              className='w-full justify-center'
             >
               返回登录
-            </button>
+            </ApexButton>
           </div>
         </form>
       </div>
@@ -170,7 +193,13 @@ function OIDCRegisterPageClient() {
 
 export default function OIDCRegisterPage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className='ptv-auth min-h-[100dvh] flex items-center justify-center px-4 text-sm text-apex-muted'>
+          加载中...
+        </div>
+      }
+    >
       <OIDCRegisterPageClient />
     </Suspense>
   );

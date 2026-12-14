@@ -35,3 +35,87 @@ html #djplayer .reference-summary { display:none; }
   html #djplayer .reference-sidebar :is(.drawer-source,.drawer-detail).on { visibility:visible; pointer-events:auto; }
   html #djplayer .scrim { display:none; }
 }
+
+/* Short-drama browse page (/duanju) spacing & responsive grid for 320–1440px */
+.f1-duanju-page .f1-duanju-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.f1-duanju-page .f1-duanju-categories {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.f1-duanju-page .f1-duanju-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.f1-duanju-page .f1-duanju-filter-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ptv-muted);
+}
+
+.f1-duanju-page .f1-duanju-results {
+  width: 100%;
+  margin-top: 24px;
+}
+
+.f1-duanju-page .f1-poster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 28px 20px;
+  align-items: start;
+}
+
+@media (max-width: 1279px) {
+  .f1-duanju-page .f1-poster-grid {
+    grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+    gap: 24px 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .f1-duanju-page .f1-duanju-toolbar {
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .f1-duanju-page .f1-duanju-categories {
+    gap: 12px;
+    padding-top: 12px;
+  }
+
+  .f1-duanju-page .f1-duanju-results {
+    margin-top: 20px;
+  }
+
+  .f1-duanju-page .f1-poster-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+}
+
+@media (max-width: 479px) {
+  .f1-duanju-page .f1-duanju-heading {
+    gap: 12px;
+  }
+
+  .f1-duanju-page .f1-duanju-toolbar {
+    padding: 14px 12px;
+  }
+
+  .f1-duanju-page .f1-poster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 12px;
+  }
+}

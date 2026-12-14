@@ -66,6 +66,15 @@ html[data-moontvplus] .music-theme-portal :is(.ptv-sheet-in,.ptv-sheet-out,.ptv-
 .f1-reader-settings button { min-height: 44px; }
 .f1-reading-search-panel, .f1-catalog-tools { border-color: var(--glass-border); }
 .f1-reading-shell:not([data-reader]) .f1-reading-toolbar { margin-top: 0; }
+.f1-reading-shell .apex-reading-grid > * { min-width: 0; }
+.f1-reading-shell .apex-media-tabs > a[data-glass-host] {
+  position: relative;
+  background-color: var(--ptv-selected);
+  color: var(--ptv-accent);
+  border: 1px solid rgb(var(--apex-accent-rgb) / 0.28);
+  font-weight: 600;
+}
+.f1-reading-shell .apex-media-tabs > a[data-glass-host]::after { display: none; }
 @media (max-width: 767px) {
   .f1-song-columns { display: none; }
   .f1-album-play { opacity: 1; transform: none; width: 36px; height: 36px; }
@@ -97,13 +106,19 @@ html[data-moontvplus] .music-theme-portal :is(.ptv-sheet-in,.ptv-sheet-out,.ptv-
 }
 
 .f1-reader-settings-overlay { justify-content: flex-end; align-items: stretch; }
-.f1-reader-settings-overlay .f1-reader-settings { width: min(100%, 420px); max-height: none; height: 100%; border-radius: var(--f1-radius-lg) 0 0 var(--f1-radius-lg); overflow-y: auto; padding: 28px; }
+.f1-reader-settings-overlay .f1-reader-settings { width: min(100%, 420px); max-height: none; height: 100%; border-radius: var(--f1-radius-lg) 0 0 var(--f1-radius-lg); overflow-y: auto; overscroll-behavior: contain; padding: max(24px, calc(16px + var(--safe-top, 0px))) max(24px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) 24px; }
 .f1-reader-settings-overlay .f1-reader-settings > div:first-child { margin-bottom: 24px; }
 @media (max-width: 640px) {
   .f1-reader-settings-overlay { align-items: flex-end; }
   .f1-reader-settings-overlay .f1-reader-settings { width: 100%; max-width: none; height: auto; max-height: 85vh; max-height: 85dvh; border-radius: var(--f1-radius-lg) var(--f1-radius-lg) 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); }
   .f1-reader-settings-overlay .f1-reader-settings.ptv-drawer-in { animation: ptv-sheet 240ms var(--f1-ease-enter, var(--ptv-ease)) backwards; }
   .f1-reader-settings-overlay .f1-reader-settings.ptv-drawer-out { animation: ptv-sheet-out 170ms var(--f1-ease-exit, ease-in) forwards; pointer-events: none; }
+  .f1-continue-reading-card { gap: 12px; padding: 14px; }
+  .f1-continue-reading-card > div:last-child { min-width: 0; gap: 10px; }
+  .f1-continue-reading-card > div:last-child > div:first-child > div:nth-child(2) { font-size: 1.0625rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .f1-continue-reading-card > div:last-child > div:last-child { flex-direction: column; align-items: stretch; gap: 8px; }
+  .f1-continue-reading-card > div:last-child > div:last-child > div { min-width: 0; }
+  .f1-continue-reading-card > div:last-child > div:last-child > span { align-self: flex-start; min-height: 40px; padding: 8px 14px; }
 }
 
 .f1-reading-collection > .f1-collection-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
@@ -140,20 +155,23 @@ html[data-moontvplus] .music-theme-portal :is(.ptv-sheet-in,.ptv-sheet-out,.ptv-
 .f1-reader-tts-bar > div, .f1-reader-tts-panel > div { border-color: var(--glass-border-strong); background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); color: var(--ptv-text); box-shadow: var(--glass-shadow-l1); }
 .f1-reader-tts-panel > div { max-height: min(65vh, 38rem); overflow-y: auto; }
 .f1-comic-reader { position: relative; width: 100%; }
-.f1-comic-stage { min-width: 0; }
+.f1-comic-stage { min-width: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .f1-comic-controls {
   position: fixed; z-index: var(--z-floating, 120); bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translate(-50%, 0);
-  display: flex; align-items: center; gap: 4px; width: min(calc(100% - 24px), 760px); padding: 8px;
+  display: flex; align-items: center; gap: 4px; width: min(calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)), 760px); padding: 8px;
   border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius);
   background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); color: var(--ptv-text);
   box-shadow: var(--glass-shadow-l1);
+  visibility: visible;
   opacity: 1;
-  transition: transform 200ms var(--f1-ease-enter, var(--ptv-ease)), opacity 200ms var(--f1-ease-enter, var(--ptv-ease));
+  transition: transform 200ms var(--f1-ease-enter, var(--ptv-ease)), opacity 200ms var(--f1-ease-enter, var(--ptv-ease)), visibility 0s linear 0s;
 }
 .f1-comic-controls[data-visible='false'] {
+  visibility: hidden;
   transform: translate(-50%, 100%);
   opacity: 0;
   pointer-events: none;
+  transition: transform 200ms var(--f1-ease-exit, var(--ptv-ease)), opacity 200ms var(--f1-ease-exit, var(--ptv-ease)), visibility 0s linear 200ms;
 }
 .f1-comic-controls > button:not(.f1-comic-progress) { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 7px 10px; border-radius: 7px; font-size: 12px; }
 .f1-comic-controls > button:hover { background: var(--glass-hover-row); }
@@ -171,6 +189,34 @@ html[data-moontvplus] .music-theme-portal :is(.ptv-sheet-in,.ptv-sheet-out,.ptv-
   .f1-comic-controls > button:not(.f1-comic-progress) { flex-direction: column; gap: 2px; min-width: 42px; padding: 5px; font-size: 10px; }
   .f1-comic-progress { gap: 5px; padding-inline: 4px; }
   .f1-comic-browser { padding: 14px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .f1-reader-settings-overlay { align-items: stretch; justify-content: flex-end; }
+  .f1-reader-settings-overlay .f1-reader-settings {
+    width: min(100%, 400px);
+    max-width: 400px;
+    height: 100%;
+    max-height: 100dvh;
+    border-radius: var(--f1-radius-lg) 0 0 var(--f1-radius-lg);
+    padding: max(14px, var(--safe-top, 0px)) max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) 16px;
+  }
+  .f1-reader-settings-overlay .f1-reader-settings > div:first-child { margin-bottom: 12px; padding-bottom: 10px; }
+  .f1-reader-settings-body > div:not(.f1-reader-settings-footer) { padding-bottom: 12px; }
+  .f1-reader-settings-footer { bottom: -14px; padding: 10px 0 4px; }
+  .f1-comic-controls {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: min(calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)), 640px);
+    padding: 5px 8px;
+  }
+  .f1-comic-controls > button:not(.f1-comic-progress) {
+    flex-direction: row;
+    gap: 5px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+  .f1-comic-progress { min-height: 36px; padding: 5px 8px; }
 }
 
 /* Ranking Discovery Feature — Editorial F1 surface with balanced contrast */

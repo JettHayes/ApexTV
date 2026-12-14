@@ -67,6 +67,7 @@ export default function BooksLayout({
   const [readHeader, setReadHeader] = useState<ReadHeaderPayload | null>(null);
   const [readMenuOpen, setReadMenuOpen] = useState(false);
   const readMenuRef = useRef<HTMLDivElement | null>(null);
+  const readMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!isRead) return;
@@ -97,9 +98,17 @@ export default function BooksLayout({
         setReadMenuOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setReadMenuOpen(false);
+        readMenuTriggerRef.current?.focus();
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [readMenuOpen]);
 
@@ -142,16 +151,20 @@ export default function BooksLayout({
       </button>
       <div className='relative' ref={readMenuRef}>
         <button
+          ref={readMenuTriggerRef}
           type='button'
           onClick={() => setReadMenuOpen((prev) => !prev)}
           className={iconButtonClass}
           aria-label='更多'
           aria-expanded={readMenuOpen}
+          aria-haspopup='menu'
         >
           <MoreVertical className='h-5 w-5' />
         </button>
         {readMenuOpen ? (
           <div
+            role='menu'
+            aria-label='阅读器更多操作'
             className={cn(
               LIBRARY_PANEL,
               'ptv-pop-in origin-top-right absolute right-0 top-12 z-50 min-w-[9rem] overflow-hidden py-1 shadow-lg'
@@ -159,6 +172,7 @@ export default function BooksLayout({
           >
             <button
               type='button'
+              role='menuitem'
               onClick={() => {
                 setReadMenuOpen(false);
                 window.dispatchEvent(
@@ -172,6 +186,7 @@ export default function BooksLayout({
             </button>
             <button
               type='button'
+              role='menuitem'
               onClick={() => {
                 setReadMenuOpen(false);
                 window.dispatchEvent(new CustomEvent('books-read-toggle-tts'));

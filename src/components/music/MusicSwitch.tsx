@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, ChevronDown } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { cn } from '@/lib/cn';
 
@@ -47,32 +47,40 @@ export default function MusicSwitch<T extends string>({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const current = options.find((option) => option.key === value) || options[0];
+  const fullLabel = `${field}：${current?.label || ''}`;
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
   return (
-    <div className={cn('relative', className)}>
+    <div className={cn('f1-music-switch relative max-w-full min-w-0', className)}>
       <button
+        ref={triggerRef}
         type='button'
         onClick={() => setOpen((prev) => !prev)}
-        className={MUSIC_SWITCH}
+        className={cn(MUSIC_SWITCH, 'max-w-full min-w-0')}
+        title={fullLabel}
+        aria-label={fullLabel}
         aria-haspopup='listbox'
         aria-expanded={open}
       >
-        <span className={MUSIC_SWITCH_KEY}>{field}</span>
-        <span className={MUSIC_SWITCH_VALUE}>
+        <span className={cn(MUSIC_SWITCH_KEY, 'shrink-0')}>{field}</span>
+        <span className={cn(MUSIC_SWITCH_VALUE, 'min-w-0 flex-1 overflow-hidden')}>
           {current?.monogram ? (
             <span className={MUSIC_MONOGRAM}>{current.monogram}</span>
           ) : null}
-          {current?.label}
+          <span className='min-w-0 truncate'>{current?.label}</span>
           <ChevronDown
             className={cn(
               MUSIC_SWITCH_CARET,
@@ -94,7 +102,7 @@ export default function MusicSwitch<T extends string>({
             className='fixed inset-0 z-[55] cursor-default'
             onClick={() => setOpen(false)}
           />
-          <div className={cn('ptv-pop-in origin-top-right', MUSIC_MENU)} role='listbox'>
+          <div className={cn('ptv-pop-in origin-top-right f1-music-switch-menu', MUSIC_MENU)} role='listbox'>
             {options.map((option) => {
               const active = option.key === value;
               return (
@@ -103,9 +111,11 @@ export default function MusicSwitch<T extends string>({
                   type='button'
                   role='option'
                   aria-selected={active}
+                  title={option.label}
                   onClick={() => {
                     setOpen(false);
                     if (!active) onChange(option.key);
+                    triggerRef.current?.focus();
                   }}
                   className={cn(
                     MUSIC_MENU_ITEM,
@@ -115,7 +125,7 @@ export default function MusicSwitch<T extends string>({
                   {option.monogram ? (
                     <span className={MUSIC_MONOGRAM}>{option.monogram}</span>
                   ) : null}
-                  <span className='truncate'>{option.label}</span>
+                  <span className='min-w-0 truncate'>{option.label}</span>
                   {active ? (
                     <Check className={MUSIC_MENU_CHECK} strokeWidth={3} />
                   ) : null}

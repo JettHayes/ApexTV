@@ -134,13 +134,17 @@
 @media (max-width: 479px) {
   .ls-position { padding: 0; }
   .ls-panel { height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
-  .ls-header { padding: max(14px, env(safe-area-inset-top)) 18px 14px; }
-  .ls-content { padding-top: 20px; }
-  .ls-footer { padding: 10px 18px max(12px, env(safe-area-inset-bottom)); }
+  .ls-header { padding: max(14px, env(safe-area-inset-top)) 16px 14px; }
+  .ls-content { padding: 18px 16px 28px; }
+  .ls-footer { padding: 10px 16px max(12px, env(safe-area-inset-bottom)); }
+  .ls-row { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 10px; padding: 15px 0; }
+  .ls-row-copy { flex: 0 0 auto; width: 100%; }
+  .ls-control { flex: 0 0 auto; width: 100%; display: flex; align-items: center; justify-content: flex-start; }
+  .ls-switch-slot { justify-content: flex-start; min-height: 44px; }
   .ls-select { width: 100%; }
-  .ls-control:has(.ls-select) { flex-basis: 100%; }
   .ls-slider-control { width: 100%; }
-  .ls-control:has(.ls-slider-control) { flex-basis: 100%; }
+  .ls-number { width: 100%; }
+  .ls-storage-line { flex-direction: column; align-items: flex-start; gap: 10px; }
   .ls-module-actions button { width: 36px; }
   .ls-confirm { margin: 18px; }
 }

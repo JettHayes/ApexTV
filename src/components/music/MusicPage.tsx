@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 
 import { cn } from '@/lib/cn';
 
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
+
 import {
   MUSIC_BAR_SUB,
   MUSIC_BAR_TITLE,
@@ -40,20 +42,27 @@ export default function MusicPage({
           {subtitle ? <p className={MUSIC_BAR_SUB}>{subtitle}</p> : null}
         </div>
         <nav className='apex-music-navigation f1-music-navigation' aria-label='音乐导航'>
-          {destinations.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={
-                pathname?.startsWith(item.href) ||
-                (pathname === '/music' && item.href === '/music/rankings')
-                  ? 'page'
-                  : undefined
-              }
-            >
-              {item.label}
-            </Link>
-          ))}
+          {destinations.map((item) => {
+            const active =
+              Boolean(pathname?.startsWith(item.href)) ||
+              (pathname === '/music' && item.href === '/music/rankings');
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                data-active={active ? 'true' : 'false'}
+                data-glass-host={active ? '' : undefined}
+                className={cn(
+                  'apex-music-nav-link relative',
+                  active && 'apex-music-nav-link--active'
+                )}
+              >
+                {active && <GlassLayer material='tinted' />}
+                <span className='relative z-[1]'>{item.label}</span>
+              </Link>
+            );
+          })}
         </nav>
         {actions ? <div className='apex-music-actions'>{actions}</div> : null}
       </header>

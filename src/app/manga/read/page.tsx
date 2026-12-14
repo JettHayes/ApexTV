@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownWideNarrow, ArrowUpWideNarrow, ChevronLeft, ChevronRight, List, Settings } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpWideNarrow, ChevronLeft, ChevronRight, List, Settings, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
@@ -177,6 +177,15 @@ export default function MangaReadPage() {
   const activeChapterRef = useRef<HTMLAnchorElement | null>(null);
   const pendingAnchorPageRef = useRef<number | null>(null);
   const pendingAnchorDeadlineRef = useRef(0);
+  const modeBarRef = useRef<HTMLElement | null>(null);
+  const controlsBarRef = useRef<HTMLElement | null>(null);
+  const pageHudRef = useRef<HTMLButtonElement | null>(null);
+  const settingsDrawerRef = useRef<HTMLDivElement | null>(null);
+  const chapterDrawerRef = useRef<HTMLDivElement | null>(null);
+  const chapterCompleteRef = useRef<HTMLDivElement | null>(null);
+  const jumpDialogRef = useRef<HTMLFormElement | null>(null);
+  const overlayPrevFocusRef = useRef<HTMLElement | null>(null);
+  const overlayWasOpenRef = useRef(false);
 
   const releasePendingAnchor = () => {
     pendingAnchorPageRef.current = null;
@@ -905,11 +914,113 @@ export default function MangaReadPage() {
     !jumpDialogOpen &&
     !showChapterComplete;
   const showControlsBar = showModeBar && pages.length > 0;
+  const anyOverlayOpen =
+    settingsOpen || chapterListOpen || showChapterComplete || jumpDialogOpen;
+
+  useEffect(() => {
+    const el = modeBarRef.current;
+    if (!el) return;
+    el.toggleAttribute('inert', !showModeBar);
+    if (!showModeBar && el.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
+  }, [showModeBar]);
+
+  useEffect(() => {
+    const el = controlsBarRef.current;
+    if (!el) return;
+    el.toggleAttribute('inert', !showControlsBar);
+    if (!showControlsBar && el.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
+  }, [showControlsBar]);
+
+  useEffect(() => {
+    const el = pageHudRef.current;
+    if (!el) return;
+    const hudHidden = controlsVisible || pages.length <= 1;
+    el.toggleAttribute('inert', hudHidden);
+    if (hudHidden && el.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
+  }, [controlsVisible, pages.length]);
+
+  useEffect(() => {
+    if (!anyOverlayOpen) {
+      if (overlayWasOpenRef.current) {
+        overlayWasOpenRef.current = false;
+        const target = overlayPrevFocusRef.current;
+        overlayPrevFocusRef.current = null;
+        if (target && target.isConnected) {
+          window.requestAnimationFrame(() => {
+            target.focus({ preventScroll: true });
+          });
+        }
+      }
+      return;
+    }
+
+    if (!overlayWasOpenRef.current) {
+      overlayWasOpenRef.current = true;
+      const active = document.activeElement;
+      overlayPrevFocusRef.current = active instanceof HTMLElement ? active : null;
+    }
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (jumpDialogOpen) {
+        setJumpDialogOpen(false);
+      } else if (showChapterComplete) {
+        setShowChapterComplete(false);
+      } else if (settingsOpen) {
+        setSettingsOpen(false);
+      } else if (chapterListOpen) {
+        setChapterListOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [anyOverlayOpen, chapterListOpen, jumpDialogOpen, settingsOpen, showChapterComplete]);
+
+  useEffect(() => {
+    const container = jumpDialogOpen
+      ? jumpDialogRef.current
+      : showChapterComplete
+      ? chapterCompleteRef.current
+      : settingsOpen
+      ? settingsDrawerRef.current
+      : chapterListOpen
+      ? chapterDrawerRef.current
+      : null;
+    if (!container) return;
+    const rafId = window.requestAnimationFrame(() => {
+      if (container.contains(document.activeElement)) return;
+      const focusable = container.querySelector<HTMLElement>(
+        'input:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+      );
+      (focusable || container).focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [chapterListOpen, jumpDialogOpen, settingsOpen, showChapterComplete]);
 
   return (
     <div className='f1-comic-reader mx-auto max-w-6xl' data-read-mode={readMode}>
       {settingsPresence.mounted && (
         <div
+          ref={(el) => {
+            el?.toggleAttribute('inert', settingsPresence.closing);
+          }}
+          aria-hidden={settingsPresence.closing || undefined}
           className={cn(
             'f1-reader-settings-overlay fixed inset-0 z-40 flex bg-black/40',
             settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
@@ -917,6 +1028,11 @@ export default function MangaReadPage() {
           onClick={() => setSettingsOpen(false)}
         >
           <div
+            ref={settingsDrawerRef}
+            role='dialog'
+            aria-modal='true'
+            aria-label='阅读设置'
+            tabIndex={-1}
             className={cn(
               READER_SHEET,
               'f1-reader-settings w-full max-w-sm p-5',
@@ -925,6 +1041,14 @@ export default function MangaReadPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className='f1-reader-settings-header mb-4'>
+              <button
+                type='button'
+                className='f1-reader-settings-close'
+                onClick={() => setSettingsOpen(false)}
+                aria-label='关闭阅读设置'
+              >
+                <X className='h-4 w-4' />
+              </button>
               <div
                 className={cn(
                   'text-base font-semibold',
@@ -946,6 +1070,7 @@ export default function MangaReadPage() {
                     <button
                       key={option.value}
                       type='button'
+                      aria-pressed={readMode === option.value}
                       className={cn(
                         READER_SEGMENT,
                         readMode === option.value
@@ -969,6 +1094,7 @@ export default function MangaReadPage() {
                     <button
                       key={option.value}
                       type='button'
+                      aria-pressed={scaleMode === option.value}
                       className={cn(
                         READER_SEGMENT,
                         scaleMode === option.value
@@ -1025,6 +1151,10 @@ export default function MangaReadPage() {
 
       {chapterListPresence.mounted && (
         <div
+          ref={(el) => {
+            el?.toggleAttribute('inert', chapterListPresence.closing);
+          }}
+          aria-hidden={chapterListPresence.closing || undefined}
           className={cn(
             'fixed inset-0 z-40 bg-black/30',
             chapterListPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
@@ -1032,56 +1162,71 @@ export default function MangaReadPage() {
           onClick={() => setChapterListOpen(false)}
         >
           <div
+            ref={chapterDrawerRef}
+            role='dialog'
+            aria-modal='true'
+            aria-label='章节目录'
+            tabIndex={-1}
             className={cn(
-              'f1-reader-drawer absolute right-0 top-14 h-[calc(100vh-3.5rem)] supports-[height:100dvh]:h-[calc(100dvh-3.5rem)] w-full max-w-sm overflow-y-auto pb-[env(safe-area-inset-bottom)] border-l border-library-edge bg-library-card shadow-xl dark:border-library-night-edge dark:bg-library-night-card sm:top-16 sm:h-[calc(100vh-4rem)] sm:supports-[height:100dvh]:h-[calc(100dvh-4rem)]',
+              'f1-reader-drawer absolute right-0 top-[calc(3.5rem+var(--safe-top))] flex h-[calc(100vh-3.5rem-var(--safe-top))] w-full max-w-sm flex-col overflow-hidden border-l border-library-edge bg-library-card shadow-xl supports-[height:100dvh]:h-[calc(100dvh-3.5rem-var(--safe-top))] dark:border-library-night-edge dark:bg-library-night-card sm:top-[calc(4rem+var(--safe-top))] sm:h-[calc(100vh-4rem-var(--safe-top))] sm:supports-[height:100dvh]:h-[calc(100dvh-4rem-var(--safe-top))]',
               chapterListPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
             )}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className='p-4'>
-              <div className='f1-reader-drawer-heading mb-3 flex items-center justify-between'><h2>章节目录</h2>
+            <div className='f1-reader-drawer-heading shrink-0 px-4 pt-3 pr-[max(1rem,env(safe-area-inset-right))]'>
+              <h2>章节目录</h2>
+              <div className='flex items-center gap-1.5'>
                 <button
                   type='button'
-                  className={cn(LIBRARY_GHOST_BUTTON, 'px-3 py-2')}
+                  aria-pressed={chapterListDesc}
+                  className={cn(LIBRARY_GHOST_BUTTON, 'min-h-10 px-3 py-1.5 text-xs')}
                   onClick={() => setChapterListDesc((prev) => !prev)}
                 >
                   {chapterListDesc ? <ArrowDownWideNarrow className='h-4 w-4' /> : <ArrowUpWideNarrow className='h-4 w-4' />}
                   {chapterListDesc ? '倒序' : '正序'}
                 </button>
+                <button
+                  type='button'
+                  onClick={() => setChapterListOpen(false)}
+                  aria-label='关闭章节目录'
+                >
+                  <X className='h-4 w-4' />
+                </button>
               </div>
-              <div className='space-y-2'>
-                {orderedChapterList.map((chapter) => {
-                  const active = chapter.id === chapterId;
-                  return (
-                    <Link
-                      key={chapter.id}
-                      ref={active ? activeChapterRef : null}
-                      href={buildChapterHref(chapter)}
+            </div>
+            <div className='f1-reader-drawer-list min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]'>
+              {orderedChapterList.map((chapter) => {
+                const active = chapter.id === chapterId;
+                return (
+                  <Link
+                    key={chapter.id}
+                    ref={active ? activeChapterRef : null}
+                    href={buildChapterHref(chapter)}
+                    aria-current={active ? 'location' : undefined}
+                    className={cn(
+                      'group relative block px-4 py-3 text-sm transition-colors duration-200',
+                      LIBRARY_FOCUS,
+                      active
+                        ? cn('rounded-md border', LIBRARY_ROW_ACTIVE)
+                        : cn(
+                            LIBRARY_ROW,
+                            'hover:border-library-ochre dark:hover:border-library-night-ochre'
+                          )
+                    )}
+                    onClick={() => setChapterListOpen(false)}
+                  >
+                    <span className='block truncate'>{chapter.name}</span>
+                    <div
                       className={cn(
-                        'group relative block px-4 py-3 text-sm transition-colors duration-200',
-                        LIBRARY_FOCUS,
-                        active
-                          ? cn('rounded-md border', LIBRARY_ROW_ACTIVE)
-                          : cn(
-                              LIBRARY_ROW,
-                              'hover:border-library-ochre dark:hover:border-library-night-ochre'
-                            )
+                        'pointer-events-none invisible absolute bottom-full left-1/2 z-[100] mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg px-3 py-2 text-sm opacity-0 shadow-xl transition-all duration-200 ease-out group-hover:visible group-hover:opacity-100',
+                        READER_TOOLTIP
                       )}
-                      onClick={() => setChapterListOpen(false)}
                     >
-                      <span className='block truncate'>{chapter.name}</span>
-                      <div
-                        className={cn(
-                          'pointer-events-none invisible absolute bottom-full left-1/2 z-[100] mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg px-3 py-2 text-sm opacity-0 shadow-xl transition-all duration-200 ease-out group-hover:visible group-hover:opacity-100',
-                          READER_TOOLTIP
-                        )}
-                      >
-                        <div className='text-sm'>{chapter.name}</div>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
+                      <div className='text-sm'>{chapter.name}</div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1093,16 +1238,25 @@ export default function MangaReadPage() {
       >
         {chapterCompletePresence.mounted && (
           <div
+            ref={(el) => {
+              el?.toggleAttribute('inert', chapterCompletePresence.closing);
+            }}
+            aria-hidden={chapterCompletePresence.closing || undefined}
             className={cn(
-              'fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4',
+              'fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4 py-4',
               chapterCompletePresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
             )}
             onClick={() => setShowChapterComplete(false)}
           >
             <div
+              ref={chapterCompleteRef}
+              role='dialog'
+              aria-modal='true'
+              aria-label='章节阅读完毕'
+              tabIndex={-1}
               className={cn(
                 READER_SHEET,
-                'w-full max-w-sm p-6 text-center',
+                'max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain p-6 text-center',
                 chapterCompletePresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
               )}
               onClick={(event) => event.stopPropagation()}
@@ -1142,8 +1296,12 @@ export default function MangaReadPage() {
 
         {jumpDialogPresence.mounted && (
           <div
+            ref={(el) => {
+              el?.toggleAttribute('inert', jumpDialogPresence.closing);
+            }}
+            aria-hidden={jumpDialogPresence.closing || undefined}
             className={cn(
-              'fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4',
+              'fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4 py-4',
               jumpDialogPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
             )}
             onClick={(event) => {
@@ -1152,9 +1310,14 @@ export default function MangaReadPage() {
             }}
           >
             <form
+              ref={jumpDialogRef}
+              role='dialog'
+              aria-modal='true'
+              aria-label='跳转到指定页'
+              tabIndex={-1}
               className={cn(
                 READER_SHEET,
-                'w-full max-w-xs p-6',
+                'max-h-[calc(100dvh-2rem)] w-full max-w-xs overflow-y-auto overscroll-contain p-6',
                 jumpDialogPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
               )}
               onClick={(event) => event.stopPropagation()}
@@ -1196,7 +1359,8 @@ export default function MangaReadPage() {
         )}
 
         <div
-          className={`fixed right-3 top-1/2 z-20 h-40 w-1 -translate-y-1/2 overflow-hidden rounded-full bg-library-edge/80 transition-opacity duration-200 dark:bg-library-night-edge/80 ${
+          aria-hidden='true'
+          className={`fixed right-[max(0.75rem,env(safe-area-inset-right))] top-1/2 z-20 h-40 w-1 -translate-y-1/2 overflow-hidden rounded-full bg-library-edge/80 transition-opacity duration-200 dark:bg-library-night-edge/80 ${
             controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
         >
@@ -1208,9 +1372,11 @@ export default function MangaReadPage() {
 
         {pages.length > 0 && (
           <button
+            ref={pageHudRef}
             type='button'
+            aria-label={`当前第 ${Math.min(activePage + 1, pages.length)} 页，共 ${pages.length} 页，点击跳转`}
             aria-hidden={controlsVisible}
-            tabIndex={controlsVisible ? -1 : undefined}
+            tabIndex={controlsVisible || pages.length <= 1 ? -1 : undefined}
             onClick={(event) => {
               event.stopPropagation();
               openJumpDialog();
@@ -1314,6 +1480,7 @@ export default function MangaReadPage() {
       </div>
 
       <nav
+        ref={modeBarRef}
         className='f1-comic-mode-bar'
         aria-label='阅读模式'
         data-visible={String(showModeBar)}
@@ -1332,6 +1499,7 @@ export default function MangaReadPage() {
         ))}
       </nav>
       <nav
+        ref={controlsBarRef}
         className='f1-comic-controls'
         aria-label='漫画阅读工具栏'
         data-visible={String(showControlsBar)}

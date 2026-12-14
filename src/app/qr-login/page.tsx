@@ -1,14 +1,14 @@
 'use client';
 
-import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
-
-
-import { CheckCircle, Loader2, LogIn, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2, LogIn, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 
+import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
+
+import { ApexButton } from '@/components/ui/ApexButton';
 
 function QrLoginClient() {
   const searchParams = useSearchParams();
@@ -18,7 +18,7 @@ function QrLoginClient() {
   const authed = Boolean(getAuthInfoFromBrowserCookie());
 
   const perform = async (action: 'confirm' | 'cancel') => {
-    if (loading) return;
+    if (loading || !token) return;
     setLoading(true);
     setMessage('');
     try {
@@ -38,27 +38,98 @@ function QrLoginClient() {
   const cancel = () => perform('cancel');
 
   return (
-    <main className='f1-standalone f1-qr-login px-5 py-10'>
-      <section className='f1-surface mx-auto max-w-md p-7'>
-        <h1 className='text-3xl font-black'>确认登录电视端</h1>
-        <p className='mt-3 text-slate-300'>请确认电视屏幕上的二维码来自你正在使用的设备。</p>
+    <main className='f1-standalone f1-qr-login px-4 py-10 sm:px-5'>
+      <section className='f1-surface mx-auto w-full max-w-md p-6 sm:p-7'>
+        <h1 className='text-2xl font-bold tracking-tight text-apex-text sm:text-3xl'>
+          确认登录电视端
+        </h1>
+        <p className='mt-3 text-sm leading-relaxed text-apex-muted sm:text-base'>
+          请确认电视屏幕上的二维码来自你正在使用的设备。
+        </p>
+
+        {!token && (
+          <p
+            role='alert'
+            className='mt-5 flex items-start gap-2.5 rounded-xl border border-[rgb(var(--apex-error-rgb)/0.3)] bg-[var(--ptv-danger-panel)] px-4 py-3 text-sm text-apex-error'
+          >
+            <AlertCircle className='mt-0.5 h-4 w-4 shrink-0' aria-hidden='true' />
+            <span>缺少有效的电视登录令牌，请重新扫描电视屏幕上的二维码。</span>
+          </p>
+        )}
+
         {!authed ? (
-          <div className='mt-8 rounded-3xl bg-white/5 p-5'>
-            <LogIn className='h-12 w-12 text-rose-400' />
-            <p className='mt-4 text-lg font-bold'>当前手机未登录，请先登录后再确认电视登录。</p>
-            <Link href={`/login?redirect=${encodeURIComponent(`/qr-login?token=${token}`)}`} className='mt-5 block rounded-2xl bg-rose-600 px-5 py-4 text-center text-lg font-black'>去登录</Link>
+          <div className='mt-6 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-inner-bg)] p-5'>
+            <LogIn className='h-10 w-10 text-apex-accent' aria-hidden='true' />
+            <p className='mt-4 text-base font-semibold text-apex-text'>
+              当前手机未登录，请先登录后再确认电视登录。
+            </p>
+            <div className='mt-5 flex flex-col gap-3 sm:flex-row'>
+              <ApexButton
+                asChild
+                tone='primary'
+                size='md'
+                className='w-full justify-center sm:flex-1'
+              >
+                <Link
+                  href={`/login?redirect=${encodeURIComponent(`/qr-login?token=${token}`)}`}
+                >
+                  去登录
+                </Link>
+              </ApexButton>
+              <ApexButton
+                asChild
+                tone='surface'
+                size='md'
+                className='w-full justify-center sm:flex-1'
+              >
+                <Link href='/'>返回首页</Link>
+              </ApexButton>
+            </div>
           </div>
         ) : (
-          <div className='mt-8 grid gap-3'>
-            <button onClick={confirm} disabled={loading || !token} className='flex items-center justify-center gap-2 rounded-2xl bg-rose-600 px-5 py-4 text-lg font-black disabled:opacity-60'>
-              {loading ? <Loader2 className='h-5 w-5 animate-spin' /> : <CheckCircle className='h-5 w-5' />} 确认登录
-            </button>
-            <button onClick={cancel} className='flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-lg font-bold'>
-              <XCircle className='h-5 w-5' /> 取消
-            </button>
+          <div className='mt-6 flex flex-col gap-3 sm:flex-row'>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              onClick={confirm}
+              disabled={loading || !token}
+              icon={
+                loading ? (
+                  <Loader2 className='animate-spin' aria-hidden='true' />
+                ) : (
+                  <CheckCircle aria-hidden='true' />
+                )
+              }
+              iconPosition='start'
+              className='w-full justify-center sm:flex-1'
+            >
+              确认登录
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              onClick={cancel}
+              disabled={loading || !token}
+              icon={<XCircle aria-hidden='true' />}
+              iconPosition='start'
+              className='w-full justify-center sm:flex-1'
+            >
+              取消
+            </ApexButton>
           </div>
         )}
-        {message && <p className='mt-5 rounded-2xl bg-white/10 p-4 text-center text-lg font-bold'>{message}</p>}
+
+        {message && (
+          <p
+            role='status'
+            aria-live='polite'
+            className='mt-5 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-inner-bg)] p-4 text-center text-sm font-semibold text-apex-text'
+          >
+            {message}
+          </p>
+        )}
       </section>
     </main>
   );

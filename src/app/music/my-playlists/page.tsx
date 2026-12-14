@@ -19,7 +19,6 @@ import {
   MUSIC_ART_BROKEN,
   MUSIC_BACK_BUTTON,
   MUSIC_BAR_TITLE,
-  MUSIC_BUTTON,
   MUSIC_COUNT,
   MUSIC_DANGER_BUTTON,
   MUSIC_DRAWER_ITEM,
@@ -33,6 +32,7 @@ import {
   MUSIC_PICK_DESC,
   MUSIC_PICK_FRAME,
 } from '@/components/music/tokens';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 /**
  * 左栏歌单名前面那张小缩略图。
@@ -202,9 +202,9 @@ export default function MusicMyPlaylistsPage() {
           title='收好喜欢的歌，留给下一次播放'
           hint='搜索一首歌，点击歌曲旁的爱心即可创建歌单并加入。'
           action={
-            <Link href='/music/search' className={MUSIC_BUTTON}>
-              去找音乐
-            </Link>
+            <ApexButton asChild tone='primary' size='md' pull={false}>
+              <Link href='/music/search'>去找音乐</Link>
+            </ApexButton>
           }
         />
       ) : (
@@ -219,7 +219,7 @@ export default function MusicMyPlaylistsPage() {
             {loadingUserPlaylists ? (
               <MusicRowListSkeleton count={4} />
             ) : (
-              <div className='flex flex-col gap-1'>
+              <div className='flex flex-col gap-2'>
                 {userPlaylists.map((playlist) => {
                   const active = selectedUserPlaylist?.id === playlist.id;
                   return (
@@ -227,7 +227,10 @@ export default function MusicMyPlaylistsPage() {
                       key={playlist.id}
                       type='button'
                       aria-pressed={active}
-                      onClick={() => selectPlaylist(playlist)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        selectPlaylist(playlist);
+                      }}
                       className={cn(
                         MUSIC_DRAWER_ITEM,
                         active
@@ -272,19 +275,22 @@ export default function MusicMyPlaylistsPage() {
               <>
                 <button
                   type='button'
-                  onClick={backToList}
-                  className={cn(MUSIC_BACK_BUTTON, 'mb-3 md:hidden')}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    backToList();
+                  }}
+                  className={cn(MUSIC_BACK_BUTTON, 'mb-4 md:hidden')}
                 >
                   <ArrowLeft className='h-3.5 w-3.5' strokeWidth={2} />
                   全部歌单
                 </button>
                 {/* 这里不画下边框：曲目列表自己的上沿有一道实线，两条线一叠会像画歪了。 */}
-                <div className='flex flex-wrap items-start justify-between gap-3 pb-1'>
-                  <div className='min-w-0'>
+                <div className='flex flex-wrap items-start justify-between gap-3 pb-2'>
+                  <div className='min-w-0 flex-1'>
                     <div
                       className={cn(
                         MUSIC_BAR_TITLE,
-                        'text-[calc(20*var(--music-px))]'
+                        'break-words text-[calc(20*var(--music-px))]'
                       )}
                     >
                       {selectedUserPlaylist.name}
@@ -302,24 +308,28 @@ export default function MusicMyPlaylistsPage() {
                   </div>
                   <div className='flex shrink-0 flex-wrap items-center gap-2'>
                     <span className={MUSIC_COUNT}>{mappedSongs.length} 首</span>
-                    <button
-                      type='button'
-                      onClick={() =>
-                        playMusicList(mappedSongs, selectedUserPlaylist.name)
-                      }
+                    <ApexButton
+                      tone='primary'
+                      size='md'
+                      pull={false}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        playMusicList(mappedSongs, selectedUserPlaylist.name);
+                      }}
                       disabled={mappedSongs.length === 0}
-                      className={MUSIC_BUTTON}
+                      icon={<Play className='fill-current' aria-hidden='true' />}
+                      iconPosition='start'
                     >
-                      <Play className='h-3.5 w-3.5' strokeWidth={2.2} />
                       播放全部
-                    </button>
+                    </ApexButton>
                     <button
                       type='button'
-                      onClick={() =>
-                        deleteUserPlaylist(selectedUserPlaylist.id)
-                      }
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void deleteUserPlaylist(selectedUserPlaylist.id);
+                      }}
                       disabled={deletingPlaylistId !== null}
-                      className={MUSIC_DANGER_BUTTON}
+                      className={cn(MUSIC_DANGER_BUTTON, 'min-h-11')}
                     >
                       <Trash2 className='h-3.5 w-3.5' strokeWidth={2} />
                       {deletingPlaylistId === selectedUserPlaylist.id
@@ -346,11 +356,11 @@ export default function MusicMyPlaylistsPage() {
                       <button
                         type='button'
                         title='从歌单移除'
-                        aria-label='从歌单移除'
+                        aria-label={`从歌单移除《${song.name}》`}
                         disabled={removingSongId === song.id}
                         onClick={(event) => {
                           event.stopPropagation();
-                          removeSongFromUserPlaylist(song);
+                          void removeSongFromUserPlaylist(song);
                         }}
                         className={MUSIC_ICON_BUTTON_DANGER}
                       >

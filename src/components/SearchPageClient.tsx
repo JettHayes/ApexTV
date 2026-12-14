@@ -52,7 +52,8 @@ import AcgSearch from '@/components/AcgSearch';
 import CapsuleSwitch from '@/components/CapsuleSwitch';
 import ContinueWatching from '@/components/ContinueWatching';
 import ImageViewer from '@/components/ImageViewer';
-import { GlassButton, GlassTabs } from '@/components/liquid-glass';
+import { GlassTabs } from '@/components/liquid-glass';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { useLocalSetting } from '@/hooks/useLocalSetting';
 import { usePresence } from '@/hooks/usePresence';
 import { LOCAL_SETTINGS_CHANGED, readLocalSetting } from '@/lib/local-settings';
@@ -1783,31 +1784,21 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
             }
             setPansouCloudFilterOpen((prev) => !prev);
           }}
-          className={`relative z-10 rounded-full px-3 py-1 text-xs font-medium transition-colors duration-150 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-apex-accent focus:ring-offset-2 dark:focus:ring-offset-gray-900 ${
-            hasFilter
-              ? 'cursor-pointer text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300'
-              : 'cursor-pointer text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+          className={`f1-search-advanced-trigger relative z-10 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent ${
+            hasFilter || pansouCloudFilterOpen
+              ? 'bg-apex-selected text-apex-accent'
+              : 'text-apex-muted hover:bg-apex-soft hover:text-apex-text'
           }`}
           aria-expanded={pansouCloudFilterOpen}
           aria-haspopup='listbox'
         >
           <span>{displayText}</span>
-          <svg
-            className={`ml-1 inline-block h-3 w-3 transition-transform duration-200 ${
-              pansouCloudFilterOpen ? 'rotate-180' : ''
+          <ChevronUp
+            className={`h-4 w-4 transition-transform duration-200 ${
+              pansouCloudFilterOpen ? '' : 'rotate-180'
             }`}
-            fill='none'
-            stroke='currentColor'
-            viewBox='0 0 24 24'
             aria-hidden='true'
-          >
-            <path
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              strokeWidth={2}
-              d='M19 9l-7 7-7-7'
-            />
-          </svg>
+          />
         </button>
       </div>
     );
@@ -2014,17 +2005,17 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                 </section>
               )}
             </div>
-            <GlassButton
+            <ApexButton
               type='submit'
-              material='tinted'
+              tone='primary'
               size='lg'
               icon={<Search aria-hidden='true' />}
               iconPosition='start'
               aria-label='搜索'
-              className='f1-search-submit-btn bg-apex-action text-apex-action-ink w-12 !px-0 md:w-auto md:!px-6'
+              className='f1-search-submit-btn w-12 !px-0 md:w-auto md:!px-6'
             >
               <span className='hidden md:inline'>搜索</span>
-            </GlassButton>
+            </ApexButton>
           </form>
 
           <div className='f1-search-mode-bar'>
@@ -2032,6 +2023,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
           {!isSpecialEntry && (
             <div className='f1-search-source-tabs'>
               <CapsuleSwitch
+                ariaLabel='切换搜索类型'
                 options={[
                   {
                     label: '影视搜索',
@@ -2101,18 +2093,21 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                   }}
                   type='button'
                   onClick={() => setAdvancedOpen((prev) => !prev)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`f1-search-advanced-trigger flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
                     advancedOpen
                       ? 'bg-apex-selected text-apex-accent'
                       : 'text-apex-muted hover:bg-apex-soft hover:text-apex-text'
                   }`}
                   aria-expanded={advancedOpen}
+                  aria-haspopup='dialog'
+                  aria-label='高级搜索选项'
                 >
                   <span>高级</span>
                   <ChevronUp
                     className={`h-4 w-4 transition-transform ${
                       advancedOpen ? '' : 'rotate-180'
                     }`}
+                    aria-hidden='true'
                   />
                 </button>
                 {advancedPresence.mounted && (
@@ -2286,10 +2281,10 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                         ]}
                       />
                       {searchQuery && (
-                        <GlassButton
+                        <ApexButton
+                          type='button'
+                          tone='surface'
                           size='sm'
-                          material='clear'
-                          tint={0.3}
                           onClick={() => {
                             setForceRefresh(true);
                           }}
@@ -2305,7 +2300,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                           aria-label='强制刷新搜索结果'
                         >
                           <span className='hidden md:inline'>刷新</span>
-                        </GlassButton>
+                        </ApexButton>
                       )}
                     </div>
                   </div>
@@ -2332,18 +2327,21 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                         }}
                         type='button'
                         onClick={() => setAdvancedOpen((prev) => !prev)}
-                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors ${
+                        className={`f1-search-advanced-trigger flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
                           advancedOpen
-                            ? 'bg-green-50 text-green-600 dark:bg-gray-700/70 dark:text-green-400'
-                            : 'text-gray-600 hover:bg-green-50 hover:text-green-600 dark:text-gray-400 dark:hover:bg-gray-700/50 dark:hover:text-green-400'
+                            ? 'bg-apex-selected text-apex-accent'
+                            : 'text-apex-muted hover:bg-apex-soft hover:text-apex-text'
                         }`}
                         aria-expanded={advancedOpen}
+                        aria-haspopup='dialog'
+                        aria-label='高级搜索选项'
                       >
                         <span>高级</span>
                         <ChevronUp
                           className={`h-4 w-4 transition-transform ${
                             advancedOpen ? '' : 'rotate-180'
                           }`}
+                          aria-hidden='true'
                         />
                       </button>
                       {advancedPresence.mounted && (
@@ -2351,10 +2349,10 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                           ref={(el) => {
                             if (el) advancedDropdownRefs.current[1] = el;
                           }}
-                          className={`${advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-right absolute right-0 top-full z-[70] mt-2 w-56 rounded-xl border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-700 dark:bg-gray-900`}
+                          className={`ptv-popover ${advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-right absolute right-0 top-full z-[200] mt-2 w-56 p-3`}
                         >
-                          <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1 py-2'>
-                            <span className='text-sm text-gray-700 dark:text-gray-300'>
+                          <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
+                            <span className='text-sm text-apex-text'>
                               聚合
                             </span>
                             <div className='relative'>
@@ -2366,13 +2364,13 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                                   setViewMode(viewMode === 'agg' ? 'all' : 'agg')
                                 }
                               />
-                              <div className='h-5 w-9 rounded-full bg-gray-300 transition-colors peer-checked:bg-green-500 dark:bg-gray-600'></div>
-                              <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-4'></div>
+                              <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
+                              <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
                             </div>
                           </label>
                           {privateLibrarySearchEnabled && !isSpecialEntry && (
-                            <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1 py-2'>
-                              <span className='text-sm text-gray-700 dark:text-gray-300'>
+                            <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
+                              <span className='text-sm text-apex-text'>
                                 只搜私人影库
                               </span>
                               <div className='relative'>
@@ -2384,8 +2382,8 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                                     setPrivateLibraryOnly(e.target.checked)
                                   }
                                 />
-                                <div className='h-5 w-9 rounded-full bg-gray-300 transition-colors peer-checked:bg-green-500 dark:bg-gray-600'></div>
-                                <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-4'></div>
+                                <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
+                                <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
                               </div>
                             </label>
                           )}
@@ -2483,7 +2481,17 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                         <Search size={28} aria-hidden />
                         <h2>{searchError ? '暂时无法完成检索' : '暂未找到匹配内容'}</h2>
                         <p>{searchError || '可以缩短片名、尝试其他译名，或切换搜索方式。'}</p>
-                        <button type='button' onClick={() => { if (searchError) setForceRefresh(true); else document.getElementById('searchInput')?.focus(); }}>{searchError ? '重新检索' : '调整关键词'}</button>
+                        <ApexButton
+                          type='button'
+                          tone='surface'
+                          size='md'
+                          onClick={() => {
+                            if (searchError) setForceRefresh(true);
+                            else document.getElementById('searchInput')?.focus();
+                          }}
+                        >
+                          {searchError ? '重新检索' : '调整关键词'}
+                        </ApexButton>
                       </div>
                     )
                   ) : (
@@ -2649,7 +2657,9 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                           <Search size={28} aria-hidden />
                           <h2>{isLoading ? '正在等待符合筛选的内容' : '当前筛选下没有匹配内容'}</h2>
                           <p>可以清除筛选，查看已经找到的其他资源。</p>
-                          <button type='button' onClick={resetSearchFilters}>重置筛选</button>
+                          <ApexButton type='button' tone='surface' size='md' onClick={resetSearchFilters}>
+                            重置筛选
+                          </ApexButton>
                         </div>
                       );
 
@@ -2734,24 +2744,29 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
 
       {/* 返回顶部悬浮按钮 */}
       <div
-        className={`fixed bottom-20 md:bottom-6 right-6 z-[500] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
+        className={`fixed bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+16px)] md:bottom-6 right-4 md:right-6 z-[500] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
           showBackToTop
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-3 pointer-events-none'
         }`}
       >
-        <GlassButton
+        <ApexButton
           type='button'
+          tone='primary'
+          iconOnly
           size='lg'
-          material='tinted'
           onClick={scrollToTop}
           tabIndex={showBackToTop ? 0 : -1}
           aria-hidden={!showBackToTop}
-          className='w-12 !px-0 bg-apex-action text-apex-action-ink group'
+          className='group'
           aria-label='返回顶部'
-        >
-          <ChevronUp aria-hidden='true' className='transition-transform duration-150 group-hover:-translate-y-0.5' />
-        </GlassButton>
+          icon={
+            <ChevronUp
+              aria-hidden='true'
+              className='transition-transform duration-150 group-hover:-translate-y-0.5'
+            />
+          }
+        />
       </div>
     </PageLayout>
   );

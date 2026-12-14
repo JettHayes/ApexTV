@@ -4,8 +4,8 @@ import { Bookmark, Check, FolderPlus } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 
-import { GlassButton } from '@/components/liquid-glass';
 import { toast } from '@/components/liquid-glass/glass-toast';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { usePresence } from '@/hooks/usePresence';
 import { formatAppError } from '@/lib/app-error';
 import type { LibraryVideo } from '@/lib/personal-library';
@@ -121,10 +121,11 @@ export default function PlayerLibraryActions({
     return (
       <>
         <span className='relative inline-flex items-center gap-2 flex-shrink-0'>
-          <GlassButton
+          <ApexButton
+            tone={planned ? 'primary' : 'surface'}
             size='sm'
-            material={planned ? 'tinted' : 'clear'}
-            className={planned ? 'bg-apex-action text-apex-action-ink' : undefined}
+            pull={false}
+            touchExpand
             icon={planned ? <Check aria-hidden='true' /> : <Bookmark aria-hidden='true' />}
             iconPosition='start'
             aria-pressed={planned}
@@ -133,10 +134,12 @@ export default function PlayerLibraryActions({
             title={planned ? '点击移出稍后观看' : '加入稍后观看'}
           >
             {busy ? '保存中…' : planned ? '已加入稍后' : '稍后观看'}
-          </GlassButton>
-          <GlassButton
+          </ApexButton>
+          <ApexButton
+            tone='surface'
             size='sm'
-            material='clear'
+            pull={false}
+            touchExpand
             icon={<FolderPlus aria-hidden='true' />}
             iconPosition='start'
             disabled={busy}
@@ -144,7 +147,7 @@ export default function PlayerLibraryActions({
             title='加入自建片单'
           >
             加入片单
-          </GlassButton>
+          </ApexButton>
           {errorPresence.mounted && activeError && (
             <span
               className={`f1-tool-inline-error ${errorPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'}`}
@@ -170,10 +173,11 @@ export default function PlayerLibraryActions({
     <div className='my-play-actions' aria-label='影片收藏与观看计划'>
       <span className='my-play-actions-label'>观看计划</span>
       <div className='inline-flex flex-wrap items-center gap-2'>
-        <GlassButton
-          size='sm'
-          material={planned ? 'tinted' : 'clear'}
-          className={planned ? 'bg-apex-action text-apex-action-ink' : undefined}
+        <ApexButton
+          tone={planned ? 'primary' : 'surface'}
+          size='md'
+          pull={false}
+          touchExpand
           icon={planned ? <Check aria-hidden='true' /> : <Bookmark aria-hidden='true' />}
           iconPosition='start'
           aria-pressed={planned}
@@ -182,10 +186,12 @@ export default function PlayerLibraryActions({
           title={planned ? '点击移出稍后观看' : '加入稍后观看'}
         >
           {busy ? '正在保存…' : planned ? '已加入稍后' : '稍后观看'}
-        </GlassButton>
-        <GlassButton
-          size='sm'
-          material='clear'
+        </ApexButton>
+        <ApexButton
+          tone='surface'
+          size='md'
+          pull={false}
+          touchExpand
           icon={<FolderPlus aria-hidden='true' />}
           iconPosition='start'
           disabled={busy}
@@ -193,7 +199,7 @@ export default function PlayerLibraryActions({
           title='加入自建片单'
         >
           加入片单
-        </GlassButton>
+        </ApexButton>
       </div>
       {message && (
         <span className='my-play-actions-feedback' role='status'>

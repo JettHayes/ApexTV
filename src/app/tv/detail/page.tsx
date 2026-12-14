@@ -22,6 +22,7 @@ import {
   fetchTVDetail,
   resolveTVEpisodeUrl,
 } from '@/components/tv/player/utils';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 type SourceTestInfo = {
   quality: string;
@@ -420,19 +421,20 @@ function TVDetailClient() {
               <div className='aspect-[2/3]' />
             )}
           </div>
-          <div className='py-2'>
+          <div className='min-w-0 py-2'>
             <button
+              type='button'
               onClick={() => router.back()}
               className='f1-tv-detail-back tv-focusable mb-6 flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-3 text-xl font-bold outline-none'
             >
-              <ArrowLeft className='h-6 w-6' />
+              <ArrowLeft className='h-6 w-6' aria-hidden='true' />
               返回
             </button>
-            <h1 className='text-6xl font-black tracking-tight text-white'>
+            <h1 className='break-words text-6xl font-black tracking-tight text-white'>
               {detail.title}
             </h1>
             <div className='f1-tv-detail-meta mt-4 flex flex-wrap gap-3 text-xl font-bold text-slate-200'>
-              <span className='rounded-full bg-rose-600 px-4 py-2'>
+              <span className='f1-tv-detail-source-pill rounded-full bg-rose-600 px-4 py-2'>
                 {detail.source_name || detail.source}
               </span>
               {detail.year && (
@@ -456,12 +458,17 @@ function TVDetailClient() {
                 {detail.desc}
               </p>
             )}
-            <button
+            <ApexButton
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={() => play(bestSource)}
-              className='f1-tv-detail-play tv-focusable mt-8 flex cursor-pointer items-center gap-3 rounded-3xl bg-rose-600 px-9 py-5 text-3xl font-black text-white outline-none'
+              icon={<Play className='h-6 w-6 fill-current' aria-hidden='true' />}
+              iconPosition='start'
+              className='f1-tv-detail-play tv-focusable mt-8'
             >
-              <Play className='h-9 w-9 fill-current' /> 立即播放
-            </button>
+              立即播放
+            </ApexButton>
           </div>
         </div>
       </section>
@@ -483,7 +490,7 @@ function TVDetailClient() {
               </span>
             </div>
           </div>
-          <div className='flex flex-wrap gap-4 px-4 py-4'>
+          <div className='flex flex-wrap gap-4 px-2 py-3'>
             {rankedSources.map((item, index) => {
               const info = sourceTests[sourceKey(item)];
               const active =
@@ -491,16 +498,24 @@ function TVDetailClient() {
               return (
                 <button
                   key={`${item.source}-${item.id}`}
+                  type='button'
+                  data-selected={active}
+                  aria-pressed={active}
                   onClick={() => play(item)}
                   className={`tv-focusable flex min-w-[210px] cursor-pointer flex-col items-start justify-center gap-1 whitespace-nowrap rounded-2xl px-6 py-4 text-left text-2xl font-bold outline-none ${
                     active
-                      ? 'bg-rose-600 text-white'
+                      ? 'bg-apex-selected text-apex-accent'
                       : 'bg-white/10 text-slate-200'
                   }`}
                 >
                   <span className='flex items-center gap-2'>
-                    <Server className='h-6 w-6' /> #{index + 1}{' '}
+                    <Server className='h-6 w-6 shrink-0' aria-hidden='true' /> #{index + 1}{' '}
                     {item.source_name || item.source}
+                    {active && (
+                      <span className='f1-tv-selected-pill rounded-full px-2 py-0.5 text-xs font-bold'>
+                        当前源
+                      </span>
+                    )}
                   </span>
                   {info && (
                     <span
@@ -535,6 +550,7 @@ function TVDetailClient() {
           ).map((ep, index) => (
             <button
               key={`${ep}-${index}`}
+              type='button'
               onClick={() => play(detail, index)}
               className='tv-focusable min-h-20 cursor-pointer rounded-2xl bg-white/10 px-4 py-3 text-xl font-black text-white outline-none'
             >

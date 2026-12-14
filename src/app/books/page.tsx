@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Compass, Search, XCircle } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { AppRequestError, formatAppError, reportAppError } from '@/lib/app-error';
 import { getAllBookReadRecords } from '@/lib/book.db.client';
@@ -25,6 +25,7 @@ import {
 import MediaCard from '@/components/media/MediaCard';
 import MediaRail from '@/components/media/MediaRail';
 import MediaSectionHeader from '@/components/media/MediaSectionHeader';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 function SourceCardSkeleton() {
   return (
@@ -83,6 +84,7 @@ export default function BooksHomePage() {
   const [filter, setFilter] = useState('');
   const [capability, setCapability] = useState('all');
   const [page, setPage] = useState(1);
+  const sourceWorkspaceRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (
@@ -125,6 +127,7 @@ export default function BooksHomePage() {
     <div className='f1-reading-discover space-y-8'>
       {currentRecord ? (
         <ContinueReadingCard
+          className='f1-continue-reading-card'
           title={currentRecord.title}
           image={currentRecord.cover}
           meta={readRecordMeta(currentRecord)}
@@ -155,10 +158,16 @@ export default function BooksHomePage() {
               选择一个书源开始浏览，或直接搜索书名与作者。
             </p>
           </div>
-          <Link href='/books/search' className={LIBRARY_BUTTON}>
-            <Search className='h-4 w-4' />
-            搜索书籍
-          </Link>
+          <ApexButton
+            tone='primary'
+            size='md'
+            touchExpand
+            asChild
+            icon={<Search aria-hidden='true' />}
+            iconPosition='start'
+          >
+            <Link href='/books/search'>搜索书籍</Link>
+          </ApexButton>
         </section>
       )}
 
@@ -187,7 +196,10 @@ export default function BooksHomePage() {
         </MediaRail>
       ) : null}
 
-      <section className='f1-source-workspace space-y-4'>
+      <section
+        ref={sourceWorkspaceRef}
+        className='f1-source-workspace scroll-mt-20 space-y-4'
+      >
         <MediaSectionHeader
           title='书源'
           subtitle={
@@ -195,10 +207,16 @@ export default function BooksHomePage() {
           }
           action={
             currentRecord ? (
-              <Link href='/books/search' className={LIBRARY_GHOST_BUTTON}>
-                <Search className='h-3.5 w-3.5' />
-                搜索书籍
-              </Link>
+              <ApexButton
+                tone='surface'
+                size='md'
+                touchExpand
+                asChild
+                icon={<Search aria-hidden='true' />}
+                iconPosition='start'
+              >
+                <Link href='/books/search'>搜索书籍</Link>
+              </ApexButton>
             ) : undefined
           }
         />
@@ -224,9 +242,10 @@ export default function BooksHomePage() {
 
         <div className='f1-source-grid grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
           {filteredSources.slice((currentPage - 1) * 24, currentPage * 24).map((source) => (
-            <article key={source.id} className={cn(LIBRARY_PANEL, 'f1-source-card p-5')}>
+            <article key={source.id} className={cn(LIBRARY_PANEL, 'f1-source-card min-w-0 p-5')}>
               <div className='min-w-0'>
                 <div
+                  title={source.name}
                   className={cn(
                     'truncate text-base font-semibold text-library-ink dark:text-library-night-ink',
                     LIBRARY_SERIF
@@ -255,7 +274,7 @@ export default function BooksHomePage() {
                     href={`/books/catalog?sourceId=${encodeURIComponent(
                       source.id
                     )}`}
-                    className={LIBRARY_BUTTON}
+                    className={cn(LIBRARY_BUTTON, 'min-h-[40px]')}
                   >
                     浏览目录
                   </Link>
@@ -266,7 +285,7 @@ export default function BooksHomePage() {
                     href={`/books/search?sourceId=${encodeURIComponent(
                       source.id
                     )}`}
-                    className={LIBRARY_GHOST_BUTTON}
+                    className={cn(LIBRARY_GHOST_BUTTON, 'min-h-[40px]')}
                   >
                     搜索书籍
                   </Link>
@@ -276,7 +295,13 @@ export default function BooksHomePage() {
           ))}
         </div>
 
-        <BooksPagination page={currentPage} total={filteredSources.length} pageSize={24} onChange={setPage} />
+        <BooksPagination
+          page={currentPage}
+          total={filteredSources.length}
+          pageSize={24}
+          onChange={setPage}
+          scrollTargetRef={sourceWorkspaceRef}
+        />
         {!loading && sources.length > 0 && filteredSources.length === 0 && <EmptyState
           title='没有符合筛选条件的书源' description='试试其他名称，或将规则类型切回全部书源。' />}
         {!loading && sources.length > 0 && <p className={cn('text-xs leading-relaxed', LIBRARY_MUTED)}>

@@ -505,6 +505,10 @@ export default function TVVirtualRemote() {
           return;
         }
 
+        if (event.isComposing) {
+          return;
+        }
+
         const active = document.activeElement;
         if (
           active instanceof HTMLElement &&
@@ -529,6 +533,35 @@ export default function TVVirtualRemote() {
           active.closest('[data-tv-no-focus="true"]')
         ) {
           return;
+        }
+
+        // Preserve text cursor editing inside text inputs / textareas:
+        // ArrowLeft/Right move the caret within text and only leave at boundary.
+        const isTextInput =
+          (active instanceof HTMLInputElement &&
+            !['range', 'checkbox', 'radio', 'button', 'submit', 'reset'].includes(
+              active.type
+            )) ||
+          active instanceof HTMLTextAreaElement;
+        if (isTextInput) {
+          const valLen = active.value.length;
+          const start = active.selectionStart;
+          const end = active.selectionEnd;
+          const hasSelection = start !== null && end !== null && start !== end;
+          if (event.key === 'ArrowLeft') {
+            if (valLen > 0 && (hasSelection || (start !== null && start > 0))) {
+              return;
+            }
+          } else if (event.key === 'ArrowRight') {
+            if (
+              valLen > 0 &&
+              (hasSelection || (end !== null && end < valLen))
+            ) {
+              return;
+            }
+          } else if (active instanceof HTMLTextAreaElement) {
+            return;
+          }
         }
 
         event.preventDefault();
@@ -592,43 +625,44 @@ export default function TVVirtualRemote() {
   return (
     <aside
       data-tv-remote
-      className='ptv-content-in fixed bottom-6 right-6 z-[80] w-[280px] rounded-[34px] border border-white/10 bg-slate-950/88 p-5 text-white shadow-2xl shadow-black/70 backdrop-blur-2xl'
+      aria-label='虚拟遥控器'
+      className='ptv-content-in fixed bottom-3 right-3 z-[80] max-h-[calc(100dvh-24px)] w-[min(280px,calc(100vw-24px))] overflow-y-auto rounded-[30px] border border-white/12 bg-slate-950/90 p-4 text-white shadow-2xl shadow-black/70 backdrop-blur-2xl sm:bottom-6 sm:right-6 sm:rounded-[34px] sm:p-5'
     >
-      <div className='mb-4 flex items-center justify-between'>
-        <div>
-          <div className='text-xl font-black'>虚拟遥控器</div>
-          <div className='text-sm text-slate-400'>F1 打开 / 关闭</div>
+      <div className='mb-4 flex items-center justify-between gap-2'>
+        <div className='min-w-0'>
+          <div className='text-lg font-black sm:text-xl'>虚拟遥控器</div>
+          <div className='text-xs text-slate-400 sm:text-sm'>F1 打开 / 关闭</div>
         </div>
         <RemoteButton
           label='关闭遥控器'
           onClick={() => setOpen(false)}
-          className='h-11 w-11 rounded-full bg-apex-action text-apex-action-ink hover:bg-apex-action-hover'
+          className='h-11 w-11 shrink-0 rounded-full bg-apex-action text-apex-action-ink hover:bg-apex-action-hover'
         >
           <Power className='h-5 w-5' />
         </RemoteButton>
       </div>
 
-      <div className='grid grid-cols-3 gap-3'>
+      <div className='grid grid-cols-3 gap-2.5 sm:gap-3'>
         <RemoteButton
           label='返回'
           onClick={() => fireTVRemoteKey('back')}
-          className='h-14'
+          className='h-12 sm:h-14'
         >
-          <RotateCcw className='h-6 w-6' />
+          <RotateCcw className='h-5 w-5 sm:h-6 sm:w-6' />
         </RemoteButton>
         <RemoteButton
           label='主页'
           onClick={() => fireTVRemoteKey('home')}
-          className='h-14'
+          className='h-12 sm:h-14'
         >
-          <Home className='h-6 w-6' />
+          <Home className='h-5 w-5 sm:h-6 sm:w-6' />
         </RemoteButton>
         <RemoteButton
           label='菜单'
           onClick={() => fireTVRemoteKey('menu')}
-          className='h-14'
+          className='h-12 sm:h-14'
         >
-          <Menu className='h-6 w-6' />
+          <Menu className='h-5 w-5 sm:h-6 sm:w-6' />
         </RemoteButton>
 
         <div />
@@ -637,9 +671,9 @@ export default function TVVirtualRemote() {
           onClick={() => fireTVRemoteKey('up')}
           onRepeat={() => fireTVRemoteKey('up', true)}
           repeatable
-          className='h-16'
+          className='h-14 sm:h-16'
         >
-          <ChevronUp className='h-9 w-9' />
+          <ChevronUp className='h-8 w-8 sm:h-9 sm:w-9' />
         </RemoteButton>
         <div />
 
@@ -648,25 +682,25 @@ export default function TVVirtualRemote() {
           onClick={() => fireTVRemoteKey('left')}
           onRepeat={() => fireTVRemoteKey('left', true)}
           repeatable
-          className='h-16'
+          className='h-14 sm:h-16'
         >
-          <ChevronLeft className='h-9 w-9' />
+          <ChevronLeft className='h-8 w-8 sm:h-9 sm:w-9' />
         </RemoteButton>
         <RemoteButton
           label='确认'
           onClick={() => fireTVRemoteKey('ok')}
-          className='h-16 rounded-full bg-white text-black hover:bg-slate-200'
+          className='h-14 rounded-full bg-white text-black hover:bg-slate-200 sm:h-16'
         >
-          <CornerDownLeft className='h-8 w-8' />
+          <CornerDownLeft className='h-7 w-7 sm:h-8 sm:w-8' />
         </RemoteButton>
         <RemoteButton
           label='右'
           onClick={() => fireTVRemoteKey('right')}
           onRepeat={() => fireTVRemoteKey('right', true)}
           repeatable
-          className='h-16'
+          className='h-14 sm:h-16'
         >
-          <ChevronRight className='h-9 w-9' />
+          <ChevronRight className='h-8 w-8 sm:h-9 sm:w-9' />
         </RemoteButton>
 
         <div />
@@ -675,14 +709,14 @@ export default function TVVirtualRemote() {
           onClick={() => fireTVRemoteKey('down')}
           onRepeat={() => fireTVRemoteKey('down', true)}
           repeatable
-          className='h-16'
+          className='h-14 sm:h-16'
         >
-          <ChevronDown className='h-9 w-9' />
+          <ChevronDown className='h-8 w-8 sm:h-9 sm:w-9' />
         </RemoteButton>
         <div />
       </div>
 
-      <div className='mt-4 rounded-2xl bg-white/[0.06] p-3 text-center text-sm text-slate-300'>
+      <div className='mt-3.5 rounded-2xl bg-white/[0.06] p-3 text-center text-xs text-slate-300 sm:mt-4 sm:text-sm'>
         点击按钮会向当前页面发送方向键 / Enter / Esc
       </div>
     </aside>
