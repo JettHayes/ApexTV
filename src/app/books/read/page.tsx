@@ -668,6 +668,92 @@ async function downloadBookWithProgress(
   );
 }
 
+let readerScrollLockCount = 0;
+let savedReaderBodyOverflow = '';
+let savedReaderHtmlOverflow = '';
+
+function acquireReaderScrollLock() {
+  if (typeof document === 'undefined') return;
+  if (readerScrollLockCount === 0) {
+    savedReaderBodyOverflow = document.body.style.overflow;
+    savedReaderHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+  }
+  readerScrollLockCount += 1;
+}
+
+function releaseReaderScrollLock() {
+  if (typeof document === 'undefined') return;
+  readerScrollLockCount = Math.max(0, readerScrollLockCount - 1);
+  if (readerScrollLockCount === 0) {
+    document.body.style.overflow = savedReaderBodyOverflow;
+    document.documentElement.style.overflow = savedReaderHtmlOverflow;
+  }
+}
+
+function useReaderOverlayA11y({
+  open,
+  onClose,
+  containerRef,
+  lockScroll = true,
+}: {
+  open: boolean;
+  onClose: () => void;
+  containerRef: React.RefObject<HTMLElement | null>;
+  lockScroll?: boolean;
+}) {
+  const onCloseRef = useRef(onClose);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    wasOpenRef.current = true;
+    const active = document.activeElement;
+    previousFocusRef.current = active instanceof HTMLElement ? active : null;
+    if (lockScroll) acquireReaderScrollLock();
+
+    const rafId = window.requestAnimationFrame(() => {
+      const container = containerRef.current;
+      if (!container || container.contains(document.activeElement)) return;
+      const focusable = container.querySelector<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      (focusable || container).focus({ preventScroll: true });
+    });
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener('keydown', handleKeyDown);
+      if (lockScroll) releaseReaderScrollLock();
+    };
+  }, [open, containerRef, lockScroll]);
+
+  useEffect(() => {
+    if (open || !wasOpenRef.current) return;
+    wasOpenRef.current = false;
+    const target = previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (target && target.isConnected) {
+      window.requestAnimationFrame(() => {
+        target.focus({ preventScroll: true });
+      });
+    }
+  }, [open]);
+}
+
 function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
   const searchParams = useSearchParams();
   const initialChapterHref = searchParams.get('chapterHref') || '';
@@ -695,9 +781,31 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
   const [ttsBarVisible, setTtsBarVisible] = useState(false);
   const [ttsPanelOpen, setTtsPanelOpen] = useState(false);
   const ttsBarRef = useRef<HTMLDivElement | null>(null);
+  const tocDrawerRef = useRef<HTMLDivElement | null>(null);
+  const settingsDrawerRef = useRef<HTMLDivElement | null>(null);
+  const ttsPanelRef = useRef<HTMLDivElement | null>(null);
   const tocPresence = usePresence(tocOpen, 170);
   const settingsPresence = usePresence(settingsOpen, 170);
   const ttsPanelPresence = usePresence(ttsBarVisible && ttsPanelOpen, 150);
+
+  useReaderOverlayA11y({
+    open: tocOpen,
+    onClose: () => setTocOpen(false),
+    containerRef: tocDrawerRef,
+    lockScroll: true,
+  });
+  useReaderOverlayA11y({
+    open: settingsOpen,
+    onClose: () => setSettingsOpen(false),
+    containerRef: settingsDrawerRef,
+    lockScroll: true,
+  });
+  useReaderOverlayA11y({
+    open: ttsBarVisible && ttsPanelOpen,
+    onClose: () => setTtsPanelOpen(false),
+    containerRef: ttsPanelRef,
+    lockScroll: false,
+  });
 
   useEffect(() => {
     const el = ttsBarRef.current;
@@ -1345,6 +1453,10 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
       {tocPresence.mounted && typeof document !== 'undefined'
         ? createPortal(
             <div
+              ref={(el) => {
+                el?.toggleAttribute('inert', tocPresence.closing);
+              }}
+              aria-hidden={tocPresence.closing || undefined}
               className={cn(
                 'f1-reader-drawer-overlay fixed inset-0 z-40 bg-black/30',
                 tocPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
@@ -1352,24 +1464,41 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               onClick={() => setTocOpen(false)}
             >
               <div
+                ref={tocDrawerRef}
+                role='dialog'
+                aria-modal='true'
+                aria-label='章节目录'
+                tabIndex={-1}
                 className={cn(
-                  'f1-reader-drawer absolute right-0 top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-[22rem] pb-[env(safe-area-inset-bottom)] max-w-[88vw] overflow-y-auto border-l border-library-edge bg-library-card shadow-xl dark:border-library-night-edge dark:bg-library-night-card',
+                  'f1-reader-drawer absolute right-0 top-0 flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l border-library-edge bg-library-card shadow-xl supports-[height:100dvh]:h-[100dvh] dark:border-library-night-edge dark:bg-library-night-card',
                   tocPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
                 )}
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className='space-y-2 p-4'>
+                <div className='f1-reader-drawer-heading shrink-0 px-4 pt-[calc(1rem+var(--safe-top))] pr-[max(1rem,env(safe-area-inset-right))]'>
+                  <h2>目录</h2>
+                  <button
+                    type='button'
+                    onClick={() => setTocOpen(false)}
+                    aria-label='关闭目录'
+                  >
+                    <X className='h-4 w-4' />
+                  </button>
+                </div>
+                <div className='f1-reader-drawer-list min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]'>
                   {chapters.map((item, index) => {
                     const active = index === currentIndex;
                     return (
                       <button
+                        type='button'
                         key={`${item.href}-${item.order}-${index}`}
+                        aria-current={active ? 'location' : undefined}
                         onClick={() => {
                           persistChapterProgress();
                           setCurrentIndex(index);
                           setTocOpen(false);
                         }}
-                        className={`block w-full rounded-md border px-4 py-3 text-left text-sm transition-colors duration-200 ${
+                        className={`block w-full break-words rounded-md border px-4 py-3 text-left text-sm transition-colors duration-200 ${
                           active
                             ? 'border-library-ochre bg-library-ochre text-white dark:border-library-night-ochre dark:bg-library-night-ochre dark:text-library-night'
                             : 'border-library-edge text-library-ink hover:bg-library-ochre-tint hover:text-library-ochre dark:border-library-night-edge dark:text-library-night-ink dark:hover:bg-library-night-ochre-tint dark:hover:text-library-night-ochre'
@@ -1390,6 +1519,10 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
       {settingsPresence.mounted && typeof document !== 'undefined'
         ? createPortal(
             <div
+              ref={(el) => {
+                el?.toggleAttribute('inert', settingsPresence.closing);
+              }}
+              aria-hidden={settingsPresence.closing || undefined}
               className={cn(
                 'f1-reader-settings-overlay fixed inset-0 z-40 flex bg-black/40',
                 settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
@@ -1397,9 +1530,11 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               onClick={() => setSettingsOpen(false)}
             >
               <div
+                ref={settingsDrawerRef}
                 role='dialog'
                 aria-modal='true'
                 aria-label='阅读设置'
+                tabIndex={-1}
                 className={cn(
                   READER_SHEET,
                   'f1-reader-settings max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]',
@@ -1436,6 +1571,8 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                       ).map((mode) => (
                         <button
                           key={mode.key}
+                          type='button'
+                          aria-pressed={settings.mode === mode.key}
                           onClick={() =>
                             setSettings((prev) => ({ ...prev, mode: mode.key }))
                           }
@@ -1460,6 +1597,8 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                         (theme) => (
                           <button
                             key={theme}
+                            type='button'
+                            aria-pressed={settings.theme === theme}
                             onClick={() =>
                               setSettings((prev) => ({ ...prev, theme }))
                             }
@@ -1550,7 +1689,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
 
       <div
         ref={scrollRef}
-        className='h-full overflow-y-auto px-4 py-6'
+        className='h-full overflow-y-auto py-6 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]'
         style={{
           scrollSnapType:
             settings.mode === 'paginated' ? 'y mandatory' : undefined,
@@ -1643,6 +1782,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                 <div className='flex items-center gap-2'>
                   <button
                     type='button'
+                    aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
                     onClick={() => void toggleTtsPlayback()}
                     disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
                     tabIndex={ttsBarVisible ? undefined : -1}
@@ -1681,6 +1821,8 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                   </div>
                   <button
                     type='button'
+                    aria-label={ttsPanelOpen ? '收起听书控制面板' : '展开听书控制面板'}
+                    aria-expanded={ttsPanelOpen}
                     onClick={() => setTtsPanelOpen((prev) => !prev)}
                     tabIndex={ttsBarVisible ? undefined : -1}
                     className={cn(READER_ICON_BUTTON, 'h-9 w-9')}
@@ -1704,6 +1846,14 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
           </div>
           {ttsPanelPresence.mounted ? (
             <div
+              ref={(el) => {
+                ttsPanelRef.current = el;
+                el?.toggleAttribute('inert', ttsPanelPresence.closing);
+              }}
+              role='dialog'
+              aria-label='听书控制'
+              aria-hidden={ttsPanelPresence.closing || undefined}
+              tabIndex={-1}
               className={cn(
                 'f1-reader-tts-panel absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(94vw,34rem)]',
                 ttsPanelPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'
@@ -1717,6 +1867,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                   </div>
                   <button
                     type='button'
+                    aria-label='关闭听书控制'
                     onClick={() => setTtsPanelOpen(false)}
                     className={cn(READER_ICON_BUTTON, 'h-8 w-8')}
                   >
@@ -1748,6 +1899,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                   </button>
                   <button
                     type='button'
+                    aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
                     onClick={() => void toggleTtsPlayback()}
                     disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
                     className={cn(READER_PLAY_BUTTON, 'h-14 w-14 shadow-lg')}
@@ -2107,12 +2259,34 @@ export default function BookReadPage() {
   const [ttsBarVisible, setTtsBarVisible] = useState(false);
   const [ttsPanelOpen, setTtsPanelOpen] = useState(false);
   const ttsBarRef = useRef<HTMLDivElement | null>(null);
+  const tocDrawerRef = useRef<HTMLDivElement | null>(null);
+  const settingsDrawerRef = useRef<HTMLDivElement | null>(null);
+  const ttsPanelRef = useRef<HTMLDivElement | null>(null);
   const tocPresence = usePresence(tocOpen, 170);
   const settingsPresence = usePresence(settingsOpen, 170);
   const ttsPanelPresence = usePresence(
     manifest?.format === 'epub' && ttsBarVisible && ttsPanelOpen,
     150
   );
+
+  useReaderOverlayA11y({
+    open: tocOpen,
+    onClose: () => setTocOpen(false),
+    containerRef: tocDrawerRef,
+    lockScroll: true,
+  });
+  useReaderOverlayA11y({
+    open: settingsOpen,
+    onClose: () => setSettingsOpen(false),
+    containerRef: settingsDrawerRef,
+    lockScroll: true,
+  });
+  useReaderOverlayA11y({
+    open: manifest?.format === 'epub' && ttsBarVisible && ttsPanelOpen,
+    onClose: () => setTtsPanelOpen(false),
+    containerRef: ttsPanelRef,
+    lockScroll: false,
+  });
 
   useEffect(() => {
     const el = ttsBarRef.current;
@@ -3576,24 +3750,26 @@ export default function BookReadPage() {
         </div>
       );
     return (
-      <iframe
-        src={pdfBlobUrl}
-        className='book-reader-height w-full bg-library-card dark:bg-library-night'
-        title={manifest.book.title}
-      />
+      <div className='book-reader-height w-full bg-library-card pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] dark:bg-library-night'>
+        <iframe
+          src={pdfBlobUrl}
+          className='block h-full w-full border-0 bg-library-card dark:bg-library-night'
+          title={manifest.book.title}
+        />
+      </div>
     );
   }
 
   return (
-    <div className={cn('f1-book-reader f1-book-reader--epub flex book-reader-height flex-col', LIBRARY_PAGE)}>
+    <div className={cn('f1-book-reader f1-book-reader--epub relative flex book-reader-height flex-col', LIBRARY_PAGE)}>
       {restoredMessage ? (
-        <div className='absolute left-1/2 top-[4.5rem] z-30 -translate-x-1/2 rounded-full bg-library-ochre px-4 py-2 text-xs text-white shadow-lg dark:bg-library-night-ochre dark:text-library-night'>
+        <div className='absolute left-1/2 top-[calc(var(--book-header-height,3.5rem)+0.75rem)] z-30 -translate-x-1/2 rounded-full bg-library-ochre px-4 py-2 text-xs text-white shadow-lg dark:bg-library-night-ochre dark:text-library-night'>
           {restoredMessage}
         </div>
       ) : null}
 
       {!ready ? (
-        <div className='absolute inset-x-0 top-[3.5rem] z-10 p-4'>
+        <div className='absolute inset-x-0 top-[var(--book-header-height,3.5rem)] z-10 p-4'>
           <div className='mx-auto max-w-3xl space-y-4'>
             <div className={cn(READER_SHEET, 'space-y-2 p-5 shadow-sm')}>
               <div className='text-sm font-medium text-library-ink dark:text-library-night-ink'>
@@ -3656,6 +3832,10 @@ export default function BookReadPage() {
       {tocPresence.mounted && typeof document !== 'undefined'
         ? createPortal(
             <div
+              ref={(el) => {
+                el?.toggleAttribute('inert', tocPresence.closing);
+              }}
+              aria-hidden={tocPresence.closing || undefined}
               className={cn(
                 'f1-reader-drawer-overlay fixed inset-0 z-40 bg-black/30',
                 tocPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
@@ -3663,23 +3843,34 @@ export default function BookReadPage() {
               onClick={() => setTocOpen(false)}
             >
               <div
+                ref={tocDrawerRef}
+                role='dialog'
+                aria-modal='true'
+                aria-label='章节目录'
+                tabIndex={-1}
                 className={cn(
-                  'f1-reader-drawer absolute right-0 top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-[22rem] pb-[env(safe-area-inset-bottom)] max-w-[88vw] overflow-y-auto border-l border-library-edge bg-library-card shadow-xl dark:border-library-night-edge dark:bg-library-night-card',
+                  'f1-reader-drawer absolute right-0 top-0 flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l border-library-edge bg-library-card shadow-xl supports-[height:100dvh]:h-[100dvh] dark:border-library-night-edge dark:bg-library-night-card',
                   tocPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
                 )}
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className='p-4'>
-                  <div className='f1-reader-drawer-heading'><h2>目录</h2><button type='button' onClick={() => setTocOpen(false)} aria-label='关闭目录'><X className='h-4 w-4' /></button></div>
-                  <div className='f1-reader-drawer-list space-y-2' ref={tocScrollRef}>
-                    {tocItems.length === 0 ? (
-                      <div className='p-3 text-sm text-library-muted dark:text-library-night-muted'>
-                        当前 EPUB 未提供目录
-                      </div>
-                    ) : (
-                      renderTocItems(tocItems)
-                    )}
-                  </div>
+                <div className='f1-reader-drawer-heading shrink-0 px-4 pt-[calc(1rem+var(--safe-top))] pr-[max(1rem,env(safe-area-inset-right))]'>
+                  <h2>目录</h2>
+                  <button type='button' onClick={() => setTocOpen(false)} aria-label='关闭目录'>
+                    <X className='h-4 w-4' />
+                  </button>
+                </div>
+                <div
+                  className='f1-reader-drawer-list min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]'
+                  ref={tocScrollRef}
+                >
+                  {tocItems.length === 0 ? (
+                    <div className='p-3 text-sm text-library-muted dark:text-library-night-muted'>
+                      当前 EPUB 未提供目录
+                    </div>
+                  ) : (
+                    renderTocItems(tocItems)
+                  )}
                 </div>
               </div>
             </div>,
@@ -3690,6 +3881,10 @@ export default function BookReadPage() {
       {settingsPresence.mounted && typeof document !== 'undefined'
         ? createPortal(
             <div
+              ref={(el) => {
+                el?.toggleAttribute('inert', settingsPresence.closing);
+              }}
+              aria-hidden={settingsPresence.closing || undefined}
               className={cn(
                 'f1-reader-settings-overlay fixed inset-0 z-40 flex bg-black/40',
                 settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
@@ -3697,9 +3892,11 @@ export default function BookReadPage() {
               onClick={() => setSettingsOpen(false)}
             >
               <div
+                ref={settingsDrawerRef}
                 role='dialog'
                 aria-modal='true'
                 aria-label='阅读设置'
+                tabIndex={-1}
                 className={cn(
                   READER_SHEET,
                   'f1-reader-settings max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]',
@@ -3736,6 +3933,8 @@ export default function BookReadPage() {
                       ).map((mode) => (
                         <button
                           key={mode.key}
+                          type='button'
+                          aria-pressed={settings.mode === mode.key}
                           onClick={() => switchReaderMode(mode.key)}
                           className={`rounded-md border px-3 py-3 text-left ${
                             settings.mode === mode.key
@@ -3759,6 +3958,8 @@ export default function BookReadPage() {
                         (theme) => (
                           <button
                             key={theme}
+                            type='button'
+                            aria-pressed={settings.theme === theme}
                             onClick={() =>
                               setSettings((prev) => ({ ...prev, theme }))
                             }
@@ -3910,6 +4111,7 @@ export default function BookReadPage() {
                 <div className='flex items-center gap-2'>
                   <button
                     type='button'
+                    aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
                     onClick={() => void toggleTtsPlayback()}
                     disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
                     tabIndex={ttsBarVisible ? undefined : -1}
@@ -3951,6 +4153,8 @@ export default function BookReadPage() {
                   </div>
                   <button
                     type='button'
+                    aria-label={ttsPanelOpen ? '收起听书控制面板' : '展开听书控制面板'}
+                    aria-expanded={ttsPanelOpen}
                     onClick={() => setTtsPanelOpen((prev) => !prev)}
                     tabIndex={ttsBarVisible ? undefined : -1}
                     className={cn(READER_ICON_BUTTON, 'h-9 w-9')}
@@ -3975,6 +4179,14 @@ export default function BookReadPage() {
 
           {ttsPanelPresence.mounted ? (
             <div
+              ref={(el) => {
+                ttsPanelRef.current = el;
+                el?.toggleAttribute('inert', ttsPanelPresence.closing);
+              }}
+              role='dialog'
+              aria-label='听书控制'
+              aria-hidden={ttsPanelPresence.closing || undefined}
+              tabIndex={-1}
               className={cn(
                 'f1-reader-tts-panel absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(94vw,34rem)]',
                 ttsPanelPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'
@@ -3988,6 +4200,7 @@ export default function BookReadPage() {
                   </div>
                   <button
                     type='button'
+                    aria-label='关闭听书控制'
                     onClick={() => setTtsPanelOpen(false)}
                     className={cn(READER_ICON_BUTTON, 'h-8 w-8')}
                   >
@@ -4007,6 +4220,7 @@ export default function BookReadPage() {
                 <div className='mb-4 flex items-center justify-center gap-3'>
                   <button
                     type='button'
+                    aria-label='上一段'
                     onClick={() => {
                       const next = Math.max(0, ttsCurrentChunkIndex - 1);
                       if (ttsChunks[next]) void playTtsChunk(next);
@@ -4020,6 +4234,7 @@ export default function BookReadPage() {
                   </button>
                   <button
                     type='button'
+                    aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
                     onClick={() => void toggleTtsPlayback()}
                     disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
                     className={cn(READER_PLAY_BUTTON, 'h-14 w-14 shadow-lg')}
@@ -4034,6 +4249,7 @@ export default function BookReadPage() {
                   </button>
                   <button
                     type='button'
+                    aria-label='下一段'
                     onClick={() => {
                       const next = ttsCurrentChunkIndex + 1;
                       if (ttsChunks[next]) void playTtsChunk(next);
@@ -4048,6 +4264,7 @@ export default function BookReadPage() {
                   </button>
                   <button
                     type='button'
+                    aria-label='停止朗读'
                     onClick={() => stopTts(true)}
                     disabled={ttsStatus === 'idle' && ttsChunks.length === 0}
                     className={cn(READER_ICON_BUTTON, 'h-11 w-11')}
@@ -4201,7 +4418,7 @@ export default function BookReadPage() {
       />
 
       {showScrolledNextChapter ? (
-        <div className='pointer-events-none fixed bottom-5 right-4 z-30'>
+        <div className='pointer-events-none fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] z-30'>
           <button
             type='button'
             onClick={goToNextChapter}

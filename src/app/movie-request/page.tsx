@@ -3,15 +3,15 @@
 import { readJsonResponse, reportAppError } from '@/lib/app-error';
 
 
-import { AlertCircle, CheckCircle } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useEffect,useState } from 'react';
+import { AlertCircle, CheckCircle, Search, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { getTMDBImageUrl } from '@/lib/tmdb.client';
 import { processImageUrl } from '@/lib/utils';
 
 import PageLayout from '@/components/PageLayout';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface TMDBResult {
   id: number;
@@ -37,7 +37,6 @@ interface MovieRequest {
 }
 
 export default function MovieRequestPage() {
-  const router = useRouter();
   const [searchKeyword, setSearchKeyword] = useState('');
   const [searchResults, setSearchResults] = useState<TMDBResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -206,6 +205,21 @@ export default function MovieRequestPage() {
     }
   };
 
+  // 按 Escape 关闭弹窗
+  useEffect(() => {
+    if (!showSeasonDialog && !alertModal.isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (alertModal.isOpen) {
+        setAlertModal((prev) => ({ ...prev, isOpen: false }));
+      } else if (showSeasonDialog && !submitting) {
+        setShowSeasonDialog(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [showSeasonDialog, alertModal.isOpen, submitting]);
+
   return (
     <PageLayout activePath='/movie-request'>
       <div className='apex-page apex-request-page f1-request-page'>
@@ -227,29 +241,54 @@ export default function MovieRequestPage() {
           </div>
         )}
 
-        {/* 搜索框 - 仅在功能启用时显示 */}
+        {/* 搜索框 - 仅在功能启用时显示（移动端输入独立一行） */}
         {isFeatureEnabled && (
-          <div className='f1-request-search mb-6'>
-            <div className='flex gap-2'>
-              <input
-                type='text'
-                placeholder='搜索影片名称...'
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSearch();
-                }}
-                className="flex-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
-              />
-              <button
-                onClick={handleSearch}
+          <form
+            role='search'
+            aria-label='搜索求片影片'
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleSearch();
+            }}
+            className='f1-request-search mb-6'
+          >
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
+              <div className='relative w-full min-w-0 flex-1'>
+                <input
+                  type='text'
+                  aria-label='搜索影片名称'
+                  placeholder='搜索影片名称...'
+                  value={searchKeyword}
+                  onChange={(e) => setSearchKeyword(e.target.value)}
+                  className='w-full min-h-[44px] rounded-lg border border-gray-300 bg-white px-4 py-2.5 pr-10 text-gray-900 focus:outline-none focus:ring-2 focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100'
+                />
+                {searchKeyword && (
+                  <button
+                    type='button'
+                    aria-label='清空搜索关键词'
+                    onClick={() => {
+                      setSearchKeyword('');
+                      setSearchResults([]);
+                    }}
+                    className='absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-apex-muted transition-colors hover:text-apex-text'
+                  >
+                    <X className='h-4 w-4' aria-hidden='true' />
+                  </button>
+                )}
+              </div>
+              <ApexButton
+                type='submit'
+                tone='primary'
+                size='md'
+                icon={<Search aria-hidden='true' />}
+                iconPosition='start'
                 disabled={!searchKeyword.trim() || isSearching}
-                className='px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed'
+                className='w-full sm:w-auto shrink-0'
               >
                 {isSearching ? '搜索中...' : '搜索'}
-              </button>
+              </ApexButton>
             </div>
-          </div>
+          </form>
         )}
 
         {/* 我的求片列表 */}
@@ -267,11 +306,11 @@ export default function MovieRequestPage() {
                 暂无求片记录
               </div>
             ) : (
-              <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4'>
+              <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4'>
                 {myRequests.map((request) => (
                   <div
                     key={request.id}
-                    className='bg-white dark:bg-gray-800 rounded-lg overflow-hidden shadow hover:shadow-lg transition-shadow'
+                    className='flex flex-col rounded-xl border border-apex-line/80 bg-apex-surface overflow-hidden shadow-sm transition-shadow hover:shadow-md'
                   >
                     {request.poster ? (
                       <img
@@ -281,17 +320,17 @@ export default function MovieRequestPage() {
                       />
                     ) : (
                       <div className='w-full aspect-[2/3] bg-gray-200 dark:bg-gray-700 flex items-center justify-center'>
-                        <span className='text-gray-400'>无海报</span>
+                        <span className='text-xs text-gray-400'>无海报</span>
                       </div>
                     )}
-                    <div className='p-3'>
-                      <h3 className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate mb-1'>
+                    <div className='flex flex-1 flex-col p-2.5 sm:p-3'>
+                      <h3 className='text-sm font-semibold text-gray-900 dark:text-gray-100 line-clamp-2 mb-1'>
                         {request.title}
                       </h3>
                       <p className='text-xs text-gray-500 dark:text-gray-400 mb-2'>
                         {request.year || '未知'} · {request.requestCount}人求片
                       </p>
-                      <div className={`text-xs px-2 py-1 rounded text-center ${
+                      <div className={`mt-auto text-xs font-medium px-2 py-1 rounded-md text-center ${
                         request.status === 'fulfilled'
                           ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
                           : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300'
@@ -308,11 +347,11 @@ export default function MovieRequestPage() {
 
         {/* 搜索结果 */}
         {searchResults.length > 0 ? (
-          <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4'>
+          <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4'>
             {searchResults.map((item) => (
               <div
                 key={item.id}
-                className='bg-white dark:bg-gray-800 rounded-lg overflow-hidden shadow hover:shadow-lg transition-shadow'
+                className='flex flex-col rounded-xl border border-apex-line/80 bg-apex-surface overflow-hidden shadow-sm transition-shadow hover:shadow-md'
               >
                 {item.poster_path ? (
                   <img
@@ -322,20 +361,22 @@ export default function MovieRequestPage() {
                   />
                 ) : (
                   <div className='w-full aspect-[2/3] bg-gray-200 dark:bg-gray-700 flex items-center justify-center'>
-                    <span className='text-gray-400'>无海报</span>
+                    <span className='text-xs text-gray-400'>无海报</span>
                   </div>
                 )}
-                <div className='p-3'>
-                  <h3 className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate mb-1'>
+                <div className='flex flex-1 flex-col p-2.5 sm:p-3'>
+                  <h3 className='text-sm font-semibold text-gray-900 dark:text-gray-100 line-clamp-2 mb-1'>
                     {item.title || item.name}
                   </h3>
-                  <p className='text-xs text-gray-500 dark:text-gray-400 mb-2'>
+                  <p className='text-xs text-gray-500 dark:text-gray-400 mb-2.5'>
                     {(item.release_date || item.first_air_date)?.split('-')[0] || '未知'}
+                    {item.media_type === 'tv' ? ' · 剧集' : ' · 电影'}
                   </p>
                   <button
+                    type='button'
                     onClick={() => handleRequest(item)}
                     disabled={submitting || !isFeatureEnabled}
-                    className='w-full px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+                    className='mt-auto w-full min-h-[38px] px-3 py-1.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                   >
                     {submitting ? '处理中...' : !isFeatureEnabled ? '功能已关闭' : '求片'}
                   </button>
@@ -352,83 +393,150 @@ export default function MovieRequestPage() {
 
       {/* 提示弹窗 */}
       {alertModal.isOpen && typeof window !== 'undefined' && createPortal(
-        <div className='ptv-scrim-in fixed inset-0 bg-black/50 z-[1002] flex items-center justify-center p-4'>
-          <div className='ptv-modal-in bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full p-6'>
+        <div
+          className='ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[1002] flex items-center justify-center p-4'
+          onClick={() => setAlertModal({ ...alertModal, isOpen: false })}
+        >
+          <div
+            role='alertdialog'
+            aria-modal='true'
+            aria-labelledby='request-alert-title'
+            onClick={(event) => event.stopPropagation()}
+            className='ptv-dialog ptv-modal-in max-w-sm w-full p-6'
+          >
             <div className='flex justify-center mb-4'>
               {alertModal.type === 'success' ? (
-                <CheckCircle className='w-12 h-12 text-green-500' />
+                <CheckCircle className='w-12 h-12 text-green-500' aria-hidden='true' />
               ) : (
-                <AlertCircle className='w-12 h-12 text-red-500' />
+                <AlertCircle className='w-12 h-12 text-red-500' aria-hidden='true' />
               )}
             </div>
-            <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 text-center mb-2'>
+            <h3
+              id='request-alert-title'
+              className='text-lg font-semibold text-gray-900 dark:text-gray-100 text-center mb-2'
+            >
               {alertModal.title}
             </h3>
-            <p className='text-gray-600 dark:text-gray-400 text-center mb-4'>
+            <p className='text-sm text-gray-600 dark:text-gray-400 text-center mb-5'>
               {alertModal.message}
             </p>
-            <button
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
               onClick={() => setAlertModal({ ...alertModal, isOpen: false })}
-              className='w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg'
+              className='w-full'
             >
               确定
-            </button>
+            </ApexButton>
           </div>
         </div>,
         document.body
       )}
 
-      {/* 季度选择弹窗 */}
+      {/* 季度选择弹窗（头部信息 / 季度列表区 / 提交操作区分区排布） */}
       {showSeasonDialog && typeof window !== 'undefined' && createPortal(
-        <>
+        <div
+          className='ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[1001] flex items-center justify-center p-4'
+          onClick={() => {
+            if (!submitting) setShowSeasonDialog(false);
+          }}
+        >
           <div
-            className='ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]'
-            onClick={() => setShowSeasonDialog(false)}
-          />
-          <div className='ptv-modal-in fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] p-6'>
-            <h3 className='text-lg font-bold text-gray-800 dark:text-gray-200 mb-4'>
-              选择季度
-            </h3>
-            <p className='text-sm text-gray-600 dark:text-gray-400 mb-4'>
-              {selectedItem?.title || selectedItem?.name}
-            </p>
-            {loadingSeasons ? (
-              <div className='flex justify-center py-8'>
-                <div className='w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin' />
+            role='dialog'
+            aria-modal='true'
+            aria-labelledby='season-dialog-title'
+            onClick={(event) => event.stopPropagation()}
+            className='ptv-dialog ptv-modal-in flex max-h-[min(84dvh,540px)] w-full max-w-md flex-col overflow-hidden'
+          >
+            <header className='flex items-start justify-between gap-3 border-b border-apex-line px-5 py-4'>
+              <div className='min-w-0'>
+                <h3
+                  id='season-dialog-title'
+                  className='text-lg font-bold text-apex-text'
+                >
+                  选择季度
+                </h3>
+                <p className='mt-1 text-sm text-apex-muted truncate'>
+                  {selectedItem?.title || selectedItem?.name}
+                </p>
               </div>
-            ) : (
-              <div className='space-y-2 mb-4 max-h-60 overflow-y-auto'>
-                {seasons.map((season) => (
-                  <button
-                    key={season.season_number}
-                    onClick={() => setSelectedSeason(season.season_number)}
-                    className={`w-full p-3 rounded-lg text-left transition-colors ${
-                      selectedSeason === season.season_number
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    {season.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className='flex gap-2'>
               <button
+                type='button'
+                aria-label='关闭季度选择'
+                disabled={submitting}
                 onClick={() => setShowSeasonDialog(false)}
-                className='flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600'
+                className='flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-apex-muted transition-colors hover:bg-apex-soft hover:text-apex-text'
+              >
+                <X className='h-5 w-5' aria-hidden='true' />
+              </button>
+            </header>
+
+            <div className='min-h-0 flex-1 overflow-y-auto px-5 py-4'>
+              {loadingSeasons ? (
+                <div className='flex flex-col items-center justify-center gap-2 py-8 text-sm text-apex-muted'>
+                  <div className='w-6 h-6 border-2 border-apex-accent border-t-transparent rounded-full animate-spin' />
+                  <span>正在加载季度信息...</span>
+                </div>
+              ) : seasons.length === 0 ? (
+                <div className='py-8 text-center text-sm text-apex-muted'>
+                  暂未获取到可选季度，请关闭后重试
+                </div>
+              ) : (
+                <div
+                  role='group'
+                  aria-label='可选剧集季度'
+                  className='space-y-2'
+                >
+                  {seasons.map((season) => {
+                    const active = selectedSeason === season.season_number;
+                    return (
+                      <button
+                        type='button'
+                        key={season.season_number}
+                        aria-pressed={active}
+                        onClick={() => setSelectedSeason(season.season_number)}
+                        className={`flex w-full min-h-[44px] items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-left text-sm transition-colors ${
+                          active
+                            ? 'border-apex-accent/45 bg-apex-selected text-apex-accent font-semibold'
+                            : 'border-apex-line bg-apex-soft/60 text-apex-text hover:border-apex-accent/25 hover:bg-apex-soft'
+                        }`}
+                      >
+                        <span className='min-w-0 truncate'>{season.name}</span>
+                        {active && (
+                          <CheckCircle className='h-4 w-4 shrink-0' aria-hidden='true' />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <footer className='flex items-center gap-3 border-t border-apex-line px-5 py-4'>
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='md'
+                disabled={submitting}
+                onClick={() => setShowSeasonDialog(false)}
+                className='flex-1'
               >
                 取消
-              </button>
-              <button
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='md'
+                disabled={loadingSeasons || submitting || seasons.length === 0}
                 onClick={handleSeasonConfirm}
-                className='flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg'
+                className='flex-1'
               >
-                确认
-              </button>
-            </div>
+                {submitting ? '提交中...' : '确认提交'}
+              </ApexButton>
+            </footer>
           </div>
-        </>,
+        </div>,
         document.body
       )}
     </PageLayout>

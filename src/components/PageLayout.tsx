@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useScrolledPast } from '@/hooks/useScrolledPast';
+
 import { recordNavigation } from './BackButton';
 import ChannelToolbar from './ChannelToolbar';
 import MobileBottomNav from './MobileBottomNav';
@@ -27,6 +29,8 @@ const PageLayout = ({ children, activePath = '/', hideNavigation = false, naviga
   // 全站桌面端统一采用顶部悬浮 Mega-Menu 导航，释放全宽影院画幅；移动端保持 MobileHeader + MobileBottomNav
   const hasSidebar = false;
   const showBackButton = ['/play', '/live', '/web-live'].some((path) => pathname === path || pathname.startsWith(path + '/'));
+  const isImmersiveHome = !hideNavigation && pathname === '/' && immersiveHeader && navigationMode === 'default';
+  const isScrolled = useScrolledPast(isImmersiveHome, 28);
 
   useEffect(() => {
     document.documentElement.dataset.navigationLayout = hasSidebar ? 'sidebar' : 'top';
@@ -81,7 +85,14 @@ const PageLayout = ({ children, activePath = '/', hideNavigation = false, naviga
 
   return (
     <>
-      <div className='ptv-page relative w-full min-h-dvh overflow-x-clip' data-page={page} data-navigation={navigationMode} data-layout={hasSidebar ? 'sidebar' : 'top'}>
+      <div
+        className='ptv-page relative w-full min-h-dvh overflow-x-clip'
+        data-page={page}
+        data-navigation={navigationMode}
+        data-layout={hasSidebar ? 'sidebar' : 'top'}
+        data-immersive={isImmersiveHome ? 'true' : 'false'}
+        data-scrolled={isScrolled ? 'true' : 'false'}
+      >
         {shouldShowSharedBackground && backgroundImage && createPortal(
           <>
             <div
@@ -96,14 +107,24 @@ const PageLayout = ({ children, activePath = '/', hideNavigation = false, naviga
 
         {/* 移动端头部 */}
         {!hideNavigation && (
-          <MobileHeader showBackButton={showBackButton} />
+          <MobileHeader
+            showBackButton={showBackButton}
+            overHero={isImmersiveHome}
+            isScrolled={isScrolled}
+          />
         )}
 
         {/* 主要布局容器 */}
         <div className='relative z-10 flex w-full min-h-screen flex-col'>
           {/* 主内容区域 */}
           <div className='relative min-w-0 flex-1'>
-            {!hideNavigation && <ChannelToolbar sidebar={false} overHero={immersiveHeader} />}
+            {!hideNavigation && (
+              <ChannelToolbar
+                sidebar={false}
+                overHero={isImmersiveHome}
+                isScrolled={isScrolled}
+              />
+            )}
 
             {/* 主内容 */}
             <main

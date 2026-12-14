@@ -2,9 +2,9 @@
 'use client';
 
 import {
-  type DragEndEvent,
   closestCenter,
   DndContext,
+  type DragEndEvent,
   PointerSensor,
   TouchSensor,
   useSensor,
@@ -21,9 +21,9 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, ImageOff, ListMusic, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { GripVertical, ImageOff, ListMusic, Pause, Play, SkipBack, SkipForward, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { usePresence } from '@/hooks/usePresence';
@@ -59,6 +59,7 @@ import {
 } from '@/components/music/tokens';
 import PageLayout from '@/components/PageLayout';
 import Toast, { ToastProps } from '@/components/Toast';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 
 import type { MusicQueueItem, MusicSyncState } from '@/types/watch-room';
@@ -166,61 +167,60 @@ function SortablePlaylistRow({
     <div
       ref={setNodeRef}
       style={style}
-      role="button"
-      tabIndex={0}
       aria-current={isActive ? 'true' : undefined}
-      onClick={onPlay}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onPlay();
-        }
-      }}
       className={cn(
         MUSIC_QUEUE_ROW,
+        'f1-queue-row',
         isActive && MUSIC_ROW_PLAYING,
         isDragging && 'opacity-90 shadow-lg shadow-black/40'
       )}
     >
-      {/* 握把自己吃掉点击：拖完松手也会冒一个 click 上来，不放行就会顺手播了这首。 */}
+      {/* 握把独立于播放按钮，拖完松手不会误触发播放。 */}
       <button
         type="button"
         aria-label={`拖动调整《${song.name}》的顺序`}
         onClick={(event) => event.stopPropagation()}
-        className={MUSIC_QUEUE_GRIP}
+        className={cn(MUSIC_QUEUE_GRIP, 'f1-queue-grip')}
         {...attributes}
         {...listeners}
       >
         <GripVertical className="h-3.5 w-3.5" strokeWidth={2} />
       </button>
 
-      <span className={MUSIC_ROW_INDEX}>{String(index + 1).padStart(2, '0')}</span>
+      <button
+        type="button"
+        onClick={onPlay}
+        aria-label={`播放《${song.name}》 - ${song.artist}`}
+        className="f1-queue-play-trigger"
+      >
+        <span className={MUSIC_ROW_INDEX}>{String(index + 1).padStart(2, '0')}</span>
 
-      <span className={MUSIC_ROW_ART}>
-        {cover ? (
-          <img
-            src={cover}
-            alt=""
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setCoverFailed(true)}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span className={MUSIC_ART_BROKEN}>
-            <ImageOff className="h-3.5 w-3.5" strokeWidth={1.6} />
-          </span>
-        )}
-      </span>
-
-      <span className={MUSIC_ROW_TEXT}>
-        <span className={cn(MUSIC_ROW_NAME, isActive && MUSIC_ROW_NAME_THEME)}>
-          {song.name}
+        <span className={MUSIC_ROW_ART}>
+          {cover ? (
+            <img
+              src={cover}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setCoverFailed(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span className={MUSIC_ART_BROKEN}>
+              <ImageOff className="h-3.5 w-3.5" strokeWidth={1.6} />
+            </span>
+          )}
         </span>
-        <span className={MUSIC_ROW_ARTIST}>{song.artist}</span>
-      </span>
 
-      <span className={MUSIC_ROW_SOURCE}>{sourceLabel}</span>
+        <span className={MUSIC_ROW_TEXT}>
+          <span className={cn(MUSIC_ROW_NAME, isActive && MUSIC_ROW_NAME_THEME)}>
+            {song.name}
+          </span>
+          <span className={MUSIC_ROW_ARTIST}>{song.artist}</span>
+        </span>
+
+        <span className={MUSIC_ROW_SOURCE}>{sourceLabel}</span>
+      </button>
 
       <button
         type="button"
@@ -553,6 +553,8 @@ export default function MusicClient({ children: _children }: { children?: React.
   }, [eqGains, equalizerEnabled, loudnessEnabled, reverbEnabled, reverbMix, reverbPreset, reverbMainGain, eqPreset, pitchRate, surroundEnabled, surroundSpeed, surroundDistance]);
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const [dockHeight, setDockHeight] = useState(0);
   const lyricsContainerRef = useRef<HTMLDivElement>(null);
   const sleepHoursPickerRef = useRef<HTMLDivElement>(null);
   const sleepMinutesPickerRef = useRef<HTMLDivElement>(null);
@@ -2342,6 +2344,32 @@ export default function MusicClient({ children: _children }: { children?: React.
     };
   }, [playlist, playRecords, currentSong, quality, currentSource]);
 
+  const dockActive = Boolean(showPlayer && currentSong);
+
+  useEffect(() => {
+    if (!dockActive) return;
+    const el = dockRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const next = Math.ceil(el.getBoundingClientRect().height);
+      if (next > 0) {
+        setDockHeight((prev) => (prev === next ? prev : next));
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(measure);
+    if (typeof ResizeObserver === 'undefined') {
+      return () => window.cancelAnimationFrame(rafId);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [dockActive, showSpectrum, showLyrics]);
+
   return (
     // 底色和字色都不在这里兜底：`.music-theme` 的渐变底写在 app/music/music.css 里，
     // 那份进 SSR 样式表、首帧就在。别往这加 bg-* ——原来那个 bg-zinc-950 就是
@@ -2559,172 +2587,204 @@ export default function MusicClient({ children: _children }: { children?: React.
         </div>
       )}
       {/* Main Content */}
-      <div className="apex-music-main">
+      <div
+        className="apex-music-main"
+        data-dock-active={dockActive ? 'true' : 'false'}
+        style={
+          dockActive && dockHeight > 0
+            ? ({ '--music-dock-height': `${dockHeight}px` } as CSSProperties)
+            : undefined
+        }
+      >
         <div className="max-w-7xl mx-auto">
           {_children}
         </div>
       </div>
 
       {/* Player */}
-      {showPlayer && currentSong && (
-        <div className="apex-music-player f1-music-dock fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[95%] max-w-3xl z-50" aria-label="正在播放的音乐">
-          {showSpectrum && !showLyrics && (
-            <div className="pointer-events-none px-4">
-              <AudioSpectrumCanvas barsRef={spectrumBarsRef} compact />
-            </div>
-          )}
+      {dockActive && currentSong && (
+        <div
+          ref={dockRef}
+          className="apex-music-player f1-music-dock"
+          aria-label="正在播放的音乐"
+        >
+          <div className="f1-music-dock-enter">
+            {showSpectrum && !showLyrics && (
+              <div className="pointer-events-none px-4">
+                <AudioSpectrumCanvas barsRef={spectrumBarsRef} compact />
+              </div>
+            )}
 
-          <div className="f1-music-dock-surface relative bg-zinc-900/95 backdrop-blur-md rounded-xl p-4 pt-5 border border-white/10 shadow-2xl">
-            {/* Progress Bar */}
-            <div className="music-dock-progress absolute left-0 right-0 top-0 h-[3px]">
-              <div
-                className="music-dock-progress-fill relative z-10 h-full w-full origin-left pointer-events-none"
-                style={{ transform: `scaleX(${progress / 100})` }}
-              />
-              {showStreamBuffering && (
-                <div className="music-buffer-track-global absolute inset-0 z-0" />
-              )}
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={progress}
-                onChange={handleProgressChange}
-                aria-label="播放进度"
-                className="absolute left-0 top-[-12px] w-full h-7 opacity-0 cursor-pointer"
-              />
-            </div>
+            <div className="f1-music-dock-surface relative bg-zinc-900/95 backdrop-blur-md rounded-xl p-3 pt-4 sm:p-4 sm:pt-5 border border-white/10 shadow-2xl">
+              {/* Progress Bar */}
+              <div className="music-dock-progress absolute left-0 right-0 top-0 h-[3px]">
+                <div
+                  className="music-dock-progress-fill relative z-10 h-full w-full origin-left pointer-events-none"
+                  style={{ transform: `scaleX(${progress / 100})` }}
+                />
+                {showStreamBuffering && (
+                  <div className="music-buffer-track-global absolute inset-0 z-0" />
+                )}
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={progress}
+                  onChange={handleProgressChange}
+                  aria-label="播放进度"
+                  className="absolute left-0 top-[-12px] w-full h-7 opacity-0 cursor-pointer"
+                />
+              </div>
 
-            <div className="flex items-center justify-between gap-1 sm:gap-4 mt-1">
-              {/* Song Info */}
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <button
-                  type="button"
-                  aria-label="打开歌词"
-                  className="w-12 h-12 rounded-lg bg-zinc-800 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
-                  onClick={() => setShowLyrics(true)}
-                >
-                  {currentSong.pic ? (
-                    <img
-                      src={currentSong.pic}
-                      alt={currentSong.name}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        // 图片加载失败时显示默认图标
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  ) : (
-                    <svg className="w-6 h-6 text-zinc-600" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M18 3a1 1 0 00-1.196-.98l-10 2A1 1 0 006 5v9.114A4.369 4.369 0 005 14c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V7.82l8-1.6v5.894A4.37 4.37 0 0015 12c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V3z" />
-                    </svg>
-                  )}
-                </button>
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <div className="min-w-0 truncate text-sm font-bold text-white">{currentSong.name}</div>
-                    <SourcePill source={currentSong.platform} variant="accent" className="hidden sm:inline-flex" />
-                  </div>
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-xs text-zinc-500">{currentSong.artist}</span>
-                    {showStreamBuffering && (
-                      <span className="music-dock-buffering" role="status">缓冲中</span>
+              <div className="flex items-center justify-between gap-2 sm:gap-4 mt-1">
+                {/* Song Info */}
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    aria-label="打开歌词"
+                    className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-zinc-800 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
+                    onClick={() => setShowLyrics(true)}
+                  >
+                    {currentSong.pic ? (
+                      <img
+                        src={currentSong.pic}
+                        alt={currentSong.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          // 图片加载失败时显示默认图标
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <svg className="w-6 h-6 text-zinc-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M18 3a1 1 0 00-1.196-.98l-10 2A1 1 0 006 5v9.114A4.369 4.369 0 005 14c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V7.82l8-1.6v5.894A4.37 4.37 0 0015 12c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V3z" />
+                      </svg>
                     )}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <div className="min-w-0 truncate text-sm font-bold text-white">{currentSong.name}</div>
+                      <SourcePill source={currentSong.platform} variant="accent" className="hidden sm:inline-flex" />
+                    </div>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-xs text-zinc-500">{currentSong.artist}</span>
+                      {showStreamBuffering && (
+                        <span className="music-dock-buffering" role="status">缓冲中</span>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Controls */}
-              <div className="relative flex items-center gap-0 sm:gap-2">
-                <button onClick={playPrev} aria-label="上一首" className="flex h-11 w-11 items-center justify-center text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors">
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
-                  </svg>
-                </button>
-                <button
-                  onClick={togglePlay}
-                  aria-label={isPlaying ? '暂停' : '播放'}
-                  className="w-11 h-11 rounded-full bg-music-theme text-music-action-ink flex items-center justify-center hover:bg-music-theme transition-colors"
-                >
-                  {isPlaying ? (
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                    </svg>
-                  ) : (
-                    <svg className="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
-                  )}
-                </button>
-                <button onClick={playNext} aria-label="下一首" className="flex h-11 w-11 items-center justify-center text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors">
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-                  </svg>
-                </button>
-              </div>
-
-              {/* Right Controls */}
-              <div className="hidden sm:flex items-center gap-1">
-                <div className="hidden sm:flex items-center gap-2">
-                  <input
-                    type="range"
-                    aria-label="音量"
-                    value={volume}
-                    onChange={handleVolumeChange}
-                    className="w-16 h-1 bg-white/10 rounded-full appearance-none cursor-pointer"
+                {/* Controls */}
+                <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2" role="group" aria-label="播放控制">
+                  <ApexButton
+                    tone="surface"
+                    size="md"
+                    iconOnly
+                    pull={false}
+                    touchExpand
+                    onClick={playPrev}
+                    aria-label="上一首"
+                    icon={<SkipBack className="fill-current" aria-hidden="true" />}
+                    iconPosition="start"
+                  />
+                  <ApexButton
+                    tone="primary"
+                    size="md"
+                    iconOnly
+                    pull={false}
+                    touchExpand
+                    tempo="quick"
+                    onClick={togglePlay}
+                    aria-label={isPlaying ? '暂停' : '播放'}
+                    icon={
+                      isPlaying ? (
+                        <Pause className="fill-current" aria-hidden="true" />
+                      ) : (
+                        <Play className="fill-current translate-x-[0.5px]" aria-hidden="true" />
+                      )
+                    }
+                    iconPosition="start"
+                  />
+                  <ApexButton
+                    tone="surface"
+                    size="md"
+                    iconOnly
+                    pull={false}
+                    touchExpand
+                    onClick={playNext}
+                    aria-label="下一首"
+                    icon={<SkipForward className="fill-current" aria-hidden="true" />}
+                    iconPosition="start"
                   />
                 </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (currentSong) {
-                      setSongToAddToPlaylist(currentSong);
-                      setShowAddToPlaylistModal(true);
-                    }
-                  }}
-                  className="flex h-11 w-11 items-center justify-center text-music-muted dark:text-music-night-muted hover:text-red-500 transition-colors"
-                  title="添加到歌单"
-                  aria-label="添加到歌单"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                  </svg>
-                </button>
-                <button
-                  onClick={downloadSong}
-                  className="flex h-11 w-11 items-center justify-center text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors"
-                  title="下载歌曲"
-                  aria-label="下载歌曲"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                </button>
-                <button
-                  onClick={toggleMode}
-                  className="flex h-11 w-11 items-center justify-center text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors"
-                  title={playMode === 'loop' ? '列表循环' : playMode === 'single' ? '单曲循环' : '随机播放'}
-                  aria-label={`切换播放模式，当前${playMode === 'loop' ? '列表循环' : playMode === 'single' ? '单曲循环' : '随机播放'}`}
-                >
-                  {playMode === 'loop' && (
+
+                {/* Right Controls */}
+                <div className="hidden sm:flex shrink-0 items-center gap-1">
+                  <div className="hidden sm:flex items-center gap-2">
+                    <input
+                      type="range"
+                      aria-label="音量"
+                      value={volume}
+                      onChange={handleVolumeChange}
+                      className="w-16 h-1 bg-white/10 rounded-full appearance-none cursor-pointer"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (currentSong) {
+                        setSongToAddToPlaylist(currentSong);
+                        setShowAddToPlaylistModal(true);
+                      }
+                    }}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center text-music-muted dark:text-music-night-muted hover:text-red-500 transition-colors"
+                    title="添加到歌单"
+                    aria-label="添加到歌单"
+                  >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                     </svg>
-                  )}
-                  {playMode === 'single' && (
-                    <div className="relative w-4 h-4">
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadSong}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors"
+                    title="下载歌曲"
+                    aria-label="下载歌曲"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleMode}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors"
+                    title={playMode === 'loop' ? '列表循环' : playMode === 'single' ? '单曲循环' : '随机播放'}
+                    aria-label={`切换播放模式，当前${playMode === 'loop' ? '列表循环' : playMode === 'single' ? '单曲循环' : '随机播放'}`}
+                  >
+                    {playMode === 'loop' && (
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                       </svg>
-                      <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold">1</span>
-                    </div>
-                  )}
-                  {playMode === 'random' && (
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>
-                    </svg>
-                  )}
-                </button>
+                    )}
+                    {playMode === 'single' && (
+                      <div className="relative w-4 h-4">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold">1</span>
+                      </div>
+                    )}
+                    {playMode === 'random' && (
+                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>
+                      </svg>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -2893,34 +2953,48 @@ export default function MusicClient({ children: _children }: { children?: React.
             {/* Mini Player Controls */}
             <div className="music-player-controls f1-listening-controls max-h-[45vh] overflow-y-auto border-t border-white/5 p-3 md:p-4 shrink-0">
               {/* 上排：播放控制按钮 */}
-              <div className="relative flex items-center justify-center gap-4 md:gap-6 mb-2 md:mb-3">
-                <button onClick={playPrev} aria-label="上一首" className="text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors">
-                  <svg className="w-5 h-5 md:w-6 md:h-6" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
-                  </svg>
-                </button>
-                <button
+              <div className="relative flex items-center justify-center gap-3 md:gap-5 mb-2 md:mb-3" role="group" aria-label="播放控制">
+                <ApexButton
+                  tone="surface"
+                  size="md"
+                  iconOnly
+                  pull={false}
+                  touchExpand
+                  onClick={playPrev}
+                  aria-label="上一首"
+                  icon={<SkipBack className="fill-current" aria-hidden="true" />}
+                  iconPosition="start"
+                />
+                <ApexButton
+                  tone="primary"
+                  size="lg"
+                  iconOnly
+                  pull={false}
+                  tempo="quick"
                   onClick={togglePlay}
                   aria-label={isPlaying ? '暂停' : '播放'}
-                  className="w-12 h-12 rounded-full bg-music-theme dark:bg-music-night-theme text-music-action-ink flex items-center justify-center hover:bg-music-theme-hover dark:hover:bg-music-night-theme-hover transition-colors"
-                >
-                  {isPlaying ? (
-                    <svg className="w-4 h-4 md:w-5 md:h-5" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                    </svg>
-                  ) : (
-                    <svg className="w-4 h-4 md:w-5 md:h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
-                  )}
-                </button>
-                <button onClick={playNext} aria-label="下一首" className="text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors">
-                  <svg className="w-5 h-5 md:w-6 md:h-6" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-                  </svg>
-                </button>
+                  icon={
+                    isPlaying ? (
+                      <Pause className="fill-current" aria-hidden="true" />
+                    ) : (
+                      <Play className="fill-current translate-x-[0.5px]" aria-hidden="true" />
+                    )
+                  }
+                  iconPosition="start"
+                />
+                <ApexButton
+                  tone="surface"
+                  size="md"
+                  iconOnly
+                  pull={false}
+                  touchExpand
+                  onClick={playNext}
+                  aria-label="下一首"
+                  icon={<SkipForward className="fill-current" aria-hidden="true" />}
+                  iconPosition="start"
+                />
                 {showStreamBuffering && (
-                  <span className="absolute left-[calc(50%+4rem)] top-1/2 inline-flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-music-theme/15 dark:bg-music-night-theme/15 px-2 py-0.5 text-[10px] font-medium text-music-accent dark:text-music-night-accent md:left-[calc(50%+5rem)]">
+                  <span className="absolute left-[calc(50%+5.75rem)] top-1/2 inline-flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-music-theme/15 dark:bg-music-night-theme/15 px-2 py-0.5 text-[10px] font-medium text-music-accent dark:text-music-night-accent md:left-[calc(50%+6.5rem)]">
                     <span className="h-2 w-2 rounded-full bg-music-theme dark:bg-music-night-theme animate-pulse" />
                     缓冲中
                   </span>
@@ -3115,6 +3189,7 @@ export default function MusicClient({ children: _children }: { children?: React.
                       max="100"
                       value={progress}
                       onChange={handleProgressChange}
+                      aria-label="播放进度"
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     />
                   </div>

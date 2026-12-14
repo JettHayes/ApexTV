@@ -1,26 +1,24 @@
 'use client';
 
-import AppVersion from '@/components/AppVersion';
-import { reportAppError, formatAppError, readJsonResponse } from '@/lib/app-error';
-import { motionDuration } from '@/lib/motion';
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-
-
-import AuthBrandPanel, {
-  AuthAmbientStage,
-  AuthBrandLockup,
-} from '@/components/AuthBrandPanel';
-
 import { AlertCircle, Eye, EyeOff, Lock, Send, User } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
-import { GlassActionButton, GlassButton } from '@/components/liquid-glass';
+import { formatAppError, readJsonResponse,reportAppError } from '@/lib/app-error';
+import { motionDuration } from '@/lib/motion';
+
+import AppVersion from '@/components/AppVersion';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import AuthBrandPanel, {
+  AuthAmbientStage,
+  AuthBrandLockup,
+} from '@/components/AuthBrandPanel';
+import { GlassActionButton } from '@/components/liquid-glass';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { useSite } from '@/components/SiteProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import TurnstileWidget, { type TurnstileWidgetHandle } from '@/components/TurnstileWidget';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 const SWEEP_LIGHT_COLORS = ['#004099', '#0071e3', '#4da3ff', '#cfe6ff'] as const;
 const SWEEP_DARK_COLORS = ['#991b2e', '#ff6363', '#ff9b9b', '#ffd6d6'] as const;
@@ -39,13 +37,13 @@ function getOIDCProviderIcon(buttonText: string) {
 
   for (const provider of providers) {
     if (provider.keywords.some(keyword => text.includes(keyword))) {
-      return <img src={provider.icon} alt={provider.alt} className='w-5 h-5' />;
+      return <img src={provider.icon} alt={provider.alt} className='w-4 h-4' />;
     }
   }
 
   // 默认图标
   return (
-    <svg className='w-5 h-5' fill='currentColor' viewBox='0 0 20 20'>
+    <svg className='w-4 h-4' fill='currentColor' viewBox='0 0 20 20' aria-hidden='true'>
       <path fillRule='evenodd' d='M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z' clipRule='evenodd' />
     </svg>
   );
@@ -327,7 +325,7 @@ function LoginPageClient() {
     >
       <AuthAmbientStage />
       <div className='f1-auth-theme-toggle absolute top-4 right-4 z-20'>
-        <ThemeToggle />
+        <ThemeToggle size='md' />
       </div>
       <AuthBrandPanel />
       <div className='ptv-auth-panel ptv-login-panel z-10 w-full max-w-md'>
@@ -357,6 +355,7 @@ function LoginPageClient() {
                 <User aria-hidden='true' />
                 <input
                   id='username'
+                  name='username'
                   type='text'
                   autoComplete='username'
                   placeholder='输入用户名'
@@ -379,6 +378,7 @@ function LoginPageClient() {
               <Lock aria-hidden='true' />
               <input
                 id='password'
+                name='password'
                 type={showPassword ? 'text' : 'password'}
                 autoComplete='current-password'
                 placeholder='输入访问密码'
@@ -394,9 +394,9 @@ function LoginPageClient() {
                 onClick={() => setShowPassword(!showPassword)}
               >
                 {showPassword ? (
-                  <EyeOff className='h-5 w-5' />
+                  <EyeOff className='h-[18px] w-[18px]' aria-hidden='true' />
                 ) : (
-                  <Eye className='h-5 w-5' />
+                  <Eye className='h-[18px] w-[18px]' aria-hidden='true' />
                 )}
               </button>
             </div>
@@ -465,17 +465,18 @@ function LoginPageClient() {
             <div className='space-y-3'>
               {/* Telegram登录按钮 */}
               {telegramLoginEnabled && (
-                <GlassButton
-                  material='clear'
-                  size='lg'
-                  className='w-full'
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  className='w-full justify-center'
                   disabled={telegramLoginLoading}
                   icon={<Send aria-hidden='true' />}
                   iconPosition='start'
                   onClick={handleTelegramLogin}
                 >
                   {telegramLoginLoading ? '等待 Telegram 确认...' : '使用 Telegram 登录'}
-                </GlassButton>
+                </ApexButton>
               )}
               {telegramLoginHint && (
                 <p className='ptv-login-subtitle text-center'>
@@ -484,10 +485,11 @@ function LoginPageClient() {
               )}
               {/* OIDC登录按钮 */}
               {siteConfig?.EnableOIDCLogin && (
-                <GlassButton
-                  material='clear'
-                  size='lg'
-                  className='w-full'
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  className='w-full justify-center'
                   icon={getOIDCProviderIcon(siteConfig?.OIDCButtonText || '')}
                   iconPosition='start'
                   onClick={() => {
@@ -495,7 +497,7 @@ function LoginPageClient() {
                   }}
                 >
                   {siteConfig?.OIDCButtonText || '使用OIDC登录'}
-                </GlassButton>
+                </ApexButton>
               )}
             </div>
           </div>
@@ -511,7 +513,13 @@ function LoginPageClient() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className='ptv-auth min-h-[100dvh] flex items-center justify-center px-4 text-sm text-apex-muted'>
+          加载中...
+        </div>
+      }
+    >
       <LoginPageClient />
     </Suspense>
   );

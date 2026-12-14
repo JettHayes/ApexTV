@@ -232,3 +232,134 @@
     width: 78%;
   }
 }
+
+/* Discovery filter rows (/douban): clear label + scrollable track with right-edge scroll cue */
+.f1-filter-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.f1-filter-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.f1-filter-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ptv-muted);
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.f1-filter-track-wrap {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.f1-filter-track {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 14px 2px 2px;
+  margin: -2px;
+  scrollbar-width: none;
+}
+
+.f1-filter-track::-webkit-scrollbar {
+  display: none;
+}
+
+.f1-filter-track-wrap::before,
+.f1-filter-track-wrap::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 28px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease);
+}
+
+.f1-filter-track-wrap::before {
+  left: -2px;
+  background: linear-gradient(90deg, var(--ptv-panel) 18%, transparent 100%);
+  border-radius: var(--f1-radius-md, 12px) 0 0 var(--f1-radius-md, 12px);
+}
+
+.f1-filter-track-wrap::after {
+  right: -2px;
+  background: linear-gradient(270deg, var(--ptv-panel) 18%, transparent 100%);
+  border-radius: 0 var(--f1-radius-md, 12px) var(--f1-radius-md, 12px) 0;
+}
+
+.f1-filter-track-wrap[data-has-more-left='true']::before {
+  opacity: 1;
+}
+
+.f1-filter-track-wrap[data-has-more-right='true']::after {
+  opacity: 1;
+}
+
+/* Source Search grouped toolbar: puts search input first on narrow vertical stacking */
+.f1-source-search-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.f1-source-search-group {
+  min-width: 0;
+}
+
+.f1-source-search-divider {
+  padding-top: 16px;
+  border-top: 1px solid var(--glass-border);
+}
+
+@media (max-width: 639px) {
+  .f1-filter-rows {
+    gap: 12px;
+  }
+
+  .f1-filter-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .f1-filter-label {
+    font-size: 12px;
+  }
+
+  .f1-source-search-toolbar {
+    gap: 16px;
+  }
+
+  .f1-source-search-input-group {
+    order: -1;
+  }
+
+  .f1-source-search-divider {
+    padding-top: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .f1-filter-track-wrap::before,
+  .f1-filter-track-wrap::after {
+    transition: none;
+  }
+}

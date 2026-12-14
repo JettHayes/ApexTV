@@ -2,10 +2,99 @@
 
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+
+import { smoothScrollBehavior } from '@/lib/motion';
 
 import MultiLevelSelector from './MultiLevelSelector';
 import WeekdaySelector from './WeekdaySelector';
+
+interface FilterScrollTrackProps {
+  children: React.ReactNode;
+  activeKey?: string;
+}
+
+const FilterScrollTrack: React.FC<FilterScrollTrackProps> = ({
+  children,
+  activeKey,
+}) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [scrollCue, setScrollCue] = useState({ left: false, right: false });
+
+  const updateScrollCue = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollWidth - el.clientWidth - el.scrollLeft > 4;
+    setScrollCue((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right }
+    );
+  }, []);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+
+    updateScrollCue();
+    el.addEventListener('scroll', updateScrollCue, { passive: true });
+    window.addEventListener('resize', updateScrollCue);
+
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(updateScrollCue);
+    observer?.observe(el);
+    if (el.firstElementChild) observer?.observe(el.firstElementChild);
+
+    return () => {
+      el.removeEventListener('scroll', updateScrollCue);
+      window.removeEventListener('resize', updateScrollCue);
+      observer?.disconnect();
+    };
+  }, [updateScrollCue, activeKey]);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      updateScrollCue();
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      const activeBtn = el.querySelector<HTMLElement>(
+        'button[aria-pressed="true"]'
+      );
+      if (!activeBtn) return;
+
+      const trackRect = el.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      const pad = 16;
+      if (btnRect.left < trackRect.left + pad || btnRect.right > trackRect.right - pad) {
+        const targetLeft = Math.max(
+          0,
+          Math.min(
+            el.scrollWidth - el.clientWidth,
+            el.scrollLeft + (btnRect.left - trackRect.left) - el.clientWidth / 2 + btnRect.width / 2
+          )
+        );
+        el.scrollTo({ left: targetLeft, behavior: smoothScrollBehavior() });
+      }
+    });
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [activeKey, updateScrollCue]);
+
+  return (
+    <div
+      className='f1-filter-track-wrap'
+      data-has-more-left={scrollCue.left ? 'true' : 'false'}
+      data-has-more-right={scrollCue.right ? 'true' : 'false'}
+    >
+      <div ref={trackRef} className='f1-filter-track scrollbar-hide'>
+        {children}
+      </div>
+    </div>
+  );
+};
 
 interface SelectorOption {
   label: string;
@@ -424,53 +513,47 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
   };
 
   return (
-    <div className='space-y-4 sm:space-y-6'>
+    <div className='f1-filter-rows'>
       {/* 电影类型 - 显示两级选择器 */}
       {type === 'movie' && (
-        <div className='space-y-3 sm:space-y-4'>
+        <div className='f1-filter-rows'>
           {/* 一级选择器 */}
-          <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-            <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-              分类
-            </span>
-            <div className='overflow-x-auto'>
+          <div className='f1-filter-row'>
+            <span className='f1-filter-label'>分类</span>
+            <FilterScrollTrack activeKey={`movie-p-${primarySelection || moviePrimaryOptions[0].value}`}>
               {renderCapsuleSelector(
                 moviePrimaryOptions,
                 primarySelection || moviePrimaryOptions[0].value,
                 onPrimaryChange,
                 true
               )}
-            </div>
+            </FilterScrollTrack>
           </div>
 
           {/* 二级选择器 - 只在非"全部"时显示 */}
           {primarySelection !== '全部' ? (
-            <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-              <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-                地区
-              </span>
-              <div className='overflow-x-auto'>
+            <div className='f1-filter-row'>
+              <span className='f1-filter-label'>地区</span>
+              <FilterScrollTrack activeKey={`movie-s-${secondarySelection || movieSecondaryOptions[0].value}`}>
                 {renderCapsuleSelector(
                   movieSecondaryOptions,
                   secondarySelection || movieSecondaryOptions[0].value,
                   onSecondaryChange,
                   false
                 )}
-              </div>
+              </FilterScrollTrack>
             </div>
           ) : (
             /* 多级选择器 - 只在选中"全部"时显示 */
-            <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-              <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-                筛选
-              </span>
-              <div className='overflow-x-auto'>
+            <div className='f1-filter-row'>
+              <span className='f1-filter-label'>筛选</span>
+              <FilterScrollTrack activeKey={`movie-m-${primarySelection}`}>
                 <MultiLevelSelector
                   key={`${type}-${primarySelection}`}
                   onChange={handleMultiLevelChange}
                   contentType={type}
                 />
-              </div>
+              </FilterScrollTrack>
             </div>
           )}
         </div>
@@ -478,50 +561,44 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
 
       {/* 电视剧类型 - 显示两级选择器 */}
       {type === 'tv' && (
-        <div className='space-y-3 sm:space-y-4'>
+        <div className='f1-filter-rows'>
           {/* 一级选择器 */}
-          <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-            <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-              分类
-            </span>
-            <div className='overflow-x-auto'>
+          <div className='f1-filter-row'>
+            <span className='f1-filter-label'>分类</span>
+            <FilterScrollTrack activeKey={`tv-p-${primarySelection || tvPrimaryOptions[1].value}`}>
               {renderCapsuleSelector(
                 tvPrimaryOptions,
                 primarySelection || tvPrimaryOptions[1].value,
                 onPrimaryChange,
                 true
               )}
-            </div>
+            </FilterScrollTrack>
           </div>
 
           {/* 二级选择器 - 只在选中"最近热门"时显示，选中"全部"时显示多级选择器 */}
           {(primarySelection || tvPrimaryOptions[1].value) === '最近热门' ? (
-            <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-              <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-                类型
-              </span>
-              <div className='overflow-x-auto'>
+            <div className='f1-filter-row'>
+              <span className='f1-filter-label'>类型</span>
+              <FilterScrollTrack activeKey={`tv-s-${secondarySelection || tvSecondaryOptions[0].value}`}>
                 {renderCapsuleSelector(
                   tvSecondaryOptions,
                   secondarySelection || tvSecondaryOptions[0].value,
                   onSecondaryChange,
                   false
                 )}
-              </div>
+              </FilterScrollTrack>
             </div>
           ) : (primarySelection || tvPrimaryOptions[1].value) === '全部' ? (
             /* 多级选择器 - 只在选中"全部"时显示 */
-            <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-              <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-                筛选
-              </span>
-              <div className='overflow-x-auto'>
+            <div className='f1-filter-row'>
+              <span className='f1-filter-label'>筛选</span>
+              <FilterScrollTrack activeKey={`tv-m-${primarySelection}`}>
                 <MultiLevelSelector
                   key={`${type}-${primarySelection}`}
                   onChange={handleMultiLevelChange}
                   contentType={type}
                 />
-              </div>
+              </FilterScrollTrack>
             </div>
           ) : null}
         </div>
@@ -529,12 +606,16 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
 
       {/* 动漫类型 - 显示一级选择器和多级选择器 */}
       {type === 'anime' && (
-        <div className='space-y-3 sm:space-y-4'>
-          <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-            <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-              分类
-            </span>
-            <div className='overflow-x-auto'>
+        <div className='f1-filter-rows'>
+          <div className='f1-filter-row'>
+            <span className='f1-filter-label'>分类</span>
+            <FilterScrollTrack
+              activeKey={`anime-p-${
+                primarySelection === '每日放送' && viewMode === 'schedule'
+                  ? scheduleValue
+                  : primarySelection || animePrimaryOptions[0].value
+              }`}
+            >
               {renderCapsuleSelector(
                 animeSelectorOptions,
                 primarySelection === '每日放送' && viewMode === 'schedule'
@@ -551,26 +632,22 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                 },
                 true
               )}
-            </div>
+            </FilterScrollTrack>
           </div>
 
           {/* 筛选部分 - 根据一级选择器显示不同内容 */}
           {(primarySelection || animePrimaryOptions[0].value) === '每日放送' ? (
-            <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-              <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-                星期
-              </span>
-              <div className='overflow-x-auto'>
+            <div className='f1-filter-row'>
+              <span className='f1-filter-label'>星期</span>
+              <FilterScrollTrack activeKey={`anime-weekday-${primarySelection}`}>
                 <WeekdaySelector onWeekdayChange={onWeekdayChange} />
-              </div>
+              </FilterScrollTrack>
             </div>
           ) : (
             // 其他分类下显示原有的筛选功能
-            <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-              <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-                筛选
-              </span>
-              <div className='overflow-x-auto'>
+            <div className='f1-filter-row'>
+              <span className='f1-filter-label'>筛选</span>
+              <FilterScrollTrack activeKey={`anime-m-${primarySelection}`}>
                 {(primarySelection || animePrimaryOptions[0].value) ===
                 '番剧' ? (
                   <MultiLevelSelector
@@ -585,7 +662,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                     contentType='anime-movie'
                   />
                 )}
-              </div>
+              </FilterScrollTrack>
             </div>
           )}
         </div>
@@ -593,50 +670,44 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
 
       {/* 综艺类型 - 显示两级选择器 */}
       {type === 'show' && (
-        <div className='space-y-3 sm:space-y-4'>
+        <div className='f1-filter-rows'>
           {/* 一级选择器 */}
-          <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-            <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-              分类
-            </span>
-            <div className='overflow-x-auto'>
+          <div className='f1-filter-row'>
+            <span className='f1-filter-label'>分类</span>
+            <FilterScrollTrack activeKey={`show-p-${primarySelection || showPrimaryOptions[1].value}`}>
               {renderCapsuleSelector(
                 showPrimaryOptions,
                 primarySelection || showPrimaryOptions[1].value,
                 onPrimaryChange,
                 true
               )}
-            </div>
+            </FilterScrollTrack>
           </div>
 
           {/* 二级选择器 - 只在选中"最近热门"时显示，选中"全部"时显示多级选择器 */}
           {(primarySelection || showPrimaryOptions[1].value) === '最近热门' ? (
-            <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-              <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-                类型
-              </span>
-              <div className='overflow-x-auto'>
+            <div className='f1-filter-row'>
+              <span className='f1-filter-label'>类型</span>
+              <FilterScrollTrack activeKey={`show-s-${secondarySelection || showSecondaryOptions[0].value}`}>
                 {renderCapsuleSelector(
                   showSecondaryOptions,
                   secondarySelection || showSecondaryOptions[0].value,
                   onSecondaryChange,
                   false
                 )}
-              </div>
+              </FilterScrollTrack>
             </div>
           ) : (primarySelection || showPrimaryOptions[1].value) === '全部' ? (
             /* 多级选择器 - 只在选中"全部"时显示 */
-            <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-              <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-                筛选
-              </span>
-              <div className='overflow-x-auto'>
+            <div className='f1-filter-row'>
+              <span className='f1-filter-label'>筛选</span>
+              <FilterScrollTrack activeKey={`show-m-${primarySelection}`}>
                 <MultiLevelSelector
                   key={`${type}-${primarySelection}`}
                   onChange={handleMultiLevelChange}
                   contentType={type}
                 />
-              </div>
+              </FilterScrollTrack>
             </div>
           ) : null}
         </div>

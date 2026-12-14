@@ -489,41 +489,41 @@ function TVLivePlayClient() {
         <div className='absolute inset-y-0 left-0 w-[560px] bg-gradient-to-r from-black/90 to-transparent' />
       </div>
 
-      <div className={`f1-tv-player-heading absolute left-8 right-8 top-8 flex items-center justify-between transition-opacity duration-300 ${showPanel ? 'opacity-100' : 'opacity-0'}`}>
-        <button onClick={() => { if (showPanel) setShowPanel(false); else router.back(); }} data-tv-live-control className='tv-focusable flex cursor-pointer items-center gap-3 rounded-2xl bg-black/70 px-5 py-4 text-2xl font-black outline-none backdrop-blur focus:ring-4 focus:ring-rose-300'><ArrowLeft className='h-7 w-7' />返回</button>
-        <div className='flex items-center gap-4 rounded-2xl bg-black/70 px-6 py-4 backdrop-blur'>
-          {channel.logo ? <img src={getLogoUrl(channel.logo, source?.key)} alt='' className='h-12 w-12 rounded-xl object-contain' /> : <Radio className='h-10 w-10 text-rose-500' />}
-          <div><div className='text-3xl font-black'>{channel.name}</div><div className='text-xl text-slate-300'>{source?.name} · {channel.group}</div></div>
+      <div className={`f1-tv-player-heading absolute left-8 right-8 top-8 flex flex-wrap items-center justify-between gap-3 transition-opacity duration-300 ${showPanel ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+        <button type='button' onClick={() => { if (showPanel) setShowPanel(false); else router.back(); }} data-tv-live-control className='tv-focusable flex shrink-0 cursor-pointer items-center gap-3 rounded-2xl bg-black/70 px-5 py-4 text-2xl font-black outline-none backdrop-blur'><ArrowLeft className='h-7 w-7' aria-hidden='true' />返回</button>
+        <div className='flex min-w-0 items-center gap-4 rounded-2xl bg-black/70 px-5 py-3 backdrop-blur'>
+          {channel.logo ? <img src={getLogoUrl(channel.logo, source?.key)} alt='' className='h-10 w-10 shrink-0 rounded-xl object-contain sm:h-12 sm:w-12' /> : <Radio className='h-9 w-9 shrink-0 text-rose-500' aria-hidden='true' />}
+          <div className='min-w-0'><div className='truncate text-2xl font-black sm:text-3xl'>{channel.name}</div><div className='truncate text-base text-slate-300 sm:text-xl'>{source?.name} · {channel.group}</div></div>
         </div>
-        <div className='flex items-center gap-3'>
-          <button onClick={toggleMute} data-tv-live-control className='tv-focusable rounded-2xl bg-black/70 p-4 outline-none backdrop-blur focus:ring-4 focus:ring-rose-300'>{muted ? <VolumeX className='h-7 w-7' /> : <Volume2 className='h-7 w-7' />}</button>
-          <input aria-label='直播音量' data-tv-live-control type='range' min='0' max='1' step='0.05' value={muted ? 0 : volume} onChange={(e) => setVideoVolume(Number(e.target.value))} className='tv-focusable w-28 accent-rose-600' />
-          <button onClick={toggleFullscreen} data-tv-live-control className='tv-focusable rounded-2xl bg-black/70 p-4 outline-none backdrop-blur focus:ring-4 focus:ring-rose-300'><Maximize className='h-7 w-7' /></button>
-          <button onClick={toggleFavorite} data-tv-live-control data-selected={favorited} className={`tv-focusable flex cursor-pointer items-center gap-3 rounded-2xl px-5 py-4 text-2xl font-black outline-none backdrop-blur focus:ring-4 focus:ring-rose-300 ${favorited ? 'bg-rose-600' : 'bg-black/70'}`}><Heart className={`h-7 w-7 ${favorited ? 'fill-current' : ''}`} />收藏</button>
+        <div className='flex shrink-0 items-center gap-2 sm:gap-3'>
+          <button type='button' aria-label={muted ? '取消静音' : '静音'} onClick={toggleMute} data-tv-live-control className='tv-focusable rounded-2xl bg-black/70 p-3.5 outline-none backdrop-blur sm:p-4'>{muted ? <VolumeX className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' /> : <Volume2 className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' />}</button>
+          <input aria-label='直播音量' data-tv-live-control type='range' min='0' max='1' step='0.05' value={muted ? 0 : volume} onChange={(e) => setVideoVolume(Number(e.target.value))} className='tv-focusable w-20 accent-rose-600 sm:w-28' />
+          <button type='button' aria-label='切换全屏' onClick={toggleFullscreen} data-tv-live-control className='tv-focusable rounded-2xl bg-black/70 p-3.5 outline-none backdrop-blur sm:p-4'><Maximize className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' /></button>
+          <button type='button' onClick={toggleFavorite} data-tv-live-control data-selected={favorited} aria-pressed={favorited} className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl px-4 py-3.5 text-xl font-black outline-none backdrop-blur sm:gap-3 sm:px-5 sm:py-4 sm:text-2xl ${favorited ? 'bg-rose-600' : 'bg-black/70'}`}><Heart className={`h-6 w-6 sm:h-7 sm:w-7 ${favorited ? 'fill-current' : ''}`} aria-hidden='true' />收藏</button>
         </div>
       </div>
 
       {showPanel && (
-        <aside data-tv-live-control className='ptv-content-in f1-tv-channel-panel absolute bottom-8 left-8 top-28 grid w-[720px] grid-cols-[220px_1fr] gap-4'>
+        <aside data-tv-live-control className='ptv-content-in f1-tv-channel-panel absolute bottom-8 left-8 top-28 grid gap-4'>
           <header className='f1-tv-channel-heading'><h2>电视直播</h2><span>{filteredChannels.length} 个频道</span></header>
           <div className='f1-tv-channel-filters overflow-y-auto px-2 py-2'>
             {sources.length > 1 && (
               <>
                 <h2 className='mb-3 text-2xl font-black'>直播源</h2>
                 <div className='mb-5 space-y-3'>
-                  {sources.map((item) => <button key={item.key} onClick={() => switchSource(item)} data-selected={source?.key === item.key} className={`tv-focusable w-full cursor-pointer rounded-2xl px-4 py-4 text-left text-xl font-black outline-none focus:ring-4 focus:ring-inset focus:ring-rose-300 ${source?.key === item.key ? 'bg-rose-600' : 'bg-white/10'}`}>{item.name}</button>)}
+                  {sources.map((item) => <button key={item.key} type='button' onClick={() => switchSource(item)} data-selected={source?.key === item.key} aria-pressed={source?.key === item.key} className={`tv-focusable w-full cursor-pointer rounded-2xl px-4 py-4 text-left text-xl font-black outline-none ${source?.key === item.key ? 'bg-rose-600' : 'bg-white/10'}`}>{item.name}</button>)}
                 </div>
               </>
             )}
             <h2 className='mb-4 text-2xl font-black'>分类</h2>
             <div className='space-y-3'>
-              {groups.map((group) => <button key={group} onClick={() => setSelectedGroup(group)} data-selected={selectedGroup === group} className={`tv-focusable w-full cursor-pointer rounded-2xl px-4 py-4 text-left text-xl font-black outline-none focus:ring-4 focus:ring-inset focus:ring-rose-300 ${selectedGroup === group ? 'bg-rose-600' : 'bg-white/10'}`}>{group}</button>)}
+              {groups.map((group) => <button key={group} type='button' onClick={() => setSelectedGroup(group)} data-selected={selectedGroup === group} aria-pressed={selectedGroup === group} className={`tv-focusable w-full cursor-pointer rounded-2xl px-4 py-4 text-left text-xl font-black outline-none ${selectedGroup === group ? 'bg-rose-600' : 'bg-white/10'}`}>{group}</button>)}
             </div>
           </div>
           <div className='f1-tv-channel-content overflow-y-auto px-2 py-2'>
-            <h2 className='mb-4 flex items-center gap-2 text-2xl font-black'><Star className='h-6 w-6 text-rose-500' />频道</h2>
+            <h2 className='mb-4 flex items-center gap-2 text-2xl font-black'><Star className='h-6 w-6 text-rose-500' aria-hidden='true' />频道</h2>
             <section className='f1-tv-programme mb-4 p-4'>
-              <h3 className='mb-3 flex items-center gap-2 text-xl font-black text-slate-100'><Clock className='h-5 w-5 text-rose-400' />节目单</h3>
+              <h3 className='mb-3 flex items-center gap-2 text-xl font-black text-slate-100'><Clock className='h-5 w-5 text-rose-400' aria-hidden='true' />节目单</h3>
               {epgLoading ? <div className='text-lg text-slate-400'>正在加载 EPG...</div> : epgPrograms.length > 0 ? (
                 <div className='max-h-36 space-y-2 overflow-y-auto pr-2'>
                   {epgPrograms.map((program, index) => <div key={`${program.start}-${index}`} className='rounded-xl bg-black/25 px-3 py-2 text-base text-slate-200'><span className='mr-2 text-slate-400'>{program.start?.slice(8, 12)}-{program.end?.slice(8, 12)}</span>{program.title}</div>)}
@@ -531,13 +531,35 @@ function TVLivePlayClient() {
               ) : <div className='text-lg text-slate-400'>暂无节目单</div>}
             </section>
             <label className='mb-4 flex h-14 items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 focus-within:border-rose-500'>
-              <Search className='h-6 w-6 text-slate-300' />
+              <Search className='h-6 w-6 text-slate-300' aria-hidden='true' />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder='搜索频道' className='tv-focusable h-12 flex-1 bg-transparent text-xl font-bold text-white outline-none placeholder:text-slate-500' />
             </label>
-            <div className='f1-tv-channels grid grid-cols-1 gap-3'>
+            <div className='f1-tv-channels grid grid-cols-1 gap-3 p-1'>
               {filteredChannels.map((item) => {
                 const absoluteIndex = channels.findIndex((c) => c.id === item.id) + 1;
-                return <button key={item.id} ref={(el) => { channelButtonRefs.current[item.id] = el; }} onClick={() => switchChannel(item)} data-selected={item.id === channel.id} className={`tv-focusable flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left text-xl font-black outline-none focus:ring-4 focus:ring-inset focus:ring-rose-300 ${item.id === channel.id ? 'bg-rose-600' : 'bg-white/10'}`}>{item.logo ? <img src={getLogoUrl(item.logo, source?.key)} alt='' className='h-9 w-9 rounded-lg object-contain' /> : <Radio className='h-8 w-8 text-rose-400' />}<span className='min-w-12 text-slate-300'>#{absoluteIndex}</span><span className='line-clamp-1'>{item.name}</span></button>;
+                const playing = item.id === channel.id;
+                return (
+                  <button
+                    key={item.id}
+                    type='button'
+                    ref={(el) => { channelButtonRefs.current[item.id] = el; }}
+                    onClick={() => switchChannel(item)}
+                    data-selected={playing}
+                    data-playing={playing ? 'true' : undefined}
+                    aria-current={playing ? 'true' : undefined}
+                    className={`tv-focusable flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left text-xl font-black outline-none ${playing ? 'bg-rose-600' : 'bg-white/10'}`}
+                  >
+                    {item.logo ? <img src={getLogoUrl(item.logo, source?.key)} alt='' className='h-9 w-9 shrink-0 rounded-lg object-contain' /> : <Radio className='h-8 w-8 shrink-0 text-rose-400' aria-hidden='true' />}
+                    <span className='min-w-12 shrink-0 text-slate-300'>#{absoluteIndex}</span>
+                    <span className='line-clamp-1 min-w-0 flex-1'>{item.name}</span>
+                    {playing && (
+                      <span className='f1-tv-playing-pill shrink-0'>
+                        <span className='f1-tv-playing-dot' aria-hidden='true' />
+                        直播中
+                      </span>
+                    )}
+                  </button>
+                );
               })}
             </div>
           </div>

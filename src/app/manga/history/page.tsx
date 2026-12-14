@@ -105,7 +105,6 @@ export default function MangaHistoryPage() {
 
   return (
     <section className='f1-reading-collection f1-reading-history f1-manga-collection space-y-4'>
-      {error && <p role='alert'>{error}</p>}
       <div className='f1-collection-toolbar'>
         <h2>阅读记录</h2>
         <div className='f1-collection-tools'>
@@ -115,6 +114,15 @@ export default function MangaHistoryPage() {
           </div>
         </div>
       </div>
+
+      {error && (
+        <p
+          role='alert'
+          className='f1-manga-action-error rounded-md border border-red-300/60 bg-red-50/90 px-3.5 py-2.5 text-sm dark:border-red-900 dark:bg-red-950/35'
+        >
+          {error}
+        </p>
+      )}
 
       {loading ? (
         <MediaGridSkeleton count={12} />

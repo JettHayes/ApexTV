@@ -34,9 +34,14 @@
   color: var(--music-text);
 }
 
-.music-theme :is(button, [role='button']), .music-theme-portal :is(button, [role='button']) {
+.music-theme :is(button, [role='button']):not([data-glass-host]),
+.music-theme-portal :is(button, [role='button']):not([data-glass-host]) {
   min-width: 44px;
   min-height: 44px;
+  touch-action: manipulation;
+}
+.music-theme [data-glass-host],
+.music-theme-portal [data-glass-host] {
   touch-action: manipulation;
 }
 .music-theme :is(button, a, input, [tabindex]):focus-visible,
@@ -105,7 +110,7 @@
   color: var(--music-text-muted) !important;
 }
 
-.music-player-controls button {
+.music-player-controls button:not([data-glass-host]) {
   min-width: 44px;
   min-height: 44px;
   display: inline-flex;
@@ -134,3 +139,225 @@
 .apex-sleeve-art { color: var(--ptv-media-text); }
 .apex-sleeve-art .apex-sleeve-rank { margin-left: 0; align-self: flex-start; color: var(--ptv-media-text); font-size: 22px; }
 .apex-sleeve-shade { background: linear-gradient(180deg, var(--ptv-media-bg-alpha-45), var(--ptv-media-bg-alpha-10) 35%, var(--ptv-media-bg-alpha-88)); }
+
+/* 动态底部留白：随悬浮播放器与频谱高度自适应，关闭后即时撤回。 */
+.apex-music-main {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
+}
+.apex-music-main[data-dock-active='true'] {
+  padding-bottom: calc(var(--music-dock-height, 112px) + 32px + env(safe-area-inset-bottom));
+}
+@media (max-width: 767px) {
+  .apex-music-main {
+    padding-bottom: calc(var(--apex-nav-mobile, 56px) + 28px + env(safe-area-inset-bottom));
+  }
+  .apex-music-main[data-dock-active='true'] {
+    padding-bottom: calc(var(--apex-nav-mobile, 56px) + 12px + var(--music-dock-height, 112px) + 20px + env(safe-area-inset-bottom));
+  }
+}
+
+/* 二级导航：仅活动项挂载 Liquid Glass，与底部导航选中态保持一致。 */
+.apex-music-navigation a.apex-music-nav-link {
+  position: relative;
+  border: 1px solid transparent;
+}
+.apex-music-navigation a.apex-music-nav-link--active {
+  background-color: var(--ptv-selected);
+  color: var(--ptv-accent);
+  font-weight: 600;
+  border-color: rgb(var(--apex-accent-rgb) / 0.24);
+}
+
+/* 音源切换器及工具栏窄屏分行 */
+@media (max-width: 639px) {
+  .apex-music-toolbar {
+    align-items: stretch;
+    gap: 12px;
+  }
+  .apex-music-heading {
+    flex: 1 1 100%;
+  }
+  .apex-music-heading h1 {
+    max-width: 100%;
+  }
+  .apex-music-actions {
+    width: 100%;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .f1-music-switch {
+    max-width: 100%;
+  }
+  .f1-music-switch-menu {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 2rem);
+  }
+}
+
+/* 歌曲行语义拆分：行内主播放触发按钮与右侧操作按钮互为兄弟节点，杜绝嵌套按钮与键盘冒泡。 */
+.f1-song-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+}
+.f1-song-play-trigger {
+  display: grid;
+  grid-template-columns: 22px 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0 !important;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.f1-song-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+@media (min-width: 768px) {
+  .f1-song-row {
+    gap: 12px;
+    padding: 6px 16px;
+  }
+  .f1-song-play-trigger {
+    grid-template-columns: 28px 36px minmax(0, 1fr) 70px 80px;
+    gap: 12px;
+    padding: 2px 0;
+  }
+  .f1-song-actions {
+    min-width: 100px;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 419px) {
+  .f1-song-play-trigger {
+    gap: 8px;
+  }
+}
+
+/* 播放队列行语义拆分：拖拽握把、播放按钮、移除按钮为独立兄弟节点。 */
+.f1-queue-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  cursor: default;
+}
+.f1-queue-row .f1-queue-grip {
+  min-width: 36px;
+  width: 36px;
+}
+.f1-queue-play-trigger {
+  display: grid;
+  grid-template-columns: 22px 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0 !important;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+@media (min-width: 768px) {
+  .f1-queue-row {
+    gap: 8px;
+  }
+  .f1-queue-play-trigger {
+    grid-template-columns: 28px 34px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+}
+
+/* 榜单/歌单详情页头部与窄屏封面压缩 */
+.f1-music-detail-hero {
+  grid-template-columns: minmax(130px, 220px) minmax(0, 1fr);
+}
+.f1-music-detail-copy {
+  min-width: 0;
+}
+.f1-music-detail-copy h2 {
+  overflow-wrap: anywhere;
+}
+.f1-music-detail-actions button[data-glass-host],
+.f1-music-ranking-feature-copy a[data-glass-host] {
+  border-radius: 9999px;
+}
+@media (max-width: 639px) {
+  .f1-music-detail-hero {
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+  }
+  .f1-music-detail-copy h2 {
+    font-size: 19px;
+    line-height: 1.25;
+    margin: 4px 0 10px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .f1-music-detail-actions {
+    gap: 8px;
+  }
+}
+@media (max-width: 379px) {
+  .f1-music-detail-hero {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+}
+
+/* 搜索页表单与分层控制栏 */
+.f1-music-search-form {
+  padding: 6px 6px 6px 12px;
+}
+.f1-music-search-form .f1-music-search-submit[data-glass-host] {
+  align-self: center;
+  border-radius: 9999px;
+  padding-inline: 18px;
+}
+.f1-music-search-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.f1-music-search-controls .f1-music-search-types {
+  margin: 0;
+}
+.f1-music-search-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .f1-music-search-controls {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--glass-border);
+    padding-bottom: 6px;
+  }
+  .f1-music-search-controls .f1-music-search-types {
+    border-bottom: 0;
+  }
+}

@@ -1,11 +1,12 @@
 /* eslint-disable no-console */
 'use client';
 
-import { AlertTriangle, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { GlassButton, GlassSlideToConfirm } from '@/components/liquid-glass';
+import { HomeSectionHeader } from '@/components/HomeSectionHeader';
+import { GlassSlideToConfirm } from '@/components/liquid-glass';
 import {
   GlassDialog,
   GlassDialogClose,
@@ -16,6 +17,7 @@ import {
   GlassDialogTitle,
 } from '@/components/liquid-glass/glass-dialog';
 import { toast } from '@/components/liquid-glass/glass-toast';
+import { ApexButton } from '@/components/ui/ApexButton';
 import type { PlayRecord } from '@/lib/db.client';
 import {
   clearAllPlayRecords,
@@ -211,36 +213,41 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
     <>
       {(loading || playRecords.length > 0) && (
       <section className={`ptv-continue f1-continue f1-home-section ${className || ''}`}>
-        <div className='f1-section-head'>
-          <div className='f1-section-heading'>
-            <span className='f1-section-kicker'>CONTINUE WATCHING</span>
-            <h2>继续观看</h2>
-          </div>
-          {!loading && playRecords.length > 0 && (
-            <div className='f1-section-actions'>
-              <GlassButton
-                size='sm'
-                material='clear'
-                tint={0.35}
-                onClick={() => {
-                  setConfirmDialogMounted(true);
-                  setShowConfirmDialog(true);
-                }}
-              >
-                清空
-              </GlassButton>
-              <button
-                type='button'
-                className='f1-section-more-link'
-                onClick={() => setShowPlayRecordsPanel(true)}
-                aria-label='查看全部播放记录'
-              >
-                <span>查看全部</span>
-                <ChevronRight className='h-4 w-4' aria-hidden='true' />
-              </button>
-            </div>
-          )}
-        </div>
+        <HomeSectionHeader
+          kicker='CONTINUE WATCHING'
+          title='继续观看'
+          actions={
+            !loading && playRecords.length > 0 ? (
+              <div className='f1-continue-actions'>
+                <ApexButton
+                  tone='surface'
+                  size='md'
+                  aria-label='清空全部播放记录'
+                  title='清空播放记录'
+                  icon={<Trash2 aria-hidden='true' />}
+                  iconPosition='start'
+                  className='f1-continue-clear-btn text-apex-muted'
+                  onClick={() => {
+                    setConfirmDialogMounted(true);
+                    setShowConfirmDialog(true);
+                  }}
+                >
+                  <span className='f1-clear-label'>清空</span>
+                </ApexButton>
+                <ApexButton
+                  tone='surface'
+                  size='md'
+                  aria-label='查看全部播放记录'
+                  icon={<ChevronRight aria-hidden='true' />}
+                  iconPosition='end'
+                  onClick={() => setShowPlayRecordsPanel(true)}
+                >
+                  查看全部
+                </ApexButton>
+              </div>
+            ) : undefined
+          }
+        />
         {loading ? (
           <div className='flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide pb-2 pt-2'>
             {Array.from({ length: 8 }).map((_, index) => (

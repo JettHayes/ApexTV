@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { GlassButton } from '@/components/liquid-glass';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { smoothScrollBehavior } from '@/lib/motion';
 
 interface ScrollableRowProps {
@@ -156,47 +156,43 @@ export default function ScrollableRow({
         {children}
       </div>
       <div
-        aria-hidden={!leftArrowVisible}
+        aria-hidden={!showLeftScroll}
         className={`hidden sm:flex absolute left-0 top-0 bottom-0 w-14 items-center justify-start pl-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
           leftArrowVisible
             ? 'opacity-100 translate-x-0'
             : 'opacity-0 -translate-x-1'
         }`}
       >
-        <GlassButton
+        <ApexButton
+          tone='surface'
+          iconOnly
           size='md'
-          material='clear'
-          tint={0.25}
           pull={false}
           icon={<ChevronLeft aria-hidden='true' />}
           onClick={handleScrollLeftClick}
           aria-label='向左滚动'
           tabIndex={showLeftScroll ? undefined : -1}
-          className={`w-10 px-0! ${
-            leftArrowVisible ? 'pointer-events-auto' : 'pointer-events-none'
-          }`}
+          className={leftArrowVisible ? 'pointer-events-auto' : 'pointer-events-none'}
         />
       </div>
       <div
-        aria-hidden={!rightArrowVisible}
+        aria-hidden={!showRightScroll}
         className={`hidden sm:flex absolute right-0 top-0 bottom-0 w-14 items-center justify-end pr-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
           rightArrowVisible
             ? 'opacity-100 translate-x-0'
             : 'opacity-0 translate-x-1'
         }`}
       >
-        <GlassButton
+        <ApexButton
+          tone='surface'
+          iconOnly
           size='md'
-          material='clear'
-          tint={0.25}
           pull={false}
           icon={<ChevronRight aria-hidden='true' />}
           onClick={handleScrollRightClick}
           aria-label='向右滚动'
           tabIndex={showRightScroll ? undefined : -1}
-          className={`w-10 px-0! ${
-            rightArrowVisible ? 'pointer-events-auto' : 'pointer-events-none'
-          }`}
+          className={rightArrowVisible ? 'pointer-events-auto' : 'pointer-events-none'}
         />
       </div>
     </div>

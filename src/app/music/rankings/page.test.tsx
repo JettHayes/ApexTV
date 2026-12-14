@@ -19,6 +19,37 @@ jest.mock('@/components/music/MusicEmpty', () => ({
   MusicSleeveGridSkeleton: () => <p>正在加载</p>,
 }));
 jest.mock('@/components/music/tokens', () => ({ MUSIC_SLEEVE_GRID: 'grid' }));
+jest.mock('@/components/ui/ApexButton', () => ({
+  __esModule: true,
+  ApexButton: ({
+    asChild,
+    children,
+    icon,
+    tone: _tone,
+    size: _size,
+    pull: _pull,
+    iconOnly: _iconOnly,
+    iconPosition: _pos,
+    ...rest
+  }: {
+    asChild?: boolean;
+    children?: ReactNode;
+    icon?: ReactNode;
+    tone?: string;
+    size?: string;
+    pull?: boolean;
+    iconOnly?: boolean;
+    iconPosition?: string;
+  }) =>
+    asChild ? (
+      <>{children}</>
+    ) : (
+      <button type='button' {...rest}>
+        {icon}
+        {children}
+      </button>
+    ),
+}));
 
 const originalFetch = global.fetch;
 let requests: Array<(response: Response) => void>;

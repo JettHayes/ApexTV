@@ -93,17 +93,17 @@
   box-shadow: var(--f1-shadow-md);
 }
 
-.f1-room-entry-create {
-  background: var(--ptv-action);
-  color: var(--ptv-action-ink);
-  border-color: transparent;
-  box-shadow: var(--f1-shadow-accent);
-}
-
+.f1-room-entry-create,
 .f1-room-entry-join {
   background-color: var(--glass-surface-bg);
   color: var(--ptv-text);
   border-color: var(--glass-border);
+}
+
+.f1-room-entry[aria-pressed='true'] {
+  border-color: var(--ptv-accent);
+  background-color: var(--glass-focus-row);
+  box-shadow: var(--f1-shadow-md);
 }
 
 .f1-room-entry-icon {
@@ -113,12 +113,13 @@
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: rgb(var(--apex-media-bg-rgb) / 0.14);
-}
-
-.f1-room-entry-join .f1-room-entry-icon {
   background: var(--glass-focus-row);
   color: var(--ptv-accent);
+}
+
+.f1-room-entry[aria-pressed='true'] .f1-room-entry-icon {
+  background: var(--ptv-action);
+  color: var(--ptv-action-ink);
 }
 
 .f1-room-entry strong,
@@ -169,7 +170,7 @@
   background: linear-gradient(180deg, var(--ptv-action), var(--ptv-accent));
 }
 
-.f1-room-list-heading button {
+.f1-room-list-heading button:not(.apex-btn) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -182,8 +183,15 @@
   transition: background-color 150ms;
 }
 
-.f1-room-list-heading button:hover {
+.f1-room-list-heading button:not(.apex-btn):hover {
   background: var(--glass-hover-row);
+}
+
+.f1-room-state-card {
+  border-color: var(--glass-border);
+  border-radius: var(--f1-card-radius);
+  background-color: var(--glass-surface-bg);
+  box-shadow: var(--glass-shadow-l2);
 }
 
 .apex-room-page > .flex-1 > .ptv-content-in {
@@ -395,14 +403,15 @@
 
 .f1-shared-listening-header {
   min-height: 68px;
-  padding-bottom: 18px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--ptv-line);
 }
 
-.f1-shared-listening-header button {
-  min-height: 42px;
-  border-color: var(--ptv-line);
-  border-radius: var(--f1-radius-sm, 8px);
+.f1-shared-listening-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .f1-shared-listening-title {
@@ -417,11 +426,12 @@
 }
 
 .f1-shared-listening-title h1 {
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--ptv-text);
-  font-size: clamp(18px, 2vw, 26px);
+  font-size: clamp(16px, 2vw, 24px);
   font-weight: 700;
   overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 
 .f1-shared-listening-stage {
@@ -459,7 +469,7 @@
 }
 
 .f1-room-chat > .flex-1 {
-  min-height: 80px;
+  min-height: 0;
 }
 
 .f1-room-chat .f1-room-chat-heading {
@@ -469,7 +479,7 @@
 
 .f1-room-chat .f1-room-chat-toolbar {
   border-color: var(--glass-border);
-  padding: 10px 14px;
+  padding: 8px 12px;
 }
 
 .f1-room-chat .f1-room-chat-toolbar button,
@@ -479,8 +489,9 @@
 }
 
 .f1-room-chat .f1-room-messages {
-  min-height: 160px;
-  max-height: min(400px, 45dvh);
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
   overscroll-behavior: contain;
 }
 
@@ -502,18 +513,13 @@
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .f1-room-form > div,
+  .f1-room-state-card,
   .apex-room-page .grid > .rounded-xl,
-  .f1-room-entry:not(.f1-room-entry-create),
+  .f1-room-entry,
   .f1-room-directory,
   .f1-shared-listening-record {
     backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
     -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
-
-  .f1-room-screen > div > div:first-child,
-  .f1-room-screen .space-y-4 > .rounded-xl {
-    backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
   }
 
   .f1-room-chat {
@@ -569,10 +575,6 @@
     min-height: min(56vw, 420px);
   }
 
-  .f1-room-fab-stack {
-    bottom: calc(5rem + env(safe-area-inset-bottom));
-  }
-
   .f1-room-entry-grid {
     gap: 10px;
   }
@@ -614,6 +616,10 @@
     padding: 0 16px 12px;
   }
 
+  .f1-room-card-footer button {
+    min-height: 44px;
+  }
+
   .f1-room-now-playing {
     grid-column: 1 / -1;
     grid-row: auto;
@@ -621,11 +627,27 @@
   }
 
   .f1-shared-listening-header {
-    min-height: 60px;
+    min-height: 56px;
+    gap: 10px;
   }
 
   .f1-room-music > section {
     padding-top: max(16px, env(safe-area-inset-top));
+  }
+}
+
+@media (max-width: 639px) {
+  .f1-room-form > div :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .f1-shared-listening-header {
+    align-items: center;
+  }
+
+  .f1-shared-listening-title h1 {
+    font-size: 16px;
   }
 }
 

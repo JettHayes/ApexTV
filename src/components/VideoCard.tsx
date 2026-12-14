@@ -1840,7 +1840,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               <>
                 {/* 顶部轻遮罩 - 保持画幅通透同时确保标题可读 */}
                 <div
-                  className='absolute top-0 left-0 right-0 bg-gradient-to-b from-black/70 via-black/25 to-transparent pt-2.5 pb-6 px-2.5'
+                  className='absolute top-0 left-0 right-0 rounded-t-xl bg-gradient-to-b from-black/70 via-black/25 to-transparent pt-2.5 pb-6 px-2.5'
                   style={
                     {
                       WebkitUserSelect: 'none',
@@ -1927,7 +1927,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
 
                 {/* 底部进度条渐变遮罩 */}
                 <div
-                  className='absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent pt-7 pb-2.5 px-2.5'
+                  className='absolute bottom-0 left-0 right-0 rounded-b-xl bg-gradient-to-t from-black/85 via-black/45 to-transparent pt-7 pb-2.5 px-2.5'
                   style={
                     {
                       WebkitUserSelect: 'none',

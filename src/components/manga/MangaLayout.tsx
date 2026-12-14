@@ -27,9 +27,9 @@ const tabs: MediaShellTab[] = [
   { href: '/manga/history', label: '历史', icon: History },
 ];
 
-// 阅读页内容区样式：保持改造前的原值，避免 /manga/read 布局回归
+// 阅读页内容区样式：保持改造前的原值，同时统一底部安全区留白，避免 /manga/read 布局回归
 const READER_MAIN_CLASS =
-  'pt-[calc(5rem+var(--safe-top))] sm:pt-[calc(6rem+var(--safe-top))] px-0 pb-24 sm:pb-28 lg:pb-10';
+  'pt-[calc(5rem+var(--safe-top))] sm:pt-[calc(6rem+var(--safe-top))] px-0 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-[calc(2.5rem+env(safe-area-inset-bottom))]';
 
 function getMeta(
   pathname: string,

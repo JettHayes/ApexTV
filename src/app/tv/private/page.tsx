@@ -3,9 +3,9 @@
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 
-import { Folder, HardDrive, Loader2, Lock, PlayCircle, Server } from 'lucide-react';
+import { ArrowUp, Folder, HardDrive, Loader2, Lock, PlayCircle, Server } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { base58Encode } from '@/lib/utils';
@@ -41,6 +41,9 @@ export default function TVPrivatePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [playRecords, setPlayRecords] = useState<Record<string, PlayRecord>>({});
+  const lastExitedFolderRef = useRef<string | null>(null);
+  const folderButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const upButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const ok = Boolean(getAuthInfoFromBrowserCookie());
@@ -109,6 +112,17 @@ export default function TVPrivatePage() {
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
+    if (loading || source !== 'xiaoya' || !lastExitedFolderRef.current) return;
+    const targetPath = lastExitedFolderRef.current;
+    lastExitedFolderRef.current = null;
+    window.requestAnimationFrame(() => {
+      const target = folderButtonRefs.current[targetPath] || upButtonRef.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+  }, [folders, loading, source]);
+
+  useEffect(() => {
     if (!authed) return;
     let active = true;
     getAllPlayRecords().then((records) => { if (active) setPlayRecords(records); }).catch(() => undefined);
@@ -137,13 +151,13 @@ export default function TVPrivatePage() {
   return (
     <TVLayout>
       <section className='f1-tv-private-browser rounded-[42px] border border-white/10 bg-slate-950/70 p-8 shadow-2xl shadow-black/60'>
-        <div className='flex items-center justify-between gap-6'>
-          <div className='flex items-center gap-4'><HardDrive className='h-14 w-14 text-rose-500' /><div><h1 className='text-6xl font-black'>私人影库</h1><p className='mt-2 text-2xl text-slate-300'>选择媒体源，浏览和播放你的私人收藏。</p></div></div>
-          <div className='f1-tv-private-sources'>
-            <span>媒体源</span>{enabledSources.map((item) => <button key={item} onClick={() => setSource(item)} data-selected={source === item} className={`cursor-pointer rounded-2xl px-6 py-4 text-2xl font-bold outline-none transition tv-focusable ${source === item ? 'bg-rose-600 text-white' : 'bg-white/8 text-slate-200 hover:bg-white/12'}`}>{sourceLabel[item]}</button>)}
+        <div className='flex flex-wrap items-center justify-between gap-6'>
+          <div className='flex min-w-0 items-center gap-4'><HardDrive className='h-14 w-14 shrink-0 text-rose-500' aria-hidden='true' /><div className='min-w-0'><h1 className='text-6xl font-black'>私人影库</h1><p className='mt-2 text-2xl text-slate-300'>选择媒体源，浏览和播放你的私人收藏。</p></div></div>
+          <div data-tv-focus-row='horizontal' className='f1-tv-private-sources'>
+            <span>媒体源</span>{enabledSources.map((item) => <button key={item} type='button' onClick={() => setSource(item)} data-selected={source === item} aria-pressed={source === item} className={`cursor-pointer rounded-2xl px-6 py-4 text-2xl font-bold outline-none transition tv-focusable ${source === item ? 'bg-apex-selected text-apex-accent' : 'bg-white/8 text-slate-200 hover:bg-white/12'}`}>{sourceLabel[item]}</button>)}
           </div>
         </div>
-        {source === 'emby' && embySources.length > 1 && <div className='mt-6 flex gap-3 overflow-x-auto px-3 py-3 [scrollbar-width:none]'>{embySources.map((item) => <button key={item.key} onClick={() => setEmbyKey(item.key)} className={`tv-focusable cursor-pointer rounded-2xl px-5 py-3 text-xl font-bold ${embyKey === item.key ? 'tv-focusable-light bg-white text-black' : 'bg-white/10 text-white'}`}><Server className='mr-2 inline h-5 w-5' />{item.name}</button>)}</div>}
+        {source === 'emby' && embySources.length > 1 && <div data-tv-focus-row='horizontal' className='mt-6 flex gap-3 overflow-x-auto px-3 py-3 [scrollbar-width:none]'>{embySources.map((item) => <button key={item.key} type='button' onClick={() => setEmbyKey(item.key)} data-selected={embyKey === item.key} aria-pressed={embyKey === item.key} className={`tv-focusable shrink-0 cursor-pointer rounded-2xl px-5 py-3 text-xl font-bold ${embyKey === item.key ? 'bg-apex-selected text-apex-accent' : 'bg-white/10 text-white'}`}><Server className='mr-2 inline h-5 w-5' aria-hidden='true' />{item.name}</button>)}</div>}
       </section>
 
       {loading && <div className='mt-16 flex justify-center gap-4 text-2xl text-slate-300'><Loader2 className='h-8 w-8 animate-spin' />正在加载私人影库...</div>}
@@ -154,7 +168,7 @@ export default function TVPrivatePage() {
 
       {privateRecords.length > 0 && <section className='f1-tv-private-continue'>
         <h2>继续观看</h2>
-        <div>{privateRecords.map(([key, record]) => {
+        <div data-tv-focus-row='horizontal'>{privateRecords.map(([key, record]) => {
           const separator = key.indexOf('+');
           const recordSource = key.slice(0, separator);
           const id = key.slice(separator + 1);
@@ -171,16 +185,32 @@ export default function TVPrivatePage() {
           </div>;
         })}</div>
       </section>}
-      {!loading && source === 'xiaoya' && <section className='mt-10 space-y-8'>
-        <div className='rounded-3xl bg-white/[0.04] p-5 text-xl text-slate-300'>当前位置：{xiaoyaPath}</div>
-        {xiaoyaPath !== '/' && <button onClick={() => setXiaoyaPath('/' + xiaoyaPath.split('/').filter(Boolean).slice(0, -1).join('/'))} className='cursor-pointer rounded-2xl bg-white/10 px-6 py-4 text-2xl font-bold outline-none tv-focusable'>返回上级</button>}
-        {folders.length > 0 && <div><h2 className='mb-5 text-4xl font-black'>文件夹</h2><div className='grid grid-cols-2 gap-4 md:grid-cols-4'>{folders.map((folder) => <button key={folder.path} onClick={() => setXiaoyaPath(folder.path)} className='flex min-h-24 cursor-pointer items-center gap-3 rounded-3xl border border-white/10 bg-white/[0.06] p-5 text-left text-2xl font-bold outline-none tv-focusable'><Folder className='h-9 w-9 text-rose-400' />{folder.name}</button>)}</div></div>}
+      {!loading && source === 'xiaoya' && <section className='f1-tv-private-directory mt-10 space-y-8'>
+        <div className='f1-tv-private-pathbar flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5'>
+          <div className='min-w-0 flex-1 break-all text-xl text-slate-300'>当前位置：{xiaoyaPath}</div>
+          {xiaoyaPath !== '/' && (
+            <button
+              ref={upButtonRef}
+              type='button'
+              onClick={() => {
+                lastExitedFolderRef.current = xiaoyaPath;
+                const parent = '/' + xiaoyaPath.split('/').filter(Boolean).slice(0, -1).join('/');
+                setXiaoyaPath(parent);
+              }}
+              className='tv-focusable inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-6 py-3.5 text-xl font-bold outline-none'
+            >
+              <ArrowUp className='h-5 w-5' aria-hidden='true' />
+              返回上级
+            </button>
+          )}
+        </div>
+        {folders.length > 0 && <div><h2 className='mb-5 text-4xl font-black'>文件夹</h2><div className='f1-tv-private-folders grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>{folders.map((folder) => <button key={folder.path} ref={(el) => { folderButtonRefs.current[folder.path] = el; }} type='button' onClick={() => setXiaoyaPath(folder.path)} className='flex min-h-20 min-w-0 cursor-pointer items-center gap-3 rounded-3xl border border-white/10 bg-white/[0.06] p-5 text-left text-xl font-bold outline-none tv-focusable'><Folder className='h-8 w-8 shrink-0 text-rose-400' aria-hidden='true' /><span className='line-clamp-2 min-w-0 break-words'>{folder.name}</span></button>)}</div></div>}
         {files.length > 0 && <div><h2 className='mb-5 text-4xl font-black'>视频文件</h2><div className='grid gap-4'>{files.map((file) => {
           const pathParts = xiaoyaPath.split('/').filter(Boolean);
           const folderName = pathParts[pathParts.length - 1] || '';
           const title = folderName.replace(/\s*\(\d{4}\)\s*\{tmdb-\d+\}$/i, '').trim() || file.name;
           const encodedDirPath = base58Encode(xiaoyaPath);
-          return <button key={file.path} onClick={() => router.push(`/tv/play?source=xiaoya&id=${encodeURIComponent(encodedDirPath)}&fileName=${encodeURIComponent(file.name)}&title=${encodeURIComponent(title)}`)} className='flex cursor-pointer items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.06] p-5 text-left text-2xl font-bold outline-none tv-focusable'><PlayCircle className='h-9 w-9 text-rose-400' />{file.name}</button>;
+          return <button key={file.path} type='button' onClick={() => router.push(`/tv/play?source=xiaoya&id=${encodeURIComponent(encodedDirPath)}&fileName=${encodeURIComponent(file.name)}&title=${encodeURIComponent(title)}`)} className='flex min-w-0 cursor-pointer items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.06] p-5 text-left text-xl font-bold outline-none tv-focusable'><PlayCircle className='h-8 w-8 shrink-0 text-rose-400' aria-hidden='true' /><span className='line-clamp-2 min-w-0 break-all'>{file.name}</span></button>;
         })}</div></div>}
       </section>}
     </TVLayout>

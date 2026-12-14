@@ -630,8 +630,8 @@ export function LocalSettingsPanel({
                         <>
                           {select('homeBannerHeightScale', '轮播高度', [
                             ['1', '标准'],
-                            ['1.5', '增高 · 1.5 倍'],
-                            ['2', '特高 · 2 倍'],
+                            ['1.5', '增高'],
+                            ['2', '特高'],
                           ])}
                           {toggle(
                             'enableTrailers',
