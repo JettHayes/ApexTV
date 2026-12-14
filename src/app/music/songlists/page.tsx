@@ -1,8 +1,8 @@
 'use client';
 
-import { ChevronDown, Disc3 } from 'lucide-react';
+import { ChevronDown, Disc3, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { reportAppError,requestJson } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
@@ -16,6 +16,7 @@ import MusicSwitch from '@/components/music/MusicSwitch';
 import {
   MUSIC_COVER_GRID,
   MUSIC_GHOST_BUTTON,
+  MUSIC_ICON_BUTTON,
   MUSIC_LABEL,
   MUSIC_MUTED,
   MUSIC_PAGER,
@@ -100,6 +101,7 @@ export default function MusicSongListsPage() {
   const page = Number(searchParams.get('page') || '1');
 
   const [showTagMenu, setShowTagMenu] = useState(false);
+  const tagTriggerRef = useRef<HTMLButtonElement>(null);
   const [groups, setGroups] = useState<SongListGroup[]>([]);
   const [hotTags, setHotTags] = useState<SongListTag[]>([]);
   const [songLists, setSongLists] = useState<SongListItem[]>([]);
@@ -153,7 +155,10 @@ export default function MusicSongListsPage() {
   useEffect(() => {
     if (!showTagMenu) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setShowTagMenu(false);
+      if (event.key === 'Escape') {
+        setShowTagMenu(false);
+        tagTriggerRef.current?.focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -235,10 +240,15 @@ export default function MusicSongListsPage() {
     router.push(`/music/songlists/${item.source}/${encodeURIComponent(item.id)}?name=${encodeURIComponent(item.name)}`);
   };
 
-  const selectTag = (name: string) => {
+  const selectTag = (name: string, restoreFocus = false) => {
     setActiveTagLabel(name);
     setShowTagMenu(false);
     updateQuery({ tagId: name, page: 1 });
+    if (restoreFocus) {
+      requestAnimationFrame(() => {
+        tagTriggerRef.current?.focus();
+      });
+    }
   };
 
   const flatTags = hotTags.length > 0 ? hotTags : groups.flatMap((group) => group.list || []);
@@ -261,120 +271,157 @@ export default function MusicSongListsPage() {
       }
     >
       <div className='f1-music-filterbar mb-5 flex flex-wrap items-center justify-between gap-3'>
-        {/* 两个选项：摊开比收进下拉少一次点击，也不用记"现在选的是哪个"。 */}
-        <div className={MUSIC_SEG} role='group' aria-label='排序'>
-          {sortOptions.map((item) => (
-            <button
-              key={item.id}
-              type='button'
-              aria-pressed={activeSortId === item.id}
-              onClick={() => {
-                setActiveSortId(item.id);
-                updateQuery({ sortId: item.id, page: 1 });
-              }}
-              className={cn(
-                MUSIC_SEG_ITEM,
-                activeSortId === item.id ? MUSIC_SEG_ITEM_ACTIVE : MUSIC_SEG_ITEM_IDLE
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        <div className='relative'>
-          <button
-            type='button'
-            onClick={() => setShowTagMenu((open) => !open)}
-            aria-haspopup='dialog'
-            aria-expanded={showTagMenu}
-            className={MUSIC_SWITCH}
-          >
-            <span className={MUSIC_SWITCH_KEY}>分类</span>
-            <span className={MUSIC_SWITCH_VALUE}>
-              {selectedTagLabel}
-              <ChevronDown className={MUSIC_SWITCH_CARET} strokeWidth={2.5} />
-            </span>
-          </button>
-
-          {showTagMenu ? (
-            <>
+        <div className='flex min-w-0 max-w-full flex-wrap items-center gap-2.5'>
+          {/* 两个选项：摊开比收进下拉少一次点击，也不用记"现在选的是哪个"。 */}
+          <div className={MUSIC_SEG} role='group' aria-label='排序'>
+            {sortOptions.map((item) => (
               <button
+                key={item.id}
                 type='button'
-                tabIndex={-1}
-                aria-label='关闭分类'
-                className='fixed inset-0 z-[55] cursor-default'
-                onClick={() => setShowTagMenu(false)}
-              />
-              {/* 右侧贴齐触发器、向左展开；宽度上限留出 3rem 而不是 2rem——
-                  100vw 在有没有竖向滚动条时会差十几 px，窄屏上正好会把面板顶出左边。 */}
-              <div className="ptv-pop-in origin-top-right absolute right-0 top-[calc(100%+6px)] z-[60] max-h-[min(70vh,520px)] w-[min(760px,calc(100vw-3rem))] overflow-auto rounded-[4px] border border-music-edge bg-music-paper p-4 shadow-[0_18px_40px_-18px_var(--ptv-media-bg-alpha-55)] dark:border-music-night-edge dark:bg-music-night-card">
-                {tagId ? (
-                  <button
-                    type='button'
-                    onClick={() => selectTag('')}
-                    className={cn(MUSIC_TAG, MUSIC_TAG_IDLE, 'mb-4')}
-                  >
-                    清除分类
-                  </button>
-                ) : null}
-
-                {loadingTags ? (
-                  <p className={cn(MUSIC_LABEL, 'py-6 text-center')}>正在取分类…</p>
-                ) : tagError ? (
-                  <ErrorNotice error={tagError} context='获取歌单分类' onRetry={() => setRetryTags((value) => value + 1)} />
-                ) : flatTags.length === 0 ? (
-                  <p className={cn(MUSIC_MUTED, 'py-6 text-center font-music-body text-[calc(12*var(--music-px))]')}>
-                    当前音源无法获取此分类
-                  </p>
-                ) : (
-                  <>
-                    {hotTags.length > 0 ? (
-                      <div className={MUSIC_TAG_GROUP}>
-                        <span className={MUSIC_TAG_GROUP_LABEL}>热门分类</span>
-                        <div className={MUSIC_TAG_WRAP}>
-                          {hotTags.map((tag) => (
-                            <button
-                              key={tag.id}
-                              type='button'
-                              onClick={() => selectTag(tag.name)}
-                              className={cn(
-                                MUSIC_TAG,
-                                tagId === tag.name ? MUSIC_TAG_ACTIVE : MUSIC_TAG_IDLE
-                              )}
-                            >
-                              {tag.name}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {groups.map((group) => (
-                      <div key={group.name} className={MUSIC_TAG_GROUP}>
-                        <span className={MUSIC_TAG_GROUP_LABEL}>{group.name}</span>
-                        <div className={MUSIC_TAG_WRAP}>
-                          {group.list.map((tag) => (
-                            <button
-                              key={tag.id}
-                              type='button'
-                              onClick={() => selectTag(tag.name)}
-                              className={cn(
-                                MUSIC_TAG,
-                                tagId === tag.name ? MUSIC_TAG_ACTIVE : MUSIC_TAG_IDLE
-                              )}
-                            >
-                              {tag.name}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </>
+                aria-pressed={activeSortId === item.id}
+                onClick={() => {
+                  setActiveSortId(item.id);
+                  updateQuery({ sortId: item.id, page: 1 });
+                }}
+                className={cn(
+                  MUSIC_SEG_ITEM,
+                  activeSortId === item.id ? MUSIC_SEG_ITEM_ACTIVE : MUSIC_SEG_ITEM_IDLE
                 )}
-              </div>
-            </>
-          ) : null}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className='relative max-w-full min-w-0'>
+            <button
+              ref={tagTriggerRef}
+              type='button'
+              onClick={() => setShowTagMenu((open) => !open)}
+              title={`分类：${selectedTagLabel}`}
+              aria-label={`分类：${selectedTagLabel}`}
+              aria-haspopup='dialog'
+              aria-expanded={showTagMenu}
+              className={cn(MUSIC_SWITCH, 'max-w-full min-w-0')}
+            >
+              <span className={cn(MUSIC_SWITCH_KEY, 'shrink-0')}>分类</span>
+              <span className={cn(MUSIC_SWITCH_VALUE, 'min-w-0 flex-1 overflow-hidden')}>
+                <span className='min-w-0 truncate'>{selectedTagLabel}</span>
+                <ChevronDown
+                  className={cn(
+                    MUSIC_SWITCH_CARET,
+                    'transition-transform duration-200',
+                    showTagMenu && 'rotate-180'
+                  )}
+                  strokeWidth={2.5}
+                />
+              </span>
+            </button>
+
+            {showTagMenu ? (
+              <>
+                <button
+                  type='button'
+                  tabIndex={-1}
+                  aria-label='关闭分类'
+                  className='fixed inset-0 z-[55] cursor-default'
+                  onClick={() => {
+                    setShowTagMenu(false);
+                    tagTriggerRef.current?.focus();
+                  }}
+                />
+                {/* 窄屏固定居中并限高内滚，桌面贴齐触发器向右/左自然展开。 */}
+                <div
+                  role='dialog'
+                  aria-label='选择歌单分类'
+                  className='ptv-pop-in fixed inset-x-4 top-[calc(56px+env(safe-area-inset-top)+16px)] z-[60] flex max-h-[min(65dvh,460px)] flex-col overflow-hidden rounded-[10px] border border-music-edge bg-music-paper shadow-[0_18px_40px_-18px_var(--ptv-media-bg-alpha-55)] sm:absolute sm:inset-x-auto sm:left-0 sm:top-[calc(100%+6px)] sm:w-[min(720px,calc(100vw-3rem))] sm:max-h-[min(65vh,480px)] dark:border-music-night-edge dark:bg-music-night-card'
+                >
+                  <div className='flex shrink-0 items-center justify-between gap-2 border-b border-music-edge px-4 py-2.5 dark:border-music-night-edge'>
+                    <span className={MUSIC_LABEL}>歌单分类</span>
+                    <div className='flex items-center gap-2'>
+                      {tagId ? (
+                        <button
+                          type='button'
+                          onClick={() => selectTag('', true)}
+                          className={cn(MUSIC_TAG, MUSIC_TAG_IDLE)}
+                        >
+                          清除分类
+                        </button>
+                      ) : null}
+                      <button
+                        type='button'
+                        aria-label='关闭分类'
+                        title='关闭分类'
+                        onClick={() => {
+                          setShowTagMenu(false);
+                          tagTriggerRef.current?.focus();
+                        }}
+                        className={MUSIC_ICON_BUTTON}
+                      >
+                        <X className='h-4 w-4' strokeWidth={2} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain p-4'>
+                    {loadingTags ? (
+                      <p className={cn(MUSIC_LABEL, 'py-6 text-center')}>正在取分类…</p>
+                    ) : tagError ? (
+                      <ErrorNotice error={tagError} context='获取歌单分类' onRetry={() => setRetryTags((value) => value + 1)} />
+                    ) : flatTags.length === 0 ? (
+                      <p className={cn(MUSIC_MUTED, 'py-6 text-center font-music-body text-[calc(12*var(--music-px))]')}>
+                        当前音源无法获取此分类
+                      </p>
+                    ) : (
+                      <>
+                        {hotTags.length > 0 ? (
+                          <div className={MUSIC_TAG_GROUP}>
+                            <span className={MUSIC_TAG_GROUP_LABEL}>热门分类</span>
+                            <div className={MUSIC_TAG_WRAP}>
+                              {hotTags.map((tag) => (
+                                <button
+                                  key={tag.id}
+                                  type='button'
+                                  onClick={() => selectTag(tag.name, true)}
+                                  className={cn(
+                                    MUSIC_TAG,
+                                    tagId === tag.name ? MUSIC_TAG_ACTIVE : MUSIC_TAG_IDLE
+                                  )}
+                                >
+                                  {tag.name}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ) : null}
+
+                        {groups.map((group) => (
+                          <div key={group.name} className={MUSIC_TAG_GROUP}>
+                            <span className={MUSIC_TAG_GROUP_LABEL}>{group.name}</span>
+                            <div className={MUSIC_TAG_WRAP}>
+                              {group.list.map((tag) => (
+                                <button
+                                  key={tag.id}
+                                  type='button'
+                                  onClick={() => selectTag(tag.name, true)}
+                                  className={cn(
+                                    MUSIC_TAG,
+                                    tagId === tag.name ? MUSIC_TAG_ACTIVE : MUSIC_TAG_IDLE
+                                  )}
+                                >
+                                  {tag.name}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -415,7 +462,7 @@ export default function MusicSongListsPage() {
       )}
 
       {total > 0 ? (
-        <div className={MUSIC_PAGER}>
+        <nav aria-label='歌单分页' className={MUSIC_PAGER}>
           <button
             type='button'
             disabled={page <= 1}
@@ -433,7 +480,7 @@ export default function MusicSongListsPage() {
           >
             下一页
           </button>
-        </div>
+        </nav>
       ) : null}
     </MusicPage>
   );

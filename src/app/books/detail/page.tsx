@@ -1,6 +1,13 @@
 'use client';
 
-import { BookmarkPlus, BookOpen, Download, FileText, Tags } from 'lucide-react';
+import {
+  BookmarkCheck,
+  BookmarkPlus,
+  BookOpen,
+  Download,
+  FileText,
+  Tags,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -8,10 +15,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppRequestError, formatAppError, reportAppError } from '@/lib/app-error';
 import {
   deleteBookShelf,
+  getAllBookReadRecords,
   getAllBookShelf,
   saveBookShelf,
 } from '@/lib/book.db.client';
-import { BookChapter, BookDetail, BookShelfItem } from '@/lib/book.types';
+import {
+  BookChapter,
+  BookDetail,
+  BookReadRecord,
+  BookShelfItem,
+} from '@/lib/book.types';
 import {
   buildBookReadPath,
   cacheBookDetail,
@@ -23,7 +36,6 @@ import EmptyState from '@/components/media/EmptyState';
 import {
   BOOK_COVER_LIFT,
   BOOK_SPINE_OVERLAY,
-  LIBRARY_BUTTON,
   LIBRARY_FOCUS,
   LIBRARY_GHOST_BUTTON,
   LIBRARY_MUTED,
@@ -34,10 +46,10 @@ import {
   LIBRARY_TEXT,
 } from '@/components/media/library';
 import ProxyImage from '@/components/ProxyImage';
+import { ApexButton } from '@/components/ui/ApexButton';
 
-const PANEL_CLASS = cn(LIBRARY_PANEL, 'p-5');
+const PANEL_CLASS = cn(LIBRARY_PANEL, 'p-4 sm:p-5');
 const ROW_CLASS = cn(LIBRARY_ROW, 'px-4 py-3');
-const SOLID_BUTTON_CLASS = cn(LIBRARY_BUTTON, 'cursor-pointer px-5 py-2.5');
 const GHOST_BUTTON_CLASS = cn(
   LIBRARY_GHOST_BUTTON,
   'cursor-pointer px-5 py-2.5 disabled:cursor-not-allowed disabled:opacity-60'
@@ -49,17 +61,23 @@ function DetailSkeleton() {
   return (
     <div className='animate-pulse space-y-6'>
       <section
-        className={cn('grid gap-6 md:grid-cols-[220px_1fr]', PANEL_CLASS)}
+        className={cn(
+          'grid grid-cols-[96px_minmax(0,1fr)] gap-4 sm:grid-cols-[152px_minmax(0,1fr)] sm:gap-5 md:grid-cols-[210px_minmax(0,1fr)] md:gap-6',
+          PANEL_CLASS
+        )}
       >
         <div
           className={cn(
-            'mx-auto aspect-[3/4] w-36 sm:w-44 md:w-full',
+            'col-start-1 row-start-1 aspect-[3/4] w-full md:row-span-2',
             LIBRARY_SKELETON
           )}
         />
-        <div className='space-y-4'>
-          <div className={cn('h-8 w-2/3', LIBRARY_SKELETON)} />
+        <div className='col-start-2 row-start-1 space-y-3'>
+          <div className={cn('h-5 w-24', LIBRARY_SKELETON)} />
+          <div className={cn('h-7 w-4/5', LIBRARY_SKELETON)} />
           <div className={cn('h-4 w-1/3', LIBRARY_SKELETON)} />
+        </div>
+        <div className='col-span-2 space-y-4 md:col-span-1 md:col-start-2'>
           <div className='space-y-2'>
             <div className={cn('h-4 w-full', LIBRARY_SKELETON)} />
             <div className={cn('h-4 w-11/12', LIBRARY_SKELETON)} />
@@ -149,6 +167,7 @@ export default function BookDetailPage() {
   const bookId = searchParams.get('bookId') || '';
   const [detail, setDetail] = useState<BookDetail | null>(null);
   const [shelf, setShelf] = useState<Record<string, BookShelfItem>>({});
+  const [readRecords, setReadRecords] = useState<Record<string, BookReadRecord>>({});
   const [chapters, setChapters] = useState<BookChapter[]>([]);
   const [chaptersLoading, setChaptersLoading] = useState(false);
   const [chaptersError, setChaptersError] = useState('');
@@ -166,6 +185,11 @@ export default function BookDetailPage() {
     getAllBookShelf()
       .then((items) => {
         setShelf(items);
+      })
+      .catch(() => undefined);
+    getAllBookReadRecords()
+      .then((items) => {
+        setReadRecords(items);
       })
       .catch(() => undefined);
   }, []);
@@ -292,15 +316,21 @@ export default function BookDetailPage() {
   const visibleChapters = showAllChapters
     ? chapters
     : chapters.slice(0, CHAPTER_PREVIEW_LIMIT);
+  const bookKey = `${detail.sourceId}+${detail.id}`;
+  const inShelf = Boolean(shelf[bookKey]);
+  const readRecord = readRecords[bookKey];
 
   return (
     <div className='f1-reading-detail space-y-6'>
       <section
-        className={cn('f1-reading-detail-hero grid gap-6 md:grid-cols-[220px_1fr]', PANEL_CLASS)}
+        className={cn(
+          'f1-reading-detail-hero f1-book-detail-hero grid grid-cols-[96px_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[152px_minmax(0,1fr)] sm:gap-5 md:grid-cols-[210px_minmax(0,1fr)] md:gap-6',
+          PANEL_CLASS
+        )}
       >
         <div
           className={cn(
-            'f1-reading-detail-cover relative mx-auto aspect-[3/4] w-36 overflow-hidden rounded-md bg-library-ochre-tint dark:bg-library-night-ochre-tint sm:w-44 md:w-full',
+            'f1-reading-detail-cover relative col-start-1 row-start-1 aspect-[3/4] w-full overflow-hidden rounded-md bg-library-ochre-tint dark:bg-library-night-ochre-tint md:row-span-2',
             BOOK_COVER_LIFT
           )}
         >
@@ -318,87 +348,111 @@ export default function BookDetailPage() {
           ) : (
             <div
               className={cn(
-                'flex h-full flex-col items-center justify-center gap-2 text-sm',
+                'flex h-full flex-col items-center justify-center gap-2 text-xs sm:text-sm',
                 LIBRARY_MUTED
               )}
             >
-              <BookOpen className='h-8 w-8' />
+              <BookOpen className='h-6 w-6 sm:h-8 sm:w-8' />
               暂无封面
             </div>
           )}
         </div>
-        <div className='f1-reading-detail-copy flex min-w-0 flex-col justify-between gap-5'>
+        <div className='f1-reading-detail-copy col-start-2 row-start-1 min-w-0'>
+          <span
+            title={detail.sourceName}
+            className='inline-flex max-w-full items-center gap-1.5 rounded-sm bg-library-ochre-tint px-2.5 py-1 text-xs font-medium text-library-ochre dark:bg-library-night-ochre-tint dark:text-library-night-ochre'
+          >
+            <BookOpen className='h-3.5 w-3.5 shrink-0' />
+            <span className='truncate'>{detail.sourceName}</span>
+          </span>
+          <h1
+            className={cn(
+              'mt-2.5 break-words text-xl font-semibold leading-snug sm:mt-3.5 sm:text-2xl md:text-3xl',
+              LIBRARY_TEXT,
+              LIBRARY_SERIF
+            )}
+          >
+            {detail.title}
+          </h1>
+          <div className={cn('mt-1.5 truncate text-sm sm:mt-2', LIBRARY_MUTED)}>
+            {detail.author || '未知作者'}
+          </div>
+        </div>
+        <div className='col-span-2 flex min-w-0 flex-col justify-between gap-4 md:col-span-1 md:col-start-2'>
           <div>
-            <span
-              title={detail.sourceName}
-              className='inline-flex max-w-full items-center gap-1.5 rounded-sm bg-library-ochre-tint px-2.5 py-1 text-xs font-medium text-library-ochre dark:bg-library-night-ochre-tint dark:text-library-night-ochre'
-            >
-              <BookOpen className='h-3.5 w-3.5 shrink-0' />
-              <span className='truncate'>{detail.sourceName}</span>
-            </span>
-            <h1
-              className={cn(
-                'mt-4 break-words text-2xl font-semibold sm:text-3xl',
-                LIBRARY_TEXT,
-                LIBRARY_SERIF
-              )}
-            >
-              {detail.title}
-            </h1>
-            <div className={cn('mt-2 text-sm', LIBRARY_MUTED)}>
-              {detail.author || '未知作者'}
-            </div>
             {detail.summary ? (
-              <div className='mt-4 line-clamp-5 text-sm leading-7 text-library-ink/80 dark:text-library-night-ink/80'>
+              <div className='line-clamp-5 text-sm leading-7 text-library-ink/80 dark:text-library-night-ink/80'>
                 {detail.summary}
               </div>
             ) : null}
-            <div className='mt-4 flex flex-wrap gap-2'>
-              {(detail.categories || detail.tags || []).map((tag) => (
-                <span
-                  key={tag}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium',
-                    'bg-library-paper text-library-muted dark:bg-library-night dark:text-library-night-muted'
-                  )}
-                >
-                  <Tags className='h-3 w-3' />
-                  {tag}
-                </span>
-              ))}
-            </div>
+            {(detail.categories || detail.tags || []).length > 0 ? (
+              <div className='mt-3 flex flex-wrap gap-2'>
+                {(detail.categories || detail.tags || []).map((tag) => (
+                  <span
+                    key={tag}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium',
+                      'bg-library-paper text-library-muted dark:bg-library-night dark:text-library-night-muted'
+                    )}
+                  >
+                    <Tags className='h-3 w-3' />
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </div>
-          <div className='f1-reading-detail-actions flex flex-wrap gap-3'>
+          <div className='f1-reading-detail-actions flex flex-wrap items-center gap-2.5'>
             {readable &&
             (readableFormat !== 'chapters' ||
               (!chaptersLoading && !chaptersError && chapters.length > 0)) ? (
-              <Link
-                href={buildBookReadPath(detail.sourceId, detail.id)}
-                onClick={() => cacheBookDetail(detail)}
-                className={SOLID_BUTTON_CLASS}
+              <ApexButton
+                tone='primary'
+                size='md'
+                touchExpand
+                asChild
+                icon={<BookOpen aria-hidden='true' />}
+                iconPosition='start'
               >
-                <BookOpen className='h-4 w-4' />
-                在线阅读
-              </Link>
+                <Link
+                  href={buildBookReadPath(
+                    detail.sourceId,
+                    detail.id,
+                    readRecord?.chapterHref
+                  )}
+                  onClick={() => cacheBookDetail(detail)}
+                >
+                  {readRecord ? '继续阅读' : '开始阅读'}
+                </Link>
+              </ApexButton>
             ) : null}
-            <button
-              type='button'
+            <ApexButton
+              tone='surface'
+              size='md'
+              touchExpand
               onClick={toggleShelf}
-              aria-pressed={Boolean(shelf[`${detail.sourceId}+${detail.id}`])}
-              className={cn(
-                GHOST_BUTTON_CLASS,
-                shelf[`${detail.sourceId}+${detail.id}`] &&
-                  'border-transparent bg-library-ochre-tint text-library-ochre hover:border-transparent hover:text-library-ochre dark:bg-library-night-ochre-tint dark:text-library-night-ochre dark:hover:text-library-night-ochre'
-              )}
+              aria-pressed={inShelf}
+              icon={
+                inShelf ? (
+                  <BookmarkCheck aria-hidden='true' />
+                ) : (
+                  <BookmarkPlus aria-hidden='true' />
+                )
+              }
+              iconPosition='start'
+              className={
+                inShelf
+                  ? 'border-[var(--ptv-accent)]/40 text-[var(--ptv-accent)]'
+                  : undefined
+              }
             >
-              <BookmarkPlus className='h-4 w-4' />
-              {shelf[`${detail.sourceId}+${detail.id}`]
-                ? '移出书架'
-                : '加入书架'}
-            </button>
+              {inShelf ? '移出书架' : '加入书架'}
+            </ApexButton>
             {readable && readableFormat !== 'chapters' ? (
-              <button
-                type='button'
+              <ApexButton
+                tone='surface'
+                size='md'
+                touchExpand
                 onClick={async () => {
                   try {
                     setFileBusy('download');
@@ -411,17 +465,18 @@ export default function BookDetailPage() {
                       detail.title
                     );
                   } catch (err) {
-                    reportAppError(err, '下载电子书'); setError(formatAppError(err, '下载电子书'));
+                    reportAppError(err, '下载电子书');
+                    setError(formatAppError(err, '下载电子书'));
                   } finally {
                     setFileBusy('');
                   }
                 }}
                 disabled={fileBusy !== ''}
-                className={GHOST_BUTTON_CLASS}
+                icon={<Download aria-hidden='true' />}
+                iconPosition='start'
               >
-                <Download className='h-4 w-4' />
                 {fileBusy === 'download' ? '下载中...' : '下载文件'}
-              </button>
+              </ApexButton>
             ) : null}
           </div>
         </div>
@@ -567,7 +622,7 @@ export default function BookDetailPage() {
                   )}
                   onClick={() => cacheBookDetail(detail)}
                   className={cn(
-                    'truncate text-sm transition-colors duration-200 hover:text-library-ochre dark:hover:text-library-night-ochre',
+                    'flex min-h-[44px] min-w-0 items-center whitespace-normal break-words text-sm leading-snug transition-colors duration-200 hover:border-library-ochre hover:text-library-ochre dark:hover:border-library-night-ochre dark:hover:text-library-night-ochre',
                     ROW_CLASS,
                     LIBRARY_TEXT,
                     LIBRARY_FOCUS

@@ -2,10 +2,11 @@
 'use client';
 
 import { AlertCircle, FlaskConical, Loader2, Plus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import OpenListPathInput from '@/components/OpenListPathInput';
+import { ApexButton } from '@/components/ui/ApexButton';
 import {
   buildFilterTextFromRecognition,
   type FansubRecognition,
@@ -88,6 +89,12 @@ const AlertModal = ({
 }: AlertModalProps) => {
   // 关闭时延迟 160ms 卸载，让退出动画（ptv-modal-out / ptv-scrim-out）播完
   const [mounted, setMounted] = useState(isOpen);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -97,6 +104,23 @@ const AlertModal = ({
     const timer = window.setTimeout(() => setMounted(false), 160);
     return () => window.clearTimeout(timer);
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !mounted) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialogRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [isOpen, mounted]);
 
   if (!mounted) return null;
   const closing = !isOpen;
@@ -121,6 +145,9 @@ const AlertModal = ({
         onClick={onClose}
       />
       <div
+        ref={dialogRef}
+        role={showConfirm && onConfirm ? 'alertdialog' : 'dialog'}
+        aria-modal='true'
         className={`ptv-dialog apex-admin-feedback relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 p-6 ${
           closing ? 'ptv-modal-out' : 'ptv-modal-in'
         }`}
@@ -643,8 +670,8 @@ export default function AnimeSubscriptionComponent({
   return (
     <div className='space-y-6'>
       {/* 顶部控制 */}
-      <div className='flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
-        <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6'>
+      <div className='apex-anime-sub-toolbar flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
+        <div className='apex-anime-sub-toolbar-controls flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6'>
           <div className='flex flex-wrap items-center gap-2'>
             <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
               启用追番功能
@@ -669,14 +696,18 @@ export default function AnimeSubscriptionComponent({
             </select>
           </div>
         </div>
-        <button
+        <ApexButton
+          type='button'
+          tone='primary'
+          size='md'
+          pull={false}
+          icon={<Plus size={16} aria-hidden='true' />}
+          iconPosition='start'
           onClick={handleAdd}
           disabled={loading || showAddForm}
-          className='flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50'
         >
-          <Plus size={16} />
           添加订阅
-        </button>
+        </ApexButton>
       </div>
 
       {/* 说明 */}
@@ -731,7 +762,7 @@ export default function AnimeSubscriptionComponent({
               </p>
             </div>
             <div>
-              <div className='flex items-center justify-between mb-1'>
+              <div className='flex flex-wrap items-center justify-between gap-2 mb-1'>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
                   过滤关键词 *
                 </label>
@@ -864,7 +895,7 @@ export default function AnimeSubscriptionComponent({
               </div>
             </div>
             <div>
-              <div className='flex items-center justify-between mb-1'>
+              <div className='flex flex-wrap items-center justify-between gap-2 mb-1'>
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
                   集数提取正则
                 </label>
@@ -1059,22 +1090,27 @@ export default function AnimeSubscriptionComponent({
             <p className='text-xs text-gray-500 dark:text-gray-400 -mt-2'>
               单集只下一次：同集多种子只入队一条。缺集重新检索：首搜跳集时按「番名+集数」补搜中间集（如 02）
             </p>
-            <div className='flex gap-2 justify-end pt-2'>
+            <div className='apex-admin-action-bar pt-2'>
               <button
+                type='button'
                 onClick={resetForm}
                 disabled={loading}
-                className='px-4 py-2 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors disabled:opacity-50'
+                className='apex-admin-button apex-admin-button--neutral'
               >
                 取消
               </button>
-              <button
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='md'
+                pull={false}
+                icon={loading ? <Loader2 size={16} className='animate-spin' aria-hidden='true' /> : undefined}
+                iconPosition='start'
                 onClick={handleSave}
                 disabled={loading}
-                className='px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center gap-2'
               >
-                {loading && <Loader2 size={16} className='animate-spin' />}
-                {editingSubscription ? '更新' : '添加'}
-              </button>
+                {loading ? (editingSubscription ? '更新中...' : '添加中...') : editingSubscription ? '更新' : '添加'}
+              </ApexButton>
             </div>
           </div>
         </div>
@@ -1205,7 +1241,7 @@ export default function AnimeSubscriptionComponent({
                     <p className='break-all'>保存：{formatSavePath(sub)}</p>
                   ) : null}
                 </div>
-                <div className='flex items-center gap-2 pt-1'>
+                <div className='flex flex-wrap items-center gap-2 pt-1'>
                   <button
                     onClick={() => handleCheckSubscription(sub.id)}
                     disabled={checkingId === sub.id}

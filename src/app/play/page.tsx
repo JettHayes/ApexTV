@@ -6,7 +6,7 @@ import { formatAppError, reportAppError } from '@/lib/app-error';
 
 import { readThemeColorAsHex } from '@/lib/theme-colors';
 import { motionDuration } from '@/lib/motion';
-import { AlertCircle, AlertTriangle, ArrowLeft, Calendar, Check, Cloud, FileText, Film, Heart, Keyboard, Link2, Loader2, Play, RefreshCw, Router, Search, Sparkles, Star, Tv, Users, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ArrowLeft, Calendar, Check, ChevronDown, Cloud, FileText, Film, Heart, Keyboard, Link2, Loader2, Play, RefreshCw, Router, Search, Sparkles, Star, Tv, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -19,6 +19,7 @@ import {
 } from 'react';
 
 import PlayerLibraryActions from '@/components/PlayerLibraryActions';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 import { isAnimeCategoryText } from '@/lib/anime-keyword-expr';
 import { createAnime4KRenderer } from '@/lib/anime4k';
@@ -384,6 +385,8 @@ function PlayPageClient() {
 
   // 快捷键说明弹窗状态
   const [showShortcutDialog, setShowShortcutDialog] = useState(false);
+  // 移动端折叠次级工具（App/PC/快捷键/外部播放器/开关）
+  const [showMoreMobileTools, setShowMoreMobileTools] = useState(false);
 
   useEffect(() => {
     if (!showShortcutDialog) {
@@ -10596,34 +10599,39 @@ function PlayPageClient() {
 
               {/* 操作按钮 */}
               <div className='space-y-3'>
-                <button
+                <ApexButton
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  className='w-full'
+                  icon={
+                    videoTitle ? (
+                      <Search aria-hidden='true' />
+                    ) : (
+                      <ArrowLeft aria-hidden='true' />
+                    )
+                  }
+                  iconPosition='start'
                   onClick={() =>
                     videoTitle
                       ? router.push(`/search?q=${encodeURIComponent(videoTitle)}`)
                       : router.back()
                   }
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-apex-action to-apex-action px-6 py-3 font-medium text-apex-action-ink shadow-lg transition-all duration-200 hover:scale-105 hover:from-apex-action hover:to-apex-action hover:shadow-xl"
                 >
-                  {videoTitle ? (
-                    <>
-                      <Search className='h-4 w-4 flex-shrink-0' />
-                      返回搜索
-                    </>
-                  ) : (
-                    <>
-                      <ArrowLeft className='h-4 w-4 flex-shrink-0' />
-                      返回上页
-                    </>
-                  )}
-                </button>
+                  {videoTitle ? '返回搜索' : '返回上页'}
+                </ApexButton>
 
-                <button
+                <ApexButton
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  className='w-full'
+                  icon={<RefreshCw aria-hidden='true' />}
+                  iconPosition='start'
                   onClick={() => window.location.reload()}
-                  className='flex w-full items-center justify-center gap-2 rounded-xl bg-gray-100 px-6 py-3 font-medium text-gray-700 transition-colors duration-200 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
                 >
-                  <RefreshCw className='h-4 w-4 flex-shrink-0' />
                   重新尝试
-                </button>
+                </ApexButton>
               </div>
             </div>
 
@@ -10823,38 +10831,35 @@ function PlayPageClient() {
             )}
           </div>
           <div className='f1-player-panel-toggle flex'>
-            <button
-              type='button'
+            <ApexButton
+              tone={isEpisodeSelectorCollapsed || isPanelClosing ? 'primary' : 'surface'}
+              size='sm'
+              pull={false}
               onClick={toggleEpisodeSelectorCollapsed}
-              className='group relative inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-apex-surface hover:bg-apex-soft border border-apex-line text-apex-text transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97]'
+              aria-pressed={!(isEpisodeSelectorCollapsed || isPanelClosing)}
               title={
                 isEpisodeSelectorCollapsed || isPanelClosing ? '显示选集面板' : '隐藏选集面板'
               }
+              icon={
+                <svg
+                  className={`transition-transform duration-200 ${isEpisodeSelectorCollapsed || isPanelClosing ? 'rotate-180' : 'rotate-0'}`}
+                  fill='none'
+                  stroke='currentColor'
+                  viewBox='0 0 24 24'
+                  aria-hidden='true'
+                >
+                  <path
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                    strokeWidth='2'
+                    d='M9 5l7 7-7 7'
+                  />
+                </svg>
+              }
+              iconPosition='start'
             >
-              <svg
-                className={`w-3.5 h-3.5 text-apex-muted transition-transform duration-200 ${isEpisodeSelectorCollapsed || isPanelClosing ? 'rotate-180' : 'rotate-0'
-                  }`}
-                fill='none'
-                stroke='currentColor'
-                viewBox='0 0 24 24'
-              >
-                <path
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  strokeWidth='2'
-                  d='M9 5l7 7-7 7'
-                />
-              </svg>
-              <span className='text-xs font-medium'>
-                {isEpisodeSelectorCollapsed || isPanelClosing ? '展开选集' : '影院模式'}
-              </span>
-              <span
-                className={`h-1.5 w-1.5 rounded-full transition-colors ${isEpisodeSelectorCollapsed || isPanelClosing
-                  ? 'bg-amber-400'
-                  : 'bg-apex-action'
-                  }`}
-              />
-            </button>
+              {isEpisodeSelectorCollapsed || isPanelClosing ? '展开选集' : '影院模式'}
+            </ApexButton>
           </div>
         </div>
 
@@ -10906,43 +10911,47 @@ function PlayPageClient() {
                             <p className='mtv-err-box text-base text-gray-300'>
                               {videoError}
                             </p>
-                            <button
-                              type='button'
-                              onClick={() => {
-                                setVideoError(null);
-                                setIsVideoLoading(true);
-                                // 重新加载视频
-                                if (artPlayerRef.current) {
-                                  artPlayerRef.current.url = videoUrl;
-                                }
-                              }}
-                              className='mt-4 px-6 py-2.5 bg-apex-action hover:bg-apex-action-hover text-apex-action-ink font-semibold rounded-xl transition-colors duration-200'
-                            >
-                              重试
-                            </button>
-                            {/* 直链播放 CORS 失败时，显示"使用代理播放"按钮 */}
-                            {!proxyAttemptedRef.current && (corsFailedUrl || (isDirectPlay && videoUrl && !videoUrl.includes('/api/proxy-m3u8'))) && (
-                              <button
-                                type='button'
+                            <div className='mt-4 flex flex-wrap items-center justify-center gap-3'>
+                              <ApexButton
+                                tone='primary'
+                                size='md'
+                                pull={false}
                                 onClick={() => {
-                                  const originalUrl = corsFailedUrl || videoUrl;
-                                  // 记忆域名到 localStorage
-                                  addDirectplayProxyDomain(originalUrl);
-                                  // 构建代理 URL
-                                  const tokenParam = proxyToken ? `&token=${encodeURIComponent(proxyToken)}` : '';
-                                  const proxyUrl = `/api/proxy-m3u8?url=${encodeURIComponent(originalUrl)}&source=directplay${tokenParam}`;
-                                  // 清除错误状态并重新播放
                                   setVideoError(null);
-                                  setCorsFailedUrl(null);
                                   setIsVideoLoading(true);
-                                  proxyAttemptedRef.current = true;
-                                  setVideoUrl(proxyUrl);
+                                  // 重新加载视频
+                                  if (artPlayerRef.current) {
+                                    artPlayerRef.current.url = videoUrl;
+                                  }
                                 }}
-                                className='mt-4 ml-3 px-6 py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/20 font-medium rounded-xl transition-colors duration-200'
                               >
-                                使用代理播放
-                              </button>
-                            )}
+                                重试
+                              </ApexButton>
+                              {/* 直链播放 CORS 失败时，显示"使用代理播放"按钮 */}
+                              {!proxyAttemptedRef.current && (corsFailedUrl || (isDirectPlay && videoUrl && !videoUrl.includes('/api/proxy-m3u8'))) && (
+                                <ApexButton
+                                  tone='media'
+                                  size='md'
+                                  pull={false}
+                                  onClick={() => {
+                                    const originalUrl = corsFailedUrl || videoUrl;
+                                    // 记忆域名到 localStorage
+                                    addDirectplayProxyDomain(originalUrl);
+                                    // 构建代理 URL
+                                    const tokenParam = proxyToken ? `&token=${encodeURIComponent(proxyToken)}` : '';
+                                    const proxyUrl = `/api/proxy-m3u8?url=${encodeURIComponent(originalUrl)}&source=directplay${tokenParam}`;
+                                    // 清除错误状态并重新播放
+                                    setVideoError(null);
+                                    setCorsFailedUrl(null);
+                                    setIsVideoLoading(true);
+                                    proxyAttemptedRef.current = true;
+                                    setVideoUrl(proxyUrl);
+                                  }}
+                                >
+                                  使用代理播放
+                                </ApexButton>
+                              )}
+                            </div>
                           </div>
                         </>
                       ) : (
@@ -11158,6 +11167,7 @@ function PlayPageClient() {
 
                         {/* App打开 */}
                         <button
+                          type='button'
                           onClick={(e) => {
                             e.preventDefault();
                             // 获取当前浏览器URL去除域名部分，并去除开头的/
@@ -11169,7 +11179,7 @@ function PlayPageClient() {
                             link.remove();
                             setToast({ message: '已交给 ApexTV App。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
                           }}
-                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
+                          className={`f1-player-tool-btn ${showMoreMobileTools ? 'inline-flex' : 'hidden md:inline-flex'} items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0`}
                           title='App打开'
                         >
                           <svg
@@ -11191,6 +11201,7 @@ function PlayPageClient() {
 
                         {/* PC Client 打开 */}
                         <button
+                          type='button'
                           onClick={(e) => {
                             e.preventDefault();
                             const currentPath = (window.location.pathname + window.location.search).replace(/^\//, '');
@@ -11201,7 +11212,7 @@ function PlayPageClient() {
                             link.remove();
                             setToast({ message: '已交给 ApexTV 电脑客户端。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
                           }}
-                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
+                          className={`f1-player-tool-btn ${showMoreMobileTools ? 'inline-flex' : 'hidden md:inline-flex'} items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0`}
                           title='PC Client打开'
                         >
                           <svg
@@ -11309,19 +11320,35 @@ function PlayPageClient() {
 
                         {/* 快捷键说明 */}
                         <button
+                          type='button'
                           onClick={(e) => {
                             e.preventDefault();
                             setShowShortcutDialog(true);
                           }}
-                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
+                          className={`f1-player-tool-btn ${showMoreMobileTools ? 'inline-flex' : 'hidden md:inline-flex'} items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0`}
                           title='快捷键说明'
                           aria-label='查看播放快捷键说明'
                         >
                           <Keyboard className='w-4 h-4 flex-shrink-0' />
                           <span className='whitespace-nowrap'>快捷键</span>
                         </button>
+
+                        {/* 移动端展开/收起次级工具 */}
+                        <button
+                          type='button'
+                          onClick={() => setShowMoreMobileTools((prev) => !prev)}
+                          aria-expanded={showMoreMobileTools}
+                          aria-label={showMoreMobileTools ? '收起更多工具' : '展开更多工具'}
+                          className='f1-player-tool-btn md:hidden inline-flex items-center justify-center gap-1 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
+                        >
+                          <span className='whitespace-nowrap'>{showMoreMobileTools ? '收起' : '更多'}</span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 flex-shrink-0 transition-transform duration-200 ${showMoreMobileTools ? 'rotate-180' : ''}`}
+                            aria-hidden='true'
+                          />
+                        </button>
                       </div>
-                      <div className='ptv-tool-row ptv-tool-external'>
+                      <div className={`ptv-tool-row ptv-tool-external ${showMoreMobileTools ? '' : 'hidden md:flex'}`}>
                         <span className='ptv-tool-label'>用其他软件打开</span>
 
                         {/* PotPlayer */}
@@ -11444,9 +11471,10 @@ function PlayPageClient() {
 
                       {/* 去广告开关 */}
                       <button
+                        type='button'
                         onClick={toggleToolbarAdBlock}
                         aria-pressed={externalPlayerAdBlock}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${externalPlayerAdBlock
+                        className={`${showMoreMobileTools ? 'flex' : 'hidden md:flex'} items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${externalPlayerAdBlock
                           ? "bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-apex-action-ink border-blue-400"
                           : 'bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600'
                           }`}
@@ -11491,7 +11519,7 @@ function PlayPageClient() {
                             )
                           }
                           aria-pressed={harmonyHlsPlaybackMode === 'hlsjs'}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${harmonyHlsPlaybackMode === 'hlsjs'
+                          className={`${showMoreMobileTools ? 'flex' : 'hidden md:flex'} items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${harmonyHlsPlaybackMode === 'hlsjs'
                             ? "bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-apex-action-ink border-blue-400"
                             : 'bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600'
                             }`}
@@ -11541,7 +11569,7 @@ function PlayPageClient() {
                               )
                             }
                             aria-pressed={netdiskHlsPlaybackMode === 'native'}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${netdiskHlsPlaybackMode === 'native'
+                            className={`${showMoreMobileTools ? 'flex' : 'hidden md:flex'} items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${netdiskHlsPlaybackMode === 'native'
                               ? "bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-apex-action-ink border-apex-accent"
                               : 'bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600'
                               }`}
@@ -11604,7 +11632,7 @@ function PlayPageClient() {
                       {videoTitle || '影片标题'}
                       {/* aka 悬浮提示 */}
                       {doubanAka.length > 0 && (
-                        <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 dark:bg-gray-900 text-white text-sm rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-[opacity,visibility] duration-200 ease-out whitespace-nowrap z-[100] pointer-events-none'>
+                        <div className='absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 max-w-[min(80vw,18rem)] whitespace-normal break-words px-3 py-2 bg-gray-800 dark:bg-gray-900 text-white text-sm rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-[opacity,visibility] duration-200 ease-out z-[100] pointer-events-none'>
                           <div className='font-semibold text-xs text-gray-400 mb-1'>又名：</div>
                           {doubanAka.map((name, index) => (
                             <div key={index} className='text-sm'>
@@ -11630,51 +11658,62 @@ function PlayPageClient() {
                     </>
                   )}
                   <div className='f1-film-side-actions'>
-                    <button
+                    <ApexButton
+                      tone={favorited ? 'primary' : 'surface'}
+                      size='sm'
+                      pull={false}
+                      aria-pressed={favorited}
+                      icon={<FavoriteIcon filled={favorited} />}
+                      iconPosition='start'
                       onClick={(e) => {
                         e.stopPropagation();
                         handleToggleFavorite();
                       }}
-                      className='flex-shrink-0 hover:opacity-80 active:scale-90 transition-[transform,opacity] duration-150'
                     >
-                      <FavoriteIcon filled={favorited} />
-                      <span>{favorited ? '已收藏' : '收藏'}</span>
-                    </button>
+                      {favorited ? '已收藏' : '收藏'}
+                    </ApexButton>
                     {/* 网盘搜索按钮 */}
                     {!isWideScreen && netdiskSearchEnabled && (
                       <button
+                        type='button'
                         onClick={(e) => {
                           e.stopPropagation();
                           openDrawer('pansou');
                         }}
                         className='flex-shrink-0 hover:opacity-80 transition-opacity'
                         title='搜索网盘资源'
+                        aria-label='搜索网盘资源'
                       >
-                        <Cloud className='h-6 w-6 text-gray-700 dark:text-gray-300' />
+                        <Cloud className='h-3.5 w-3.5' aria-hidden='true' />
+                        <span>网盘</span>
                       </button>
                     )}
                     {/* AI问片按钮 */}
                     {!isWideScreen && aiEnabled && detail && (
                       <button
+                        type='button'
                         onClick={(e) => {
                           e.stopPropagation();
                           openDrawer('aiChat');
                         }}
                         className='flex-shrink-0 hover:opacity-80 transition-opacity'
                         title='AI问片'
+                        aria-label='AI问片'
                       >
-                        <Sparkles className='h-6 w-6 text-gray-700 dark:text-gray-300' />
+                        <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
+                        <span>AI问片</span>
                       </button>
                     )}
                     {/* 详情按钮 */}
                     {detail && (
                       <button
+                        type='button'
                         onClick={(e) => {
                           e.stopPropagation();
                           openDrawer('detail');
                         }}
-                        className='flex-shrink-0 hover:opacity-80 transition-opacity px-2 py-1 text-base font-medium text-gray-700 dark:text-gray-300'
-                        title='详情'
+                        className='flex-shrink-0 hover:opacity-80 transition-opacity'
+                        title='影片资料'
                       >
                         影片资料
                       </button>
@@ -11682,14 +11721,17 @@ function PlayPageClient() {
                     {/* 纠错按钮 - 仅小雅源显示 */}
                     {detail && detail.source === 'xiaoya' && (
                       <button
+                        type='button'
                         onClick={(e) => {
                           e.stopPropagation();
                           openDrawer('correct');
                         }}
                         className='flex-shrink-0 hover:opacity-80 transition-opacity'
                         title='纠错'
+                        aria-label='纠错'
                       >
-                        <AlertCircle className='h-6 w-6 text-gray-700 dark:text-gray-300' />
+                        <AlertCircle className='h-3.5 w-3.5' aria-hidden='true' />
+                        <span>纠错</span>
                       </button>
                     )}
                     {/* 豆瓣评分显示 */}
@@ -12306,14 +12348,15 @@ const FavoriteIcon = ({ filled }: { filled: boolean }) => {
   if (filled) {
     return (
       <svg
-        className='ptv-modal-in h-7 w-7'
+        className='h-4 w-4'
         viewBox='0 0 24 24'
         xmlns='http://www.w3.org/2000/svg'
+        aria-hidden='true'
       >
         <path
           d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'
-          fill="var(--ptv-error)" /* Tailwind red-500 */
-          stroke="var(--ptv-error)"
+          fill='currentColor'
+          stroke='currentColor'
           strokeWidth='2'
           strokeLinecap='round'
           strokeLinejoin='round'
@@ -12322,7 +12365,7 @@ const FavoriteIcon = ({ filled }: { filled: boolean }) => {
     );
   }
   return (
-    <Heart className='h-7 w-7 stroke-[1] text-gray-600 dark:text-gray-300' />
+    <Heart className='h-4 w-4 stroke-[1.75]' aria-hidden='true' />
   );
 };
 

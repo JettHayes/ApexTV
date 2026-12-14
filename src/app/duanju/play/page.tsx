@@ -45,7 +45,13 @@ const LOCAL_CSS = `
   --accent: var(--theme-primary, var(--ptv-action));
   --accent-2: var(--theme-primary-hover, var(--ptv-action-hover));
   --accent-ink:var(--ptv-action-ink); --player:var(--ptv-media-bg); --scrim:var(--ptv-media-bg-alpha-55); --radius:14px;
-  position: fixed; inset: 0; overflow: hidden; background: var(--player); color: var(--ptv-media-text);
+  --media-ctrl-bg: rgb(var(--apex-media-bg-rgb, 11 15 19) / 0.62);
+  --media-ctrl-bg-hover: rgb(var(--apex-media-bg-rgb, 11 15 19) / 0.78);
+  --media-ctrl-border: rgb(var(--apex-media-text-rgb, 245 247 250) / 0.24);
+  --media-ctrl-border-hover: rgb(var(--apex-media-text-rgb, 245 247 250) / 0.38);
+  --media-ctrl-ink: var(--ptv-media-text, #f5f7fa);
+  --media-ctrl-shadow: 0 4px 14px rgb(0 0 0 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  position: fixed; inset: 0; overflow: hidden; background: var(--player); color: var(--media-ctrl-ink);
   display: flex; align-items: center; justify-content: center;
   /* "手机屏"的宽：竖屏时就是整屏宽；宽屏（PC / 横屏）按高度算 9:16 居中，两侧留黑。
      抽屉也按这个宽度收进来，不然竖列居中、抽屉却横跨整个显示器。
@@ -59,14 +65,14 @@ const LOCAL_CSS = `
   -webkit-font-smoothing: antialiased; overscroll-behavior: none;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) #djplayer {
+  :root:not([data-theme="light"]):not(.light) #djplayer {
     --surface:var(--ptv-media-panel); --surface-2:var(--ptv-media-high); --fg:var(--ptv-media-text); --muted:var(--ptv-media-muted); --line:var(--ptv-media-line);
     --accent: var(--theme-primary, var(--ptv-action));
     --accent-2: var(--theme-primary-hover, var(--ptv-action-hover));
     --player:var(--ptv-media-bg); --scrim:var(--ptv-media-bg-alpha-62);
   }
 }
-:root[data-theme="dark"] #djplayer {
+:root:is([data-theme="dark"], .dark) #djplayer {
   --surface:var(--ptv-media-panel); --surface-2:var(--ptv-media-high); --fg:var(--ptv-media-text); --muted:var(--ptv-media-muted); --line:var(--ptv-media-line);
   --accent: var(--theme-primary, var(--ptv-action));
   --accent-2: var(--theme-primary-hover, var(--ptv-action-hover));
@@ -97,16 +103,21 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
   position:absolute; top:0; left:0; right:0; z-index:4; display:flex; align-items:center; gap:10px;
   padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 10px;
   background: linear-gradient(180deg, var(--ptv-media-bg-alpha-62), transparent);
+  transition: opacity .25s ease, transform .25s ease;
 }
 #djplayer .iconbtn {
-  display:inline-grid; place-items:center; width:34px; height:34px; flex:none;
-  border-radius:50%; border:none; cursor:pointer; color:var(--ptv-media-text);
-  background: var(--ptv-media-text-alpha-14); backdrop-filter: blur(6px);
-  transition: transform .12s cubic-bezier(.16,1,.3,1);
+  display:inline-grid; place-items:center; width:36px; height:36px; flex:none;
+  border-radius:50%; border:1px solid var(--media-ctrl-border); cursor:pointer; color:var(--media-ctrl-ink);
+  background: var(--media-ctrl-bg);
+  backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%);
+  box-shadow: var(--media-ctrl-shadow);
+  transition: transform .12s cubic-bezier(.16,1,.3,1), background-color .15s ease, border-color .15s ease;
 }
+#djplayer .iconbtn:hover { background: var(--media-ctrl-bg-hover); border-color: var(--media-ctrl-border-hover); }
+#djplayer .iconbtn:focus-visible { outline: 2px solid var(--media-ctrl-ink); outline-offset: 2px; }
 #djplayer .iconbtn:active { transform: scale(0.94); }
 #djplayer .top .name {
-  font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden;
+  font-size:14px; font-weight:700; color:var(--media-ctrl-ink); white-space:nowrap; overflow:hidden;
   text-overflow:ellipsis; flex:1; min-width:0; text-shadow:0 1px 6px var(--ptv-media-bg-alpha-60);
 }
 
@@ -117,14 +128,19 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
 }
 #djplayer .railbtn {
   position:relative; display:grid; place-items:center; gap:3px; width:52px;
-  border:none; background:none; color:var(--ptv-media-text); cursor:pointer; font-family:inherit;
+  border:none; background:none; color:var(--media-ctrl-ink); cursor:pointer; font-family:inherit;
 }
 #djplayer .railbtn .bubble {
   display:grid; place-items:center; width:46px; height:46px; border-radius:50%;
-  background: var(--ptv-media-text-alpha-16); backdrop-filter: blur(8px);
-  border:1px solid var(--ptv-media-text-alpha-12);
-  transition: transform .12s cubic-bezier(.16,1,.3,1);
+  background: var(--media-ctrl-bg);
+  backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%);
+  border:1px solid var(--media-ctrl-border);
+  color: var(--media-ctrl-ink);
+  box-shadow: var(--media-ctrl-shadow);
+  transition: transform .12s cubic-bezier(.16,1,.3,1), background-color .15s ease, border-color .15s ease;
 }
+#djplayer .railbtn:hover .bubble { background: var(--media-ctrl-bg-hover); border-color: var(--media-ctrl-border-hover); }
+#djplayer .railbtn:focus-visible .bubble { outline: 2px solid var(--media-ctrl-ink); outline-offset: 2px; }
 #djplayer .railbtn:active .bubble { transform: scale(0.93); }
 #djplayer .railbtn.on .bubble { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 #djplayer .railbtn.on .lab { color: var(--accent-2); font-weight:700; }
@@ -158,22 +174,30 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
 #djplayer .epblock { display:flex; align-items:center; gap:8px; margin-top:12px; }
 #djplayer .eplab {
   flex:1; min-width:0; display:flex; align-items:center;
-  background:none; border:none; color:var(--ptv-media-text); cursor:pointer; font-family:inherit;
-  padding:6px 4px; text-align:left; border-radius:10px;
+  background: var(--media-ctrl-bg); border:1px solid var(--media-ctrl-border); color:var(--media-ctrl-ink);
+  backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%);
+  box-shadow: var(--media-ctrl-shadow);
+  cursor:pointer; font-family:inherit;
+  min-height: 38px; padding:6px 12px; text-align:left; border-radius:12px;
+  transition: opacity .25s ease, background-color .15s ease, border-color .15s ease;
 }
-#djplayer .eplab:hover { background: var(--ptv-media-text-alpha-8); }
+#djplayer .eplab:hover { background: var(--media-ctrl-bg-hover); border-color: var(--media-ctrl-border-hover); }
+#djplayer .eplab:focus-visible { outline: 2px solid var(--media-ctrl-ink); outline-offset: 2px; }
 #djplayer .eplab .ep {
-  font-size:15px; font-weight:900; font-variant-numeric: tabular-nums;
-  text-shadow:0 1px 6px var(--ptv-media-bg-alpha-70);
+  font-size:14.5px; font-weight:800; font-variant-numeric: tabular-nums;
+  text-shadow:0 1px 4px var(--ptv-media-bg-alpha-70);
 }
 #djplayer .eplab .ep em { color: var(--accent-2); font-style:normal; }
 #djplayer .clearbtn, #djplayer .fsbtn {
-  flex:none; display:inline-grid; place-items:center; width:34px; height:34px;
-  border-radius:50%; border:none; cursor:pointer; color:var(--ptv-media-text);
-  background: var(--ptv-media-text-alpha-16); backdrop-filter: blur(6px);
-  transition: transform .12s cubic-bezier(.16,1,.3,1);
+  flex:none; display:inline-grid; place-items:center; width:38px; height:38px;
+  border-radius:50%; border:1px solid var(--media-ctrl-border); cursor:pointer; color:var(--media-ctrl-ink);
+  background: var(--media-ctrl-bg);
+  backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%);
+  box-shadow: var(--media-ctrl-shadow);
+  transition: transform .12s cubic-bezier(.16,1,.3,1), background-color .15s ease, border-color .15s ease;
 }
-#djplayer .clearbtn:hover, #djplayer .fsbtn:hover { background: var(--ptv-media-text-alpha-26); }
+#djplayer .clearbtn:hover, #djplayer .fsbtn:hover { background: var(--media-ctrl-bg-hover); border-color: var(--media-ctrl-border-hover); }
+#djplayer .clearbtn:focus-visible, #djplayer .fsbtn:focus-visible { outline: 2px solid var(--media-ctrl-ink); outline-offset: 2px; }
 #djplayer .clearbtn:active, #djplayer .fsbtn:active { transform: scale(0.93); }
 #djplayer .clearbtn:not(.on) .icon-off { display:none; }
 #djplayer .clearbtn.on .icon-on { display:none; }
@@ -216,8 +240,13 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
   transform: translate(-50%,-50%) scale(0); transition: transform .16s ease;
 }
 #djplayer .seek:hover .thumb, #djplayer .seek.seeking .thumb { transform: translate(-50%,-50%) scale(1); }
+#djplayer.clean .top { opacity:0; transform: translateY(-8px); pointer-events:none; }
 #djplayer.clean .rail { opacity:0; transform: translateX(12px); pointer-events:none; }
-#djplayer.clean .info { max-height:0; opacity:0; }
+#djplayer.clean .info { max-height:0; opacity:0; pointer-events:none; }
+#djplayer.clean .eplab { opacity:0; pointer-events:none; }
+#djplayer.clean .bottom { background: transparent; }
+#djplayer.clean .seek { opacity: 0.4; }
+#djplayer.clean .seek:hover, #djplayer.clean .seek.seeking { opacity: 1; }
 
 /* 右上角「更多」菜单 */
 #djplayer .menu {
@@ -404,7 +433,7 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
 
 @media (prefers-reduced-motion: reduce) {
   #djplayer .railbtn.pop .bubble, #djplayer .speeds.on { animation:none; }
-  #djplayer .menu, #djplayer .iconbtn, #djplayer .bubble, #djplayer .clearbtn, #djplayer .fsbtn,
+  #djplayer .top, #djplayer .menu, #djplayer .iconbtn, #djplayer .bubble, #djplayer .eplab, #djplayer .clearbtn, #djplayer .fsbtn,
   #djplayer .epcell, #djplayer .srcrow, #djplayer .ranges button { transition:none; }
   #djplayer .drawer, #djplayer .scrim, #djplayer .bigplay, #djplayer .rail,
   #djplayer .info, #djplayer .vt, #djplayer .desc, #djplayer .seektime,
@@ -1324,7 +1353,10 @@ function DuanjuPlayClient() {
   }, [fav, titleParam, showToast]);
 
   const toggleClean = useCallback(() => {
-    setClean((v) => !v);
+    setClean((v) => {
+      if (!v) setMenuOpen(false);
+      return !v;
+    });
   }, []);
 
   /* ---------- 全屏 ---------- */
@@ -1658,8 +1690,9 @@ function DuanjuPlayClient() {
       <div className='fixed inset-0 flex flex-col items-center justify-center gap-4 bg-black px-8 text-center text-gray-300'>
         <p>{error}</p>
         <button
+          type='button'
           onClick={goBack}
-          className="rounded-full bg-apex-action px-5 py-2 text-sm font-semibold text-black"
+          className='rounded-full bg-apex-action px-5 py-2 text-sm font-semibold text-apex-action-ink'
         >
           返回
         </button>
@@ -1728,13 +1761,14 @@ function DuanjuPlayClient() {
 
         {/* 顶栏 */}
         <div className='top'>
-          <button className='iconbtn' title='返回' aria-label='返回' onClick={goBack}>
+          <button type='button' className='iconbtn' title='返回' aria-label='返回' onClick={goBack}>
             <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' strokeLinejoin='round'>
               <path d='M15 18l-6-6 6-6' />
             </svg>
           </button>
           <span className='name'>{detail?.title || titleParam || '短剧'}</span>
           <button
+            type='button'
             className='iconbtn'
             title='更多'
             aria-label='更多'
@@ -1756,18 +1790,19 @@ function DuanjuPlayClient() {
 
         {/* 更多菜单 */}
         <div className={`menu ${menuOpen ? 'on' : ''}`} role='menu' onClick={(e) => e.stopPropagation()}>
-          <button className='mrow' role='menuitem' onClick={() => setSpeedsOpen((v) => !v)}>
+          <button type='button' className='mrow' role='menuitem' onClick={() => setSpeedsOpen((v) => !v)}>
             <span>倍速</span>
             <span className='val'>{fmtSpeed(speed)}x</span>
           </button>
           <div className={`speeds ${speedsOpen ? 'on' : ''}`}>
             {SPEEDS.map((s) => (
-              <button key={s} className={s === speed ? 'cur' : ''} onClick={() => applySpeed(s)}>
+              <button type='button' key={s} className={s === speed ? 'cur' : ''} onClick={() => applySpeed(s)}>
                 {fmtSpeed(s)}x
               </button>
             ))}
           </div>
           <button
+            type='button'
             className='mrow'
             role='menuitem'
             onClick={() => {
@@ -1778,6 +1813,7 @@ function DuanjuPlayClient() {
             <span>下载</span>
           </button>
           <button
+            type='button'
             className='mrow'
             role='menuitem'
             onClick={() => {
@@ -1791,6 +1827,7 @@ function DuanjuPlayClient() {
           </button>
           <div className='mdiv' />
           <button
+            type='button'
             className='mrow'
             role='menuitem'
             onClick={() => {
@@ -1816,6 +1853,7 @@ function DuanjuPlayClient() {
         {/* 右侧操作列：收藏 + 换源 */}
         <div className='rail'>
           <button
+            type='button'
             className={`railbtn ${fav ? 'on' : ''} ${favPop ? 'pop' : ''}`}
             title='收藏'
             aria-pressed={fav}
@@ -1829,7 +1867,7 @@ function DuanjuPlayClient() {
             </span>
             <span className='lab'>{fav ? '已收藏' : '收藏'}</span>
           </button>
-          <button className='railbtn' title='换源' aria-label='换源' onClick={openSrcDrawer}>
+          <button type='button' className='railbtn' title='换源' aria-label='换源' onClick={openSrcDrawer}>
             <span className='bubble'>
               <svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
                 <path d='M3 12a9 9 0 0 1 15-6.7L21 8' />
@@ -1884,15 +1922,16 @@ function DuanjuPlayClient() {
           </div>
 
           <div className='epblock'>
-            <button className='eplab' aria-label='选集' onClick={() => setDrawer('ep')}>
+            <button type='button' className='eplab' aria-label='选集' onClick={() => setDrawer('ep')}>
               <span className='ep'>
                 第 <em>{epNo}</em> 集 / 共 <em>{total}</em> 集
               </span>
             </button>
             <button
+              type='button'
               className={`clearbtn ${clean ? 'on' : ''}`}
               title={clean ? '退出清屏' : '清屏'}
-              aria-label='清屏'
+              aria-label={clean ? '退出清屏' : '清屏'}
               aria-pressed={clean}
               onClick={toggleClean}
             >
@@ -1908,6 +1947,7 @@ function DuanjuPlayClient() {
               </svg>
             </button>
             <button
+              type='button'
               className='fsbtn'
               title={isFullscreen ? '退出全屏' : '全屏'}
               aria-label={isFullscreen ? '退出全屏' : '全屏'}

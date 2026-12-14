@@ -21,7 +21,6 @@ import MusicPage from '@/components/music/MusicPage';
 import MusicSwitch from '@/components/music/MusicSwitch';
 import SongList from '@/components/music/SongList';
 import {
-  MUSIC_BUTTON,
   MUSIC_COUNT,
   MUSIC_COVER_GRID,
   MUSIC_FIELD,
@@ -42,6 +41,7 @@ import {
   MUSIC_SINGER_NAME,
   MUSIC_SINGER_PIC,
 } from '@/components/music/tokens';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 type HotSearchItem = { keyword: string; artist?: string };
 type SearchType = 'song' | 'singer' | 'album';
@@ -488,41 +488,14 @@ export default function MusicSearchPage() {
     <MusicPage
       title={title}
       subtitle={subtitle}
-      actions={
-        <>
-          {resultCount > 0 ? (
-            <span className={MUSIC_COUNT}>
-              {resultCount} {resultUnit}
-            </span>
-          ) : null}
-          <MusicSwitch
-            field='音源'
-            value={selectedSource}
-            options={sourceOptions}
-            onChange={changeSource}
-          />
-          {showPlayAll ? (
-            <button
-              type='button'
-              onClick={() => playMusicList(songs, q ? `搜索: ${q}` : '搜索结果')}
-              disabled={songs.length === 0}
-              className={MUSIC_BUTTON}
-            >
-              <Play className='h-3.5 w-3.5' strokeWidth={2.2} />
-              播放全部
-            </button>
-          ) : null}
-        </>
-      }
     >
-      {/* 搜索框单独占一行：它和右边的两个下拉各自都要够宽才不至于被压变形，
-          挤在同一行里三样都会变小。用 form 而不是 onKeyDown，手机键盘上才有"前往"。 */}
+      {/* 输入、类型、音源分层排列：窄屏上下堆叠避免互相挤压，用 form 保留手机键盘"前往"与输入法行为。 */}
       <form
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
-        className={cn(MUSIC_FIELD, 'f1-music-search-form mb-6')}
+        className={cn(MUSIC_FIELD, 'f1-music-search-form mb-4')}
       >
         <Search
           className='h-4 w-4 shrink-0 text-music-muted dark:text-music-night-muted'
@@ -531,18 +504,55 @@ export default function MusicSearchPage() {
         <input
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
-          className={MUSIC_FIELD_INPUT}
+          className={cn(MUSIC_FIELD_INPUT, 'min-w-0 flex-1')}
           placeholder='搜索歌曲、歌手或专辑…'
           aria-label='搜索'
         />
-        <button type='submit' className='f1-music-search-submit'>搜索</button>
+        <ApexButton
+          type='submit'
+          tone='primary'
+          size='md'
+          pull={false}
+          className='f1-music-search-submit shrink-0'
+        >
+          搜索
+        </ApexButton>
       </form>
 
-      <div className='f1-music-search-types' role='group' aria-label='搜索类型'>
-        {searchTypeOptions.map((option) => (
-          <button key={option.key} type='button' aria-pressed={selectedType === option.key}
-            onClick={() => changeType(option.key)}>{option.label}</button>
-        ))}
+      <div className='f1-music-search-controls'>
+        <div className='f1-music-search-types' role='group' aria-label='搜索类型'>
+          {searchTypeOptions.map((option) => (
+            <button key={option.key} type='button' aria-pressed={selectedType === option.key}
+              onClick={() => changeType(option.key)}>{option.label}</button>
+          ))}
+        </div>
+
+        <div className='f1-music-search-meta'>
+          <MusicSwitch
+            field='音源'
+            value={selectedSource}
+            options={sourceOptions}
+            onChange={changeSource}
+          />
+          {resultCount > 0 ? (
+            <span className={MUSIC_COUNT}>
+              {resultCount} {resultUnit}
+            </span>
+          ) : null}
+          {showPlayAll ? (
+            <ApexButton
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => playMusicList(songs, q ? `搜索: ${q}` : '搜索结果')}
+              disabled={songs.length === 0}
+              icon={<Play className='fill-current' aria-hidden='true' />}
+              iconPosition='start'
+            >
+              播放全部
+            </ApexButton>
+          ) : null}
+        </div>
       </div>
 
       {loading ? (

@@ -3,7 +3,7 @@
 
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
-import { ChevronUp, Loader2, Search } from 'lucide-react';
+import { ChevronUp, Loader2, RefreshCw, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import {
   Suspense,
@@ -29,6 +29,7 @@ import { SearchResult } from '@/lib/types';
 
 import CapsuleSwitch from '@/components/CapsuleSwitch';
 import PageLayout from '@/components/PageLayout';
+import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
 
 type Category = CategoryNode;
@@ -472,8 +473,6 @@ function SourceSearchPageClient() {
   return (
     <PageLayout activePath='/source-search'>
       <div className='apex-page f1-source-search-page overflow-visible'>
-        {videoError && videos.length > 0 && <p role='alert' className='text-red-500'>{videoError}</p>}
-        {(sourceError || categoryError || videoError) && <button type='button' onClick={() => window.location.reload()} className='text-red-500 underline'>重试</button>}
         {/* 页面标题 */}
         <div className='apex-page-heading f1-media-heading'>
           <h1 className='flex items-center gap-2 text-2xl font-bold text-gray-800 dark:text-gray-200'>
@@ -491,10 +490,31 @@ function SourceSearchPageClient() {
           </p>
         </div>
 
-        {/* 源选择和分类选择 */}
-        <div className='f1-source-toolbar mb-8 space-y-6'>
+        {(sourceError || categoryError || videoError) && (
+          <div
+            role='alert'
+            className='mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-900/10 dark:text-red-300'
+          >
+            <span className='min-w-0 flex-1'>
+              {videoError || categoryError || sourceError}
+            </span>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              icon={<RefreshCw aria-hidden='true' />}
+              iconPosition='start'
+              onClick={() => window.location.reload()}
+            >
+              重试
+            </ApexButton>
+          </div>
+        )}
+
+        {/* 源选择、搜索框与分类选择分组（窄屏纵向堆叠时搜索框置顶） */}
+        <div className='f1-source-toolbar f1-source-search-toolbar mb-8'>
           {/* 源选择 CapsuleSwitch */}
-          <div className='relative'>
+          <div className='f1-source-search-group f1-source-search-source-group relative'>
             <div className='flex items-center justify-between gap-3 mb-3'>
               <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
                 选择视频源
@@ -512,9 +532,9 @@ function SourceSearchPageClient() {
                     setIsSourceFilterExpanded(true);
                     sourceFilterInputRef.current?.focus();
                   }}
-                  className='flex-none w-9 h-9 flex items-center justify-center text-blue-500 hover:text-blue-600 transition-colors focus:outline-none focus-visible:outline-none'
+                  className='flex-none w-9 h-9 flex items-center justify-center text-apex-accent hover:text-apex-text transition-colors focus:outline-none focus-visible:outline-none'
                 >
-                  <Search size={18} />
+                  <Search size={18} aria-hidden='true' />
                 </button>
                 <input
                   ref={sourceFilterInputRef}
@@ -527,6 +547,7 @@ function SourceSearchPageClient() {
                     if (!sourceFilter.trim()) setIsSourceFilterExpanded(false);
                   }}
                   placeholder='过滤视频源...'
+                  aria-label='按名称过滤视频源'
                   tabIndex={isSourceFilterExpanded ? 0 : -1}
                   className={`w-full h-9 pr-3 text-sm bg-transparent border-0 focus:outline-none focus:ring-0 text-gray-700 dark:text-gray-300 placeholder:text-gray-400 dark:placeholder:text-gray-500 transition-opacity duration-300 ${
                     isSourceFilterExpanded
@@ -556,8 +577,9 @@ function SourceSearchPageClient() {
                 </span>
               </div>
             ) : (
-              <div className='flex'>
+              <div className='flex min-w-0 max-w-full'>
                 <CapsuleSwitch
+                  ariaLabel='选择视频源'
                   options={filteredApiSites.map((site) => ({
                     label: site.name,
                     value: site.key,
@@ -572,47 +594,58 @@ function SourceSearchPageClient() {
             )}
           </div>
 
-          {/* 搜索框 */}
+          {/* 搜索框（窄屏通过 CSS order 置顶） */}
           {selectedSource && (
-            <div className='relative'>
-              <form onSubmit={handleSearch}>
-                <div className='relative'>
-                  <input
-                    type='text'
-                    value={searchInputValue}
-                    onChange={(e) => setSearchInputValue(e.target.value)}
-                    placeholder='搜索视频...'
-                    className="w-full h-12 rounded-lg bg-gray-50/80 py-3 pl-4 pr-12 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-apex-accent focus:bg-white border border-gray-200/50 shadow-sm dark:bg-gray-800 dark:text-gray-300 dark:focus:bg-gray-700 dark:border-gray-700"
-                  />
-                  <button
-                    type='submit'
-                    className='absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-blue-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-gray-600 transition-colors'
-                  >
-                    <Search size={20} />
-                  </button>
-                </div>
+            <div className='f1-source-search-group f1-source-search-input-group relative'>
+              <form
+                onSubmit={handleSearch}
+                role='search'
+                aria-label='在当前视频源中搜索'
+                className='flex items-center gap-2'
+              >
+                <input
+                  type='text'
+                  value={searchInputValue}
+                  onChange={(e) => setSearchInputValue(e.target.value)}
+                  placeholder='在当前源内搜索视频...'
+                  aria-label='在当前源内搜索视频'
+                  className='min-w-0 flex-1 h-11 sm:h-12 rounded-lg bg-gray-50/80 px-4 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-apex-accent focus:bg-white border border-gray-200/50 shadow-sm dark:bg-gray-800 dark:text-gray-300 dark:focus:bg-gray-700 dark:border-gray-700'
+                />
+                <ApexButton
+                  type='submit'
+                  tone='primary'
+                  size='md'
+                  icon={<Search aria-hidden='true' />}
+                  iconPosition='start'
+                  aria-label='搜索当前视频源'
+                  className='shrink-0'
+                >
+                  <span>搜索</span>
+                </ApexButton>
               </form>
             </div>
           )}
 
           {/* 搜索结果提示和返回按钮 */}
           {viewMode === 'search' && searchKeyword && (
-            <div className='flex items-center justify-between bg-blue-50/80 dark:bg-blue-900/20 border border-blue-200/50 dark:border-blue-800/50 rounded-lg px-4 py-3'>
-              <span className='text-sm text-gray-700 dark:text-gray-300'>
-                搜索结果: <span className='font-medium'>{searchKeyword}</span>
+            <div className='f1-source-search-group flex flex-wrap items-center justify-between gap-3 rounded-lg border border-apex-accent/25 bg-apex-selected/50 px-4 py-3'>
+              <span className='min-w-0 flex-1 text-sm text-apex-text'>
+                搜索结果: <span className='font-semibold text-apex-accent'>{searchKeyword}</span>
               </span>
-              <button
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='sm'
                 onClick={handleBackToBrowse}
-                className='text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium'
               >
                 返回分类浏览
-              </button>
+              </ApexButton>
             </div>
           )}
 
           {/* 分类选择：两级源为「类型 → 分类」联动，平铺源仅显示分类 */}
           {selectedSource && viewMode === 'browse' && (
-            <div className='relative space-y-6'>
+            <div className='f1-source-search-group f1-source-search-divider relative space-y-5'>
               {isLoadingCategories && categories.length === 0 ? (
                 <div className='flex items-center justify-center h-12 bg-gray-50/80 rounded-lg border border-gray-200/50 dark:bg-gray-800 dark:border-gray-700'>
                   <Loader2 className='h-5 w-5 animate-spin text-gray-400' />
@@ -632,8 +665,9 @@ function SourceSearchPageClient() {
                     <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3'>
                       选择类型
                     </label>
-                    <div className='flex'>
+                    <div className='flex min-w-0 max-w-full'>
                       <CapsuleSwitch
+                        ariaLabel='选择视频类型'
                         options={parentCategories.map((category) => ({
                           label: category.name,
                           value: category.id,
@@ -648,8 +682,9 @@ function SourceSearchPageClient() {
                       <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3'>
                         选择分类
                       </label>
-                      <div className='flex'>
+                      <div className='flex min-w-0 max-w-full'>
                         <CapsuleSwitch
+                          ariaLabel='选择视频子分类'
                           options={subCategories.map((category) => ({
                             label: category.name,
                             value: category.id,
@@ -666,8 +701,9 @@ function SourceSearchPageClient() {
                   <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3'>
                     选择分类
                   </label>
-                  <div className='flex'>
+                  <div className='flex min-w-0 max-w-full'>
                     <CapsuleSwitch
+                      ariaLabel='选择视频分类'
                       options={categories.map((category) => ({
                         label: category.name,
                         value: category.id,
@@ -756,18 +792,32 @@ function SourceSearchPageClient() {
         )}
       </div>
 
-      {/* 置顶（返回顶部）悬浮按钮 */}
-      <button
-        onClick={scrollToTop}
-        className={`fixed bottom-20 md:bottom-6 right-6 z-[500] w-12 h-12 bg-green-500/90 hover:bg-green-500 text-white rounded-full shadow-lg backdrop-blur-sm transition-all duration-300 ease-in-out flex items-center justify-center group ${
+      {/* 置顶（返回顶部）悬浮按钮：避让移动端 56px 底栏 + 安全区 */}
+      <div
+        className={`fixed bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+16px)] md:bottom-6 right-4 md:right-6 z-[500] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
           showBackToTop
             ? 'opacity-100 translate-y-0 pointer-events-auto'
-            : 'opacity-0 translate-y-4 pointer-events-none'
+            : 'opacity-0 translate-y-3 pointer-events-none'
         }`}
-        aria-label='返回顶部'
       >
-        <ChevronUp className='w-6 h-6 transition-transform group-hover:scale-110' />
-      </button>
+        <ApexButton
+          type='button'
+          tone='primary'
+          iconOnly
+          size='lg'
+          onClick={scrollToTop}
+          tabIndex={showBackToTop ? 0 : -1}
+          aria-hidden={!showBackToTop}
+          className='group'
+          aria-label='返回顶部'
+          icon={
+            <ChevronUp
+              aria-hidden='true'
+              className='transition-transform duration-150 group-hover:-translate-y-0.5'
+            />
+          }
+        />
+      </div>
     </PageLayout>
   );
 }

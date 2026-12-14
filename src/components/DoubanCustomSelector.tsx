@@ -2,7 +2,9 @@
 
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+
+import { smoothScrollBehavior } from '@/lib/motion';
 
 interface CustomCategory {
   name: string;
@@ -40,8 +42,34 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
     width: number;
   }>({ left: 0, width: 0 });
 
-  // 二级选择器滚动容器的ref
+  // 一级与二级选择器滚动容器的ref及滚动提示状态
+  const primaryScrollContainerRef = useRef<HTMLDivElement>(null);
   const secondaryScrollContainerRef = useRef<HTMLDivElement>(null);
+  const [primaryScrollCue, setPrimaryScrollCue] = useState({
+    left: false,
+    right: false,
+  });
+  const [secondaryScrollCue, setSecondaryScrollCue] = useState({
+    left: false,
+    right: false,
+  });
+
+  const syncScrollCue = useCallback(
+    (
+      el: HTMLDivElement | null,
+      setter: React.Dispatch<
+        React.SetStateAction<{ left: boolean; right: boolean }>
+      >
+    ) => {
+      if (!el) return;
+      const left = el.scrollLeft > 4;
+      const right = el.scrollWidth - el.clientWidth - el.scrollLeft > 4;
+      setter((prev) =>
+        prev.left === left && prev.right === right ? prev : { left, right }
+      );
+    },
+    []
+  );
 
   // 根据 customCategories 生成一级选择器选项（按 type 分组，电影优先）
   const primaryOptions = React.useMemo(() => {
@@ -216,6 +244,106 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
     }
   }, [secondarySelection, secondaryOptions]);
 
+  // 监听滚动与尺寸变化，更新滚动提示与胶囊指示器
+  useEffect(() => {
+    const pScroll = primaryScrollContainerRef.current;
+    const sScroll = secondaryScrollContainerRef.current;
+    const syncAll = () => {
+      syncScrollCue(pScroll, setPrimaryScrollCue);
+      syncScrollCue(sScroll, setSecondaryScrollCue);
+      if (primaryOptions.length > 0) {
+        const pIdx = primaryOptions.findIndex(
+          (opt) => opt.value === (primarySelection || primaryOptions[0].value)
+        );
+        updateIndicatorPosition(
+          pIdx,
+          primaryContainerRef,
+          primaryButtonRefs,
+          setPrimaryIndicatorStyle
+        );
+      }
+      if (secondaryOptions.length > 0) {
+        const sIdx = secondaryOptions.findIndex(
+          (opt) =>
+            opt.value === (secondarySelection || secondaryOptions[0].value)
+        );
+        updateIndicatorPosition(
+          sIdx,
+          secondaryContainerRef,
+          secondaryButtonRefs,
+          setSecondaryIndicatorStyle
+        );
+      }
+    };
+
+    const onPrimaryScroll = () => syncScrollCue(pScroll, setPrimaryScrollCue);
+    const onSecondaryScroll = () =>
+      syncScrollCue(sScroll, setSecondaryScrollCue);
+
+    syncAll();
+    pScroll?.addEventListener('scroll', onPrimaryScroll, { passive: true });
+    sScroll?.addEventListener('scroll', onSecondaryScroll, { passive: true });
+    window.addEventListener('resize', syncAll);
+
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(syncAll);
+    if (pScroll) observer?.observe(pScroll);
+    if (sScroll) observer?.observe(sScroll);
+    if (primaryContainerRef.current)
+      observer?.observe(primaryContainerRef.current);
+    if (secondaryContainerRef.current)
+      observer?.observe(secondaryContainerRef.current);
+
+    return () => {
+      pScroll?.removeEventListener('scroll', onPrimaryScroll);
+      sScroll?.removeEventListener('scroll', onSecondaryScroll);
+      window.removeEventListener('resize', syncAll);
+      observer?.disconnect();
+    };
+  }, [
+    primaryOptions,
+    secondaryOptions,
+    primarySelection,
+    secondarySelection,
+    syncScrollCue,
+  ]);
+
+  // 选中二级项时自动将该项滚入可视区
+  useEffect(() => {
+    const el = secondaryScrollContainerRef.current;
+    if (!el) return;
+    const rafId = window.requestAnimationFrame(() => {
+      syncScrollCue(el, setSecondaryScrollCue);
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      const activeBtn = el.querySelector<HTMLElement>(
+        'button[aria-pressed="true"]'
+      );
+      if (!activeBtn) return;
+      const trackRect = el.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      const pad = 16;
+      if (
+        btnRect.left < trackRect.left + pad ||
+        btnRect.right > trackRect.right - pad
+      ) {
+        const targetLeft = Math.max(
+          0,
+          Math.min(
+            el.scrollWidth - el.clientWidth,
+            el.scrollLeft +
+              (btnRect.left - trackRect.left) -
+              el.clientWidth / 2 +
+              btnRect.width / 2
+          )
+        );
+        el.scrollTo({ left: targetLeft, behavior: smoothScrollBehavior() });
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [secondarySelection, secondaryOptions, syncScrollCue]);
+
   // 渲染胶囊式选择器
   const renderCapsuleSelector = (
     options: { label: string; value: string }[],
@@ -234,12 +362,12 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
     return (
       <div
         ref={containerRef}
-        className='relative inline-flex bg-gray-200/60 rounded-full p-0.5 sm:p-1 dark:bg-gray-700/60 backdrop-blur-sm'
+        className='relative inline-flex rounded-xl border border-apex-line bg-apex-soft p-1'
       >
-        {/* 滑动的白色背景指示器 */}
+        {/* 滑动的高对比度背景指示器 */}
         {indicatorStyle.width > 0 && (
           <div
-            className='absolute left-0 top-0.5 bottom-0.5 sm:top-1 sm:bottom-1 bg-white dark:bg-gray-500 rounded-full shadow-sm transition-[transform,width] duration-[260ms] ease-[cubic-bezier(.16,1,.3,1)]'
+            className='absolute left-0 top-1 bottom-1 rounded-lg border border-apex-accent/25 bg-apex-surface shadow-sm transition-[transform,width] duration-[240ms] ease-[cubic-bezier(.16,1,.3,1)]'
             style={{
               transform: `translateX(${indicatorStyle.left}px)`,
               width: `${indicatorStyle.width}px`,
@@ -251,15 +379,17 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
           const isActive = activeValue === option.value;
           return (
             <button
+              type='button'
               key={option.value}
               ref={(el) => {
                 buttonRefs.current[index] = el;
               }}
               onClick={() => onChange(option.value)}
-              className={`relative z-10 px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
+              aria-pressed={isActive}
+              className={`relative z-10 min-h-[36px] px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm rounded-lg transition-colors duration-150 whitespace-nowrap ${
                 isActive
-                  ? 'text-gray-900 dark:text-gray-100 cursor-default'
-                  : 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
+                  ? 'font-semibold text-apex-accent cursor-default'
+                  : 'font-medium text-apex-muted-on-soft hover:text-apex-text cursor-pointer'
               }`}
             >
               {option.label}
@@ -276,37 +406,51 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
   }
 
   return (
-    <div className='space-y-4 sm:space-y-6'>
+    <div className='f1-filter-rows'>
       {/* 两级选择器包装 */}
-      <div className='space-y-3 sm:space-y-4'>
+      <div className='f1-filter-rows'>
         {/* 一级选择器 */}
-        <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-          <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-            类型
-          </span>
-          <div className='overflow-x-auto'>
-            {renderCapsuleSelector(
-              primaryOptions,
-              primarySelection || primaryOptions[0]?.value,
-              onPrimaryChange,
-              true
-            )}
+        <div className='f1-filter-row'>
+          <span className='f1-filter-label'>类型</span>
+          <div
+            className='f1-filter-track-wrap'
+            data-has-more-left={primaryScrollCue.left ? 'true' : 'false'}
+            data-has-more-right={primaryScrollCue.right ? 'true' : 'false'}
+          >
+            <div
+              ref={primaryScrollContainerRef}
+              className='f1-filter-track scrollbar-hide'
+            >
+              {renderCapsuleSelector(
+                primaryOptions,
+                primarySelection || primaryOptions[0]?.value,
+                onPrimaryChange,
+                true
+              )}
+            </div>
           </div>
         </div>
 
         {/* 二级选择器 */}
         {secondaryOptions.length > 0 && (
-          <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
-            <span className='text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 min-w-[48px]'>
-              片单
-            </span>
-            <div ref={secondaryScrollContainerRef} className='overflow-x-auto'>
-              {renderCapsuleSelector(
-                secondaryOptions,
-                secondarySelection || secondaryOptions[0]?.value,
-                onSecondaryChange,
-                false
-              )}
+          <div className='f1-filter-row'>
+            <span className='f1-filter-label'>片单</span>
+            <div
+              className='f1-filter-track-wrap'
+              data-has-more-left={secondaryScrollCue.left ? 'true' : 'false'}
+              data-has-more-right={secondaryScrollCue.right ? 'true' : 'false'}
+            >
+              <div
+                ref={secondaryScrollContainerRef}
+                className='f1-filter-track scrollbar-hide'
+              >
+                {renderCapsuleSelector(
+                  secondaryOptions,
+                  secondarySelection || secondaryOptions[0]?.value,
+                  onSecondaryChange,
+                  false
+                )}
+              </div>
             </div>
           </div>
         )}

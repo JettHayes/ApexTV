@@ -190,6 +190,18 @@ export default function TVRemotePanel({
     }
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !mounted) return null;
 
   return createPortal(
@@ -201,17 +213,22 @@ export default function TVRemotePanel({
         onWheel={(e) => e.preventDefault()}
         style={{ touchAction: 'none' }}
       />
-      <div className='ptv-dialog ptv-remote-panel ptv-modal-in fixed inset-x-3 top-1/2 z-[1001] mx-auto max-h-[94vh] max-w-md -translate-y-1/2 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-black/30 dark:border-white/10 dark:bg-slate-950'>
+      <div
+        role='dialog'
+        aria-modal='true'
+        aria-label='电视遥控器'
+        className='ptv-dialog ptv-remote-panel ptv-modal-in fixed inset-x-3 top-1/2 z-[1001] mx-auto max-h-[min(92dvh,780px)] max-w-md -translate-y-1/2 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-black/30 dark:border-white/10 dark:bg-slate-950'
+      >
         <div
-          className='max-h-[94vh] overflow-y-auto p-5'
+          className='max-h-[min(92dvh,780px)] overflow-y-auto p-4 sm:p-5'
           data-panel-content
           onTouchMove={(e) => e.stopPropagation()}
           style={{ touchAction: 'auto' }}
         >
           <div className='mb-4 flex items-start justify-between gap-4'>
-            <div>
+            <div className='min-w-0'>
               <div className='inline-flex items-center gap-2 rounded-full bg-apex-selected px-3 py-1 text-xs font-bold tracking-wider text-apex-accent'>
-                <Power className='h-4 w-4' />
+                <Power className='h-4 w-4' aria-hidden='true' />
                 TV REMOTE
               </div>
               <h3 className='mt-3 text-2xl font-black text-apex-text'>
@@ -221,7 +238,7 @@ export default function TVRemotePanel({
             <button
               type='button'
               onClick={onClose}
-              className='flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-apex-muted transition hover:bg-apex-soft hover:text-apex-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent'
+              className='flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-apex-muted transition hover:bg-apex-soft hover:text-apex-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent'
               aria-label='关闭遥控器'
             >
               <X className='h-5 w-5' />
@@ -231,13 +248,13 @@ export default function TVRemotePanel({
           <div className='mb-4 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.04]'>
             <div className='mb-2 flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 text-sm font-black text-slate-700 dark:text-slate-200'>
-                <Monitor className='h-4 w-4' />
+                <Monitor className='h-4 w-4' aria-hidden='true' />
                 在线电视端
               </div>
               <button
                 type='button'
                 onClick={() => loadDevices()}
-                className='flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-500 transition hover:bg-white hover:text-slate-950 dark:hover:bg-white/10 dark:hover:text-white'
+                className='flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-slate-500 transition hover:bg-white hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent dark:hover:bg-white/10 dark:hover:text-white'
                 aria-label='刷新电视端列表'
               >
                 {loading ? (
@@ -340,15 +357,15 @@ export default function TVRemotePanel({
               <button
                 type='button'
                 onClick={() => sendText('replace')}
-                className='col-span-2 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-apex-action px-3 py-2 text-sm font-bold text-apex-action-ink transition hover:bg-apex-action-hover'
+                className='col-span-2 inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-apex-action px-3 py-2 text-sm font-bold text-apex-action-ink transition hover:bg-apex-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent'
               >
-                <Send className='h-4 w-4' />
+                <Send className='h-4 w-4' aria-hidden='true' />
                 发送
               </button>
               <button
                 type='button'
                 onClick={() => sendText('backspace', '')}
-                className='cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-300 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200'
+                className='min-h-[44px] cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent dark:border-white/10 dark:bg-slate-900 dark:text-slate-200'
               >
                 退格
               </button>
@@ -358,7 +375,7 @@ export default function TVRemotePanel({
                   setText('');
                   sendText('clear', '');
                 }}
-                className='cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-300 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200'
+                className='min-h-[44px] cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent dark:border-white/10 dark:bg-slate-900 dark:text-slate-200'
               >
                 清空
               </button>

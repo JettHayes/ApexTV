@@ -34,7 +34,6 @@ import {
 import {
   BOOK_COVER_LIFT,
   BOOK_SPINE_OVERLAY,
-  LIBRARY_BUTTON,
   LIBRARY_FOCUS,
   LIBRARY_GHOST_BUTTON,
   LIBRARY_MUTED,
@@ -46,6 +45,7 @@ import {
   LIBRARY_TEXT,
 } from '@/components/media/library';
 import ProxyImage from '@/components/ProxyImage';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 const PANEL_CLASS = cn(LIBRARY_PANEL, 'p-6');
 
@@ -328,42 +328,72 @@ export default function MangaDetailPage() {
               {detail.description}
             </p>
           )}
-          <div className='f1-reading-detail-actions flex flex-wrap gap-3'>
-            {chapters[0] && (
-              <Link href={chapterHref(chapters[0])} className={LIBRARY_BUTTON}>
-                <BookOpen className='h-4 w-4' />
-                开始阅读
-              </Link>
-            )}
-            {currentRecord && (
-              <Link
-                href={mangaRecordReadHref(currentRecord, returnTo)}
-                className={LIBRARY_GHOST_BUTTON}
+          <div className='f1-reading-detail-actions flex flex-wrap items-center gap-2.5'>
+            {currentRecord ? (
+              <ApexButton
+                tone='primary'
+                size='md'
+                touchExpand
+                asChild
+                icon={<Clock3 aria-hidden='true' />}
+                iconPosition='start'
               >
-                <Clock3 className='h-4 w-4' />
-                继续阅读 第 {currentRecord.pageIndex + 1}/
-                {currentRecord.pageCount} 页
-              </Link>
-            )}
-            <button
-              type='button'
-              onClick={() => void toggleShelf().catch((err) => { reportAppError(err, '更新漫画书架'); setError(formatAppError(err, '更新漫画书架')); })}
+                <Link href={mangaRecordReadHref(currentRecord, returnTo)}>
+                  继续阅读 第 {currentRecord.pageIndex + 1}/
+                  {currentRecord.pageCount} 页
+                </Link>
+              </ApexButton>
+            ) : chapters[0] ? (
+              <ApexButton
+                tone='primary'
+                size='md'
+                touchExpand
+                asChild
+                icon={<BookOpen aria-hidden='true' />}
+                iconPosition='start'
+              >
+                <Link href={chapterHref(chapters[0])}>开始阅读</Link>
+              </ApexButton>
+            ) : null}
+            {currentRecord && chapters[0] ? (
+              <ApexButton
+                tone='surface'
+                size='md'
+                touchExpand
+                asChild
+                icon={<BookOpen aria-hidden='true' />}
+                iconPosition='start'
+              >
+                <Link href={chapterHref(chapters[0])}>开始阅读</Link>
+              </ApexButton>
+            ) : null}
+            <ApexButton
+              tone='surface'
+              size='md'
+              touchExpand
+              onClick={() =>
+                void toggleShelf().catch((err) => {
+                  reportAppError(err, '更新漫画书架');
+                  setError(formatAppError(err, '更新漫画书架'));
+                })
+              }
               aria-pressed={Boolean(shelf[key])}
-              className={cn(
-                LIBRARY_FOCUS,
-                'inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-medium transition-colors duration-200',
+              icon={
+                shelf[key] ? (
+                  <BookmarkCheck aria-hidden='true' />
+                ) : (
+                  <BookmarkPlus aria-hidden='true' />
+                )
+              }
+              iconPosition='start'
+              className={
                 shelf[key]
-                  ? 'border-transparent bg-library-ochre-tint text-library-ochre hover:bg-library-ochre-tint/70 dark:bg-library-night-ochre-tint dark:text-library-night-ochre dark:hover:bg-library-night-ochre-tint/70'
-                  : 'border-library-edge text-library-ink hover:border-library-ochre hover:text-library-ochre dark:border-library-night-edge dark:text-library-night-ink dark:hover:border-library-night-ochre dark:hover:text-library-night-ochre'
-              )}
+                  ? 'border-[var(--ptv-accent)]/40 text-[var(--ptv-accent)]'
+                  : undefined
+              }
             >
-              {shelf[key] ? (
-                <BookmarkCheck className='h-4 w-4' />
-              ) : (
-                <BookmarkPlus className='h-4 w-4' />
-              )}
               {shelf[key] ? '移出书架' : '加入书架'}
-            </button>
+            </ApexButton>
           </div>
         </div>
       </div>
@@ -387,7 +417,7 @@ export default function MangaDetailPage() {
             type='button'
             onClick={() => setDescOrder((prev) => !prev)}
             aria-pressed={descOrder}
-            className={cn(LIBRARY_GHOST_BUTTON, 'gap-1.5 px-3 py-2 text-xs')}
+            className={cn(LIBRARY_GHOST_BUTTON, 'min-h-10 gap-1.5 px-3 py-2 text-xs')}
           >
             {descOrder ? (
               <ArrowDownWideNarrow className='h-4 w-4' />
@@ -416,8 +446,10 @@ export default function MangaDetailPage() {
               <Link
                 key={chapter.id}
                 href={chapterHref(chapter)}
+                data-active={active ? 'true' : undefined}
+                aria-current={active ? 'location' : undefined}
                 className={cn(
-                  'rounded-md border px-4 py-3 text-sm transition-colors duration-200',
+                  'min-h-[44px] rounded-md border px-4 py-3 text-sm transition-colors duration-200',
                   LIBRARY_FOCUS,
                   active
                     ? LIBRARY_ROW_ACTIVE
@@ -427,15 +459,29 @@ export default function MangaDetailPage() {
                       )
                 )}
               >
-                <div className='flex items-center justify-between gap-3'>
-                  <div className={cn('font-medium', LIBRARY_TEXT)}>
+                <div className='flex items-start justify-between gap-3'>
+                  <div
+                    className={cn(
+                      'min-w-0 break-words font-medium leading-snug',
+                      active
+                        ? 'text-library-ochre dark:text-library-night-ochre'
+                        : LIBRARY_TEXT
+                    )}
+                  >
                     {chapter.name}
                   </div>
-                  {isNewChapter && (
-                    <span className='shrink-0 rounded-sm bg-library-ochre px-1.5 py-0.5 text-[11px] font-medium text-library-chip'>
-                      更新
-                    </span>
-                  )}
+                  <div className='flex shrink-0 items-center gap-1.5'>
+                    {active && (
+                      <span className='rounded-sm bg-library-ochre/15 px-1.5 py-0.5 text-[11px] font-medium text-library-ochre dark:bg-library-night-ochre/20 dark:text-library-night-ochre'>
+                        当前阅读
+                      </span>
+                    )}
+                    {isNewChapter && (
+                      <span className='rounded-sm bg-library-ochre px-1.5 py-0.5 text-[11px] font-medium text-library-chip'>
+                        更新
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className={cn('mt-1 text-xs', LIBRARY_MUTED)}>
                   {[meta, progress].filter(Boolean).join(' · ')}

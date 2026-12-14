@@ -48,6 +48,8 @@ import {
   saveLibraryList,
 } from '@/lib/personal-library.client';
 
+import { ApexButton } from '@/components/ui/ApexButton';
+
 import LibraryPoster from './LibraryPoster';
 import OrganizeVideoDialog from './OrganizeVideoDialog';
 import PageLayout from './PageLayout';
@@ -217,26 +219,30 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
             <p>{current.intro}</p>
           </div>
           {current.id === 'favorites' && (
-            <button
-              className='my-button'
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              icon={<FolderPlus size={17} aria-hidden='true' />}
+              iconPosition='start'
               onClick={() => {
                 setShowListForm((value) => !value);
                 setListName('');
                 setListError('');
               }}
             >
-              <FolderPlus size={17} />
               新建片单
-            </button>
+            </ApexButton>
           )}
         </header>
         {current.id === 'favorites' && library.lists.length > 0 && (
           <div className='my-collections'>
-            <button aria-pressed={!list} onClick={() => setList('')}>
+            <button type='button' aria-pressed={!list} onClick={() => setList('')}>
               全部收藏 <span>{Object.keys(favorites).length}</span>
             </button>
             {library.lists.map((item) => (
               <button
+                type='button'
                 key={item.id}
                 aria-pressed={list === item.id}
                 onClick={() => setList(item.id)}
@@ -257,6 +263,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
           <div className='my-active-list'>
             <h2>{activeList.name}</h2>
             <button
+              type='button'
               className='my-text-button'
               onClick={() => {
                 setListName(activeList.name);
@@ -272,6 +279,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
               重命名
             </button>
             <button
+              type='button'
               className='my-text-button my-danger'
               onClick={() =>
                 setConfirm({
@@ -308,6 +316,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
             />
             {query && (
               <button
+                type='button'
                 className='my-icon-button'
                 aria-label='清除搜索'
                 onClick={() => setQuery('')}
@@ -355,6 +364,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
           </span>
           {items.length > 0 && !list && current.id !== 'watch-later' && (
             <button
+              type='button'
               className='my-text-button my-danger'
               disabled={busy}
               onClick={() =>
@@ -380,16 +390,17 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
         </div>
         {error && (
           <div role='alert' className='my-error'>
-            {error}
-            <button className='my-text-button' onClick={reload}>
+            <span>{error}</span>
+            <ApexButton type='button' tone='surface' size='sm' onClick={reload}>
               重试
-            </button>
+            </ApexButton>
           </div>
         )}
         {notice && (
           <p key={notice} className='my-notice ptv-fade-in' role='status'>
             {notice}
             <button
+              type='button'
               className='my-icon-button'
               aria-label='关闭提示'
               onClick={() => setNotice('')}
@@ -428,14 +439,17 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                 ? '在影片卡片或播放页中选择“整理影片”，设置观看状态或加入片单。'
                 : '搜索影片，开始播放或添加收藏。'}
             </p>
-            <Link
-              className='my-button my-primary'
-              href='/search'
-              prefetch={false}
+            <ApexButton
+              asChild
+              tone='primary'
+              size='md'
+              icon={<Search size={16} aria-hidden='true' />}
+              iconPosition='start'
             >
-              <Search size={16} />
-              去找影片
-            </Link>
+              <Link href='/search' prefetch={false}>
+                去找影片
+              </Link>
+            </ApexButton>
           </div>
         ) : (
           Object.entries(groups).map(([date, group]) => (
@@ -487,6 +501,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                           {item.title}
                         </Link>
                         <button
+                          type='button'
                           className='my-icon-button'
                           aria-label={'整理 ' + item.title}
                           onClick={() => setEditing(item)}
@@ -519,6 +534,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                       {current.id === 'history' && <Link className='my-history-resume' href={libraryPlaybackUrl(item, item.record)} prefetch={false} aria-label={'继续播放 ' + item.title}><Play size={17} fill='currentColor' /></Link>}
                       <div className='my-card-actions'>
                         <button
+                          type='button'
                           className='my-text-button'
                           disabled={busy || item.source === 'discovery'}
                           aria-pressed={favorited}
@@ -554,6 +570,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                         </button>
                         {current.id === 'history' ? (
                           <button
+                            type='button'
                             className='my-text-button'
                             onClick={() =>
                               setConfirm({
@@ -568,6 +585,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                         ) : (
                           entry && (
                             <button
+                              type='button'
                               className='my-text-button'
                               onClick={() =>
                                 setConfirm({
@@ -594,6 +612,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
         {totalPages > 1 && (
           <nav className='my-pagination' aria-label='个人内容分页'>
             <button
+              type='button'
               className='my-button'
               disabled={safePage === 1}
               onClick={() => setPage(safePage - 1)}
@@ -605,6 +624,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
               {safePage} / {totalPages}
             </span>
             <button
+              type='button'
               className='my-button'
               disabled={safePage === totalPages}
               onClick={() => setPage(safePage + 1)}
@@ -698,21 +718,23 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                 </p>
               )}
               <footer>
-                <button
+                <ApexButton
                   type='button'
-                  className='my-button'
+                  tone='surface'
+                  size='md'
                   disabled={busy}
                   onClick={() => setShowListForm(false)}
                 >
                   取消
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
                   type='submit'
-                  className='my-button my-primary'
+                  tone='primary'
+                  size='md'
                   disabled={busy || !listName.trim()}
                 >
                   {busy ? '正在创建…' : '创建片单'}
-                </button>
+                </ApexButton>
               </footer>
             </form>
           </DialogPanel>
@@ -739,15 +761,19 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
               />
             )}
             <div className='my-confirm-actions'>
-              <button
-                className='my-button'
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='md'
                 disabled={busy}
                 onClick={() => setConfirm(null)}
               >
                 取消
-              </button>
-              <button
-                className='my-button my-primary'
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='md'
                 disabled={busy}
                 onClick={() => {
                   if (confirm) {
@@ -762,7 +788,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                 }}
               >
                 {busy ? '正在处理…' : '确认'}
-              </button>
+              </ApexButton>
             </div>
           </DialogPanel>
         </div>

@@ -17,7 +17,8 @@ import {
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
-import { GlassButton, GlassTabs } from '@/components/liquid-glass';
+import { GlassTabs } from '@/components/liquid-glass';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { reportAppError } from '@/lib/app-error';
 import { getDoubanCategories, getDoubanRecommends } from '@/lib/douban.client';
 import { readLocalSetting } from '@/lib/local-settings';
@@ -387,11 +388,11 @@ export default function SearchDiscovery({
             })}
           </div>
           {aiEnabled && (
-            <GlassButton
+            <ApexButton
               asChild
-              material='tinted'
+              tone='primary'
               size='md'
-              className='f1-discovery-ai-cta w-full !justify-between bg-apex-action text-apex-action-ink'
+              className='f1-discovery-ai-cta w-full !justify-between'
             >
               <Link href='/?action=ai-chat'>
                 <span className='f1-discovery-ai-lead'>
@@ -400,7 +401,7 @@ export default function SearchDiscovery({
                 </span>
                 <ArrowUpRight aria-hidden='true' />
               </Link>
-            </GlassButton>
+            </ApexButton>
           )}
         </div>
       </section>
@@ -425,19 +426,25 @@ export default function SearchDiscovery({
               </h2>
             </div>
             {availableCategories.length > 1 ? (
-              <GlassTabs<DiscoveryTab>
-                size='sm'
-                aria-label='发现分类'
-                value={activeTab}
-                onValueChange={setActiveTab}
-                options={[
-                  { value: 'all', label: '全部' },
-                  ...availableCategories.map((kind) => ({
-                    value: kind as DiscoveryTab,
-                    label: CATEGORY_META[kind].label,
-                  })),
-                ]}
-              />
+              <div
+                className='inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-hide px-1 -mx-1 py-1.5 -my-1.5'
+                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+              >
+                <GlassTabs<DiscoveryTab>
+                  size='sm'
+                  aria-label='发现分类'
+                  value={activeTab}
+                  onValueChange={setActiveTab}
+                  className='shrink-0'
+                  options={[
+                    { value: 'all', label: '全部' },
+                    ...availableCategories.map((kind) => ({
+                      value: kind as DiscoveryTab,
+                      label: CATEGORY_META[kind].label,
+                    })),
+                  ]}
+                />
+              </div>
             ) : (
               <span>从热门片名开始</span>
             )}
@@ -579,11 +586,11 @@ export default function SearchDiscovery({
             </div>
 
             {aiEnabled && (
-              <GlassButton
+              <ApexButton
                 asChild
-                material='tinted'
+                tone='primary'
                 size='md'
-                className='f1-discovery-ai-cta w-full !justify-between bg-apex-action text-apex-action-ink'
+                className='f1-discovery-ai-cta w-full !justify-between'
               >
                 <Link href='/?action=ai-chat'>
                   <span className='f1-discovery-ai-lead'>
@@ -592,7 +599,7 @@ export default function SearchDiscovery({
                   </span>
                   <ArrowUpRight aria-hidden='true' />
                 </Link>
-              </GlassButton>
+              </ApexButton>
             )}
           </div>
         </aside>

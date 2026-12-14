@@ -3,11 +3,13 @@
 import { readJsonResponse } from '@/lib/app-error';
 
 
+import { ArrowLeft, Disc3, FileText, LogOut, Volume2, VolumeX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 
 import { smoothScrollBehavior } from '@/lib/motion';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { useWatchRoomContext } from '@/components/WatchRoomProvider';
 import type { MusicQueueItem, MusicSyncState } from '@/types/watch-room';
 
@@ -92,11 +94,13 @@ function formatTime(time: number) {
 }
 
 function AudioSpectrumCanvas({
-  bars,
+  analyserRef,
+  isPlaying,
   compact = false,
   volume = SPECTRUM_REFERENCE_VOLUME,
 }: {
-  bars: number[];
+  analyserRef: RefObject<AnalyserNode | null>;
+  isPlaying: boolean;
   compact?: boolean;
   volume?: number;
 }) {
@@ -105,13 +109,22 @@ function AudioSpectrumCanvas({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const spectrumColor = getComputedStyle(canvas).getPropertyValue('--ptv-action').trim();
+    const spectrumColor = getComputedStyle(canvas).getPropertyValue('--ptv-action').trim() || '#3291ff';
+    const bars = new Float32Array(SPECTRUM_BIN_COUNT);
+    bars.fill(SPECTRUM_IDLE_LEVEL);
+    let freqData: Uint8Array<ArrayBuffer> | null = null;
+    let rafId: number | null = null;
+    let lastFrameTime = 0;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     const draw = () => {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
 
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(rect.width * dpr);
       const height = Math.round(rect.height * dpr);
 
@@ -167,11 +180,65 @@ function AudioSpectrumCanvas({
       }
     };
 
+    const tick = (now: number) => {
+      if (document.hidden || !isPlaying || prefersReducedMotion) {
+        rafId = null;
+        return;
+      }
+
+      // Throttle to ~30fps to avoid competing with glass compositing
+      if (now - lastFrameTime >= 33) {
+        lastFrameTime = now;
+        const analyser = analyserRef.current;
+        if (analyser) {
+          if (!freqData || freqData.length !== analyser.frequencyBinCount) {
+            freqData = new Uint8Array(analyser.frequencyBinCount);
+          }
+          analyser.getByteFrequencyData(freqData);
+          for (let index = 0; index < SPECTRUM_BIN_COUNT; index++) {
+            const start = Math.floor((index / SPECTRUM_BIN_COUNT) * freqData.length);
+            const end = Math.max(start + 1, Math.floor(((index + 1) / SPECTRUM_BIN_COUNT) * freqData.length));
+            let total = 0;
+            for (let i = start; i < end; i++) total += freqData[i] || 0;
+            bars[index] = Math.max(SPECTRUM_IDLE_LEVEL, Math.min(1, total / Math.max(1, end - start) / 255));
+          }
+        } else {
+          bars.fill(SPECTRUM_IDLE_LEVEL);
+        }
+        draw();
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (rafId !== null || document.hidden || !isPlaying || prefersReducedMotion) return;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else {
+        startLoop();
+      }
+    };
+
     draw();
+    startLoop();
+
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
-    return () => observer.disconnect();
-  }, [bars, compact, volume]);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [analyserRef, compact, isPlaying, volume]);
 
   return (
     <div className={`relative w-full overflow-hidden ${compact ? 'h-6' : 'h-8'}`} aria-hidden="true">
@@ -228,12 +295,11 @@ function VinylTurntable({ song, isPlaying }: { song: MusicQueueItem; isPlaying: 
 export default function WatchRoomMusicPage() {
   const router = useRouter();
   const watchRoom = useWatchRoomContext();
-  const { currentRoom, isOwner, socket } = watchRoom;
+  const { currentRoom, isOwner, socket, leaveRoom } = watchRoom;
   const audioRef = useRef<HTMLAudioElement>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
-  const frameRef = useRef<number | null>(null);
   const lastSongKeyRef = useRef('');
   const volumeRef = useRef(100);
   const playbackRequestIdRef = useRef(0);
@@ -254,7 +320,6 @@ export default function WatchRoomMusicPage() {
   const [isDark, setIsDark] = useState(true);
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [mobilePanel, setMobilePanel] = useState<'cover' | 'lyrics'>('cover');
-  const [bars, setBars] = useState<number[]>(() => Array.from({ length: SPECTRUM_BIN_COUNT }, () => SPECTRUM_IDLE_LEVEL));
 
   useEffect(() => {
     const nextState =
@@ -483,28 +548,16 @@ export default function WatchRoomMusicPage() {
   }, []);
 
   useEffect(() => {
-    const tick = () => {
-      const analyser = analyserRef.current;
-      if (analyser) {
-        const data = new Uint8Array(analyser.frequencyBinCount);
-        analyser.getByteFrequencyData(data);
-        setBars(Array.from({ length: SPECTRUM_BIN_COUNT }, (_, index) => {
-          const start = Math.floor((index / SPECTRUM_BIN_COUNT) * data.length);
-          const end = Math.max(start + 1, Math.floor(((index + 1) / SPECTRUM_BIN_COUNT) * data.length));
-          let total = 0;
-          for (let i = start; i < end; i++) total += data[i] || 0;
-          return Math.max(SPECTRUM_IDLE_LEVEL, Math.min(1, total / Math.max(1, end - start) / 255));
-        }));
-      }
-      frameRef.current = window.requestAnimationFrame(tick);
-    };
-
-    frameRef.current = window.requestAnimationFrame(tick);
     return () => {
-      if (frameRef.current) window.cancelAnimationFrame(frameRef.current);
       audioContextRef.current?.close().catch(() => undefined);
     };
   }, []);
+
+  const handleLeaveRoom = () => {
+    audioRef.current?.pause();
+    leaveRoom();
+    router.push('/watch-room');
+  };
 
   const activate = async () => {
     setNeedsActivation(false);
@@ -543,26 +596,49 @@ export default function WatchRoomMusicPage() {
       <div className={`absolute inset-0 ${isDark ? 'bg-zinc-950/80' : 'bg-white/75'}`} />
 
       <section className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col px-5 py-6">
-        <div className={`f1-shared-listening-header mb-4 flex items-center justify-between gap-4 text-sm ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>
-          <button
-            onClick={() => router.push('/watch-room')}
-            className={`rounded-md border px-3 py-2 transition-colors ${isDark ? 'border-white/10 text-zinc-300 hover:bg-white/10' : 'border-zinc-200 text-zinc-700 hover:bg-zinc-100'}`}
-          >
-            返回观影室
-          </button>
-          <div className="f1-shared-listening-title"><span>一起听</span><h1>{currentRoom?.name || '音乐房间'}</h1></div>
-        </div>
+        <header className={`f1-shared-listening-header mb-4 flex flex-wrap items-center justify-between gap-3 text-sm ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>
+          <div className="f1-shared-listening-actions flex shrink-0 items-center gap-2">
+            <ApexButton
+              type="button"
+              tone="surface"
+              size="sm"
+              pull={false}
+              onClick={() => router.push('/watch-room')}
+              className="rounded-lg"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">返回观影室</span>
+              <span className="sm:hidden">返回</span>
+            </ApexButton>
+            <ApexButton
+              type="button"
+              tone="surface"
+              size="sm"
+              pull={false}
+              onClick={handleLeaveRoom}
+              className="rounded-lg"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              离开房间
+            </ApexButton>
+          </div>
+          <div className="f1-shared-listening-title min-w-0 flex-1">
+            <span>一起听</span>
+            <h1 title={currentRoom?.name || '音乐房间'}>{currentRoom?.name || '音乐房间'}</h1>
+          </div>
+        </header>
 
         {song ? (
           <>
             <div className="md:hidden">
               <div className="mx-auto flex w-full max-w-[430px] flex-col gap-3">
-                <div ref={mobileVolumeControlRef} className={`rounded-2xl border px-3 py-3 ${isDark ? 'border-white/10 bg-black/20' : 'border-zinc-200 bg-white/80 shadow-sm'}`}>
+                <div ref={mobileVolumeControlRef} className={`f1-shared-listening-mobile-bar rounded-2xl border px-3 py-3 ${isDark ? 'border-white/10 bg-black/20' : 'border-zinc-200 bg-white/80 shadow-sm'}`}>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setMobilePanel(showCoverPanel ? 'lyrics' : 'cover')}
-                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                      className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left"
+                      aria-label={showCoverPanel ? '切换到歌词视图' : '切换到封面视图'}
                     >
                       <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-zinc-800">
                         {song.pic ? (
@@ -571,36 +647,75 @@ export default function WatchRoomMusicPage() {
                           <div className="flex h-full w-full items-center justify-center text-base text-zinc-500">♪</div>
                         )}
                       </div>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-semibold">{song.name}</div>
-                        <div className={`truncate text-xs ${isDark ? 'text-zinc-500' : 'text-zinc-600'}`}>{song.artist}</div>
+                        <div className={`truncate text-xs ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>{song.artist}</div>
                       </div>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowVolumeSlider((prev) => !prev)}
-                      className={`relative shrink-0 transition-colors ${isDark ? 'text-zinc-400 hover:text-white' : 'text-zinc-600 hover:text-zinc-900'}`}
-                      title="音量"
-                    >
-                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clipRule="evenodd" />
-                      </svg>
-                      <div className={`absolute right-0 top-6 z-20 transition-opacity ${showVolumeSlider ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-                        <div className={`rounded-lg border p-3 shadow-xl ${isDark ? 'border-white/10 bg-zinc-900/95' : 'border-zinc-200 bg-white'}`}>
+                    <div className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setShowVolumeSlider((prev) => !prev)}
+                        className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
+                          isDark
+                            ? 'border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white'
+                            : 'border-zinc-200 bg-zinc-100/80 text-zinc-700 hover:bg-zinc-200/80 hover:text-zinc-900'
+                        }`}
+                        title="调节音量"
+                        aria-label="调节音量"
+                        aria-expanded={showVolumeSlider}
+                      >
+                        {volume === 0 ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                      </button>
+                      <div className={`absolute right-0 top-full mt-2 z-30 transition-opacity ${showVolumeSlider ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+                        <div className={`rounded-xl border p-3 shadow-xl ${isDark ? 'border-white/10 bg-zinc-900/95' : 'border-zinc-200 bg-white'}`}>
                           <div className="flex flex-col items-center gap-2">
-                            <span className={`text-xs font-mono ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>{volume}</span>
+                            <span className={`text-xs font-mono tabular-nums ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`}>{volume}%</span>
                             <input
                               type="range"
                               min={0}
                               max={100}
                               value={volume}
                               onChange={(e) => setVolume(Number(e.target.value))}
-                              className="h-24 w-2 cursor-pointer appearance-none rounded-full accent-emerald-400"
+                              aria-label="音量大小"
+                              className="h-24 w-2 cursor-pointer appearance-none rounded-full accent-[var(--ptv-accent)]"
                               style={{ writingMode: 'vertical-lr', WebkitAppearance: 'slider-vertical' }}
                             />
                           </div>
                         </div>
                       </div>
+                    </div>
+                  </div>
+                  <div className="f1-shared-listening-mobile-switch mt-2.5 grid grid-cols-2 gap-2" role="group" aria-label="手机视图切换">
+                    <button
+                      type="button"
+                      aria-pressed={showCoverPanel}
+                      onClick={() => setMobilePanel('cover')}
+                      className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors ${
+                        showCoverPanel
+                          ? 'border-apex-accent bg-apex-selected text-apex-accent'
+                          : isDark
+                            ? 'border-white/10 bg-white/5 text-zinc-400 hover:text-white'
+                            : 'border-zinc-200 bg-zinc-100/70 text-zinc-600 hover:text-zinc-900'
+                      }`}
+                    >
+                      <Disc3 className="h-3.5 w-3.5" aria-hidden="true" />
+                      封面
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={showLyricsPanel}
+                      onClick={() => setMobilePanel('lyrics')}
+                      className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors ${
+                        showLyricsPanel
+                          ? 'border-apex-accent bg-apex-selected text-apex-accent'
+                          : isDark
+                            ? 'border-white/10 bg-white/5 text-zinc-400 hover:text-white'
+                            : 'border-zinc-200 bg-zinc-100/70 text-zinc-600 hover:text-zinc-900'
+                      }`}
+                    >
+                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                      歌词
                     </button>
                   </div>
                 </div>
@@ -608,8 +723,8 @@ export default function WatchRoomMusicPage() {
                 {showCoverPanel ? (
                   <div className={`rounded-2xl border px-4 py-4 ${isDark ? 'border-white/10 bg-black/20' : 'border-zinc-200 bg-white/80 shadow-sm'}`}>
                     <div className="flex flex-col gap-4">
-                      <VinylTurntable song={song} isPlaying={Boolean(state?.isPlaying)} />
-                      <AudioSpectrumCanvas bars={bars} compact volume={volume} />
+                      <VinylTurntable song={song} isPlaying={isPlaying} />
+                      <AudioSpectrumCanvas analyserRef={analyserRef} isPlaying={isPlaying && !needsActivation} compact volume={volume} />
                       <div className="flex items-center gap-2 text-xs tabular-nums">
                         <span className={`w-10 ${isDark ? 'text-zinc-500' : 'text-zinc-600'}`}>{formatTime(currentTime)}</span>
                         <div className={`relative h-1.5 flex-1 overflow-hidden rounded-full ${isDark ? 'bg-white/10' : 'bg-zinc-200'}`}>
@@ -620,11 +735,11 @@ export default function WatchRoomMusicPage() {
                     </div>
                   </div>
                 ) : (
-                <div
-                  ref={mobileLyricsContainerRef}
-                  className={`rounded-2xl border px-4 py-4 ${isDark ? 'border-white/10 bg-black/20' : 'border-zinc-200 bg-white/80 shadow-sm'}`}
-                >
-                    <div className="max-h-[64vh] overflow-y-auto overflow-x-hidden px-1">
+                  <div
+                    ref={mobileLyricsContainerRef}
+                    className={`rounded-2xl border px-4 py-4 ${isDark ? 'border-white/10 bg-black/20' : 'border-zinc-200 bg-white/80 shadow-sm'}`}
+                  >
+                    <div className="max-h-[58dvh] overflow-y-auto overflow-x-hidden overscroll-contain px-1">
                       {lyrics.length > 0 ? (
                         <div className="space-y-3">
                           {lyrics.map((line, index) => (
@@ -645,11 +760,11 @@ export default function WatchRoomMusicPage() {
                           ))}
                         </div>
                       ) : (
-                        <div className={`flex min-h-[48vh] items-center justify-center ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>暂无歌词</div>
+                        <div className={`flex min-h-[44dvh] items-center justify-center ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>暂无歌词</div>
                       )}
                     </div>
                     <div className="mt-3">
-                      <AudioSpectrumCanvas bars={bars} compact volume={volume} />
+                      <AudioSpectrumCanvas analyserRef={analyserRef} isPlaying={isPlaying && !needsActivation} compact volume={volume} />
                     </div>
                     <div className="mt-4 flex items-center gap-2 text-xs tabular-nums">
                       <span className={`w-10 ${isDark ? 'text-zinc-500' : 'text-zinc-600'}`}>{formatTime(currentTime)}</span>
@@ -664,38 +779,43 @@ export default function WatchRoomMusicPage() {
             </div>
 
             <div className="f1-shared-listening-stage hidden md:grid flex-1 gap-4">
-              <div className={`${showCoverPanel ? 'block' : 'hidden'} min-w-0 md:block`}>
-                  <div ref={desktopVolumeControlRef} className={`f1-shared-listening-record rounded-lg border p-4 md:p-6 ${isDark ? 'border-white/10 bg-black/20' : 'border-zinc-200 bg-white/80 shadow-sm'}`}>
-                  <div className="relative">
+              <div className="min-w-0">
+                <div ref={desktopVolumeControlRef} className={`f1-shared-listening-record rounded-lg border p-4 md:p-6 ${isDark ? 'border-white/10 bg-black/20' : 'border-zinc-200 bg-white/80 shadow-sm'}`}>
+                  <div className="relative flex justify-end">
                     <button
                       type="button"
                       onClick={() => setShowVolumeSlider((prev) => !prev)}
-                      className={`absolute right-0 top-0 z-10 shrink-0 transition-colors ${isDark ? 'text-zinc-400 hover:text-white' : 'text-zinc-600 hover:text-zinc-900'}`}
-                      title="音量"
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
+                        isDark
+                          ? 'border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white'
+                          : 'border-zinc-200 bg-zinc-100/80 text-zinc-700 hover:bg-zinc-200/80 hover:text-zinc-900'
+                      }`}
+                      title="调节音量"
+                      aria-label="调节音量"
+                      aria-expanded={showVolumeSlider}
                     >
-                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clipRule="evenodd" />
-                      </svg>
+                      {volume === 0 ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
                     </button>
-                    <div className={`absolute right-0 top-6 z-20 transition-opacity ${showVolumeSlider ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-                      <div className={`rounded-lg border p-3 shadow-xl ${isDark ? 'border-white/10 bg-zinc-900/95' : 'border-zinc-200 bg-white'}`}>
+                    <div className={`absolute right-0 top-full mt-2 z-20 transition-opacity ${showVolumeSlider ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+                      <div className={`rounded-xl border p-3 shadow-xl ${isDark ? 'border-white/10 bg-zinc-900/95' : 'border-zinc-200 bg-white'}`}>
                         <div className="flex flex-col items-center gap-2">
-                          <span className={`text-xs font-mono ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>{volume}</span>
+                          <span className={`text-xs font-mono tabular-nums ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`}>{volume}%</span>
                           <input
                             type="range"
                             min={0}
                             max={100}
                             value={volume}
                             onChange={(e) => setVolume(Number(e.target.value))}
-                            className="h-24 w-2 cursor-pointer appearance-none rounded-full accent-emerald-400"
+                            aria-label="音量大小"
+                            className="h-24 w-2 cursor-pointer appearance-none rounded-full accent-[var(--ptv-accent)]"
                             style={{ writingMode: 'vertical-lr', WebkitAppearance: 'slider-vertical' }}
                           />
                         </div>
                       </div>
                     </div>
                   </div>
-                  <VinylTurntable song={song} isPlaying={Boolean(state?.isPlaying)} />
-                  <AudioSpectrumCanvas bars={bars} compact volume={volume} />
+                  <VinylTurntable song={song} isPlaying={isPlaying} />
+                  <AudioSpectrumCanvas analyserRef={analyserRef} isPlaying={isPlaying && !needsActivation} compact volume={volume} />
                   <div className="mt-4 text-center">
                     <h2 className="truncate text-xl font-bold md:text-3xl">{song.name}</h2>
                     <p className={`mt-2 truncate text-sm md:text-base ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>{song.artist}</p>
@@ -713,7 +833,7 @@ export default function WatchRoomMusicPage() {
 
               <div
                 ref={desktopLyricsContainerRef}
-                className={`f1-shared-listening-lyrics ${showLyricsPanel ? 'block' : 'hidden'} min-h-0 rounded-lg border p-4 md:block md:h-[70vh] md:overflow-y-auto md:overflow-x-hidden md:p-6 ${isDark ? 'border-white/10 bg-black/20' : 'border-zinc-200 bg-white/80 shadow-sm'}`}
+                className={`f1-shared-listening-lyrics min-h-0 rounded-lg border p-4 md:block md:h-[70vh] md:overflow-y-auto md:overflow-x-hidden md:p-6 ${isDark ? 'border-white/10 bg-black/20' : 'border-zinc-200 bg-white/80 shadow-sm'}`}
               >
                 {lyrics.length > 0 ? (
                   <div className="space-y-4">
@@ -739,7 +859,6 @@ export default function WatchRoomMusicPage() {
                 )}
               </div>
             </div>
-
           </>
         ) : (
           <div className={`flex flex-1 items-center justify-center ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>等待房主播放音乐</div>
@@ -748,13 +867,16 @@ export default function WatchRoomMusicPage() {
 
       {needsActivation && song && (
         <div className={`absolute inset-0 z-20 flex items-center justify-center backdrop-blur ${isDark ? 'bg-black/70' : 'bg-white/60'}`}>
-          <button
+          <ApexButton
             type="button"
+            tone="primary"
+            size="lg"
+            pull={false}
             onClick={activate}
-            className="rounded-full bg-apex-action px-8 py-4 text-base font-semibold text-apex-action-ink shadow-2xl hover:bg-apex-action"
+            className="rounded-full px-8 shadow-2xl"
           >
             点击加入一起听
-          </button>
+          </ApexButton>
         </div>
       )}
     </main>

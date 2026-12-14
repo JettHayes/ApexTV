@@ -3,7 +3,7 @@
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 
-import { Film, Loader2, Search } from 'lucide-react';
+import { Film, Loader2, Search, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -12,6 +12,7 @@ import { SearchResult } from '@/lib/types';
 import { processImageUrl } from '@/lib/utils';
 
 import TVLayout from '@/components/tv/TVLayout';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 const hot = ['庆余年', '流浪地球', '繁花', '甄嬛传', '鬼灭之刃', '歌手', '三体', '权力的游戏'];
 
@@ -83,6 +84,7 @@ export default function TVSearchPage() {
   const [searched, setSearched] = useState('');
   const [error, setError] = useState('');
   const firstResultRef = useRef<HTMLButtonElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const searchRequestRef = useRef<AbortController | null>(null);
   const router = useRouter();
 
@@ -176,13 +178,53 @@ export default function TVSearchPage() {
         <form onSubmit={submit} className='f1-tv-search-form'>
           <Search aria-hidden='true' />
           <label className='sr-only' htmlFor='tv-search'>搜索片名</label>
-          <input id='tv-search' autoFocus value={keyword} onChange={(e) => setKeyword(e.target.value)}
-            placeholder='输入电影、剧集、动漫、综艺名称' className='tv-focusable' />
-          <button type='submit' className='tv-focusable'>搜索</button>
+          <input
+            ref={inputRef}
+            id='tv-search'
+            autoFocus
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder='输入电影、剧集、动漫、综艺名称'
+            className='tv-focusable'
+          />
+          {keyword && (
+            <button
+              type='button'
+              aria-label='清空搜索关键词'
+              onClick={() => {
+                setKeyword('');
+                inputRef.current?.focus({ preventScroll: true });
+              }}
+              className='tv-focusable f1-tv-search-clear flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none'
+            >
+              <X className='h-5 w-5' aria-hidden='true' />
+            </button>
+          )}
+          <ApexButton
+            type='submit'
+            tone='primary'
+            size='md'
+            pull={false}
+            className='tv-focusable f1-tv-search-submit'
+          >
+            搜索
+          </ApexButton>
         </form>
         <section className='f1-tv-search-chips'>
           <h2>热门搜索</h2>
-          <div>{hot.map((item) => <button key={item} onClick={() => runSearch(item)} className='tv-focusable'>{item}</button>)}</div>
+          <div>
+            {hot.map((item) => (
+              <button
+                key={item}
+                type='button'
+                data-selected={searched === item}
+                onClick={() => runSearch(item)}
+                className='tv-focusable'
+              >
+                {item}
+              </button>
+            ))}
+          </div>
         </section>
         {(loading || searched || error) && (
           <section className='f1-tv-search-results'>
@@ -195,7 +237,7 @@ export default function TVSearchPage() {
             ) : (
               <div className='f1-tv-search-grid'>
                 {displayResults.map((item, index) => (
-                  <button key={item.key} ref={index === 0 ? firstResultRef : undefined}
+                  <button key={item.key} type='button' ref={index === 0 ? firstResultRef : undefined}
                     onClick={() => router.push(getTVDetailUrl(item))} className='tv-focusable f1-tv-search-card'>
                     <div className='f1-tv-search-image'>
                       {item.poster ? <img src={processImageUrl(item.poster)} alt='' /> : <Film />}
@@ -211,7 +253,19 @@ export default function TVSearchPage() {
           </section>
         )}
         {history.length > 0 && <section className='f1-tv-search-chips'><h2>搜索历史</h2>
-          <div>{history.slice(0, 20).map((item) => <button key={item} onClick={() => runSearch(item)} className='tv-focusable'>{item}</button>)}</div>
+          <div>
+            {history.slice(0, 20).map((item) => (
+              <button
+                key={item}
+                type='button'
+                data-selected={searched === item}
+                onClick={() => runSearch(item)}
+                className='tv-focusable'
+              >
+                {item}
+              </button>
+            ))}
+          </div>
         </section>}
       </div>
     </TVLayout>

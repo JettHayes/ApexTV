@@ -8,7 +8,7 @@ import { DEFAULT_HOME_MODULES, readLocalSetting } from '@/lib/local-settings';
 import { ChevronRight, Play, Sparkles, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { usePresence } from '@/hooks/usePresence';
@@ -25,13 +25,15 @@ import AIChatPanel from '@/components/AIChatPanel';
 import BannerCarousel from '@/components/BannerCarousel';
 import ContinueWatching from '@/components/ContinueWatching';
 import FireworksCanvas from '@/components/FireworksCanvas';
+import { HomeSectionHeader } from '@/components/HomeSectionHeader';
 import HttpWarningDialog from '@/components/HttpWarningDialog';
-import { GlassButton, GlassTabs } from '@/components/liquid-glass';
+import { GlassTabs } from '@/components/liquid-glass';
 import PageLayout from '@/components/PageLayout';
 import ProxyImage from '@/components/ProxyImage';
 import ScrollableRow from '@/components/ScrollableRow';
 import { useSite } from '@/components/SiteProvider';
 import Toast, { ToastProps } from '@/components/Toast';
+import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
 
 // 首页行内容淡入的错峰延迟（仅用于首次挂载；backwards 填充避免动画结束后残留层叠上下文）
@@ -569,6 +571,29 @@ function HomeClient() {
     }
   }, []);
 
+  const bangumiTabsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const track = bangumiTabsRef.current;
+    if (!track) return;
+    const active = track.querySelector<HTMLElement>('[aria-selected="true"], [aria-checked="true"], [data-state="active"]');
+    if (!active) return;
+    const targetLeft =
+      active.offsetLeft - Math.max(0, (track.clientWidth - active.offsetWidth) / 2);
+    track.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [selectedBangumiDay]);
+
+  useEffect(() => {
+    if (!showDirectPlayDialog && !showAnnouncement) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (showDirectPlayDialog) setShowDirectPlayDialog(false);
+      else if (showAnnouncement) handleCloseAnnouncement(announcement || '');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showDirectPlayDialog, showAnnouncement, announcement]);
+
   const handleCloseAnnouncement = (announcement: string) => {
     setShowAnnouncement(false);
     localStorage.setItem('hasSeenAnnouncement', announcement); // 记录已查看弹窗
@@ -585,13 +610,22 @@ function HomeClient() {
             ?.items.filter((anime) => anime.images) || [];
         return (
           <section key='bangumiCalendar' className='f1-home-section f1-home-rail-section ptv-content-in'>
-            <div className='f1-section-head f1-section-head--wrap'>
-              <div className='f1-section-heading'>
-                <span className='f1-section-kicker'>ANIME SCHEDULE</span>
-                <h2>番剧时刻表</h2>
-              </div>
-              <div className='f1-section-controls'>
-                <div className='max-w-full overflow-x-auto scrollbar-hide -my-3 py-3'>
+            <HomeSectionHeader
+              kicker='ANIME SCHEDULE'
+              title='番剧时刻表'
+              actions={
+                <ApexButton
+                  asChild
+                  tone='surface'
+                  size='md'
+                  icon={<ChevronRight aria-hidden='true' />}
+                  iconPosition='end'
+                >
+                  <Link href='/douban?type=anime'>查看更多</Link>
+                </ApexButton>
+              }
+              filters={
+                <div ref={bangumiTabsRef} className='max-w-full overflow-x-auto scrollbar-hide -my-2 py-2'>
                   <GlassTabs
                     size='sm'
                     aria-label='新番放送星期切换'
@@ -612,18 +646,8 @@ function HomeClient() {
                     })}
                   />
                 </div>
-                <GlassButton
-                  asChild
-                  size='sm'
-                  material='clear'
-                  tint={0.35}
-                  icon={<ChevronRight aria-hidden='true' />}
-                  iconPosition='end'
-                >
-                  <Link href='/douban?type=anime'>查看更多</Link>
-                </GlassButton>
-              </div>
-            </div>
+              }
+            />
             {loading ? (
               <ScrollableRow pageSize={5}>
                 {Array.from({ length: 8 }).map((_, index) => (
@@ -683,12 +707,7 @@ function HomeClient() {
         }
         return (
           <section key='upcomingContent' className='f1-home-section f1-home-rail-section ptv-content-in'>
-            <div className='f1-section-head'>
-              <div className='f1-section-heading'>
-                <span className='f1-section-kicker'>COMING SOON</span>
-                <h2>即将上映</h2>
-              </div>
-            </div>
+            <HomeSectionHeader kicker='COMING SOON' title='即将上映' />
             <ScrollableRow pageSize={5}>
               {upcomingContent.slice(0, 10).map((item, index) => (
                 <div
@@ -799,12 +818,10 @@ function HomeClient() {
           {/* 2. 非对称编辑焦点双栏（左宽幅主推 + 右 3 张精装卡） */}
           {editorialLead && editorialSide.length > 0 && (
             <section className='f1-home-section f1-editorial-section ptv-content-in' aria-label='编辑精选'>
-              <div className='f1-section-head'>
-                <div className='f1-section-heading'>
-                  <span className='f1-section-kicker'>EDITORIAL CURATION</span>
-                  <h2>编辑精选 · 高分焦点</h2>
-                </div>
-              </div>
+              <HomeSectionHeader
+                kicker='EDITORIAL CURATION'
+                title='编辑精选 · 高分焦点'
+              />
 
               <div className='f1-editorial-grid'>
                 <div
@@ -850,13 +867,13 @@ function HomeClient() {
                       {editorialLead.item.year ? `${editorialLead.item.year} · ` : ''}
                       {editorialLead.category === 'movie' ? '电影' : editorialLead.category === 'show' ? '综艺' : '剧集'}
                     </p>
-                    <GlassButton
+                    <ApexButton
                       asChild
-                      material='tinted'
+                      tone='primary'
                       size='md'
                       icon={<Play className='fill-current' aria-hidden='true' />}
                       iconPosition='start'
-                      className='bg-apex-action text-apex-action-ink mt-1'
+                      className='mt-1'
                     >
                       <Link
                         href={{
@@ -872,7 +889,7 @@ function HomeClient() {
                       >
                         立即播放
                       </Link>
-                    </GlassButton>
+                    </ApexButton>
                   </div>
                 </div>
 
@@ -918,36 +935,37 @@ function HomeClient() {
           {/* 3. 今日热门 Top 10 镂空大数字榜单 */}
           {activeRanking && (
             <section className='f1-home-section f1-top10-section ptv-content-in' aria-label='今日热门榜单'>
-              <div className='f1-section-head f1-section-head--wrap'>
-                <div className='f1-section-heading'>
-                  <span className='f1-section-kicker'>TOP TRENDING</span>
-                  <h2>今日热门榜单</h2>
-                </div>
-                <div className='f1-section-controls'>
-                  {availableRankings.length > 1 && (
-                    <GlassTabs<HomeRankingTab>
-                      size='sm'
-                      aria-label='榜单分类切换'
-                      value={activeRanking.id}
-                      onValueChange={setTop10Tab}
-                      options={availableRankings.map((group) => ({
-                        value: group.id,
-                        label: group.label,
-                      }))}
-                    />
-                  )}
-                  <GlassButton
+              <HomeSectionHeader
+                kicker='TOP TRENDING'
+                title='今日热门榜单'
+                actions={
+                  <ApexButton
                     asChild
-                    size='sm'
-                    material='clear'
-                    tint={0.35}
+                    tone='surface'
+                    size='md'
                     icon={<ChevronRight aria-hidden='true' />}
                     iconPosition='end'
                   >
                     <Link href={activeRanking.href}>完整榜单</Link>
-                  </GlassButton>
-                </div>
-              </div>
+                  </ApexButton>
+                }
+                filters={
+                  availableRankings.length > 1 ? (
+                    <div className='max-w-full overflow-x-auto scrollbar-hide -my-2 py-2'>
+                      <GlassTabs<HomeRankingTab>
+                        size='sm'
+                        aria-label='榜单分类切换'
+                        value={activeRanking.id}
+                        onValueChange={setTop10Tab}
+                        options={availableRankings.map((group) => ({
+                          value: group.id,
+                          label: group.label,
+                        }))}
+                      />
+                    </div>
+                  ) : undefined
+                }
+              />
 
               {top10Items.length > 0 ? <ScrollableRow key={activeRanking.id} pageSize={5}>
                 {top10Items.map((item, index) => (
@@ -999,16 +1017,16 @@ function HomeClient() {
                 <p>结合你的观影口味、可用时间与实时口碑精准选片，默认防剧透，支持多端云同步历史记录。</p>
               </div>
               <div className='f1-ai-curator-actions'>
-                <GlassButton
-                  material='tinted'
+                <ApexButton
+                  tone='primary'
                   size='md'
                   icon={<Sparkles aria-hidden='true' />}
                   iconPosition='start'
-                  className='bg-apex-action text-apex-action-ink max-md:w-full'
+                  className='max-md:w-full'
                   onClick={() => setShowAIChat(true)}
                 >
                   启动 AI 问片
-                </GlassButton>
+                </ApexButton>
               </div>
             </section>
           )}
@@ -1044,13 +1062,14 @@ function HomeClient() {
             <div className='text-sm leading-relaxed text-apex-muted mb-5 whitespace-pre-wrap'>
               {announcement}
             </div>
-            <button
-              type='button'
+            <ApexButton
+              tone='primary'
+              size='md'
               onClick={() => handleCloseAnnouncement(announcement || '')}
-              className='ptv-primary w-full min-h-[42px] px-4 py-2 font-semibold rounded-xl transition-colors hover:bg-apex-action-hover'
+              className='w-full'
             >
               知道了
-            </button>
+            </ApexButton>
           </div>
         </div>,
         document.body
@@ -1058,29 +1077,31 @@ function HomeClient() {
 
       {directPlayPresence.mounted && (
         <div
-          className={`${directPlayPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 bg-black/60 z-[400] flex items-center justify-center p-4`}
+          className={`${directPlayPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 bg-black/60 z-[400] flex items-center justify-center p-3 sm:p-4`}
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
           onClick={() => setShowDirectPlayDialog(false)}
         >
           <div
             role='dialog'
             aria-modal='true'
-            className={`ptv-dialog ${directPlayPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} w-full max-w-lg overflow-hidden`}
+            aria-labelledby='home-direct-play-title'
+            className={`ptv-dialog ${directPlayPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} w-full max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden`}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className='flex items-center justify-between px-5 py-4 border-b border-apex-line'>
-              <h3 className='text-lg font-semibold text-apex-text'>
+            <div className='flex shrink-0 items-center justify-between px-5 py-4 border-b border-apex-line'>
+              <h3 id='home-direct-play-title' className='text-lg font-semibold text-apex-text'>
                 直链播放
               </h3>
               <button
                 type='button'
                 onClick={() => setShowDirectPlayDialog(false)}
-                className='inline-flex h-9 w-9 items-center justify-center rounded-lg text-apex-muted hover:bg-apex-soft hover:text-apex-text transition-colors'
-                aria-label='关闭'
+                className='inline-flex h-10 w-10 items-center justify-center rounded-full text-apex-muted hover:bg-apex-soft hover:text-apex-text transition-colors'
+                aria-label='关闭直链播放弹窗'
               >
                 <X className='h-4 w-4' aria-hidden='true' />
               </button>
             </div>
-            <div className='p-5 space-y-4'>
+            <div className='min-h-0 flex-1 overflow-y-auto p-5 space-y-4'>
               <div className='text-sm text-apex-muted'>
                 请输入可直接播放的视频链接。
               </div>
@@ -1101,21 +1122,21 @@ function HomeClient() {
                 className='w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-apex-field-line bg-apex-panel text-apex-text focus:outline-none focus:ring-2 focus:ring-apex-accent'
               />
               <div className='flex justify-end gap-2.5 pt-1'>
-                <button
-                  type='button'
+                <ApexButton
+                  tone='surface'
+                  size='md'
                   onClick={() => setShowDirectPlayDialog(false)}
-                  className='min-h-[42px] px-4 py-2 rounded-xl border border-apex-line text-sm font-medium text-apex-text hover:bg-apex-soft transition-colors'
                 >
                   取消
-                </button>
-                <button
-                  type='button'
+                </ApexButton>
+                <ApexButton
+                  tone='primary'
+                  size='md'
                   onClick={submitDirectPlay}
                   disabled={!directPlayUrl.trim() || directPlaySubmitting}
-                  className='ptv-primary min-h-[42px] px-5 py-2 rounded-xl text-sm font-semibold hover:bg-apex-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                 >
                   {directPlaySubmitting ? '处理中...' : '开始播放'}
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>

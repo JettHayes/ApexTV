@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Bell, Check, Settings, Trash2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
@@ -26,6 +26,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   // 加载通知
   const loadNotifications = async () => {
@@ -159,12 +160,25 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
     onOpenNotificationSettings?.();
   };
 
-  // 打开面板时加载通知
+  // 打开面板时加载通知，并支持 Escape 关闭与初始焦点
   useEffect(() => {
-    if (isOpen) {
-      loadNotifications();
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    void loadNotifications();
+    const timer = window.requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(timer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   if (!mounted) return null;
 
@@ -177,12 +191,18 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
       />
 
       {/* 通知面板 */}
-      <div className={`ptv-dialog ptv-notification-panel ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg h-[min(520px,calc(100dvh-2rem))] bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] flex flex-col overflow-hidden`}>
+      <div
+        role='dialog'
+        aria-modal='true'
+        aria-labelledby='ptv-notification-title'
+        className={`ptv-dialog ptv-notification-panel ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} fixed z-[1001] flex flex-col overflow-hidden bg-white dark:bg-gray-900 shadow-xl sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100%-2rem)] sm:max-w-lg sm:h-[min(520px,calc(100dvh-2rem))] sm:rounded-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:h-[min(82dvh,600px)] max-sm:w-full max-sm:rounded-t-2xl max-sm:rounded-b-none`}
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
         {/* 标题栏 */}
         <div className='flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6 border-b border-gray-200 dark:border-gray-700'>
           <div className='flex min-w-0 flex-wrap items-center gap-2'>
-            <Bell className='w-5 h-5 text-gray-600 dark:text-gray-400' />
-            <h3 className='text-lg font-bold text-gray-800 dark:text-gray-200'>
+            <Bell className='w-5 h-5 text-gray-600 dark:text-gray-400' aria-hidden='true' />
+            <h3 id='ptv-notification-title' className='text-lg font-bold text-gray-800 dark:text-gray-200'>
               通知中心
             </h3>
             {notifications.length > 0 && (
@@ -193,11 +213,13 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
           </div>
           <div className='flex items-center gap-2'>
             <button
+              ref={closeButtonRef}
+              type='button'
               onClick={onClose}
-              className='w-8 h-8 p-1 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
-              aria-label='Close'
+              className='w-10 h-10 p-2 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
+              aria-label='关闭通知中心'
             >
-              <X className='w-full h-full' />
+              <X className='w-5 h-5' aria-hidden='true' />
             </button>
           </div>
         </div>
@@ -279,25 +301,29 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                   <div className='absolute top-2 right-2 flex items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'>
                     {!notification.read && (
                       <button
+                        type='button'
                         onClick={(e) => {
                           e.stopPropagation();
                           markAsRead(notification.id);
                         }}
-                        className='p-1.5 rounded-full bg-white dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors'
+                        className='flex h-8 w-8 items-center justify-center rounded-full bg-white dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors'
+                        aria-label='标记为已读'
                         title='标记为已读'
                       >
-                        <Check className='w-3.5 h-3.5 text-green-600 dark:text-green-400' />
+                        <Check className='w-3.5 h-3.5 text-green-600 dark:text-green-400' aria-hidden='true' />
                       </button>
                     )}
                     <button
+                      type='button'
                       onClick={(e) => {
                         e.stopPropagation();
                         deleteNotification(notification.id);
                       }}
-                      className='p-1.5 rounded-full bg-white dark:bg-gray-700 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors'
+                      className='flex h-8 w-8 items-center justify-center rounded-full bg-white dark:bg-gray-700 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors'
+                      aria-label='删除通知'
                       title='删除'
                     >
-                      <Trash2 className='w-3.5 h-3.5 text-red-600 dark:text-red-400' />
+                      <Trash2 className='w-3.5 h-3.5 text-red-600 dark:text-red-400' aria-hidden='true' />
                     </button>
                   </div>
                 </div>

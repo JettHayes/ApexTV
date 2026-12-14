@@ -1,24 +1,21 @@
 'use client';
 
-import { reportAppError, formatAppError, readJsonResponse } from '@/lib/app-error';
+import { AlertCircle, CheckCircle, Eye, EyeOff, KeyRound, Lock, Send, User } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState } from 'react';
+
+import { formatAppError, readJsonResponse,reportAppError } from '@/lib/app-error';
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
-
-
 import AuthBrandPanel, {
   AuthAmbientStage,
   AuthBrandLockup,
 } from '@/components/AuthBrandPanel';
-
-import { CheckCircle, Eye, EyeOff, Lock,Send, User } from 'lucide-react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState } from 'react';
-
-
-import { GlassActionButton, GlassButton } from '@/components/liquid-glass';
+import { GlassActionButton } from '@/components/liquid-glass';
 import { useSite } from '@/components/SiteProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import TurnstileWidget, { type TurnstileWidgetHandle } from '@/components/TurnstileWidget';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 
 function RegisterPageClient() {
@@ -187,8 +184,8 @@ function RegisterPageClient() {
   // 如果配置未加载或未开启注册，显示加载中
   if (!siteConfig) {
     return (
-      <div className='relative min-h-screen flex items-center justify-center px-4'>
-        <div className='text-gray-500 dark:text-gray-400'>加载中...</div>
+      <div className='ptv-auth relative min-h-screen min-h-[100dvh] flex items-center justify-center px-4'>
+        <div className='text-sm text-apex-muted'>加载中...</div>
       </div>
     );
   }
@@ -206,10 +203,10 @@ function RegisterPageClient() {
     >
       <AuthAmbientStage />
       <div className='f1-auth-theme-toggle absolute top-4 right-4 z-20'>
-        <ThemeToggle />
+        <ThemeToggle size='md' />
       </div>
       <AuthBrandPanel />
-      <div className='ptv-auth-panel ptv-login-panel relative z-10 w-full max-w-md rounded-3xl p-10'>
+      <div className='ptv-auth-panel ptv-login-panel relative z-10 w-full max-w-md'>
         <nav className='f1-auth-tabs' aria-label='账户入口'>
           <button type='button' onClick={() => router.push('/login')}>登录</button>
           <span aria-current='page'>注册</span>
@@ -223,144 +220,170 @@ function RegisterPageClient() {
         </div>
         {registerSuccess ? (
           <div className='space-y-5'>
-            <div className='rounded-2xl border border-green-200 bg-green-50 p-4 text-green-800 dark:border-green-800 dark:bg-green-900/30 dark:text-green-200'>
-              <div className='mb-2 flex items-center gap-2 font-semibold'>
-                <CheckCircle className='h-5 w-5' />
+            <div className='rounded-2xl border border-[var(--ptv-success-on-line-26)] bg-[var(--ptv-success-on-panel-6)] p-4 text-apex-text'>
+              <div className='mb-2 flex items-center gap-2 font-semibold text-apex-success'>
+                <CheckCircle className='h-5 w-5 shrink-0' aria-hidden='true' />
                 注册成功
               </div>
-              <p className='text-sm'>账号已创建。你可以现在绑定 Telegram，用于接收通知和后续快捷登录。</p>
+              <p className='text-sm leading-relaxed text-apex-muted'>
+                账号已创建。你可以现在绑定 Telegram，用于接收通知和后续快捷登录。
+              </p>
             </div>
 
             {telegramBind && (
-              <div className='rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sky-900 dark:border-sky-800 dark:bg-sky-900/30 dark:text-sky-100'>
-                <div className='mb-3 flex items-center gap-2 font-semibold'>
-                  <Send className='h-5 w-5' />
+              <div className='rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-inner-bg)] p-4 text-apex-text'>
+                <div className='mb-3 flex items-center gap-2 font-semibold text-apex-accent'>
+                  <Send className='h-4 w-4 shrink-0' aria-hidden='true' />
                   Telegram 绑定
                 </div>
-                <p className='text-sm'>在 Bot 中发送：</p>
-                <div className='my-3 rounded-lg bg-white/80 px-3 py-2 font-mono text-lg font-bold tracking-widest dark:bg-zinc-900/70'>
+                <p className='text-sm text-apex-muted'>在 Bot 中发送：</p>
+                <div className='my-3 overflow-x-auto rounded-lg border border-[var(--glass-border)] bg-[var(--ptv-surface)] px-3 py-2 font-mono text-base font-bold tracking-wider text-apex-text'>
                   /bind {telegramBind.code}
                 </div>
                 {telegramBind.deepLink && (
-                  <button
+                  <ApexButton
                     type='button'
+                    tone='surface'
+                    size='md'
+                    icon={<Send aria-hidden='true' />}
+                    iconPosition='start'
                     onClick={() => window.open(telegramBind.deepLink, '_blank', 'noopener,noreferrer')}
-                    className='mb-3 inline-flex w-full items-center justify-center rounded-lg bg-sky-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-700'
+                    className='mb-3 w-full justify-center'
                   >
                     打开 Telegram
-                  </button>
+                  </ApexButton>
                 )}
-                <p className='text-xs opacity-80'>绑定码 10 分钟内有效，也可稍后登录后在通知设置中重新生成。</p>
+                <p className='text-xs leading-relaxed text-apex-muted'>
+                  绑定码 10 分钟内有效，也可稍后登录后在通知设置中重新生成。
+                </p>
               </div>
             )}
 
-            <GlassButton
-              material='tinted'
+            <ApexButton
+              type='button'
+              tone='primary'
               size='lg'
-              className='w-full bg-apex-action text-apex-action-ink'
+              className='w-full justify-center'
               onClick={() => router.replace(searchParams.get('redirect') || '/login')}
             >
               前往登录
-            </GlassButton>
+            </ApexButton>
           </div>
         ) : (
-        <form onSubmit={handleSubmit} className='space-y-6'>
-          <div>
-            <label htmlFor='username' className='sr-only'>
-              用户名
+        <form onSubmit={handleSubmit} className='ptv-login-form'>
+          <div className='ptv-field'>
+            <label htmlFor='username' className='ptv-field-label'>
+              <span>01</span>用户名
             </label>
-            <div className='relative'>
-              <div className='absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none'>
-                <User className='h-5 w-5 text-gray-400 dark:text-gray-500' />
-              </div>
+            <div
+              className='ptv-field-control'
+              data-invalid={error ? 'true' : undefined}
+            >
+              <User aria-hidden='true' />
               <input
                 id='username'
+                name='username'
                 type='text'
                 autoComplete='username'
-                className="block w-full rounded-lg border-0 py-3 pl-10 pr-4 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-white/60 dark:ring-white/20 placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:ring-2 focus:ring-apex-accent focus:outline-none sm:text-base bg-white/60 dark:bg-zinc-800/60"
                 placeholder='输入用户名'
+                aria-invalid={error ? true : undefined}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
             </div>
           </div>
 
-          <div>
-            <label htmlFor='password' className='sr-only'>
-              密码
+          <div className='ptv-field'>
+            <label htmlFor='password' className='ptv-field-label'>
+              <span>02</span>密码
             </label>
-            <div className='relative'>
-              <div className='absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none'>
-                <Lock className='h-5 w-5 text-gray-400 dark:text-gray-500' />
-              </div>
+            <div
+              className='ptv-field-control'
+              data-invalid={error ? 'true' : undefined}
+            >
+              <Lock aria-hidden='true' />
               <input
                 id='password'
+                name='password'
                 type={showPassword ? 'text' : 'password'}
                 autoComplete='new-password'
-                className="block w-full rounded-lg border-0 py-3 pl-10 pr-12 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-white/60 dark:ring-white/20 placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:ring-2 focus:ring-apex-accent focus:outline-none sm:text-base bg-white/60 dark:bg-zinc-800/60"
                 placeholder='输入密码（至少6位）'
+                aria-invalid={error ? true : undefined}
+                aria-describedby='register-password-hint'
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
               <button
                 type='button'
-                className='absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                aria-pressed={showPassword}
+                className='ptv-field-toggle'
                 onClick={() => setShowPassword(!showPassword)}
               >
                 {showPassword ? (
-                  <EyeOff className='h-5 w-5' />
+                  <EyeOff className='h-[18px] w-[18px]' aria-hidden='true' />
                 ) : (
-                  <Eye className='h-5 w-5' />
+                  <Eye className='h-[18px] w-[18px]' aria-hidden='true' />
                 )}
               </button>
             </div>
+            <p id='register-password-hint' className='f1-field-hint'>
+              密码长度至少 6 位
+            </p>
           </div>
 
-          <div>
-            <label htmlFor='confirmPassword' className='sr-only'>
-              确认密码
+          <div className='ptv-field'>
+            <label htmlFor='confirmPassword' className='ptv-field-label'>
+              <span>03</span>确认密码
             </label>
-            <div className='relative'>
-              <div className='absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none'>
-                <Lock className='h-5 w-5 text-gray-400 dark:text-gray-500' />
-              </div>
+            <div
+              className='ptv-field-control'
+              data-invalid={error ? 'true' : undefined}
+            >
+              <Lock aria-hidden='true' />
               <input
                 id='confirmPassword'
+                name='confirmPassword'
                 type={showConfirmPassword ? 'text' : 'password'}
                 autoComplete='new-password'
-                className="block w-full rounded-lg border-0 py-3 pl-10 pr-12 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-white/60 dark:ring-white/20 placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:ring-2 focus:ring-apex-accent focus:outline-none sm:text-base bg-white/60 dark:bg-zinc-800/60"
                 placeholder='再次输入密码'
+                aria-invalid={error ? true : undefined}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
               />
               <button
                 type='button'
-                className='absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                aria-label={showConfirmPassword ? '隐藏确认密码' : '显示确认密码'}
+                aria-pressed={showConfirmPassword}
+                className='ptv-field-toggle'
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               >
                 {showConfirmPassword ? (
-                  <EyeOff className='h-5 w-5' />
+                  <EyeOff className='h-[18px] w-[18px]' aria-hidden='true' />
                 ) : (
-                  <Eye className='h-5 w-5' />
+                  <Eye className='h-[18px] w-[18px]' aria-hidden='true' />
                 )}
               </button>
             </div>
           </div>
 
           {siteConfig?.RequireRegistrationInviteCode && (
-            <div>
-              <label htmlFor='inviteCode' className='sr-only'>
-                邀请码
+            <div className='ptv-field'>
+              <label htmlFor='inviteCode' className='ptv-field-label'>
+                <span>04</span>邀请码
               </label>
-              <div className='relative'>
-                <div className='absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none'>
-                  <User className='h-5 w-5 text-gray-400 dark:text-gray-500' />
-                </div>
+              <div
+                className='ptv-field-control'
+                data-invalid={error ? 'true' : undefined}
+              >
+                <KeyRound aria-hidden='true' />
                 <input
                   id='inviteCode'
+                  name='inviteCode'
                   type='text'
-                  className="block w-full rounded-lg border-0 py-3 pl-10 pr-4 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-white/60 dark:ring-white/20 placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:ring-2 focus:ring-apex-accent focus:outline-none sm:text-base bg-white/60 dark:bg-zinc-800/60"
+                  autoComplete='off'
                   placeholder='输入邀请码'
+                  aria-invalid={error ? true : undefined}
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
                 />
@@ -378,7 +401,10 @@ function RegisterPageClient() {
           )}
 
           {error && (
-            <p className='ptv-content-in text-sm text-red-600 dark:text-red-400'>{error}</p>
+            <p role='alert' className='ptv-login-error ptv-content-in'>
+              <AlertCircle className='mt-0.5 h-4 w-4 shrink-0' aria-hidden='true' />
+              <span>{error}</span>
+            </p>
           )}
 
           {/* 注册按钮 */}
@@ -411,7 +437,13 @@ function RegisterPageClient() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className='ptv-auth min-h-[100dvh] flex items-center justify-center px-4 text-sm text-apex-muted'>
+          加载中...
+        </div>
+      }
+    >
       <RegisterPageClient />
     </Suspense>
   );

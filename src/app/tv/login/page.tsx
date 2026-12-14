@@ -3,11 +3,12 @@
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 
-import { Loader2, Smartphone } from 'lucide-react';
+import { ArrowLeft, Loader2, RefreshCw, Smartphone } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import TVLayout from '@/components/tv/TVLayout';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 type QrState = { token: string; qrUrl: string; expiresAt: number; ttl: number };
 
@@ -23,6 +24,7 @@ export default function TVLoginPage() {
   const generationRef = useRef(0);
   const createControllerRef = useRef<AbortController | null>(null);
   const pollControllerRef = useRef<AbortController | null>(null);
+  const retryButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const create = useCallback(async () => {
     if (creatingRef.current) return;
@@ -100,8 +102,14 @@ export default function TVLoginPage() {
           window.clearInterval(timer);
           router.replace(redirect);
         }
-        if (data.status === 'expired') setStatus('二维码已过期，请刷新');
-        if (data.status === 'cancelled') setStatus('已取消，请刷新二维码');
+        if (data.status === 'expired') {
+          setStatus('二维码已过期，请刷新');
+          window.requestAnimationFrame(() => retryButtonRef.current?.focus({ preventScroll: true }));
+        }
+        if (data.status === 'cancelled') {
+          setStatus('已取消，请刷新二维码');
+          window.requestAnimationFrame(() => retryButtonRef.current?.focus({ preventScroll: true }));
+        }
       } catch (error) {
         if (!controller.signal.aborted && generation === generationRef.current) setStatus(formatAppError(reportAppError(error, '电视登录状态检查'), '电视登录状态检查'));
       } finally {
@@ -120,14 +128,38 @@ export default function TVLoginPage() {
   return (
     <TVLayout showNav={false}>
       <section className='f1-tv-login-panel'>
-        <div className='f1-tv-login-title'><Smartphone /><div><h1>扫码登录</h1><p>使用手机扫描二维码，在手机上完成登录</p></div></div>
+        <div className='flex flex-wrap items-center justify-between gap-4'>
+          <div className='f1-tv-login-title'><Smartphone aria-hidden='true' /><div><h1>扫码登录</h1><p>使用手机扫描二维码，在手机上完成登录</p></div></div>
+          <button
+            type='button'
+            onClick={() => router.back()}
+            className='tv-focusable f1-tv-login-back inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/10 px-4 py-2.5 text-lg font-bold outline-none'
+          >
+            <ArrowLeft className='h-5 w-5' aria-hidden='true' />
+            返回
+          </button>
+        </div>
         <div className='f1-tv-login-content'>
           <div className='f1-tv-login-qr'>
-            {qrImg ? <img src={qrImg} alt='扫码登录二维码' /> : <Loader2 className='animate-spin' />}
+            {qrImg ? <img src={qrImg} alt='扫码登录二维码' /> : <Loader2 className='h-10 w-10 animate-spin text-slate-900' aria-label='正在生成二维码' />}
           </div>
           <ol><li>打开手机浏览器扫码</li><li>登录你的账号</li><li>在手机上确认授权</li><li>登录成功后电视端自动进入</li></ol>
           <div className='f1-tv-login-status'><strong>设备状态</strong><p>{status}</p><span>二维码有效期：{left} 秒</span>
-            <button type='button' onClick={create} disabled={creating} className='tv-focusable'>重新生成</button></div>
+            <ApexButton
+              ref={retryButtonRef}
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              onClick={create}
+              disabled={creating}
+              icon={<RefreshCw className={`h-5 w-5 ${creating ? 'animate-spin' : ''}`} aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable f1-tv-login-retry'
+            >
+              重新生成
+            </ApexButton>
+          </div>
         </div>
       </section>
     </TVLayout>

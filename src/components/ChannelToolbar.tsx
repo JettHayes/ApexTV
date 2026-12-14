@@ -13,8 +13,10 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { usePresence } from '@/hooks/usePresence';
+import { useScrolledPast } from '@/hooks/useScrolledPast';
 
 import BrandLogo from './BrandLogo';
 import { navigationActive, useNavigationItems } from './NavigationItems';
@@ -51,14 +53,21 @@ const MEDIA_HUB_HREFS = new Set(['/private-library', '/music/rankings', '/books'
 const AI_HREF = '/?action=ai-chat';
 
 /** Site-wide floating glass top navigation with structured Mega-Menu (zero loss of sidebar items). */
-export default function ChannelToolbar({ sidebar = false, overHero = false }: { sidebar?: boolean; overHero?: boolean }) {
+export default function ChannelToolbar({
+  sidebar = false,
+  overHero = false,
+  isScrolled: scrolledProp,
+}: {
+  sidebar?: boolean;
+  overHero?: boolean;
+  isScrolled?: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const query = useSearchParams().toString();
   const { primary, categories, personal, other } = useNavigationItems();
 
   const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
 
   const filmsPresence = usePresence(openMenu === 'films', 130);
   const livePresence = usePresence(openMenu === 'live', 130);
@@ -74,6 +83,13 @@ export default function ChannelToolbar({ sidebar = false, overHero = false }: { 
     (path) => pathname === path || pathname.startsWith(path + '/')
   );
   const isOverHero = isHome && overHero && !isWorkspace;
+  const ownScrolled = useScrolledPast(
+    isOverHero && scrolledProp === undefined,
+    28
+  );
+  const isScrolled = isOverHero ? (scrolledProp ?? ownScrolled) : false;
+  const overMedia = isOverHero && !isScrolled;
+  const actionTone = overMedia ? 'media' : 'surface';
 
   const clearHoverTimer = useCallback(() => {
     if (hoverCloseTimerRef.current !== null) {
@@ -84,19 +100,17 @@ export default function ChannelToolbar({ sidebar = false, overHero = false }: { 
 
   useEffect(() => clearHoverTimer, [clearHoverTimer]);
 
-  // Scroll listener for transparent -> frosted glass transition on home over-hero header
   useEffect(() => {
-    if (!isOverHero) {
-      setIsScrolled(false);
-      return;
-    }
-    const updateScroll = () => {
-      setIsScrolled(window.scrollY > 28);
+    if (!openMenu) return;
+    const closeIfHidden = () => {
+      const rect = headerRef.current?.getBoundingClientRect();
+      if (!rect || (rect.width === 0 && rect.height === 0)) {
+        setOpenMenu(null);
+      }
     };
-    updateScroll();
-    window.addEventListener('scroll', updateScroll, { passive: true });
-    return () => window.removeEventListener('scroll', updateScroll);
-  }, [isOverHero]);
+    window.addEventListener('resize', closeIfHidden);
+    return () => window.removeEventListener('resize', closeIfHidden);
+  }, [openMenu]);
 
   useEffect(() => setOpenMenu(null), [pathname, query]);
 
@@ -192,16 +206,26 @@ export default function ChannelToolbar({ sidebar = false, overHero = false }: { 
 
   const renderDirectLink = (item: NavigationLink) => {
     const Icon = item.icon;
+    const active = isActive(item.href);
     return (
       <Link
         key={item.href}
         href={item.href}
         prefetch={false}
-        className='f1-site-link'
-        aria-current={isActive(item.href) ? 'page' : undefined}
+        data-glass-host={active ? '' : undefined}
+        className={`f1-site-link ${
+          active ? (overMedia ? 'f1-site-nav-glass f1-site-nav-glass--media' : 'f1-site-nav-glass') : ''
+        }`}
+        aria-current={active ? 'page' : undefined}
       >
-        <Icon size={16} className='f1-nav-icon' aria-hidden='true' />
-        <span>{item.label}</span>
+        {active && (
+          <GlassLayer
+            material={overMedia ? 'clear' : 'tinted'}
+            tint={overMedia ? 0.36 : undefined}
+          />
+        )}
+        <Icon size={16} className='f1-nav-icon relative z-[1]' aria-hidden='true' />
+        <span className='relative z-[1]'>{item.label}</span>
       </Link>
     );
   };
@@ -242,7 +266,14 @@ export default function ChannelToolbar({ sidebar = false, overHero = false }: { 
       >
         <button
           type='button'
-          className='f1-site-trigger'
+          data-glass-host={active || isMenuOpen ? '' : undefined}
+          className={`f1-site-trigger ${
+            active || isMenuOpen
+              ? overMedia
+                ? 'f1-site-nav-glass f1-site-nav-glass--media'
+                : 'f1-site-nav-glass'
+              : ''
+          }`}
           aria-expanded={isMenuOpen}
           aria-haspopup='true'
           aria-controls={`f1-mega-${key}`}
@@ -252,9 +283,15 @@ export default function ChannelToolbar({ sidebar = false, overHero = false }: { 
             setOpenMenu((current) => current === key && !hoverPointer ? null : key);
           }}
         >
-          <Icon size={16} className='f1-nav-icon' aria-hidden='true' />
-          <span>{label}</span>
-          <ChevronDown size={13} className='f1-site-chev' aria-hidden='true' />
+          {(active || isMenuOpen) && (
+            <GlassLayer
+              material={overMedia ? 'clear' : 'tinted'}
+              tint={overMedia ? 0.36 : undefined}
+            />
+          )}
+          <Icon size={16} className='f1-nav-icon relative z-[1]' aria-hidden='true' />
+          <span className='relative z-[1]'>{label}</span>
+          <ChevronDown size={13} className='f1-site-chev relative z-[1]' aria-hidden='true' />
         </button>
         {presence.mounted && (
           <div
@@ -385,24 +422,21 @@ export default function ChannelToolbar({ sidebar = false, overHero = false }: { 
 
         <div className='f1-channel-actions gap-2'>
           {isWorkspace ? (
-            <GlassButton
-              size='sm'
-              material='clear'
-              tint={0.3}
-              className='w-8 !px-0'
+            <ApexButton
+              tone='surface'
+              iconOnly
+              size='md'
+              icon={<Search aria-hidden='true' />}
               aria-label='搜索管理项'
               title='搜索管理项'
               onClick={() => window.dispatchEvent(new Event('apex-admin-search'))}
-            >
-              <Search aria-hidden='true' />
-            </GlassButton>
+            />
           ) : (
             <>
-              <GlassButton
+              <ApexButton
                 asChild
-                size='sm'
-                material='clear'
-                tint={0.3}
+                tone={actionTone}
+                size='md'
                 icon={<Search aria-hidden='true' />}
                 iconPosition='start'
                 className='f1-nav-search-pill'
@@ -415,12 +449,11 @@ export default function ChannelToolbar({ sidebar = false, overHero = false }: { 
                 >
                   <span className='f1-nav-search-label'>搜索</span>
                 </Link>
-              </GlassButton>
+              </ApexButton>
               {aiItem && (
-                <GlassButton
-                  size='sm'
-                  material='clear'
-                  tint={0.3}
+                <ApexButton
+                  tone={actionTone}
+                  size='md'
                   icon={<Sparkles aria-hidden='true' />}
                   iconPosition='start'
                   className='f1-nav-ai-pill'
@@ -428,12 +461,12 @@ export default function ChannelToolbar({ sidebar = false, overHero = false }: { 
                   aria-label='打开 AI 问片'
                 >
                   <span className='f1-nav-ai-label'>AI 问片</span>
-                </GlassButton>
+                </ApexButton>
               )}
             </>
           )}
-          <ThemeToggle />
-          <UserMenu quickActions />
+          <ThemeToggle size='md' tone={actionTone} />
+          <UserMenu quickActions overMedia={overMedia} />
         </div>
       </div>
     </header>

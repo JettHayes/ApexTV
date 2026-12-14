@@ -62,12 +62,13 @@ export default function OpenListPathInput({
   }
 
   return (
-    <div className='flex gap-2'>
+    <div className='apex-openlist-path-input flex flex-col gap-2 sm:flex-row'>
       <select
         value={sourceName}
         onChange={(e) => emit(e.target.value, path)}
         disabled={disabled}
-        className={`w-28 shrink-0 ${fieldClass}`}
+        aria-label='选择 OpenList 源'
+        className={`w-full sm:w-28 sm:shrink-0 ${fieldClass}`}
       >
         {sourceNames.map((name) => (
           <option key={name} value={name}>

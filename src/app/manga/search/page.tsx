@@ -34,8 +34,8 @@ import {
 } from '@/components/media/adapters';
 import EmptyState from '@/components/media/EmptyState';
 import {
-  LIBRARY_BUTTON,
   LIBRARY_FIELD,
+  LIBRARY_FOCUS,
   LIBRARY_MUTED,
   LIBRARY_PANEL,
 } from '@/components/media/library';
@@ -44,6 +44,7 @@ import MediaGrid from '@/components/media/MediaGrid';
 import MediaGridSkeleton from '@/components/media/MediaGridSkeleton';
 import MediaSectionHeader from '@/components/media/MediaSectionHeader';
 import ShelfChipButton from '@/components/media/ShelfChipButton';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 export default function MangaSearchPage() {
   const router = useRouter();
@@ -444,21 +445,24 @@ export default function MangaSearchPage() {
         className={cn(LIBRARY_PANEL, 'f1-reading-search-panel p-4 sm:p-6')}
         onSubmit={handleSearch}
       >
-        <div className='flex flex-col gap-3 lg:flex-row'>
-          <div className='flex-1'>
+        <div className='grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_14rem_auto]'>
+          <div className='min-w-0 sm:col-span-2 lg:col-span-1'>
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder='搜索漫画标题'
               aria-label='搜索漫画标题'
-              className={LIBRARY_FIELD}
+              className={cn(LIBRARY_FIELD, 'min-h-11 text-base')}
             />
           </div>
           <select
             value={sourceId}
             onChange={(e) => setSourceId(e.target.value)}
             aria-label='选择漫画来源'
-            className={cn(LIBRARY_FIELD, 'cursor-pointer lg:w-56')}
+            className={cn(
+              LIBRARY_FIELD,
+              'min-h-11 min-w-0 cursor-pointer truncate text-base'
+            )}
           >
             <option value=''>全部来源</option>
             {sources.map((source) => (
@@ -467,9 +471,17 @@ export default function MangaSearchPage() {
               </option>
             ))}
           </select>
-          <button className={cn(LIBRARY_BUTTON, 'lg:w-32')}>
-            <Search className='h-4 w-4' /> 搜索
-          </button>
+          <ApexButton
+            type='submit'
+            tone='primary'
+            size='md'
+            touchExpand
+            icon={<Search aria-hidden='true' />}
+            iconPosition='start'
+            className='w-full sm:w-auto sm:min-w-[6.5rem]'
+          >
+            搜索
+          </ApexButton>
         </div>
       </form>
 
@@ -532,17 +544,19 @@ export default function MangaSearchPage() {
                             type='button'
                             aria-pressed={active}
                             className={cn(
-                              'max-w-full truncate rounded px-1.5 py-0.5 text-[11px]',
+                              'min-h-7 max-w-full truncate rounded px-2 py-1 text-[11px]',
+                              LIBRARY_FOCUS,
                               active
                                 ? 'bg-library-action text-library-action-ink'
                                 : LIBRARY_MUTED
                             )}
-                            onClick={() =>
+                            onClick={(event) => {
+                              event.stopPropagation();
                               setSelectedSourceKey((prev) => ({
                                 ...prev,
                                 [group.key]: optionKey,
-                              }))
-                            }
+                              }));
+                            }}
                           >
                             {option.sourceName}
                           </button>
