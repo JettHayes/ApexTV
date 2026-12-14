@@ -96,7 +96,7 @@
 /* Real DOM Directional Cinema Scrim (readable by Liquid Glass snapshots; bottom blend stays below text & controls) */
 .f1-home-hero .f1-hero-scrim {
   background:
-    linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.56) 0%, transparent 152px),
+    linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.42) 0%, transparent 144px),
     linear-gradient(
       90deg,
       rgb(var(--apex-media-bg-rgb) / 0.8) 0%,
@@ -115,7 +115,7 @@
 
 html.dark .f1-home-hero .f1-hero-scrim {
   background:
-    linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.58) 0%, transparent 156px),
+    linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.46) 0%, transparent 148px),
     linear-gradient(
       90deg,
       rgb(var(--apex-media-bg-rgb) / 0.82) 0%,
@@ -273,13 +273,21 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
 .f1-home-hero .f1-hero-genres span {
   padding: 2px 9px;
-  border: 1px solid rgb(var(--palette-white-rgb) / 0.18);
+  border: 1px solid rgb(var(--palette-white-rgb) / 0.24);
   border-radius: 999px;
-  background: rgb(var(--apex-media-bg-rgb) / 0.65);
-  color: rgb(var(--palette-white-rgb) / 0.9);
+  background: rgb(var(--palette-white-rgb) / 0.14);
+  color: rgb(var(--palette-white-rgb) / 0.94);
   font-family: var(--f1-sans);
   font-size: 11.5px;
   font-weight: 500;
+  box-shadow: inset 0 1px 0 rgb(var(--palette-white-rgb) / 0.28);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-home-hero .f1-hero-genres span {
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+  }
 }
 
 .f1-home-hero .f1-hero-overview {
@@ -1425,7 +1433,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
   .f1-home-hero .f1-hero-scrim {
     background:
-      linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.54) 0%, transparent 118px),
+      linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.4) 0%, transparent 116px),
       linear-gradient(
         0deg,
         var(--ptv-page) 0%,
