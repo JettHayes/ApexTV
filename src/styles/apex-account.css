@@ -402,8 +402,15 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 }
 
 /* Account tools share L1 floating frosted glass in both themes (zero nested blur inside). */
-html[data-moontvplus] :is(.ptv-account-menu,.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) {
+html[data-moontvplus] :is(.ptv-account-menu,.ptv-notification-panel) {
   background-color: var(--glass-floating-bg);
+  background-image: var(--glass-local-glow);
+  color: var(--ptv-text);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-l1);
+}
+html[data-moontvplus] :is(.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) {
+  background-color: var(--glass-modal-bg);
   background-image: var(--glass-local-glow);
   color: var(--ptv-text);
   border: 1px solid var(--glass-border-strong);

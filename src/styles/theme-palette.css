@@ -24,6 +24,11 @@ html[data-moontvplus] {
   /* 3-Tier Layered Glass Materials (L1 Floating / L2 Surface / L2-Quiet / L3 Inner Zero-Nest) */
   --glass-tint: #ffffff;
   --glass-floating-bg: rgb(255 255 255 / 0.72);
+  --glass-modal-bg: rgb(255 255 255 / 0.92);
+  --glass-modal-sidebar-bg: rgb(245 245 247 / 0.88);
+  --glass-modal-content-bg: rgb(255 255 255 / 0.96);
+  --glass-modal-footer-bg: rgb(248 248 250 / 0.94);
+  --glass-modal-scrim: rgb(17 17 19 / 0.36);
   --glass-surface-bg: rgb(255 255 255 / 0.66);
   --glass-quiet-bg: rgb(255 255 255 / 0.78);
   --glass-inner-bg: rgb(245 245 247 / 0.64);
@@ -146,6 +151,11 @@ html[data-moontvplus].dark {
   /* 3-Tier Layered Dark Glass Materials (Raycast 1px Top Rim + #2E2E38 Edge + 10% White Focus Row) */
   --glass-tint: #1c1c22;
   --glass-floating-bg: rgb(28 28 34 / 0.76);
+  --glass-modal-bg: rgb(28 28 34 / 0.92);
+  --glass-modal-sidebar-bg: rgb(21 21 26 / 0.78);
+  --glass-modal-content-bg: rgb(28 28 34 / 0.86);
+  --glass-modal-footer-bg: rgb(22 22 28 / 0.9);
+  --glass-modal-scrim: rgb(0 0 0 / 0.62);
   --glass-surface-bg: rgb(28 28 34 / 0.68);
   --glass-quiet-bg: rgb(28 28 34 / 0.82);
   --glass-inner-bg: rgb(255 255 255 / 0.045);
