@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ArrowLeft,
   ChevronDown,
   Compass,
   Film,
@@ -353,9 +354,18 @@ export default function ChannelToolbar({
         {isWorkspace ? (
           <div className='f1-site-workspace'>
             <span>管理后台</span>
-            <Link href='/' prefetch={false}>
-              返回站点
-            </Link>
+            <ApexButton
+              asChild
+              tone='surface'
+              size='md'
+              icon={<ArrowLeft aria-hidden='true' />}
+              iconPosition='start'
+              className='f1-site-workspace-back'
+            >
+              <Link href='/' prefetch={false}>
+                返回站点
+              </Link>
+            </ApexButton>
           </div>
         ) : (
           <nav className='f1-site-navigation' aria-label='主导航'>

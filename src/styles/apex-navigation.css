@@ -873,14 +873,18 @@ html[data-navigation-layout='top'] {
   font-size: 14px;
 }
 
-.f1-site-workspace span {
+.f1-site-workspace > span {
   padding-left: 18px;
   border-left: 1px solid var(--ptv-line);
   font-weight: 650;
   letter-spacing: -0.01em;
 }
 
-.f1-site-workspace a {
+.f1-site-workspace-back {
+  margin-left: auto;
+}
+
+.f1-site-workspace a:not([data-glass-host]):not(.apex-btn) {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
@@ -1447,7 +1451,7 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
     color: var(--ptv-media-text);
   }
 
-  .f1-site-workspace a:hover {
+  .f1-site-workspace a:not([data-glass-host]):not(.apex-btn):hover {
     border-color: var(--ptv-accent);
     color: var(--ptv-accent);
     background-color: var(--glass-focus-row);
