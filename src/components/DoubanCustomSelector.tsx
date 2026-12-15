@@ -97,58 +97,36 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
       }));
   }, [customCategories, primarySelection]);
 
-  // 处理二级选择器的鼠标滚轮事件（原生 DOM 事件）
-  const handleSecondaryWheel = React.useCallback((e: WheelEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  // 仅在纵向滚轮能够继续横移时消费事件，保留触控板横滚和页面缩放。
+  const handleSecondaryWheel = useCallback((event: WheelEvent) => {
     const container = secondaryScrollContainerRef.current;
-    if (container) {
-      const scrollAmount = e.deltaY * 2;
-      container.scrollLeft += scrollAmount;
-    }
+    if (
+      !container ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+    ) return;
+
+    const maxScroll = container.scrollWidth - container.clientWidth;
+    if (
+      maxScroll <= 1 ||
+      (event.deltaY < 0 && container.scrollLeft <= 1) ||
+      (event.deltaY > 0 && container.scrollLeft >= maxScroll - 1)
+    ) return;
+
+    const unit =
+      event.deltaMode === 1
+        ? 16
+        : event.deltaMode === 2 ? container.clientWidth : 1;
+    event.preventDefault();
+    container.scrollLeft += event.deltaY * unit;
   }, []);
 
-  // 添加二级选择器的鼠标滚轮事件监听器
   useEffect(() => {
-    const scrollContainer = secondaryScrollContainerRef.current;
-    const capsuleContainer = secondaryContainerRef.current;
-
-    if (scrollContainer && capsuleContainer) {
-      // 同时监听滚动容器和胶囊容器的滚轮事件
-      scrollContainer.addEventListener('wheel', handleSecondaryWheel, {
-        passive: false,
-      });
-      capsuleContainer.addEventListener('wheel', handleSecondaryWheel, {
-        passive: false,
-      });
-
-      return () => {
-        scrollContainer.removeEventListener('wheel', handleSecondaryWheel);
-        capsuleContainer.removeEventListener('wheel', handleSecondaryWheel);
-      };
-    }
-  }, [handleSecondaryWheel]);
-
-  // 当二级选项变化时重新添加事件监听器
-  useEffect(() => {
-    const scrollContainer = secondaryScrollContainerRef.current;
-    const capsuleContainer = secondaryContainerRef.current;
-
-    if (scrollContainer && capsuleContainer && secondaryOptions.length > 0) {
-      // 重新添加事件监听器
-      scrollContainer.addEventListener('wheel', handleSecondaryWheel, {
-        passive: false,
-      });
-      capsuleContainer.addEventListener('wheel', handleSecondaryWheel, {
-        passive: false,
-      });
-
-      return () => {
-        scrollContainer.removeEventListener('wheel', handleSecondaryWheel);
-        capsuleContainer.removeEventListener('wheel', handleSecondaryWheel);
-      };
-    }
-  }, [handleSecondaryWheel, secondaryOptions]);
+    const container = secondaryScrollContainerRef.current;
+    container?.addEventListener('wheel', handleSecondaryWheel, { passive: false });
+    return () => container?.removeEventListener('wheel', handleSecondaryWheel);
+  }, [handleSecondaryWheel, secondaryOptions.length]);
 
   // 更新指示器位置的通用函数
   const updateIndicatorPosition = (
@@ -400,6 +378,22 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
     );
   };
 
+  const revealFocusedFilter = (event: React.FocusEvent<HTMLDivElement>) => {
+    const track = event.currentTarget;
+    const button = (event.target as HTMLElement).closest('button');
+    // Portal dropdowns belong to this React tree but are outside the scroll track.
+    if (!button || !track.contains(button)) return;
+    const bounds = track.getBoundingClientRect();
+    const target = button.getBoundingClientRect();
+    const delta =
+      target.left < bounds.left + 16
+        ? target.left - bounds.left - 16
+        : target.right > bounds.right - 16
+          ? target.right - bounds.right + 16
+          : 0;
+    if (delta) track.scrollBy({ left: delta, behavior: 'auto' });
+  };
+
   // 如果没有自定义分类，则不渲染任何内容
   if (!customCategories || customCategories.length === 0) {
     return null;
@@ -420,6 +414,7 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
             <div
               ref={primaryScrollContainerRef}
               className='f1-filter-track scrollbar-hide'
+              onFocusCapture={revealFocusedFilter}
             >
               {renderCapsuleSelector(
                 primaryOptions,
@@ -443,6 +438,7 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
               <div
                 ref={secondaryScrollContainerRef}
                 className='f1-filter-track scrollbar-hide'
+                onFocusCapture={revealFocusedFilter}
               >
                 {renderCapsuleSelector(
                   secondaryOptions,

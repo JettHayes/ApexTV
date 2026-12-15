@@ -198,11 +198,11 @@ export default function AddToPlaylistModal({
 
   return (
     <div
-      className="ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[110] flex items-center justify-center p-4"
+      className="ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[110] flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="ptv-modal-in bg-zinc-900 rounded-xl max-w-md w-full max-h-[80vh] overflow-hidden border border-white/10"
+        className="ptv-modal-surface ptv-modal-in rounded-xl max-w-md w-full max-h-[80vh] overflow-hidden border"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

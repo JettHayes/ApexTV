@@ -117,14 +117,14 @@ export function EmailSettingsPanel({
   return createPortal(
     <>
       <div
-        className='ptv-scrim-in fixed inset-0 z-[1000] bg-black/50 backdrop-blur-sm'
+        className='ptv-scrim-in fixed inset-0 z-[1000] ptv-modal-scrim'
         onClick={onClose}
         onTouchMove={(e) => e.preventDefault()}
         onWheel={(e) => e.preventDefault()}
         style={{ touchAction: 'none' }}
       />
 
-      <div className='ptv-dialog ptv-notification-settings ptv-modal-in fixed left-1/2 top-1/2 z-[1001] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-gray-900'>
+      <div className='ptv-dialog ptv-notification-settings ptv-modal-in fixed left-1/2 top-1/2 z-[1001] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl'>
         <div
           className='max-h-[85vh] overflow-y-auto p-6'
           data-panel-content

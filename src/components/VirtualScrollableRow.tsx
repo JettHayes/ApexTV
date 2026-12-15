@@ -25,7 +25,7 @@ export default function VirtualScrollableRow({
   const [visibleRange, setVisibleRange] = useState({ start: 0, end: maxVisible });
 
   const strideRef = useRef(208);
-  const [itemStride, setItemStride] = useState(208);
+  const [{ stride, gap }, setMetrics] = useState({ stride: 208, gap: 0 });
 
   // Scroll bookkeeping follows the measured card width, including responsive layouts.
   const checkScroll = useCallback(() => {
@@ -40,7 +40,7 @@ export default function VirtualScrollableRow({
 
     // 计算可见范围（基于滚动位置）
     const itemWidth = strideRef.current;
-    const scrolledItems = Math.floor(scrollLeft / itemWidth);
+    const scrolledItems = Math.max(0, Math.min(children.length, Math.floor(scrollLeft / itemWidth)));
     const visibleItems = Math.ceil(clientWidth / itemWidth);
 
     // 扩展渲染范围（当前可见 + 前后缓冲）
@@ -57,11 +57,11 @@ export default function VirtualScrollableRow({
     const measure = () => {
       const card = Array.from(container.children).find((child) => !child.hasAttribute('data-virtual-spacer')) as HTMLElement | undefined;
       if (card) {
-        const gap = Number.parseFloat(window.getComputedStyle(container).columnGap) || 8;
+        const gap = Number.parseFloat(window.getComputedStyle(container).columnGap) || 0;
         const stride = card.getBoundingClientRect().width + gap;
-        if (stride > 0 && Math.abs(stride - strideRef.current) > 0.5) {
+        if (stride > gap) {
           strideRef.current = stride;
-          setItemStride(stride);
+          setMetrics((prev) => prev.stride === stride && prev.gap === gap ? prev : { stride, gap });
         }
       }
       checkScroll();
@@ -106,11 +106,12 @@ export default function VirtualScrollableRow({
   return (
     <div
       className='relative'
-      onMouseEnter={() => {
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'mouse') return;
         setIsHovered(true);
         checkScroll();
       }}
-      onMouseLeave={() => setIsHovered(false)}
+      onPointerLeave={() => setIsHovered(false)}
       onPointerDownCapture={() => setIsKeyboardFocused(false)}
       onFocusCapture={(event) => setIsKeyboardFocused(event.target.matches(':focus-visible'))}
       onBlurCapture={(event) => {
@@ -140,12 +141,12 @@ export default function VirtualScrollableRow({
       {/* 滚动容器 */}
       <div
         ref={containerRef}
-        className={`flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide ${className}`}
+        className={`apex-virtual-track flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide ${className}`}
         style={{ paddingTop: '20px', paddingBottom: '20px', marginTop: '-20px', marginBottom: '-20px' }}
       >
         {/* 左侧占位符（用于保持滚动位置） */}
         {visibleRange.start > 0 && (
-          <div data-virtual-spacer style={{ minWidth: Math.max(0, visibleRange.start * itemStride - 8), flexShrink: 0 }} />
+          <div data-virtual-spacer style={{ minWidth: Math.max(0, visibleRange.start * stride - gap), flexShrink: 0 }} />
         )}
 
         {/* 渲染可见项目 */}
@@ -153,7 +154,7 @@ export default function VirtualScrollableRow({
 
         {/* 右侧占位符 */}
         {visibleRange.end < children.length && (
-          <div data-virtual-spacer style={{ minWidth: Math.max(0, (children.length - visibleRange.end) * itemStride - 8), flexShrink: 0 }} />
+          <div data-virtual-spacer style={{ minWidth: Math.max(0, (children.length - visibleRange.end) * stride - gap), flexShrink: 0 }} />
         )}
       </div>
 

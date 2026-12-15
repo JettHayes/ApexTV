@@ -11,6 +11,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 
+import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { VideoContext } from '@/lib/ai-orchestrator';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { smoothScrollBehavior } from '@/lib/motion';
@@ -377,6 +378,8 @@ export default function AIChatPanel({
   const conversationRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLElement>(null);
   const followLatestRef = useRef(true);
+  const viewportRef = useOverlayViewport(isOpen && !embedded);
+  const panelRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const prevStorageKeyRef = useRef<string>(storageKey);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -915,54 +918,65 @@ export default function AIChatPanel({
     }
   }, [historyOpen]);
 
-  // 弹窗模式下按 Escape 关闭；关闭时主动移除内部焦点，避免 aria-hidden="true" 控制台无障碍警告
   useEffect(() => {
-    if (!isOpen && !embedded && typeof document !== 'undefined') {
-      const active = document.activeElement as HTMLElement | null;
-      if (active && active.closest('.f1-ai-overlay')) {
-        active.blur();
+    if (!isOpen || embedded) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      const panel = panelRef.current;
+      if (event.key === 'Escape') {
+        if (historyOpen) {
+          setHistoryOpen(false);
+          panel?.querySelector<HTMLButtonElement>('.f1-ai-history-trigger')?.focus({ preventScroll: true });
+        } else if (!useDrawer || panel?.contains(document.activeElement)) {
+          onClose();
+        }
       }
-      return;
-    }
-    if (!isOpen || embedded || useDrawer) return;
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (!panel || useDrawer || event.key !== 'Tab') return;
+      const controls = Array.from(panel.querySelectorAll<HTMLElement>(
+        'button, textarea, a[href], summary, [tabindex]'
+      )).filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') &&
+        !el.closest('[inert]') && el.getClientRects().length > 0);
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (!panel.contains(document.activeElement) || document.activeElement === panel ||
+          document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
     };
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, [isOpen, embedded, useDrawer, onClose]);
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, embedded, useDrawer, historyOpen, onClose]);
 
-  // 自动聚焦输入框和防止背景滚动
   useEffect(() => {
-    if (isOpen) {
-      // 检测是否为移动设备
-      const checkMobile = () => {
-        setIsMobile(window.innerWidth < 768);
-      };
-      checkMobile();
-
-      // 只在非移动设备上聚焦输入框
-      if (inputRef.current && window.innerWidth >= 768) {
-        inputRef.current.focus();
-      }
-
-      // 只在非抽屉模式下防止背景滚动
-      if (!useDrawer && !embedded) {
-        const originalOverflow = document.body.style.overflow;
-        const originalPaddingRight = document.body.style.paddingRight;
-
-        // 获取滚动条宽度
-        const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-
-        document.body.style.overflow = 'hidden';
-        document.body.style.paddingRight = `${scrollbarWidth}px`;
-
-        return () => {
-          document.body.style.overflow = originalOverflow;
-          document.body.style.paddingRight = originalPaddingRight;
-        };
-      }
+    if (!isOpen) return;
+    const mobile = window.matchMedia('(max-width: 767px), (pointer: coarse), (hover: none)');
+    const update = () => setIsMobile(mobile.matches);
+    update();
+    mobile.addEventListener('change', update);
+    const previous = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    const modal = !embedded && !useDrawer;
+    const body = document.body;
+    const { overflow, paddingRight } = body.style;
+    if (modal) {
+      const gutter = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+      body.style.overflow = 'hidden';
+      if (gutter) body.style.paddingRight = gutter + 'px';
     }
+    // 触屏只聚焦面板，避免打开时自动唤起软键盘。
+    if (!mobile.matches && !inputRef.current?.disabled) inputRef.current?.focus({ preventScroll: true });
+    else if (modal) panel?.focus({ preventScroll: true });
+    return () => {
+      mobile.removeEventListener('change', update);
+      if (modal) {
+        body.style.overflow = overflow;
+        body.style.paddingRight = paddingRight;
+        if (previous?.isConnected && (panel?.contains(document.activeElement) || document.activeElement === body)) {
+          previous.focus({ preventScroll: true });
+        }
+      }
+    };
   }, [isOpen, useDrawer, embedded]);
 
   const handleSendMessage = async (retryMessage?: string) => {
@@ -1242,6 +1256,7 @@ export default function AIChatPanel({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
@@ -1321,6 +1336,8 @@ export default function AIChatPanel({
 
   const modalContent = (
     <div
+      ref={viewportRef}
+      inert={!isOpen}
       className={
         embedded
           ? 'f1-ai-embedded'
@@ -1336,6 +1353,8 @@ export default function AIChatPanel({
       onClick={(event) => { if (!useDrawer && event.target === event.currentTarget && isOpen) onClose(); }}
     >
       <section
+        ref={panelRef}
+        tabIndex={embedded ? undefined : -1}
         role={embedded ? undefined : 'dialog'}
         aria-modal={embedded ? undefined : !useDrawer}
         aria-label='AI 问片助手'
@@ -1455,6 +1474,7 @@ export default function AIChatPanel({
             className='f1-ai-history'
             data-open={historyOpen ? 'true' : 'false'}
             aria-label='历史对话列表'
+            inert={!historyOpen}
             aria-hidden={!historyOpen}
           >
             <div className='f1-ai-history-inner'>
@@ -1539,7 +1559,7 @@ export default function AIChatPanel({
             </div>
           </aside>
 
-          <div className='f1-ai-main-pane'>
+          <div className='f1-ai-main-pane' inert={historyOpen}>
             <div
               ref={conversationRef}
               className='f1-ai-conversation'
@@ -1614,6 +1634,7 @@ export default function AIChatPanel({
                 <div
                   className='f1-ai-suggestions'
                   data-open={shouldShowSuggestions ? 'true' : 'false'}
+                  inert={!shouldShowSuggestions}
                   aria-hidden={!shouldShowSuggestions}
                 >
                   <div className='f1-ai-suggestions-collapse'>

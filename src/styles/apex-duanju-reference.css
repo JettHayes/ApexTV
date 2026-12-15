@@ -36,6 +36,63 @@ html #djplayer .reference-summary { display:none; }
   html #djplayer .scrim { display:none; }
 }
 
+/* Player controls and sheets retain usable space on touch displays. */
+html #djplayer .drawer .dbody { min-height:0; overscroll-behavior:contain; touch-action:pan-y; }
+html #djplayer .drawer .dhead { flex-shrink:0; }
+html #djplayer .ranges { min-width:0; overscroll-behavior-x:contain; touch-action:pan-x; }
+html #djplayer :is(.dname,.dintro,.reference-summary h1,.reference-description) { overflow-wrap:anywhere; }
+html #djplayer .srcrow .srtop, html #djplayer .srcrow .stats { flex-wrap:wrap; }
+html #djplayer .srcrow .sn { min-width:0; overflow-wrap:anywhere; }
+html #djplayer .menu { max-height:calc(100dvh - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; }
+html #djplayer .toast { max-width:calc(100% - 24px); white-space:normal; overflow-wrap:anywhere; text-align:center; }
+
+@media (min-width:900px) {
+  html #djplayer .reference-summary { min-height:0; max-height:45%; overflow-y:auto; overscroll-behavior:contain; }
+}
+
+@media (max-width:1279px), (hover:none), (pointer:coarse) {
+  html #djplayer :is(.iconbtn,.clearbtn,.fsbtn,.dclose,.flip) { width:44px; height:44px; }
+  html #djplayer :is(.eplab,.mrow,.speeds button,.ranges button,.epcell,.retest,.reference-actions button,.vt,.desc) { min-height:44px; }
+  html #djplayer :is(.speeds button,.ranges button,.epcell,.retest,.reference-actions button) { min-width:44px; }
+  html #djplayer .reference-sidebar :is(.epcell,.ranges button,.reference-actions button) { min-height:44px; min-width:44px; }
+  html #djplayer .seek { min-height:44px; display:flex; align-items:center; }
+  html #djplayer .seek .bar { width:100%; }
+  html #djplayer .top { padding-inline:max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  html #djplayer .bottom { padding-inline:max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  html #djplayer .rail { right:max(10px, env(safe-area-inset-right)); bottom:calc(210px + env(safe-area-inset-bottom)); gap:10px; }
+  html #djplayer .menu { top:calc(66px + env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); }
+  html #djplayer button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+}
+
+@media (max-width:899px) {
+  html #djplayer .drawer { inset:auto 0 0; width:min(100%,540px); margin-inline:auto; max-height:calc(100dvh - env(safe-area-inset-top) - 12px); transform:translateY(101%); visibility:hidden; pointer-events:none; }
+  html #djplayer .drawer.on { transform:translateY(0); visibility:visible; pointer-events:auto; }
+  html #djplayer .drawer .dbody { padding-bottom:calc(22px + env(safe-area-inset-bottom)); padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right)); }
+  html #djplayer .drawer .dhead { padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right)); }
+}
+
+@media (max-height:500px) and (orientation:landscape) and (max-width:1279px),
+       (max-height:500px) and (orientation:landscape) and (pointer:coarse) {
+  html #djplayer.f1-duanju-player { --col-w:min(100vw, max(360px, calc(100dvh * var(--col-num)))); padding:0; gap:0; }
+  html #djplayer .touchguard { height:100dvh; border-radius:0; }
+  html #djplayer .eslot video { object-fit:contain; }
+  html #djplayer .reference-sidebar { display:contents; }
+  html #djplayer .reference-summary { display:none; }
+  html #djplayer .top { padding-top:max(4px, env(safe-area-inset-top)); padding-bottom:4px; }
+  html #djplayer .bottom { padding-top:8px; padding-bottom:max(4px, env(safe-area-inset-bottom)); }
+  html #djplayer .bottom .desc { display:none; }
+  html #djplayer .epblock { margin-top:0; }
+  html #djplayer .rail { flex-direction:row; gap:4px; top:calc(56px + env(safe-area-inset-top)); bottom:auto; }
+  html #djplayer .railbtn { width:48px; gap:0; }
+  html #djplayer .railbtn .bubble { width:44px; height:44px; }
+  html #djplayer .railbtn .lab { display:none; }
+  html #djplayer .reference-sidebar .drawer { position:absolute; inset:0 0 0 auto; z-index:41; width:min(100%,420px); margin:0; height:100%; max-height:100dvh; border-radius:0; transform:translateX(101%); visibility:hidden; pointer-events:none; background:var(--surface); }
+  html #djplayer .reference-sidebar .drawer.on { transform:none; visibility:visible; pointer-events:auto; }
+  html #djplayer .drawer-episodes .dclose { display:inline-grid; }
+  html #djplayer .drawer .dhead { padding-top:max(8px, env(safe-area-inset-top)); }
+  html #djplayer .drawer .dbody { padding-bottom:max(12px, env(safe-area-inset-bottom)); }
+  html #djplayer .scrim { display:block; }
+}
 /* Short-drama browse page (/duanju) spacing & responsive grid for 320–1440px */
 .f1-duanju-page .f1-duanju-toolbar {
   display: flex;
@@ -70,17 +127,11 @@ html #djplayer .reference-summary { display:none; }
   margin-top: 24px;
 }
 
-.f1-duanju-page .f1-poster-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 28px 20px;
-  align-items: start;
-}
-
-@media (max-width: 1279px) {
+/* Keep the established desktop poster density; other devices share the media grid. */
+@media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   .f1-duanju-page .f1-poster-grid {
-    grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
-    gap: 24px 16px;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 28px 20px;
   }
 }
 
@@ -98,11 +149,6 @@ html #djplayer .reference-summary { display:none; }
   .f1-duanju-page .f1-duanju-results {
     margin-top: 20px;
   }
-
-  .f1-duanju-page .f1-poster-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 22px 12px;
-  }
 }
 
 @media (max-width: 479px) {
@@ -113,9 +159,63 @@ html #djplayer .reference-summary { display:none; }
   .f1-duanju-page .f1-duanju-toolbar {
     padding: 14px 12px;
   }
+}
 
-  .f1-duanju-page .f1-poster-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 12px;
+/* Browse filters retain their own horizontal scroll, including keyboard focus. */
+@media (max-width: 1279px), (hover: none), (pointer: coarse) {
+  .f1-duanju-page .f1-duanju-filter-group > .flex,
+  .f1-duanju-page .f1-duanju-source-scroll {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .f1-duanju-page .f1-duanju-toolbar :is(button, [role='radio']) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .f1-duanju-page .f1-duanju-toolbar :is(button, [role='radio']):focus-visible {
+    outline: 2px solid var(--ptv-accent);
+    outline-offset: -2px;
+  }
+
+  .f1-duanju-page .f1-duanju-source-scroll,
+  .f1-duanju-page .f1-duanju-filter-group [class*='overflow-x-auto'] {
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 4px;
+  }
+
+  .f1-duanju-page .f1-duanju-heading p,
+  .f1-duanju-page [role='alert'] > span {
+    overflow-wrap: anywhere;
+  }
+
+  .ptv-page .f1-duanju-back-top {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 767px) {
+  .ptv-page .f1-duanju-back-top {
+    bottom: calc(var(--apex-nav-mobile, 56px) + env(safe-area-inset-bottom) + 16px);
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px),
+       (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .f1-duanju-page .f1-duanju-toolbar {
+    gap: 12px;
+    padding-block: 12px;
+    margin-bottom: 20px;
+  }
+
+  .f1-duanju-page .f1-duanju-categories {
+    gap: 10px;
+    padding-top: 10px;
+  }
+
+  .f1-duanju-page .f1-duanju-results {
+    margin-top: 16px;
   }
 }

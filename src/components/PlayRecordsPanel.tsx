@@ -168,11 +168,11 @@ export default function PlayRecordsPanel({
   return (
     <>
       <div
-        className='fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]'
+        className='fixed inset-0 ptv-modal-scrim z-[1000]'
         onClick={onClose}
       />
 
-      <div className='fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl max-h-[85vh] bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] flex flex-col overflow-hidden'>
+      <div className='ptv-modal-surface fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl max-h-[85vh] rounded-xl z-[1001] flex flex-col overflow-hidden'>
         <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
           <div className='flex items-center gap-2'>
             <History className='w-5 h-5 text-sky-500' />
@@ -318,11 +318,11 @@ export default function PlayRecordsPanel({
       {showConfirmDialog &&
         createPortal(
           <div
-            className='fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-center justify-center p-4 ptv-scrim-in'
+            className='fixed inset-0 ptv-modal-scrim z-[9999] flex items-center justify-center p-4 ptv-scrim-in'
             onClick={() => setShowConfirmDialog(false)}
           >
             <div
-              className='bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full border border-red-200 dark:border-red-800 ptv-modal-in'
+              className='ptv-modal-surface rounded-lg max-w-md w-full border ptv-modal-in'
               onClick={(e) => e.stopPropagation()}
             >
               <div className='p-6'>
@@ -363,13 +363,13 @@ export default function PlayRecordsPanel({
       {showDeleteSelectedDialog &&
         createPortal(
           <div
-            className='fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-center justify-center p-4 ptv-scrim-in'
+            className='fixed inset-0 ptv-modal-scrim z-[9999] flex items-center justify-center p-4 ptv-scrim-in'
             onClick={() =>
               !deletingSelected && setShowDeleteSelectedDialog(false)
             }
           >
             <div
-              className='bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full border border-red-200 dark:border-red-800 ptv-modal-in'
+              className='ptv-modal-surface rounded-lg max-w-md w-full border ptv-modal-in'
               onClick={(e) => e.stopPropagation()}
             >
               <div className='p-6'>

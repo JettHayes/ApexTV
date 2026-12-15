@@ -66,7 +66,7 @@
   object-position: center top;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   .f1-home-hero .f1-hero-backdrop-ambient {
     display: block;
     position: absolute;
@@ -134,8 +134,8 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
 .f1-hero-mute-slot {
   position: absolute;
-  top: calc(var(--f1-header-height, 64px) + 14px);
-  right: var(--ptv-gutter);
+  top: calc(var(--f1-header-height, 64px) + var(--safe-top) + 14px);
+  right: max(var(--ptv-gutter), env(safe-area-inset-right));
   z-index: 4;
 }
 
@@ -419,12 +419,44 @@ html.dark .f1-home-hero .f1-hero-scrim {
   border-color: var(--ptv-action);
 }
 
-/* Bottom-Right Cinema Filmstrip Selector (Desktop >= 1024px) */
+.f1-filmstrip-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.f1-filmstrip-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgb(var(--apex-media-bg-rgb) / 0.88) 0%, transparent 62%);
+  pointer-events: none;
+}
+
+.f1-filmstrip-name {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 6px;
+  z-index: 2;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--ptv-media-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 6px rgb(var(--palette-black-rgb) / 0.9);
+}
+
+
+/* Bottom-right filmstrip for spacious fine-pointer layouts. */
 .f1-hero-filmstrip {
   display: none;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   .f1-hero-control-row,
   .f1-hero-quick-rail {
     display: none;
@@ -520,37 +552,6 @@ html.dark .f1-home-hero .f1-hero-scrim {
     border-color: var(--ptv-action);
     transform: translateY(-2px);
     box-shadow: 0 12px 24px -6px rgb(var(--palette-black-rgb) / 0.65);
-  }
-
-  .f1-filmstrip-img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 22%;
-  }
-
-  .f1-filmstrip-scrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(0deg, rgb(var(--apex-media-bg-rgb) / 0.88) 0%, transparent 62%);
-    pointer-events: none;
-  }
-
-  .f1-filmstrip-name {
-    position: absolute;
-    left: 7px;
-    right: 7px;
-    bottom: 6px;
-    z-index: 2;
-    font-size: 11px;
-    font-weight: 650;
-    line-height: 1.2;
-    color: var(--ptv-media-text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-shadow: 0 1px 6px rgb(var(--palette-black-rgb) / 0.9);
   }
 
   .f1-filmstrip-progress {
@@ -702,7 +703,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
     display: none;
   }
 
-  .f1-home-content .f1-section-heading h2 {
+  .f1-home-content .f1-sh .f1-section-heading h2 {
     font-size: clamp(18px, 4.8vw, 20px);
   }
 }
@@ -713,9 +714,9 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   .f1-continue-clear-btn {
-    width: 40px;
-    padding-inline: 0 !important;
-    gap: 0 !important;
+    width: 44px;
+    padding-inline: 0;
+    gap: 0;
   }
 }
 
@@ -811,6 +812,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
 }
 
 .f1-home-content .f1-continue-item {
+  flex: none;
   width: clamp(240px, calc((min(100vw, 1920px) - 2 * var(--ptv-gutter) - 54px) / 4), 420px);
   min-width: clamp(240px, calc((min(100vw, 1920px) - 2 * var(--ptv-gutter) - 54px) / 4), 420px);
 }
@@ -1168,7 +1170,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
 .f1-home-rail-section .ptv-video-card-meta,
 .f1-top10-section .ptv-video-card-meta {
   margin-top: 4px;
-  color: var(--ptv-media-rating);
+  color: var(--ptv-media-muted);
   font-family: var(--f1-mono);
   font-size: 11.5px;
   font-weight: 600;
@@ -1177,12 +1179,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
 .f1-home-rail-section .ptv-video-card-title .ptv-video-card-meta > span,
 .f1-top10-section .ptv-video-card-title .ptv-video-card-meta > span {
-  color: var(--ptv-media-rating);
-}
-
-.f1-home-rail-section .ptv-video-card-title .ptv-video-card-meta > span:first-child:not(:last-child),
-.f1-top10-section .ptv-video-card-title .ptv-video-card-meta > span:first-child:not(:last-child) {
-  color: rgb(var(--palette-white-rgb) / 0.78);
+  color: inherit;
 }
 
 .f1-home-rail-section .ptv-video-card-menu,
@@ -1360,7 +1357,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
 /* ==========================================================================
    9. RESPONSIVE BREAKPOINTS (1024px / 768px / 480px / 320px)
    ========================================================================== */
-@media (max-width: 1023px) {
+@media (max-width: 1279px), (hover: none), (pointer: coarse), (orientation: landscape) and (max-height: 500px) {
   .f1-home-hero .ptv-hero {
     min-block-size: clamp(400px, 52svh, 560px);
   }
@@ -1380,11 +1377,11 @@ html.dark .f1-home-hero .f1-hero-scrim {
       'controls'
       'picker';
     gap: 12px;
-    padding-bottom: 34px;
+    padding: calc(var(--f1-header-height, 64px) + var(--safe-top) + 28px) max(20px, env(safe-area-inset-right)) 34px max(20px, env(safe-area-inset-left));
   }
 
   .f1-home-hero .ptv-hero-content {
-    max-width: min(65%, 560px);
+    max-width: min(80%, 640px);
   }
 
   .f1-home-hero .ptv-hero-content h2 {
@@ -1404,6 +1401,79 @@ html.dark .f1-home-hero .f1-hero-scrim {
     align-self: center;
   }
 
+  .f1-home-hero .f1-hero-control-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+
+  .f1-home-hero .f1-hero-filmstrip {
+    display: none;
+  }
+
+  .f1-home-hero .f1-hero-track-slot {
+    --hero-dot-target: 44px;
+  }
+
+  .f1-home-hero .f1-hero-dot-btn {
+    width: var(--hero-dot-target);
+    min-width: var(--hero-dot-target);
+    height: 44px;
+  }
+
+  .f1-home-hero .f1-hero-pause-spacer {
+    width: 44px;
+    height: 44px;
+  }
+
+  .f1-home-hero :is(.f1-hero-actions, .f1-hero-compact-pager, .f1-hero-pause-slot, .f1-hero-mute-slot) .apex-btn {
+    min-height: 44px;
+  }
+
+  .f1-home-hero :is(.f1-hero-compact-pager, .f1-hero-pause-slot, .f1-hero-mute-slot) .apex-btn-icon {
+    min-width: 44px;
+  }
+
+  .f1-home-hero .f1-hero-quick-rail {
+    min-width: 0;
+  }
+
+  .f1-home-hero .f1-hero-eyebrow {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .f1-home-hero .f1-hero-eyebrow > :not(.f1-hero-eyebrow-sub) {
+    flex-shrink: 0;
+  }
+
+  .f1-home-hero .f1-hero-eyebrow-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .f1-home-hero .f1-hero-quick-item {
+    min-height: 44px;
+  }
+
+  .f1-home-hero .f1-hero-genres {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .f1-home-hero .f1-hero-genres span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .f1-home-hero .ptv-hero:has(.f1-hero-mute-slot) .f1-hero-inner {
+    padding-top: calc(var(--f1-header-height, 64px) + var(--safe-top, 0px) + 64px);
+  }
+}
+
+@media (max-width: 1023px) {
   .f1-editorial-grid {
     grid-template-columns: 1fr;
   }
@@ -1428,7 +1498,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
   .f1-hero-mute-slot {
     top: calc(var(--apex-nav-mobile, 56px) + var(--safe-top) + 10px);
-    right: 16px;
+    right: max(16px, env(safe-area-inset-right));
   }
 
   .f1-home-hero .f1-hero-scrim {
@@ -1445,7 +1515,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   .f1-home-hero .f1-hero-inner {
-    padding: calc(var(--apex-nav-mobile, 56px) + var(--safe-top) + 12px) 20px 28px;
+    padding: calc(var(--apex-nav-mobile, 56px) + var(--safe-top) + 12px) max(20px, env(safe-area-inset-right)) 28px max(20px, env(safe-area-inset-left));
     gap: 12px;
   }
 
@@ -1522,7 +1592,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   .f1-home-hero .f1-hero-inner {
-    padding-inline: 16px;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
   }
 
   .f1-home-hero .ptv-hero-content h2 {
@@ -1575,24 +1645,11 @@ html.dark .f1-home-hero .f1-hero-scrim {
       'controls'
       'picker';
     gap: 10px;
-    padding: calc(var(--f1-header-height, 64px) + 8px) 20px 22px;
+    padding: calc(var(--f1-header-height, 64px) + var(--safe-top, 0px) + 8px) max(20px, env(safe-area-inset-right)) 22px max(20px, env(safe-area-inset-left));
   }
 
-  .f1-hero-filmstrip {
-    display: none !important;
-  }
-
-  .f1-hero-control-row {
-    display: grid !important;
-  }
-
-  .f1-hero-pause-slot {
-    position: relative !important;
-    right: auto !important;
-    bottom: auto !important;
-    grid-area: controls;
-    justify-self: end;
-    align-self: center;
+  .f1-hero-quick-rail {
+    display: flex;
   }
 
   .f1-home-hero .ptv-hero-content {
@@ -1611,16 +1668,43 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 }
 
-@media (pointer: coarse) {
-  .apex-paged-rail .f1-rail-arrow { min-width: 44px; min-height: 44px; }
+@media (hover: none), (pointer: coarse) {
+  .f1-home-content :is(.apex-rail-track, .apex-virtual-track) {
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .f1-home-content .f1-continue-item {
+    scroll-snap-align: start;
+  }
+
+  /* 触屏上留出完整卡片，键盘聚焦时仍能使用翻页按钮。 */
+  .f1-home-content .apex-rail-control:not(:focus-within) {
+    opacity: 0;
+  }
+
+  .f1-home-content .apex-rail-control:not(:focus-within) .apex-btn {
+    pointer-events: none;
+  }
+
+  .f1-home-content .f1-sh-actions .apex-btn,
+  .f1-home-content .apex-rail-control .apex-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
 
   .f1-continue .ptv-video-card-menu,
   .f1-home-rail-section .ptv-video-card-menu,
   .f1-top10-section .ptv-video-card-menu {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    min-height: 38px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  :is(.f1-continue, .f1-home-rail-section, .f1-top10-section)
+    .ptv-video-card[data-has-rating='true'] .ptv-poster-score {
+    right: 56px;
   }
 }
 
@@ -1629,6 +1713,8 @@ html.dark .f1-home-hero .f1-hero-scrim {
     animation: none;
   }
 
+  .f1-home-content .ptv-video-card .ptv-video-card-menu,
+  .f1-home-content .apex-rail-control,
   .f1-hero-dot,
   .f1-filmstrip-thumb,
   .f1-editorial-lead,

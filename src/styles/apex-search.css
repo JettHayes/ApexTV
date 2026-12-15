@@ -65,10 +65,10 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
 .f1-search-mode-bar > .f1-search-mode-controls { display: flex; align-items: center; justify-content: flex-end; flex: 0 1 auto; width: auto; margin: 0 0 0 auto; padding: 0; max-width: 100%; min-width: 0; }
 .f1-search-mode-bar .f1-search-mode-controls > div { justify-content: flex-end; max-width: 100%; }
 .f1-search-mode-bar .f1-search-mode-controls .apex-segmented { max-width: 100%; overflow-x: auto; }
-.f1-search-mode-bar .apex-search-options > div > button:not([data-glass-host]),
-.f1-search-mode-bar .apex-search-options > button:not([data-glass-host]),
-.f1-search-advanced > button:not([data-glass-host]),
-.f1-search-advanced-trigger:not([data-glass-host]) {
+.f1-search-mode-bar .apex-search-options > div > button:not([data-glass-host], .apex-btn),
+.f1-search-mode-bar .apex-search-options > button:not([data-glass-host], .apex-btn),
+.f1-search-advanced > button:not([data-glass-host], .apex-btn),
+.f1-search-advanced-trigger:not([data-glass-host], .apex-btn) {
   min-height: 36px;
   padding: 6px 12px;
   border: 1px solid var(--glass-border);
@@ -79,10 +79,10 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
   font-weight: 550;
   transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard), color var(--f1-dur-fast) var(--f1-ease-standard);
 }
-.f1-search-mode-bar .apex-search-options > div > button:not([data-glass-host])[aria-expanded='true'],
-.f1-search-mode-bar .apex-search-options > button:not([data-glass-host])[aria-expanded='true'],
-.f1-search-advanced > button:not([data-glass-host])[aria-expanded='true'],
-.f1-search-advanced-trigger:not([data-glass-host])[aria-expanded='true'] {
+.f1-search-mode-bar .apex-search-options > div > button:not([data-glass-host], .apex-btn)[aria-expanded='true'],
+.f1-search-mode-bar .apex-search-options > button:not([data-glass-host], .apex-btn)[aria-expanded='true'],
+.f1-search-advanced > button:not([data-glass-host], .apex-btn)[aria-expanded='true'],
+.f1-search-advanced-trigger:not([data-glass-host], .apex-btn)[aria-expanded='true'] {
   color: var(--ptv-accent);
   border-color: rgb(var(--apex-accent-rgb) / 0.36);
   background-color: var(--glass-focus-row);
@@ -90,8 +90,8 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
 .f1-search-source-tabs .apex-segmented { max-width: 100%; padding: 4px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-md); background-color: var(--glass-inner-bg); box-shadow: none; overflow-x: auto; scrollbar-width: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .f1-search-source-tabs .apex-segmented::-webkit-scrollbar { display: none; }
 .f1-search-source-tabs .apex-segment-indicator { border: 0; border-radius: var(--f1-radius-sm); background-color: var(--glass-focus-row); box-shadow: var(--glass-highlight-top); }
-.f1-search-source-tabs .apex-segmented button:not([data-glass-host]) { min-height: 36px; padding: 7px 15px; border-radius: var(--f1-radius-sm); font-size: 13px; white-space: nowrap; color: var(--ptv-muted); }
-.f1-search-source-tabs .apex-segmented button:not([data-glass-host])[aria-pressed='true'] { color: var(--ptv-accent); font-weight: 650; }
+.f1-search-source-tabs .apex-segmented button:not([data-glass-host], .apex-btn) { min-height: 36px; padding: 7px 15px; border-radius: var(--f1-radius-sm); font-size: 13px; white-space: nowrap; color: var(--ptv-muted); }
+.f1-search-source-tabs .apex-segmented button:not([data-glass-host], .apex-btn)[aria-pressed='true'] { color: var(--ptv-accent); font-weight: 650; }
 /* Compact single-row recent search strip capped at 6 entries so history never bloats idle height. */
 .f1-search-recent-strip {
   display: flex; align-items: center; gap: 10px;
@@ -174,7 +174,7 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 .f1-search-term { display: block; max-width: min(26vw, 360px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .f1-search-results-head h2 > span:last-child { font-size: 11px; font-weight: 450; color: var(--ptv-muted); }
 .f1-search-result-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; grid-column: 3; grid-row: 1; }
-.f1-search-result-actions > button:not([data-glass-host]) { min-height: 36px; border-radius: var(--f1-radius-sm); color: var(--ptv-muted); background-color: var(--glass-inner-bg); border: 1px solid var(--glass-border); }
+.f1-search-result-actions > button:not([data-glass-host], .apex-btn) { min-height: 36px; border-radius: var(--f1-radius-sm); color: var(--ptv-muted); background-color: var(--glass-inner-bg); border: 1px solid var(--glass-border); }
 .f1-search-refinements { display: flex; align-items: center; gap: 8px; grid-column: 2; grid-row: 1; min-width: 0; }
 .f1-search-refinements > div:first-child { min-width: 0; }
 .f1-search-advanced > div { z-index: var(--z-popover); border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); color: var(--ptv-text); box-shadow: var(--glass-shadow-l1); }
@@ -294,7 +294,7 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 .f1-search-empty > svg { color: var(--ptv-muted); }
 .f1-search-empty h2 { color: var(--ptv-text); font-size: 18px; font-weight: 600; }
 .f1-search-empty p { max-width: 54ch; color: var(--ptv-muted); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
-.f1-search-empty > button:not([data-glass-host]) { min-height: 40px; padding: 8px 18px; border: 1px solid var(--glass-border); border-radius: var(--f1-cta-radius); background-color: var(--glass-inner-bg); color: var(--ptv-accent); font-size: 13px; font-weight: 600; transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard); }
+.f1-search-empty > button:not([data-glass-host], .apex-btn) { min-height: 40px; padding: 8px 18px; border: 1px solid var(--glass-border); border-radius: var(--f1-cta-radius); background-color: var(--glass-inner-bg); color: var(--ptv-accent); font-size: 13px; font-weight: 600; transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard); }
 .f1-search-busy-mark { width: 25px; height: 25px; border: 2px solid var(--ptv-line); border-top-color: var(--ptv-action); border-radius: 50%; animation: f1-search-spin .8s linear infinite; }
 @keyframes f1-search-spin { to { transform: rotate(360deg); } }
 .f1-search-error { margin-top: 18px; padding: 13px 16px; border: 1px solid rgb(var(--apex-error-rgb) / .25); border-radius: 12px; background: rgb(var(--apex-error-rgb) / .06); color: var(--ptv-error); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
@@ -307,20 +307,20 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 .f1-search-list-play { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 16px; border-radius: var(--f1-cta-radius); background: var(--ptv-action); color: var(--ptv-action-ink); font-size: 13px; font-weight: 600; }
 .f1-search-list-row > div { margin: 10px 0 0 104px; }
 .f1-search-filter-buttons { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-.f1-search-filter-buttons > div > button:not([data-glass-host]), .f1-filter-mobile-trigger:not([data-glass-host]) { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; max-width: 180px; padding: 7px 11px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-sm); background-color: var(--glass-inner-bg); color: var(--ptv-muted); font-size: 12px; font-weight: 500; white-space: nowrap; transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard), color var(--f1-dur-fast) var(--f1-ease-standard); }
+.f1-search-filter-buttons > div > button:not([data-glass-host], .apex-btn), .f1-filter-mobile-trigger:not([data-glass-host], .apex-btn) { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; max-width: 180px; padding: 7px 11px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-sm); background-color: var(--glass-inner-bg); color: var(--ptv-muted); font-size: 12px; font-weight: 500; white-space: nowrap; transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard), color var(--f1-dur-fast) var(--f1-ease-standard); }
 .f1-search-filter-buttons button span { overflow: hidden; text-overflow: ellipsis; }
 .f1-search-filter-buttons button[data-selected='true'] { border-color: rgb(var(--apex-accent-rgb) / .35); color: var(--ptv-accent); background-color: var(--glass-focus-row); }
 .f1-filter-mobile-trigger { display: none; }
 .f1-filter-active-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ptv-accent); }
 .f1-filter-panel { position: fixed; z-index: var(--z-drawer); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); color: var(--ptv-text); box-shadow: var(--glass-shadow-l1); transform-origin: top left; }
-.f1-filter-panel--sheet { inset: auto 0 0; max-height: min(78dvh, 640px); padding-bottom: env(safe-area-inset-bottom); border-radius: var(--f1-radius-lg) var(--f1-radius-lg) 0 0; transform-origin: bottom center; }
+.f1-filter-panel--sheet { background-color: var(--glass-modal-bg); inset: auto 0 0; max-height: min(78dvh, 640px); padding-bottom: env(safe-area-inset-bottom); border-radius: var(--f1-radius-lg) var(--f1-radius-lg) 0 0; transform-origin: bottom center; }
 .f1-filter-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; border-bottom: 1px solid var(--glass-border); }
 .f1-filter-panel > header strong { font-size: 13px; font-weight: 600; }
 .f1-filter-panel > header button { display: grid; place-items: center; min-width: 32px; min-height: 32px; color: var(--ptv-muted); border-radius: 7px; }
 .f1-filter-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; padding: 12px; overflow-y: auto; min-height: 0; }
 .f1-filter-options button { padding: 9px; min-height: 38px; border: 1px solid transparent; border-radius: var(--f1-radius-sm); background: transparent; color: var(--ptv-text); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .f1-filter-options button[data-selected='true'] { background-color: var(--glass-focus-row); color: var(--ptv-accent); border-color: rgb(var(--apex-accent-rgb) / .34); }
-.f1-filter-scrim { position: fixed; inset: 0; z-index: calc(var(--z-drawer) - 1); background: var(--f1-scrim); }
+.f1-filter-scrim { position: fixed; inset: 0; z-index: calc(var(--z-drawer) - 1); background: var(--glass-modal-scrim); }
 .f1-filter-sheet-tabs { display: flex; flex: none; gap: 6px; padding: 12px; overflow-x: auto; border-bottom: 1px solid var(--glass-border); }
 .f1-filter-sheet-tabs button { flex: none; min-height: 40px; padding: 8px 12px; border-radius: var(--f1-radius-sm); background-color: var(--glass-inner-bg); color: var(--ptv-muted); font-size: 13px; }
 .f1-filter-sheet-tabs button[aria-pressed='true'] { background-color: var(--glass-focus-row); color: var(--ptv-accent); }
@@ -352,14 +352,14 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-recent-remove:hover { color: var(--ptv-error); background-color: var(--glass-hover-row); }
   .f1-search-recent-more:hover { background-color: var(--glass-focus-row); }
   .f1-search-recent-clear:hover { color: var(--ptv-error); background-color: var(--glass-hover-row); }
-  .f1-search-result-actions > button:not([data-glass-host]):hover,
-  .f1-search-advanced-trigger:not([data-glass-host]):not([aria-expanded='true']):hover,
+  .f1-search-result-actions > button:not([data-glass-host], .apex-btn):hover,
+  .f1-search-advanced-trigger:not([data-glass-host], .apex-btn):not([aria-expanded='true']):hover,
   .f1-search-filter-buttons > div > button:not([data-selected='true']):hover,
   .f1-filter-mobile-trigger:hover { background-color: var(--glass-hover-row); border-color: var(--glass-border-strong); color: var(--ptv-text); }
   .f1-filter-options button:not([data-selected='true']):hover,
   .f1-filter-panel > header button:hover { background-color: var(--glass-hover-row); color: var(--ptv-text); }
   .f1-search-filter-chips button:not(.f1-search-reset-filters):hover,
-  .f1-search-empty > button:not([data-glass-host]):hover { background-color: var(--glass-focus-row); border-color: rgb(var(--apex-accent-rgb) / .36); }
+  .f1-search-empty > button:not([data-glass-host], .apex-btn):hover { background-color: var(--glass-focus-row); border-color: rgb(var(--apex-accent-rgb) / .36); }
   .f1-search-list-row:hover { border-color: var(--glass-border-strong); background-color: var(--glass-floating-bg); }
   .f1-search-page .ptv-video-card-menu { opacity: 0; pointer-events: none; transition: opacity 160ms var(--f1-ease-enter), background-color 150ms; }
   .f1-search-page .ptv-video-card:is(:hover, :focus-within) .ptv-video-card-menu { opacity: 1; pointer-events: auto; }
@@ -379,7 +379,7 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-page[data-search-state='results'] .f1-search-source-tabs { grid-column: 1; }
 }
 @media (max-width: 767px) {
-  .f1-search-page { --search-sticky-top: calc(3.5rem + var(--safe-top)); }
+  .f1-search-page { --search-sticky-top: calc(var(--apex-nav-mobile) + var(--safe-top)); }
   .f1-search-page[data-search-state='idle'] .f1-search-console { margin-top: 8px; padding: 14px 14px 14px; }
   .f1-search-page[data-search-state='results'] .f1-search-console { display: block; padding: 10px 12px 12px; }
   .f1-search-intro { margin-bottom: 12px; font-size: 9px; }
@@ -405,10 +405,10 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-refinements { order: 3; flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-left: 0; padding-top: 4px; }
   .f1-search-view-tabs [role='radio'] { padding-inline: 8px; gap: 0; }
   .f1-search-view-tabs [role='radio'] > span:last-child { display: none; }
-  .f1-search-result-actions > button:not([data-glass-host]) { min-height: 36px; padding: 8px; }
-  .f1-search-result-actions > button:not([data-glass-host]) span { display: none; }
-  .f1-search-advanced > button:not([data-glass-host]),
-  .f1-search-advanced-trigger:not([data-glass-host]) { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+  .f1-search-result-actions > button:not([data-glass-host], .apex-btn) { min-height: 36px; padding: 8px; }
+  .f1-search-result-actions > button:not([data-glass-host], .apex-btn) span { display: none; }
+  .f1-search-advanced > button:not([data-glass-host], .apex-btn),
+  .f1-search-advanced-trigger:not([data-glass-host], .apex-btn) { min-height: 36px; padding: 6px 10px; font-size: 12px; }
   .f1-search-filter-buttons { display: none; }
   .f1-filter-mobile-trigger { display: inline-flex; min-height: 36px; padding: 6px 10px; font-size: 12px; }
   .f1-search-filter-chips { order: 4; flex-basis: 100%; }
@@ -429,7 +429,6 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-discovery-action { display: none; }
   .f1-discovery-queries { gap: 6px; margin-bottom: 14px; }
   .f1-discovery-queries button { min-height: 34px; max-width: 46%; }
-  .f1-search-page .apex-poster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px; }
   .f1-search-list-row { padding: 12px; }
   .f1-search-list-main { align-items: flex-start; gap: 12px; }
   .f1-search-list-content { gap: 12px; }
@@ -440,21 +439,64 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-list-row > div { margin-left: 78px; }
 }
 @media (max-width: 359px) {
-  .f1-search-page .apex-poster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
   .f1-discovery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
   .f1-shortcut-grid { grid-template-columns: minmax(0, 1fr); }
 }
-@media (pointer: coarse) {
+@media (pointer: coarse), (hover: none) {
   .f1-discovery-action { opacity: 1; transform: none; }
-  .f1-filter-mobile-trigger, .f1-search-result-actions > button:not([data-glass-host]), .f1-search-advanced-trigger:not([data-glass-host]), .f1-history-remove { min-width: 44px; min-height: 44px; }
-  .f1-search-recent-remove { width: 28px; height: 28px; }
+  .f1-filter-mobile-trigger, .f1-search-result-actions > button:not([data-glass-host], .apex-btn), .f1-search-advanced-trigger:not([data-glass-host], .apex-btn), .f1-history-remove { min-width: 44px; min-height: 44px; }
+  .f1-search-recent-remove { width: 44px; height: 44px; flex: none; }
   .f1-search-page .ptv-video-card-menu { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
   .f1-search-page .ptv-video-card-menu::after { content: ''; position: absolute; inset: -4px; }
 }
-@media (max-height: 500px) and (pointer: coarse) {
+/* Keep search controls reachable on touch devices and constrained viewports. */
+@media (max-width: 1279px), (pointer: coarse), (hover: none) {
+  html[data-moontvplus] .f1-search-field > input { font-size: 16px; }
+  .f1-search-history-dropdown, .f1-search-suggestions {
+    max-height: min(44dvh, 320px, max(0px, calc(var(--search-dropdown-space, 44dvh) - env(safe-area-inset-bottom))));
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 8px;
+  }
+  .f1-search-history-dropdown ul { max-height: none; overflow: visible; }
+  .f1-search-advanced-panel {
+    max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)));
+    max-height: min(50dvh, 320px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .f1-filter-panel--sheet {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    max-height: min(78dvh, 640px, calc(100dvh - env(safe-area-inset-top) - 12px));
+  }
+  .f1-filter-panel > header { flex: none; }
+  .f1-filter-options { overscroll-behavior-y: contain; scroll-padding-block: 8px; }
+  .f1-search-recent-list { padding-block: 3px; margin-block: -3px; scroll-padding-inline: 4px; }
+  .f1-search-page :is(.f1-search-recent-query, .f1-search-recent-remove, .f1-search-recent-more, .f1-search-recent-clear, .f1-discovery-queries button, .f1-search-filter-chips button, .f1-history-query, .f1-history-remove, .f1-history-expand, .f1-filter-mobile-trigger, .f1-search-filter-buttons button, .f1-discovery-card, .f1-trending-row, .f1-shortcut-tile):focus-visible,
+  .f1-filter-panel button:focus-visible,
+  .f1-search-advanced-panel label:has(input:focus-visible) {
+    outline: 2px solid var(--ptv-accent);
+    outline-offset: 2px;
+  }
+}
+@media (pointer: coarse), (hover: none) {
+  .f1-search-recent-query { min-height: 44px; }
+  .f1-search-recent-chip { padding-left: 8px; }
+  .f1-search-page :is(.f1-search-recent-more, .f1-search-recent-clear, .f1-discovery-queries button, .f1-search-filter-chips button, .f1-history-query, .f1-history-expand, .f1-search-history-dropdown header > button) { min-height: 44px; }
+  .f1-search-source-tabs .apex-segmented button:not([data-glass-host], .apex-btn),
+  .f1-search-filter-buttons > div > button:not([data-glass-host], .apex-btn),
+  .f1-search-mode-bar .apex-search-options > div > button:not([data-glass-host], .apex-btn),
+  .f1-search-mode-bar .apex-search-options > button:not([data-glass-host], .apex-btn),
+  .f1-filter-panel button { min-height: 44px; }
+  .f1-filter-panel > header button { min-width: 44px; min-height: 44px; flex: none; }
+  .f1-search-page .ptv-search-clear { display: grid; place-items: center; width: 44px; height: 44px; right: 2px; }
+  .f1-search-advanced-panel label { min-height: 44px; }
+}
+@media (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (hover: none) {
   .f1-search-filter-buttons { display: none; }
   .f1-filter-mobile-trigger { display: inline-flex; }
-  .f1-filter-panel--sheet { max-height: 88dvh; }
+  .f1-filter-panel--sheet { max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top) - 12px)); }
+  .f1-search-page[data-search-state='results'] .f1-search-console { position: relative; top: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .f1-search-page *, .f1-filter-panel, .f1-filter-scrim { animation-duration: .01ms !important; transition: none !important; }

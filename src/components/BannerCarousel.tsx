@@ -127,22 +127,43 @@ export default function BannerCarousel({
   // 动态测量圆点轨道可用宽度：放得下才显示圆点，放不下切紧凑 上一张 / 序号 / 下一张
   useEffect(() => {
     const slot = trackSlotRef.current;
-    if (!slot || typeof ResizeObserver === 'undefined') return;
+    if (!slot) {
+      setQuickPickerOpen(false);
+      return;
+    }
+    const shortLandscape = window.matchMedia(
+      '(orientation: landscape) and (max-height: 500px)'
+    );
+    const desktop = window.matchMedia(
+      '(min-width: 1280px) and (hover: hover) and (pointer: fine)'
+    );
     const measure = () => {
       const available = slot.clientWidth;
-      const needed = items.length * 24 + Math.max(0, items.length - 1) * 4;
-      const isShortLandscape =
-        window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
-      const isTabletRange = window.innerWidth >= 768 && window.innerWidth < 1024;
-      setDotsFit(!isShortLandscape && !isTabletRange && available >= needed);
+      const dotWidth = Number.parseFloat(
+        getComputedStyle(slot).getPropertyValue('--hero-dot-target')
+      ) || 44;
+      const needed = items.length * dotWidth + Math.max(0, items.length - 1) * 4;
+      const isTabletRange = window.innerWidth >= 768 && !desktop.matches;
+      const fits =
+        !shortLandscape.matches && !isTabletRange && available >= needed;
+      setDotsFit(fits);
+      // 切回圆点或桌面胶片条时收起面板，避免旋转后恢复过期的展开状态。
+      if (fits || (desktop.matches && !shortLandscape.matches)) {
+        setQuickPickerOpen(false);
+      }
     };
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(slot);
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(slot);
     window.addEventListener('resize', measure);
+    shortLandscape.addEventListener('change', measure);
+    desktop.addEventListener('change', measure);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       window.removeEventListener('resize', measure);
+      shortLandscape.removeEventListener('change', measure);
+      desktop.removeEventListener('change', measure);
     };
   }, [items.length, isLoading, shouldLoad]);
 
@@ -549,7 +570,7 @@ export default function BannerCarousel({
       return;
     }
     const target = e.target as HTMLElement | null;
-    if (target?.closest('.f1-hero-quick-rail, .f1-filmstrip-track')) {
+    if (target?.closest('button, a, [role="button"], .f1-hero-control-row, .f1-hero-quick-rail, .f1-filmstrip-track')) {
       touchStartRef.current = null;
       touchLastRef.current = null;
       return;
@@ -579,7 +600,7 @@ export default function BannerCarousel({
     const last = touchLastRef.current;
     touchStartRef.current = null;
     touchLastRef.current = null;
-    if (isManualChange.current || !start || !last) return;
+    if (isManualChange.current || items.length < 2 || !start || !last) return;
 
     const dx = start.x - last.x;
     const dy = start.y - last.y;
@@ -672,11 +693,15 @@ export default function BannerCarousel({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
-      onClick={(event) => {
-        if (suppressClickRef.current) {
+      onPointerDownCapture={() => { suppressClickRef.current = false; }}
+      onClickCapture={(event) => {
+        if (suppressClickRef.current && (event.detail !== 0 || event.target === event.currentTarget)) {
+          event.preventDefault();
+          event.stopPropagation();
           suppressClickRef.current = false;
-          return;
         }
+      }}
+      onClick={(event) => {
         const target = event.target as HTMLElement | null;
         if (target?.closest('button, a, [role="button"], .f1-hero-control-row, .f1-hero-filmstrip, .f1-hero-quick-rail')) {
           return;
@@ -1024,6 +1049,7 @@ export default function BannerCarousel({
                     data-active={isActive ? 'true' : undefined}
                     aria-current={isActive ? 'true' : undefined}
                     className='f1-hero-quick-item'
+                    aria-label={`切换到《${item.title}》`}
                     onClick={(event) => {
                       event.stopPropagation();
                       goToSlide(index);
@@ -1103,6 +1129,7 @@ export default function BannerCarousel({
                     aria-label={isActive ? `播放《${item.title}》` : `切换到《${item.title}》`}
                     onMouseEnter={() => {
                       clearRailHoverTimer();
+                      if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
                       if (index !== currentIndex) {
                         railHoverTimerRef.current = window.setTimeout(() => {
                           railHoverTimerRef.current = null;

@@ -20,30 +20,6 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 const DEFAULT_ROW_HEIGHT = 320;
 const MAX_MEASURE_ITEMS = 24;
 const SAME_ROW_TOLERANCE = 1;
-const NARROW_VIEWPORT_BREAKPOINT = 360;
-const MIN_MOBILE_CARD_WIDTH = 92;
-const DEFAULT_MOBILE_COLUMN_GAP = 12;
-
-const resolveEffectiveMobileColumns = (
-  requestedColumns: number,
-  viewportWidth: number,
-  containerWidth: number,
-  columnGap = DEFAULT_MOBILE_COLUMN_GAP
-) => {
-  const safeColumns = Math.max(1, requestedColumns);
-  if (safeColumns <= 2) return safeColumns;
-  if (viewportWidth < NARROW_VIEWPORT_BREAKPOINT) {
-    return 2;
-  }
-  if (containerWidth > 0) {
-    const estimatedCardWidth =
-      (containerWidth - columnGap * (safeColumns - 1)) / safeColumns;
-    if (estimatedCardWidth < MIN_MOBILE_CARD_WIDTH) {
-      return 2;
-    }
-  }
-  return safeColumns;
-};
 
 interface LayoutMetrics {
   columns: number;
@@ -92,56 +68,16 @@ export default function VirtualScrollableGrid({
 
   const [layout, setLayout] = useState<LayoutMetrics>(() => initialLayout);
   const [range, setRange] = useState({ startRow: 0, endRow: 0 });
-  const [compactMobileTwoCol, setCompactMobileTwoCol] = useState(false);
-  const compactMobileTwoColRef = useRef(false);
   const orientationTimerRef = useRef<number | null>(null);
 
-  const getCurrentColumnGap = () => {
-    if (typeof window === 'undefined' || !measureGridRef.current) {
-      return DEFAULT_MOBILE_COLUMN_GAP;
-    }
-    const parsedGap = parsePixelValue(
-      window.getComputedStyle(measureGridRef.current).columnGap
-    );
-    return parsedGap > 0 ? parsedGap : DEFAULT_MOBILE_COLUMN_GAP;
-  };
-
-  const shouldCompactMobileToTwo = () => {
-    if (typeof window === 'undefined') return false;
-    if (mobileColumns <= 2 || window.innerWidth >= 640) return false;
-    const containerWidth =
-      containerRef.current?.clientWidth || Math.max(0, window.innerWidth - 32);
-    const columnGap = getCurrentColumnGap();
-    return (
-      resolveEffectiveMobileColumns(
-        mobileColumns,
-        window.innerWidth,
-        containerWidth,
-        columnGap
-      ) < mobileColumns
-    );
-  };
-
+  // CSS 决定列数。仅在测量层还未参与布局时使用估算，不向网格写回内联列数。
   const computeFallbackColumns = () => {
-    if (typeof window === 'undefined') return Math.max(1, mobileColumns);
-    const rawContainerWidth =
-      containerRef.current?.clientWidth || Math.max(0, window.innerWidth - 32);
-    const columnGap = getCurrentColumnGap();
-    const effectiveMobileCols = resolveEffectiveMobileColumns(
-      mobileColumns,
-      window.innerWidth,
-      rawContainerWidth,
-      columnGap
-    );
-
-    if (window.innerWidth < 640) return effectiveMobileCols;
-
-    const containerWidth = Math.min(rawContainerWidth, maxContentWidth);
-
-    return Math.max(
-      effectiveMobileCols,
-      Math.floor(containerWidth / minItemWidth)
-    );
+    const width = containerRef.current?.clientWidth ?? 0;
+    if (!width) return Math.max(1, mobileColumns);
+    const grid = measureGridRef.current;
+    const gap = grid ? parsePixelValue(window.getComputedStyle(grid).columnGap) : 0;
+    if (width < 640) return Math.max(1, Math.min(mobileColumns, Math.floor((width + gap) / (140 + gap))));
+    return Math.max(1, Math.floor((Math.min(width, maxContentWidth) + gap) / (minItemWidth + gap)));
   };
 
   const readLayout = (): LayoutMetrics => {
@@ -165,7 +101,7 @@ export default function VirtualScrollableGrid({
     let columns = computeFallbackColumns();
     let rowHeight = DEFAULT_ROW_HEIGHT;
 
-    if (measureItems.length > 0) {
+    if (measureGrid?.clientWidth && measureItems.length > 0) {
       const firstTop = measureItems[0].offsetTop;
       let detectedColumns = 0;
       let nextRowTop: number | null = null;
@@ -251,12 +187,6 @@ export default function VirtualScrollableGrid({
   };
 
   const syncMeasuredLayout = () => {
-    const nextCompact = shouldCompactMobileToTwo();
-    if (nextCompact !== compactMobileTwoColRef.current) {
-      compactMobileTwoColRef.current = nextCompact;
-      setCompactMobileTwoCol(nextCompact);
-    }
-
     const nextLayout = readLayout();
     layoutRef.current = nextLayout;
 
@@ -347,7 +277,10 @@ export default function VirtualScrollableGrid({
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleOrientationChange);
       resizeObserver?.disconnect();
-      if (rafRef.current != null) window.cancelAnimationFrame(rafRef.current);
+      if (rafRef.current != null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       if (orientationTimerRef.current != null) {
         window.clearTimeout(orientationTimerRef.current);
         orientationTimerRef.current = null;
@@ -360,7 +293,6 @@ export default function VirtualScrollableGrid({
     mobileColumns,
     minItemWidth,
     maxContentWidth,
-    compactMobileTwoCol,
   ]);
 
   const columns = layout.columns;
@@ -374,25 +306,17 @@ export default function VirtualScrollableGrid({
   const topSpacerHeight = range.startRow * rowHeight;
   const bottomSpacerHeight = Math.max(0, (totalRows - range.endRow - 1) * rowHeight);
 
-  const synchronizedGridClassName = compactMobileTwoCol
-    ? `${gridClassName} apex-virtual-grid-compact-2`
-    : gridClassName;
-  const synchronizedGridStyle: React.CSSProperties | undefined =
-    compactMobileTwoCol
-      ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }
-      : undefined;
-
   return (
     <div ref={containerRef} className='relative w-full'>
       {/* hidden measuring row (first visible row) */}
       <div
         className='pointer-events-none absolute left-0 top-0 -z-10 w-full opacity-0'
         aria-hidden='true'
+        inert
       >
         <div
           ref={measureGridRef}
-          className={synchronizedGridClassName}
-          style={synchronizedGridStyle}
+          className={gridClassName}
           data-virtual-columns={columns}
         >
           {children
@@ -407,8 +331,7 @@ export default function VirtualScrollableGrid({
 
       <div style={{ height: topSpacerHeight }} />
       <div
-        className={synchronizedGridClassName}
-        style={synchronizedGridStyle}
+        className={gridClassName}
         data-virtual-columns={columns}
       >
         {visibleChildren}

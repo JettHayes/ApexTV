@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, reportAppError, requestJson } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
@@ -162,6 +163,7 @@ export default function MangaReadPage() {
   const settingsPresence = usePresence(settingsOpen, 170);
   const chapterListPresence = usePresence(chapterListOpen, 170);
   const chapterCompletePresence = usePresence(showChapterComplete, 150);
+  const jumpViewportRef = useOverlayViewport();
   const jumpDialogPresence = usePresence(jumpDialogOpen, 150);
 
   const verticalPageRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -1043,7 +1045,7 @@ export default function MangaReadPage() {
           }}
           aria-hidden={settingsPresence.closing || undefined}
           className={cn(
-            'f1-reader-settings-overlay fixed inset-0 z-40 flex bg-black/40',
+            'ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-40 flex',
             settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
           )}
           onClick={() => setSettingsOpen(false)}
@@ -1056,7 +1058,7 @@ export default function MangaReadPage() {
             tabIndex={-1}
             className={cn(
               READER_SHEET,
-              'f1-reader-settings w-full max-w-sm p-5',
+              'ptv-modal-surface f1-reader-settings w-full max-w-sm p-5',
               settingsPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
             )}
             onClick={(e) => e.stopPropagation()}
@@ -1177,7 +1179,7 @@ export default function MangaReadPage() {
           }}
           aria-hidden={chapterListPresence.closing || undefined}
           className={cn(
-            'fixed inset-0 z-40 bg-black/30',
+            'ptv-modal-scrim fixed inset-0 z-40',
             chapterListPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
           )}
           onClick={() => setChapterListOpen(false)}
@@ -1189,7 +1191,7 @@ export default function MangaReadPage() {
             aria-label='章节目录'
             tabIndex={-1}
             className={cn(
-              'f1-reader-drawer absolute right-0 top-[calc(3.5rem+var(--safe-top))] flex h-[calc(100vh-3.5rem-var(--safe-top))] w-full max-w-sm flex-col overflow-hidden border-l border-library-edge bg-library-card shadow-xl supports-[height:100dvh]:h-[calc(100dvh-3.5rem-var(--safe-top))] dark:border-library-night-edge dark:bg-library-night-card sm:top-[calc(4rem+var(--safe-top))] sm:h-[calc(100vh-4rem-var(--safe-top))] sm:supports-[height:100dvh]:h-[calc(100dvh-4rem-var(--safe-top))]',
+              'ptv-modal-surface f1-reader-drawer absolute right-0 top-[calc(3.5rem+var(--safe-top))] flex h-[calc(100vh-3.5rem-var(--safe-top))] w-full max-w-sm flex-col overflow-hidden border-l supports-[height:100dvh]:h-[calc(100dvh-3.5rem-var(--safe-top))] sm:top-[calc(4rem+var(--safe-top))] sm:h-[calc(100vh-4rem-var(--safe-top))] sm:supports-[height:100dvh]:h-[calc(100dvh-4rem-var(--safe-top))]',
               chapterListPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
             )}
             onClick={(event) => event.stopPropagation()}
@@ -1264,7 +1266,7 @@ export default function MangaReadPage() {
             }}
             aria-hidden={chapterCompletePresence.closing || undefined}
             className={cn(
-              'fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4 py-4',
+              'ptv-modal-scrim fixed inset-0 z-30 flex items-center justify-center px-4 py-4',
               chapterCompletePresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
             )}
             onClick={() => setShowChapterComplete(false)}
@@ -1277,7 +1279,7 @@ export default function MangaReadPage() {
               tabIndex={-1}
               className={cn(
                 READER_SHEET,
-                'max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain p-6 text-center',
+                'ptv-modal-surface max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain p-6 text-center',
                 chapterCompletePresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
               )}
               onClick={(event) => event.stopPropagation()}
@@ -1317,12 +1319,11 @@ export default function MangaReadPage() {
 
         {jumpDialogPresence.mounted && (
           <div
-            ref={(el) => {
-              el?.toggleAttribute('inert', jumpDialogPresence.closing);
-            }}
+            ref={jumpViewportRef}
+            inert={jumpDialogPresence.closing}
             aria-hidden={jumpDialogPresence.closing || undefined}
             className={cn(
-              'fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4 py-4',
+              'ptv-modal-scrim f1-comic-jump-overlay fixed inset-0 z-30 flex items-center justify-center px-4 py-4',
               jumpDialogPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
             )}
             onClick={(event) => {
@@ -1338,7 +1339,7 @@ export default function MangaReadPage() {
               tabIndex={-1}
               className={cn(
                 READER_SHEET,
-                'max-h-[calc(100dvh-2rem)] w-full max-w-xs overflow-y-auto overscroll-contain p-6',
+                'ptv-modal-surface max-h-[calc(100dvh-2rem)] w-full max-w-xs overflow-y-auto overscroll-contain p-6',
                 jumpDialogPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
               )}
               onClick={(event) => event.stopPropagation()}

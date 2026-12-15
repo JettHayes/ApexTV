@@ -8206,17 +8206,16 @@ function PlayPageClient() {
                 existingDialog?.remove();
 
                 const container = document.createElement('div');
-                container.className = 'quick-forward-settings-dialog';
-                container.style.cssText = `position: fixed;inset: 0;z-index: 10000;display: flex;align-items: center;justify-content: center;padding: 16px;background: var(--ptv-media-bg-alpha-60);backdrop-filter: blur(3px);`;
+                container.className = 'quick-forward-settings-dialog ptv-modal-scrim';
                 container.innerHTML = `
-                  <div role="dialog" aria-modal="true" style="width: min(360px, 100%); background: var(--ptv-media-panel); color: var(--ptv-media-text); border: 1px solid var(--ptv-media-text-alpha-12); border-radius: 12px; padding: 20px; box-shadow: 0 16px 48px var(--ptv-media-bg-alpha-45);">
-                    <div style="font-size: 17px; font-weight: 600; margin-bottom: 8px;">快捷快进设置</div>
-                    <div style="color: var(--ptv-media-muted); font-size: 13px; line-height: 1.5; margin-bottom: 16px;">设置点击底部按钮或按 P 键时向前跳转的时间。</div>
-                    <label for="quick-forward-input" style="display: block; color: var(--ptv-media-muted); font-size: 13px; margin-bottom: 6px;">快进时长（秒）</label>
-                    <input id="quick-forward-input" type="number" min="1" step="1" value="${quickForwardSecondsRef.current}" style="box-sizing: border-box; width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--ptv-media-line); border-radius: 6px; background: var(--ptv-media-panel); color: var(--ptv-media-text); font-size: 14px; outline: none;" />
-                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px;">
-                      <button type="button" data-action="cancel" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--ptv-media-line); color: var(--ptv-media-text); cursor: pointer;">取消</button>
-                      <button type="button" data-action="confirm" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--ptv-accent); color: var(--ptv-media-text); cursor: pointer;">保存</button>
+                  <div class="ptv-modal-surface ptv-seek-settings" role="dialog" aria-modal="true" aria-labelledby="quick-forward-title">
+                    <div id="quick-forward-title" class="ptv-seek-title">快捷快进设置</div>
+                    <div class="ptv-seek-hint">设置点击底部按钮或按 P 键时向前跳转的时间。</div>
+                    <label for="quick-forward-input">快进时长（秒）</label>
+                    <input id="quick-forward-input" type="number" min="1" step="1" value="${quickForwardSecondsRef.current}" />
+                    <div class="ptv-seek-actions">
+                      <button type="button" data-action="cancel">取消</button>
+                      <button type="button" data-action="confirm">保存</button>
                     </div>
                   </div>
                 `;
@@ -8275,17 +8274,16 @@ function PlayPageClient() {
                 existingDialog?.remove();
 
                 const container = document.createElement('div');
-                container.className = 'seek-step-settings-dialog';
-                container.style.cssText = `position: fixed;inset: 0;z-index: 10000;display: flex;align-items: center;justify-content: center;padding: 16px;background: var(--ptv-media-bg-alpha-60);backdrop-filter: blur(3px);`;
+                container.className = 'seek-step-settings-dialog ptv-modal-scrim';
                 container.innerHTML = `
-                  <div role="dialog" aria-modal="true" style="width: min(360px, 100%); background: var(--ptv-media-panel); color: var(--ptv-media-text); border: 1px solid var(--ptv-media-text-alpha-12); border-radius: 12px; padding: 20px; box-shadow: 0 16px 48px var(--ptv-media-bg-alpha-45);">
-                    <div style="font-size: 17px; font-weight: 600; margin-bottom: 8px;">快进/倒退时间</div>
-                    <div style="color: var(--ptv-media-muted); font-size: 13px; line-height: 1.5; margin-bottom: 16px;">设置左右方向键快进 / 快退的时间。</div>
-                    <label for="seek-step-input" style="display: block; color: var(--ptv-media-muted); font-size: 13px; margin-bottom: 6px;">时长（秒）</label>
-                    <input id="seek-step-input" type="number" min="1" step="1" value="${seekStepSecondsRef.current}" style="box-sizing: border-box; width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--ptv-media-line); border-radius: 6px; background: var(--ptv-media-panel); color: var(--ptv-media-text); font-size: 14px; outline: none;" />
-                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px;">
-                      <button type="button" data-action="cancel" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--ptv-media-line); color: var(--ptv-media-text); cursor: pointer;">取消</button>
-                      <button type="button" data-action="confirm" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--ptv-accent); color: var(--ptv-media-text); cursor: pointer;">保存</button>
+                  <div class="ptv-modal-surface ptv-seek-settings" role="dialog" aria-modal="true" aria-labelledby="seek-step-title">
+                    <div id="seek-step-title" class="ptv-seek-title">快进/倒退时间</div>
+                    <div class="ptv-seek-hint">设置左右方向键快进 / 快退的时间。</div>
+                    <label for="seek-step-input">时长（秒）</label>
+                    <input id="seek-step-input" type="number" min="1" step="1" value="${seekStepSecondsRef.current}" />
+                    <div class="ptv-seek-actions">
+                      <button type="button" data-action="cancel">取消</button>
+                      <button type="button" data-action="confirm">保存</button>
                     </div>
                   </div>
                 `;
@@ -10699,7 +10697,7 @@ function PlayPageClient() {
       )}
       {/* 弹幕源选择对话框 */}
       {showDanmakuSourceSelector && danmakuMatches.length > 0 && (
-        <div className='ptv-scrim-in fixed inset-0 z-[400] flex items-center justify-center bg-black/65 p-4'>
+        <div className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[400] flex items-center justify-center p-4'>
           <div className='ptv-dialog ptv-modal-in relative w-full max-w-2xl max-h-[82vh] overflow-hidden flex flex-col'>
             {/* 标题栏 */}
             <div className='sticky top-0 z-10 border-b border-apex-line bg-apex-elevated px-6 py-4'>
@@ -10823,7 +10821,7 @@ function PlayPageClient() {
 
       <div className='apex-page apex-play-content relative z-10 flex flex-col gap-3'>
         {/* 顶部播放舞台控制条（收起/展开选集面板，避免遮挡视频画面） */}
-        <div className='f1-player-stage-bar hidden lg:flex items-center justify-between gap-3'>
+        <div className='f1-player-stage-bar hidden min-[1200px]:flex items-center justify-between gap-3'>
           <div className='f1-player-stage-title min-w-0 truncate text-sm font-semibold text-apex-text'>
             <span>{videoTitle || '正在播放'}</span>
             {shouldShowEpisodeLabel && (
@@ -11179,6 +11177,7 @@ function PlayPageClient() {
                             link.remove();
                             setToast({ message: '已交给 ApexTV App。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
                           }}
+                          data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
                           className={`f1-player-tool-btn ${showMoreMobileTools ? 'inline-flex' : 'hidden md:inline-flex'} items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0`}
                           title='App打开'
                         >
@@ -11212,6 +11211,7 @@ function PlayPageClient() {
                             link.remove();
                             setToast({ message: '已交给 ApexTV 电脑客户端。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
                           }}
+                          data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
                           className={`f1-player-tool-btn ${showMoreMobileTools ? 'inline-flex' : 'hidden md:inline-flex'} items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0`}
                           title='PC Client打开'
                         >
@@ -11325,6 +11325,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             setShowShortcutDialog(true);
                           }}
+                          data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
                           className={`f1-player-tool-btn ${showMoreMobileTools ? 'inline-flex' : 'hidden md:inline-flex'} items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0`}
                           title='快捷键说明'
                           aria-label='查看播放快捷键说明'
@@ -11348,7 +11349,7 @@ function PlayPageClient() {
                           />
                         </button>
                       </div>
-                      <div className={`ptv-tool-row ptv-tool-external ${showMoreMobileTools ? '' : 'hidden md:flex'}`}>
+                      <div data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'} className={`ptv-tool-row ptv-tool-external ${showMoreMobileTools ? '' : 'hidden md:flex'}`}>
                         <span className='ptv-tool-label'>用其他软件打开</span>
 
                         {/* PotPlayer */}
@@ -11610,7 +11611,7 @@ function PlayPageClient() {
               )}
             </div>
 
-            {/* 选集和换源 - 在移动端始终显示，在 lg 及以上可折叠 */}
+            {/* 选集和换源 - 1200px 以下始终显示，宽屏可折叠 */}
             <div
               className='ptv-player-panel f1-film-panel relative z-10 h-[350px] overflow-hidden'
               data-closing={isPanelClosing ? 'true' : undefined}
@@ -12072,11 +12073,11 @@ function PlayPageClient() {
       {/* 快捷键说明弹窗 */}
       {showShortcutDialog && (
         <div
-          className='ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center bg-black/55 px-4 py-6'
+          className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6'
           onClick={() => setShowShortcutDialog(false)}
         >
           <div
-            className='ptv-modal-in relative w-full max-w-lg overflow-hidden rounded-2xl border border-gray-200 bg-white text-gray-900 shadow-2xl shadow-black/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:shadow-black/40'
+            className='ptv-modal-surface ptv-modal-in relative w-full max-w-lg overflow-hidden rounded-2xl border text-gray-900 dark:text-gray-100'
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
             role='dialog'
@@ -12165,7 +12166,7 @@ function PlayPageClient() {
       )}
       {!isLargeScreen && showPansouDialog && (
           <div
-            className='ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center bg-black/50'
+            className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center'
             onClick={() => setShowPansouDialog(false)}
           >
             <div

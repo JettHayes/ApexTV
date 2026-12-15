@@ -209,18 +209,15 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
   const content = (
     <div
       className="fixed inset-0 z-[9999] flex items-end justify-center"
-      onTouchMove={(e) => {
-        // 阻止最外层容器的触摸移动，防止背景滚动
-        e.preventDefault();
-        e.stopPropagation();
-      }}
       style={{
-        touchAction: 'none', // 禁用所有触摸操作
+        paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
       }}
     >
       {/* 背景遮罩 */}
       <div
-        className={`absolute inset-0 bg-black/60 ${
+        className={`absolute inset-0 ptv-modal-scrim ${
           closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
         }`}
         onPointerDown={armBackdropClose}
@@ -258,7 +255,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
             first?.focus();
           }
         }}
-        className={`ptv-action-sheet relative w-full max-w-lg mx-4 mb-4 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl ${
+        className={`ptv-modal-surface ptv-action-sheet relative w-full max-w-lg mx-4 mb-4 rounded-2xl ${
           closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
         }`}
         onTouchMove={(e) => {
@@ -266,8 +263,11 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
           e.stopPropagation();
         }}
         style={{
-          marginBottom: 'calc(1rem + env(safe-area-inset-bottom))',
-          touchAction: 'auto', // 允许操作表单内的正常触摸操作
+          marginBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
+          maxHeight: 'calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+          touchAction: 'pan-y pinch-zoom',
         }}
       >
         {/* 头部 */}
@@ -276,6 +276,15 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
             {poster && (
               <div
                 className="relative w-12 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 flex-shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
+                role={onPosterClick ? 'button' : undefined}
+                tabIndex={onPosterClick ? 0 : undefined}
+                aria-label={onPosterClick ? `查看${title}海报` : undefined}
+                onKeyDown={(event) => {
+                  if (onPosterClick && (event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault();
+                    onPosterClick();
+                  }
+                }}
                 onClick={(e) => {
                   e.stopPropagation();
                   onPosterClick?.();
@@ -353,6 +362,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
             {actions.map((action, index) => (
               <div key={action.id}>
                 <button
+                  type='button'
                   onClick={() => {
                     action.onClick();
                     onClose();
@@ -420,7 +430,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
             </div>
 
             {/* 播放源列表 */}
-            <div className="max-h-32 overflow-y-auto">
+            <div className="max-h-32 overflow-y-auto overscroll-contain">
               <div className="grid grid-cols-2 gap-2">
                 {sources.map((source, index) => (
                   <div

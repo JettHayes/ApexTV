@@ -1458,7 +1458,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               }}
               aria-hidden={tocPresence.closing || undefined}
               className={cn(
-                'f1-reader-drawer-overlay fixed inset-0 z-40 bg-black/30',
+                'ptv-modal-scrim f1-reader-drawer-overlay fixed inset-0 z-40',
                 tocPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
               )}
               onClick={() => setTocOpen(false)}
@@ -1470,7 +1470,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                 aria-label='章节目录'
                 tabIndex={-1}
                 className={cn(
-                  'f1-reader-drawer absolute right-0 top-0 flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l border-library-edge bg-library-card shadow-xl supports-[height:100dvh]:h-[100dvh] dark:border-library-night-edge dark:bg-library-night-card',
+                  'ptv-modal-surface f1-reader-drawer absolute right-0 top-0 flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]',
                   tocPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
                 )}
                 onClick={(event) => event.stopPropagation()}
@@ -1524,7 +1524,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               }}
               aria-hidden={settingsPresence.closing || undefined}
               className={cn(
-                'f1-reader-settings-overlay fixed inset-0 z-40 flex bg-black/40',
+                'ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-40 flex',
                 settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
               )}
               onClick={() => setSettingsOpen(false)}
@@ -1537,7 +1537,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                 tabIndex={-1}
                 className={cn(
                   READER_SHEET,
-                  'f1-reader-settings max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]',
+                  'ptv-modal-surface f1-reader-settings max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]',
                   settingsPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
                 )}
                 onClick={(event) => event.stopPropagation()}
@@ -3837,7 +3837,7 @@ export default function BookReadPage() {
               }}
               aria-hidden={tocPresence.closing || undefined}
               className={cn(
-                'f1-reader-drawer-overlay fixed inset-0 z-40 bg-black/30',
+                'ptv-modal-scrim f1-reader-drawer-overlay fixed inset-0 z-40',
                 tocPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
               )}
               onClick={() => setTocOpen(false)}
@@ -3849,7 +3849,7 @@ export default function BookReadPage() {
                 aria-label='章节目录'
                 tabIndex={-1}
                 className={cn(
-                  'f1-reader-drawer absolute right-0 top-0 flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l border-library-edge bg-library-card shadow-xl supports-[height:100dvh]:h-[100dvh] dark:border-library-night-edge dark:bg-library-night-card',
+                  'ptv-modal-surface f1-reader-drawer absolute right-0 top-0 flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]',
                   tocPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
                 )}
                 onClick={(event) => event.stopPropagation()}
@@ -3886,7 +3886,7 @@ export default function BookReadPage() {
               }}
               aria-hidden={settingsPresence.closing || undefined}
               className={cn(
-                'f1-reader-settings-overlay fixed inset-0 z-40 flex bg-black/40',
+                'ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-40 flex',
                 settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
               )}
               onClick={() => setSettingsOpen(false)}
@@ -3899,7 +3899,7 @@ export default function BookReadPage() {
                 tabIndex={-1}
                 className={cn(
                   READER_SHEET,
-                  'f1-reader-settings max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]',
+                  'ptv-modal-surface f1-reader-settings max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]',
                   settingsPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
                 )}
                 onClick={(event) => event.stopPropagation()}

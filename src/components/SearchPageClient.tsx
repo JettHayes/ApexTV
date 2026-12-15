@@ -188,6 +188,46 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
   const advancedButtonRefs = useRef<HTMLButtonElement[]>([]);
   const advancedDropdownRefs = useRef<HTMLDivElement[]>([]);
 
+  // Bound floating search lists to the visible viewport, including the software keyboard.
+  useEffect(() => {
+    if (!showHistoryDropdown && !showSuggestions) return;
+    const field = searchFieldRef.current;
+    if (!field) return;
+    const media = window.matchMedia('(max-width: 1279px), (pointer: coarse), (hover: none)');
+    const viewport = window.visualViewport;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!media.matches) {
+          field.style.removeProperty('--search-dropdown-space');
+          return;
+        }
+        const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+        const available = Math.max(0, bottom - field.getBoundingClientRect().bottom - 20);
+        field.style.setProperty('--search-dropdown-space', `${available}px`);
+      });
+    };
+    update();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(field);
+    window.addEventListener('scroll', update, true);
+    window.addEventListener('resize', update);
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
+    media.addEventListener('change', update);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('scroll', update, true);
+      window.removeEventListener('resize', update);
+      viewport?.removeEventListener('resize', update);
+      viewport?.removeEventListener('scroll', update);
+      media.removeEventListener('change', update);
+      field.style.removeProperty('--search-dropdown-space');
+    };
+  }, [showHistoryDropdown, showSuggestions]);
+
   // 生成缓存键
   const getCacheKey = (query: string) => {
     const suffixParts = [
@@ -2113,9 +2153,13 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                 {advancedPresence.mounted && (
                   <div
                     ref={(el) => {
-                      if (el) advancedDropdownRefs.current[0] = el;
+                      if (el) {
+                        advancedDropdownRefs.current[0] = el;
+                        el.toggleAttribute('inert', !advancedOpen);
+                      }
                     }}
-                    className={`ptv-popover ${advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-right absolute right-0 z-[200] mt-2 w-56 p-3`}
+                    aria-hidden={!advancedOpen}
+                    className={`f1-search-advanced-panel ptv-popover ${advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-right absolute right-0 z-[200] mt-2 w-56 p-3`}
                   >
                     <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
                       <span className='text-sm text-apex-text'>
@@ -2347,9 +2391,13 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                       {advancedPresence.mounted && (
                         <div
                           ref={(el) => {
-                            if (el) advancedDropdownRefs.current[1] = el;
+                            if (el) {
+                              advancedDropdownRefs.current[1] = el;
+                              el.toggleAttribute('inert', !advancedOpen);
+                            }
                           }}
-                          className={`ptv-popover ${advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-right absolute right-0 top-full z-[200] mt-2 w-56 p-3`}
+                          aria-hidden={!advancedOpen}
+                          className={`f1-search-advanced-panel ptv-popover ${advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-right absolute right-0 top-full z-[200] mt-2 w-56 p-3`}
                         >
                           <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
                             <span className='text-sm text-apex-text'>

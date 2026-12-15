@@ -265,7 +265,7 @@ export default function EpisodeFilterSettings({
     >
       {/* 背景遮罩 */}
       <div
-        className={`absolute inset-0 bg-black/55 transition-opacity duration-200 ease-out ${
+        className={`absolute inset-0 ptv-modal-scrim transition-opacity duration-200 ease-out ${
           isAnimating ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={onClose}
@@ -284,13 +284,13 @@ export default function EpisodeFilterSettings({
 
       {/* 弹窗主体 */}
       <div
-        className="ptv-dialog relative w-full bg-white dark:bg-gray-900 rounded-t-3xl shadow-2xl transition-[transform,opacity] duration-200 ease-out max-h-[85vh] flex flex-col"
+        className="ptv-dialog ptv-dialog-edge relative w-full rounded-t-3xl transition-[transform,opacity] duration-200 ease-out max-h-[85dvh] flex flex-col"
         onTouchMove={(e) => {
           // 允许弹窗内部滚动，阻止事件冒泡到外层
           e.stopPropagation();
         }}
         style={{
-          marginBottom: 'calc(0rem + env(safe-area-inset-bottom))',
+          paddingBottom: 'env(safe-area-inset-bottom)',
           backfaceVisibility: 'hidden', // 避免闪烁
           transform: isAnimating
             ? 'translateY(0) translateZ(0)'

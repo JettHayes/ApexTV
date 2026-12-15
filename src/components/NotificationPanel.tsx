@@ -186,7 +186,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
     <>
       {/* 背景遮罩 */}
       <div
-        className={`${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]`}
+        className={`${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 ptv-modal-scrim z-[1000]`}
         onClick={onClose}
       />
 
@@ -195,7 +195,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
         role='dialog'
         aria-modal='true'
         aria-labelledby='ptv-notification-title'
-        className={`ptv-dialog ptv-notification-panel ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} fixed z-[1001] flex flex-col overflow-hidden bg-white dark:bg-gray-900 shadow-xl sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100%-2rem)] sm:max-w-lg sm:h-[min(520px,calc(100dvh-2rem))] sm:rounded-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:h-[min(82dvh,600px)] max-sm:w-full max-sm:rounded-t-2xl max-sm:rounded-b-none`}
+        className={`ptv-dialog ptv-dialog-edge ptv-notification-panel ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} fixed z-[1001] flex flex-col overflow-hidden sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100%-2rem)] sm:max-w-lg sm:h-[min(520px,calc(100dvh-2rem))] sm:rounded-[var(--f1-radius-xl)] max-sm:inset-x-0 max-sm:bottom-0 max-sm:h-[min(82dvh,600px)] max-sm:w-full max-sm:rounded-t-2xl max-sm:rounded-b-none`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         {/* 标题栏 */}

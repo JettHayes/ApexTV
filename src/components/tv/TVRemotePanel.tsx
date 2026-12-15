@@ -207,7 +207,7 @@ export default function TVRemotePanel({
   return createPortal(
     <>
       <div
-        className='ptv-scrim-in fixed inset-0 z-[1000] bg-black/60 backdrop-blur-sm'
+        className='ptv-scrim-in fixed inset-0 z-[1000] ptv-modal-scrim'
         onClick={onClose}
         onTouchMove={(e) => e.preventDefault()}
         onWheel={(e) => e.preventDefault()}
@@ -217,7 +217,7 @@ export default function TVRemotePanel({
         role='dialog'
         aria-modal='true'
         aria-label='电视遥控器'
-        className='ptv-dialog ptv-remote-panel ptv-modal-in fixed inset-x-3 top-1/2 z-[1001] mx-auto max-h-[min(92dvh,780px)] max-w-md -translate-y-1/2 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-black/30 dark:border-white/10 dark:bg-slate-950'
+        className='ptv-dialog ptv-remote-panel ptv-modal-in fixed inset-x-3 top-1/2 z-[1001] mx-auto max-h-[min(92dvh,780px)] max-w-md -translate-y-1/2 overflow-hidden rounded-3xl border'
       >
         <div
           className='max-h-[min(92dvh,780px)] overflow-y-auto p-4 sm:p-5'

@@ -718,12 +718,12 @@ function DuanjuPlayClient() {
     active: boolean;
     startY: number;
     moved: boolean;
-    skip: boolean;
+    pointerId: number;
   }>({
     active: false,
     startY: 0,
     moved: false,
-    skip: false,
+    pointerId: -1,
   });
   const seekRef = useRef<HTMLDivElement | null>(null);
   const seekHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1557,12 +1557,13 @@ function DuanjuPlayClient() {
   /* ---------- 手势：手指拖动跟着走，松手越过阈值就滑到相邻集 ---------- */
   const onTouchDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const t = e.target as HTMLElement;
-    if (t.closest('.seek, .menu')) return;
+    if (!e.isPrimary || e.button !== 0 || animatingRef.current || dragRef.current.active) return;
+    if (t.closest('button, a, input, select, textarea, .rail, .bottom, .top, .menu, .seek, .drawer')) return;
     dragRef.current = {
       active: true,
       startY: e.clientY,
       moved: false,
-      skip: !!t.closest('.rail, .bottom, .top, .menu, .seek, .drawer'),
+      pointerId: e.pointerId,
     };
     // 这里**不能** setPointerCapture：鼠标按下就捕获的话，pointerup 被改派到
     // touchguard，click 会落到 mousedown/up 的公共祖先（也就是 touchguard）上，
@@ -1573,7 +1574,7 @@ function DuanjuPlayClient() {
   const onTouchMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       const d = dragRef.current;
-      if (!d.active) return;
+      if (!d.active || e.pointerId !== d.pointerId) return;
       const dy = e.clientY - d.startY;
       if (Math.abs(dy) > 6) d.moved = true;
       // 开始拖了才捕获指针：拖出元素范围也能继续跟手
@@ -1594,9 +1595,9 @@ function DuanjuPlayClient() {
     [setTrack]
   );
 
-  const onTouchCancel = useCallback(() => {
+  const onTouchCancel = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const d = dragRef.current;
-    if (!d.active) return;
+    if (!d.active || e.pointerId !== d.pointerId) return;
     d.active = false;
     setTrack(episodeIndexRef.current, 0, true);
   }, [setTrack]);
@@ -1604,7 +1605,7 @@ function DuanjuPlayClient() {
   const onTouchUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       const d = dragRef.current;
-      if (!d.active) return;
+      if (!d.active || e.pointerId !== d.pointerId) return;
       d.active = false;
       const dy = e.clientY - d.startY;
       const h = trackRef.current?.clientHeight || window.innerHeight;
@@ -1617,7 +1618,7 @@ function DuanjuPlayClient() {
         return;
       }
       setTrack(idx, 0, true);
-      if (!d.moved && !d.skip) {
+      if (!d.moved) {
         setMenuOpen(false);
         togglePlay();
       }
@@ -1629,7 +1630,7 @@ function DuanjuPlayClient() {
     const root = document.getElementById('djplayer');
     if (!root) return;
     const onWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest('.seek, .menu, .drawer')) return;
+      if ((e.target as HTMLElement).closest('.seek, .menu, .drawer, .reference-sidebar, .top, .bottom, .rail')) return;
       if (drawer) return;
       e.preventDefault();
       goEpisodeRef.current(episodeIndexRef.current + (e.deltaY > 0 ? 1 : -1));
@@ -1720,6 +1721,12 @@ function DuanjuPlayClient() {
         onPointerMove={onTouchMove}
         onPointerUp={onTouchUp}
         onPointerCancel={onTouchCancel}
+        onLostPointerCapture={(event) => {
+          if (event.target === event.currentTarget) onTouchCancel(event);
+        }}
+        onPointerLeave={(event) => {
+          if (!event.currentTarget.hasPointerCapture(event.pointerId)) onTouchCancel(event);
+        }}
       >
         {/* 播放层：竖排轨道，当前集 + 上下相邻集常驻，拖动整条跟手 */}
         <div className='stage'>

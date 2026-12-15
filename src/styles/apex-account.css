@@ -241,14 +241,10 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .f1-qr-login > section { width: min(100%, 480px); }
 .f1-qr-login h1 { font-size: clamp(24px, 3vw, 30px); color: var(--ptv-text); }
 .f1-qr-login p { line-height: 1.75; color: var(--ptv-muted); }
-.f1-qr-login :is(button,a):not([data-glass-host]) { min-height: 44px; border-radius: var(--f1-radius-sm); }
+.f1-qr-login :is(button,a):not([data-glass-host], .apex-btn) { min-height: 44px; border-radius: var(--f1-radius-sm); }
 .f1-qr-login :is(.bg-rose-600) { background: var(--ptv-action); color: var(--ptv-action-ink); border-radius: var(--f1-cta-radius); }
 .f1-qr-login :is(.bg-white\/10,.bg-white\/5) { background: var(--glass-inner-bg); color: var(--ptv-text); }
-.ptv-account-menu { padding: 6px; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); }
-.ptv-account-header { padding: 4px 4px 10px; }
-.ptv-account-menu .ptv-account-profile { padding: 10px; border: 1px solid var(--glass-border); background: var(--glass-inner-bg); border-radius: var(--f1-radius-sm); }
 .ptv-account-avatar, .ptv-personal-avatar { border-radius: 50%; font-family: var(--f1-display); }
-.ptv-account-menu > div > button:not(.ptv-account-profile) { margin-block: 2px; padding-inline: 12px; border-radius: var(--f1-radius-sm); }
 .ptv-personal-center, .ptv-tv-access { border-radius: var(--f1-card-radius); }
 .ptv-tv-access section { border-radius: var(--f1-radius-md); background: var(--glass-inner-bg); border: 1px solid var(--glass-border); }
 .f1-task-dialog { overflow: hidden; }
@@ -270,7 +266,7 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .f1-special-page :is(.bg-gray-50,.dark\:bg-white\/\[0\.03\]) { background: var(--glass-inner-bg); }
 .f1-special-page :is(h1,.text-gray-900,.dark\:text-white) { color: var(--ptv-text); }
 .f1-special-page :is(p,.text-gray-500,.text-gray-600) { color: var(--ptv-muted); }
-.f1-special-page a:not([data-glass-host]) { background: var(--ptv-action); color: var(--ptv-action-ink); border-radius: var(--f1-cta-radius); min-height: 44px; }
+.f1-special-page a:not([data-glass-host], .apex-btn) { background: var(--ptv-action); color: var(--ptv-action-ink); border-radius: var(--f1-cta-radius); min-height: 44px; }
 .f1-warning-page { background: transparent; color: var(--ptv-text); }
 .f1-warning-panel { border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-surface); box-shadow: var(--glass-shadow-l2); }
 .f1-warning-code { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -401,24 +397,8 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
   .f1-shake { animation: none; }
 }
 
-/* Account tools share L1 floating frosted glass in both themes (zero nested blur inside). */
-html[data-moontvplus] :is(.ptv-account-menu,.ptv-notification-panel) {
-  background-color: var(--glass-floating-bg);
-  background-image: var(--glass-local-glow);
-  color: var(--ptv-text);
-  border: 1px solid var(--glass-border-strong);
-  box-shadow: var(--glass-shadow-l1);
-}
-html[data-moontvplus] :is(.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) {
-  background-color: var(--glass-modal-bg);
-  background-image: var(--glass-local-glow);
-  color: var(--ptv-text);
-  border: 1px solid var(--glass-border-strong);
-  box-shadow: var(--glass-shadow-l1);
-}
-.ptv-account-menu { width: min(292px, calc(100vw - 2rem)); border-radius: var(--f1-card-radius); }
+/* 账户菜单与模态面板分别沿用 .ptv-menu 和 .ptv-dialog 的材质。 */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html[data-moontvplus] :is(.ptv-account-menu,.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog),
   .f1-auth-brand,
   .f1-auth-split .ptv-auth-panel {
     backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
@@ -429,11 +409,6 @@ html[data-moontvplus] :is(.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,
   background-color: var(--glass-inner-bg);
   border-color: var(--glass-border);
 }
-.ptv-account-header { border-bottom: 1px solid var(--glass-border); }
-.ptv-account-menu .ptv-account-profile:hover { background: var(--glass-hover-row); }
-.ptv-account-menu button { min-height: 44px; transition: background-color var(--f1-fast) var(--f1-ease-standard), color var(--f1-fast) var(--f1-ease-standard); }
-.ptv-account-menu button:hover { background: var(--glass-hover-row); color: var(--ptv-text); }
-.ptv-account-menu button:is([aria-current='page'],[aria-selected='true'],[data-active='true']) { background: var(--glass-focus-row); color: var(--ptv-accent); }
 :is(.ptv-device-panel,.ptv-notification-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) :is(h2,h3,h4,h5) { color: var(--ptv-text); }
 :is(.ptv-device-panel,.ptv-notification-panel,.f1-task-dialog) > div:first-child { border-color: var(--glass-border); background: transparent; }
 .ptv-personal-center > div { padding: 20px; }
@@ -591,4 +566,22 @@ html[data-moontvplus] :is(.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,
 @media (max-width: 1023px) {
   .f1-auth-split .ptv-login-brand { align-items: center; text-align: center; }
   .f1-auth-split .ptv-login-brand h1 { font-size: 22px; }
+}
+
+/* 密码面板随键盘上移，保留内部滚动与横屏安全区。 */
+.ptv-password-panel {
+  --password-gap: max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  top: calc(var(--overlay-top, 0px) + var(--overlay-height, 100dvh) / 2);
+  width: calc(100% - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)));
+}
+.ptv-password-panel > [data-panel-content] {
+  max-height: calc(var(--overlay-height, 100dvh) - 2 * var(--password-gap));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+}
+@media (max-width: 1279px), (pointer: coarse), (hover: none) {
+  .ptv-password-panel input { min-height: 44px; font-size: 16px; }
+  .ptv-password-panel button { min-height: 44px; min-width: 44px; }
+  .ptv-password-panel button[aria-label='Close'] svg { width: 22px; height: 22px; }
 }

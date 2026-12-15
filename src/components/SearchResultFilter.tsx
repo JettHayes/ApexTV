@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { usePresence } from '@/hooks/usePresence';
+import { getFilterPopoverStyle } from '@/lib/filterPopover';
 
 export type SearchFilterKey = 'source' | 'title' | 'year' | 'yearOrder';
 
@@ -39,7 +40,7 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
     activeCategory !== null,
     130
   );
-  const [dropdownPosition, setDropdownPosition] = useState<{ x: number; y: number; width: number }>({ x: 0, y: 0, width: 0 });
+  const [dropdownPosition, setDropdownPosition] = useState<React.CSSProperties>({});
   const categoryRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const dropdownRef = useRef<HTMLDivElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
@@ -47,7 +48,7 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
   const isOpen = activeCategory !== null;
   const displayCategory = activeCategory ?? renderedCategory;
 
-  useEffect(() => { dropdownRef.current?.toggleAttribute('inert', !isOpen); }, [isOpen]);
+  const desktopCategory = isNarrow ? null : activeCategory;
 
   const mergedValues = useMemo(() => {
     return {
@@ -57,7 +58,7 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
   }, [values]);
 
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 767px), (max-height: 500px) and (pointer: coarse)');
+    const media = window.matchMedia('(max-width: 767px), (max-height: 500px) and (pointer: coarse), (max-height: 500px) and (hover: none)');
     const update = () => { setIsNarrow(media.matches); setActiveCategory(null); };
     update();
     media.addEventListener('change', update);
@@ -66,34 +67,40 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
 
   useEffect(() => {
     if (!isOpen) return;
-    const previousFocus = document.activeElement as HTMLElement | null;
+    const panel = dropdownRef.current;
+    const previousFocus = desktopCategory
+      ? categoryRefs.current[desktopCategory]?.querySelector('button')
+      : mobileTriggerRef.current;
     const previousOverflow = document.body.style.overflow;
     if (isNarrow) document.body.style.overflow = 'hidden';
-    const frame = isNarrow ? requestAnimationFrame(() => dropdownRef.current?.querySelector<HTMLButtonElement>('button')?.focus()) : 0;
+    const frame = requestAnimationFrame(() => {
+      const selected = !isNarrow && panel?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+      const target = selected || panel?.querySelector<HTMLButtonElement>('button');
+      target?.focus({ preventScroll: true });
+      if (selected) selected.scrollIntoView({ block: 'nearest' });
+    });
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); setActiveCategory(null); } };
     document.addEventListener('keydown', escape);
     return () => {
       cancelAnimationFrame(frame);
       if (isNarrow) document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', escape);
-      if (previousFocus && document.contains(previousFocus)) previousFocus.focus({ preventScroll: true });
+      if (
+        previousFocus?.isConnected &&
+        (document.activeElement === document.body || panel?.contains(document.activeElement))
+      ) {
+        previousFocus.focus({ preventScroll: true });
+      }
     };
-  }, [isOpen, isNarrow]);
+  }, [isOpen, isNarrow, desktopCategory]);
 
   const calculateDropdownPosition = (categoryKey: SearchFilterKey) => {
     const element = categoryRefs.current[categoryKey];
     if (element) {
-      const rect = element.getBoundingClientRect();
-      const viewportWidth = window.innerWidth;
-
-      let x = rect.left;
-      // 为标题筛选设置更大的最小宽度，其他保持原来的最小宽度
-      const minWidth = categoryKey === 'title' ? 400 : 240;
-      let dropdownWidth = Math.max(rect.width, minWidth);
-
-      dropdownWidth = Math.min(dropdownWidth, viewportWidth - 32);
-      x = Math.max(16, Math.min(x, viewportWidth - dropdownWidth - 16));
-      setDropdownPosition({ x, y: rect.bottom + 8, width: dropdownWidth });
+      setDropdownPosition(getFilterPopoverStyle(element, {
+        width: categoryKey === 'title' ? 400 : 240,
+        gap: 8,
+      }));
     }
   };
 
@@ -136,21 +143,23 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
   };
 
   useEffect(() => {
-    const handleScroll = () => {
-      // 滚动时直接关闭面板，而不是重新计算位置
-      if (activeCategory && !isNarrow) {
-        setActiveCategory(null);
-      }
+    if (!activeCategory || isNarrow) return;
+    const handleScroll = (event: Event) => {
+      if (event.target instanceof Node && dropdownRef.current?.contains(event.target)) return;
+      setActiveCategory(null);
     };
     const handleResize = () => {
       if (activeCategory) calculateDropdownPosition(activeCategory);
     };
-    // 监听 body 滚动事件，因为该项目的滚动容器是 document.body
-    document.body.addEventListener('scroll', handleScroll, { passive: true });
+    document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
     window.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('scroll', handleResize);
     return () => {
-      document.body.removeEventListener('scroll', handleScroll);
+      document.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('scroll', handleResize);
     };
   }, [activeCategory, isNarrow]);
 
@@ -223,7 +232,7 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
               ? 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
               : 'text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 cursor-pointer'
               }`}
-            aria-label={`按年份${mergedValues.yearOrder === 'none' ? '排序' : mergedValues.yearOrder === 'desc' ? '降序' : '升序'}排序`}
+            aria-label={`按年份${mergedValues.yearOrder === 'none' ? '' : mergedValues.yearOrder === 'desc' ? '降序' : '升序'}排序`}
           >
             <span>年份</span>
             {mergedValues.yearOrder === 'none' ? (
@@ -246,6 +255,7 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
           aria-modal={isNarrow || undefined}
           aria-label='筛选搜索结果'
           aria-hidden={!isOpen}
+          inert={!isOpen}
           className={`f1-filter-panel ${isNarrow ? 'f1-filter-panel--sheet' : ''} ${dropdownClosing ? 'ptv-pop-out' : 'ptv-pop-in'}`}
           onKeyDown={(event) => {
             if (!isNarrow || event.key !== 'Tab') return;
@@ -254,12 +264,7 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
             if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
             else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
           }}
-          style={isNarrow ? undefined : {
-            left: `${dropdownPosition.x}px`,
-            top: `${dropdownPosition.y}px`,
-            width: `${dropdownPosition.width}px`,
-            maxHeight: 'min(50dvh, 440px)',
-          }}
+          style={isNarrow ? undefined : dropdownPosition}
         >
           <header><strong>{isNarrow ? '筛选与排序' : categories.find((category) => category.key === displayCategory)?.label || '年份排序'}</strong><button type='button' onClick={() => setActiveCategory(null)} aria-label='关闭筛选'><X size={18} aria-hidden /></button></header>
           {isNarrow && <div className='f1-filter-sheet-tabs'>{[...categories.map((category) => ({ key: category.key, label: category.label })), { key: 'yearOrder' as const, label: '年份排序' }].map((category) => <button type='button' key={category.key} aria-pressed={displayCategory === category.key} onClick={() => { setRenderedCategory(category.key); setActiveCategory(category.key); }}>{category.label}</button>)}</div>}

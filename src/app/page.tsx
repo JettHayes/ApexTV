@@ -1049,7 +1049,7 @@ function HomeClient() {
 
       {/* 公告弹窗 */}
       {announcementPresence.mounted && typeof document !== 'undefined' && createPortal(
-        <div className={`${announcementPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 bg-black/60 z-[400] flex items-center justify-center p-4`}>
+        <div className={`${announcementPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 ptv-modal-scrim z-[400] flex items-center justify-center p-4`}>
           <div
             role='dialog'
             aria-modal='true'
@@ -1077,7 +1077,7 @@ function HomeClient() {
 
       {directPlayPresence.mounted && (
         <div
-          className={`${directPlayPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 bg-black/60 z-[400] flex items-center justify-center p-3 sm:p-4`}
+          className={`${directPlayPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 ptv-modal-scrim z-[400] flex items-center justify-center p-3 sm:p-4`}
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
           onClick={() => setShowDirectPlayDialog(false)}
         >

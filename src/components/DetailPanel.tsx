@@ -1480,10 +1480,10 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     ) : (
       <div className='fixed inset-0 z-[10000] flex items-center justify-center p-4'>
         <div
-          className='ptv-scrim-in absolute inset-0 bg-black/60'
+          className='ptv-modal-scrim ptv-scrim-in absolute inset-0'
           onClick={() => setShowGallery(false)}
         />
-        <div className='ptv-modal-in f1-detail-dialog relative w-full max-w-6xl max-h-[90vh] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col'>
+        <div className='ptv-modal-in f1-detail-dialog relative w-full max-w-6xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
           {galleryHeader}
           {galleryBody}
         </div>
@@ -1571,10 +1571,10 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     ) : (
       <div className='fixed inset-0 z-[10000] flex items-center justify-center p-4'>
         <div
-          className='ptv-scrim-in absolute inset-0 bg-black/60'
+          className='ptv-modal-scrim ptv-scrim-in absolute inset-0'
           onClick={() => setShowEpisodeStills(false)}
         />
-        <div className='ptv-modal-in f1-detail-dialog relative w-full max-w-4xl max-h-[90vh] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col'>
+        <div className='ptv-modal-in f1-detail-dialog relative w-full max-w-4xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
           {episodeStillsHeader}
           {episodeStillsBody}
         </div>
@@ -1677,10 +1677,10 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     ) : (
       <div className='fixed inset-0 z-[10000] flex items-center justify-center p-4'>
         <div
-          className='ptv-scrim-in absolute inset-0 bg-black/60'
+          className='ptv-modal-scrim ptv-scrim-in absolute inset-0'
           onClick={() => setShowTmdbCorrection(false)}
         />
-        <div className='ptv-modal-in f1-detail-dialog relative w-full max-w-lg max-h-[90vh] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col'>
+        <div className='ptv-modal-in f1-detail-dialog relative w-full max-w-lg max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
           {tmdbCorrectionHeader}
           {tmdbCorrectionBody}
         </div>
@@ -2292,7 +2292,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     <div className='fixed inset-0 z-[9999] flex items-center justify-center p-4'>
       {/* 背景遮罩 */}
       <div
-        className={`absolute inset-0 bg-black/55 transition-opacity motion-reduce:transition-none ${
+        className={`ptv-modal-scrim absolute inset-0 transition-opacity motion-reduce:transition-none ${
           isAnimating
             ? 'opacity-100 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
             : 'opacity-0 duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)] pointer-events-none'
