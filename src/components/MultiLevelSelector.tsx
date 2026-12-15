@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
+import { getFilterPopoverStyle } from '@/lib/filterPopover';
 
 interface MultiLevelOption {
   label: string;
@@ -24,12 +26,9 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
   onChange,
   contentType = 'movie',
 }) => {
+  const selectorId = useId();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [dropdownPosition, setDropdownPosition] = useState<{
-    x: number;
-    y: number;
-    width: number;
-  }>({ x: 0, y: 0, width: 0 });
+  const [dropdownPosition, setDropdownPosition] = useState<React.CSSProperties>({});
   const [values, setValues] = useState<Record<string, string>>({});
   const categoryRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -339,37 +338,9 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
   const calculateDropdownPosition = (categoryKey: string) => {
     const element = categoryRefs.current[categoryKey];
     if (element) {
-      const rect = element.getBoundingClientRect();
-      const viewportWidth = window.innerWidth;
-      const isMobile = viewportWidth < 768; // md breakpoint
-
-      let x = rect.left;
-      let dropdownWidth = Math.max(rect.width, 300);
-      let useFixedWidth = false; // 标记是否使用固定宽度
-
-      // 移动端优化：防止下拉框被右侧视口截断
-      if (isMobile) {
-        const padding = 16; // 左右各留16px的边距
-        const maxWidth = viewportWidth - padding * 2;
-        dropdownWidth = Math.min(dropdownWidth, maxWidth);
-        useFixedWidth = true; // 移动端使用固定宽度
-
-        // 如果右侧超出视口，则调整x位置
-        if (x + dropdownWidth > viewportWidth - padding) {
-          x = viewportWidth - dropdownWidth - padding;
-        }
-
-        // 如果左侧超出视口，则贴左边
-        if (x < padding) {
-          x = padding;
-        }
-      }
-
-      setDropdownPosition({
-        x,
-        y: rect.bottom,
-        width: useFixedWidth ? dropdownWidth : rect.width, // PC端保持原有逻辑
-      });
+      setDropdownPosition(getFilterPopoverStyle(element, {
+        width: 300, tabletWidth: 480, desktopMaxWidth: 600, maxHeight: 420, heightRatio: 0.56,
+      }));
     }
   };
 
@@ -422,6 +393,9 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
     onChange(selectionsForParent);
 
     setActiveCategory(null);
+    categoryRefs.current[categoryKey]
+      ?.querySelector<HTMLButtonElement>('button')
+      ?.focus({ preventScroll: true });
   };
 
   // 获取显示文本
@@ -464,8 +438,12 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
 
   // 监听滚动和窗口大小变化事件
   useEffect(() => {
-    const handleScroll = () => {
-      // 滚动时直接关闭面板，而不是重新计算位置
+    const handleScroll = (event: Event) => {
+      // 面板内部滚动保留打开状态，页面和筛选轨道滚动时关闭。
+      if (
+        event.target instanceof Node &&
+        dropdownRef.current?.contains(event.target)
+      ) return;
       if (activeCategory) {
         setActiveCategory(null);
       }
@@ -477,18 +455,21 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
       }
     };
 
-    // 监听 body 滚动事件，因为该项目的滚动容器是 document.body
-    document.body.addEventListener('scroll', handleScroll, { passive: true });
+    document.addEventListener('scroll', handleScroll, { passive: true, capture: true });
     window.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('scroll', handleResize);
     return () => {
-      document.body.removeEventListener('scroll', handleScroll);
+      document.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('scroll', handleResize);
     };
   }, [activeCategory]);
 
   // 点击外部或按 Escape 关闭下拉框
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    const handleClickOutside = (event: PointerEvent) => {
       if (
         dropdownRef.current &&
         !dropdownRef.current.contains(event.target as Node) &&
@@ -507,17 +488,54 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
             'button'
           );
         setActiveCategory(null);
-        triggerButton?.focus();
+        triggerButton?.focus({ preventScroll: true });
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [activeCategory]);
+
+  // Portal options enter the keyboard flow at the selected item.
+  useEffect(() => {
+    if (!activeCategory) return;
+    const frame = window.requestAnimationFrame(() => {
+      const option =
+        dropdownRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]') ??
+        dropdownRef.current?.querySelector<HTMLButtonElement>('[role="option"]');
+      option?.focus({ preventScroll: true });
+      if (option && dropdownRef.current) {
+        dropdownRef.current.scrollTop = Math.max(0, option.offsetTop - 8);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeCategory]);
+
+  const handleOptionsKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const options = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]')
+    );
+    const index = options.indexOf(document.activeElement as HTMLButtonElement);
+    let next = index;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = Math.min(index + 1, options.length - 1);
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = Math.max(index - 1, 0);
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = options.length - 1;
+    else if (event.key === 'Tab' && activeCategory) {
+      // Restore the trigger before native Tab advances through the page.
+      categoryRefs.current[activeCategory]
+        ?.querySelector<HTMLButtonElement>('button')
+        ?.focus({ preventScroll: true });
+      setActiveCategory(null);
+      return;
+    } else return;
+    event.preventDefault();
+    options[next]?.focus();
+  };
 
   return (
     <>
@@ -539,6 +557,7 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
                 onClick={() => handleCategoryClick(category.key)}
                 aria-expanded={isOpen}
                 aria-haspopup='listbox'
+                aria-controls={isOpen ? `${selectorId}-options` : undefined}
                 className={`relative z-10 inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                   isOpen || isModified
                     ? 'border-apex-accent/35 bg-apex-selected text-apex-accent font-semibold'
@@ -573,21 +592,25 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
         createPortal(
           <div
             ref={dropdownRef}
+            id={`${selectorId}-options`}
             role='listbox'
+            onKeyDown={handleOptionsKeyDown}
+            onBlur={(event) => {
+              const next = event.relatedTarget as Node | null;
+              if (
+                next &&
+                !event.currentTarget.contains(next) &&
+                !Object.values(categoryRefs.current).some((element) => element?.contains(next))
+              ) {
+                setActiveCategory(null);
+              }
+            }}
             aria-label={
               categories.find((cat) => cat.key === activeCategory)?.label ||
               '筛选项'
             }
-            className='ptv-popover ptv-pop-in fixed z-[9999] max-h-[min(56dvh,420px)] overflow-y-auto rounded-xl border'
-            style={{
-              left: `${dropdownPosition.x}px`,
-              top: `${dropdownPosition.y + 6}px`,
-              ...(window.innerWidth < 768
-                ? { width: `${dropdownPosition.width}px` } // 移动端使用固定宽度
-                : { minWidth: `${Math.max(dropdownPosition.width, 300)}px` }), // PC端使用最小宽度
-              maxWidth: '600px',
-              position: 'fixed',
-            }}
+            className='ptv-popover ptv-pop-in f1-discovery-options fixed z-[9999] overflow-y-auto rounded-xl border'
+            style={dropdownPosition}
           >
             <div className='p-2.5 sm:p-3.5'>
               <div className='grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-1.5 sm:gap-2'>
@@ -603,6 +626,7 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
                         type='button'
                         role='option'
                         aria-selected={selected}
+                        tabIndex={selected ? 0 : -1}
                         key={option.value}
                         onClick={() =>
                           handleOptionSelect(activeCategory, option.value)

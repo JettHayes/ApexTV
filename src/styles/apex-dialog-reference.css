@@ -2,7 +2,7 @@
 /* AI Ask Assistant — Spacious Editorial Workspace (dialog / wide / drawer / embedded) */
 .f1-ai-overlay[data-mode='dialog'] {
   padding: 20px;
-  background: var(--f1-scrim);
+  background: var(--glass-modal-scrim);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -35,7 +35,6 @@
 .f1-ai-overlay[data-mode='dialog'] .f1-ai-reference,
 .f1-ai-overlay[data-mode='drawer'] .f1-ai-reference {
   border-color: var(--glass-border-strong);
-  background-color: var(--glass-floating-bg);
   background-image: var(--glass-local-glow);
   box-shadow: var(--glass-shadow-l1);
 }
@@ -46,6 +45,10 @@
     backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
     -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
   }
+}
+
+.f1-ai-overlay[data-mode='drawer'] .f1-ai-reference {
+  background-color: var(--glass-floating-bg);
 }
 
 .f1-ai-overlay[data-mode='dialog'] .f1-ai-reference::before {
@@ -60,6 +63,7 @@
 }
 
 .f1-ai-overlay[data-mode='dialog'] .f1-ai-reference {
+  background-color: var(--glass-modal-bg);
   width: min(860px, calc(100vw - 48px));
   opacity: 0;
   transform: translateY(8px) scale(0.975);
@@ -77,7 +81,7 @@
 }
 
 .f1-ai-overlay[data-mode='dialog'][data-expanded='true'] {
-  padding: 16px;
+  --ai-inset: 16px;
 }
 
 .f1-ai-overlay[data-mode='dialog'][data-expanded='true'] .f1-ai-reference {
@@ -91,6 +95,26 @@
   border-radius: var(--f1-card-radius) 0 0 var(--f1-card-radius);
   transition: transform 240ms var(--f1-ease-enter, var(--ptv-ease));
 }
+
+/* 仅固定弹层跟随可见视口，嵌入式问片继续由影院侧栏定高。 */
+.f1-ai-overlay {
+  top: var(--overlay-top, 0px);
+  bottom: auto;
+  height: var(--overlay-height, 100dvh);
+}
+.f1-ai-overlay .f1-ai-reference { max-height: 100%; }
+.f1-ai-overlay[data-mode='dialog'] {
+  --ai-inset: 20px;
+  padding: max(var(--ai-inset), env(safe-area-inset-top)) max(var(--ai-inset), env(safe-area-inset-right)) max(var(--ai-inset), env(safe-area-inset-bottom)) max(var(--ai-inset), env(safe-area-inset-left));
+}
+.f1-ai-overlay[data-mode='drawer'] .f1-ai-reference {
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+}
+.f1-ai-reference { container: ai-panel / size; }
+.f1-ai-overlay .f1-ai-composer { padding-bottom: 12px; }
+.f1-ai-overlay[data-mode='drawer'] .f1-ai-composer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+.f1-ai-history-list, .f1-ai-conversation { overscroll-behavior-y: contain; }
 
 /* Header */
 .f1-ai-header {
@@ -1228,16 +1252,12 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
 }
 
 @media (max-width: 767px) {
-  .f1-ai-history-delete {
-    opacity: 0.85;
-  }
-
-  .f1-ai-expand-btn {
+  .f1-ai-header-actions .f1-ai-expand-btn {
     display: none;
   }
 
   .f1-ai-overlay[data-mode='dialog'] {
-    padding: 8px;
+    --ai-inset: 8px;
   }
 
   .f1-ai-overlay[data-mode='dialog'] .f1-ai-reference {
@@ -1268,21 +1288,50 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
   }
 }
 
-@media (max-width: 420px) {
-  .f1-ai-suggestions-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 1279px), (pointer: coarse), (hover: none) {
+  .f1-ai-reference :is(.f1-ai-header-actions, .f1-ai-message-actions, .f1-ai-embedded-bar, .f1-ai-suggestions-body) button,
+  .f1-ai-reference :is(.f1-ai-history-trigger, .f1-ai-history-delete, .f1-ai-new-chat, .f1-ai-send, .f1-ai-suggest-toggle, .f1-ai-retry) {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
   }
+  .f1-ai-history-delete { opacity: 1; }
+  html[data-moontvplus] .f1-ai-reference .f1-ai-input-shell textarea { font-size: 16px; }
 }
-
-@media (pointer: coarse) {
-  .f1-ai-header-actions button {
-    width: 40px;
-    height: 40px;
+@container ai-panel (max-width: 460px) {
+  .f1-ai-brand-badge, .f1-ai-header p, .f1-ai-shortcut-hint { display: none; }
+  .f1-ai-header, .f1-ai-header-main { gap: 6px; }
+  .f1-ai-header { padding: 8px 10px; }
+  .f1-ai-header-actions { gap: 2px; }
+  .f1-ai-heading { gap: 4px; }
+  .f1-ai-heading h2 { font-size: 14px; }
+  .f1-ai-context-pill { max-width: 100%; }
+}
+@container ai-panel (max-height: 600px) {
+  .f1-ai-header { padding-block: 4px; }
+  .f1-ai-header p { display: none; }
+  .f1-ai-reference .f1-ai-composer {
+    padding-block: 6px;
+    max-height: 72%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 6px;
   }
-
-  .f1-ai-message-actions button {
-    min-height: 36px;
-  }
+  .f1-ai-suggestions-body { max-height: 22cqh; overflow-y: auto; }
+  .f1-ai-input-bar { padding-block: 2px; }
+  html[data-moontvplus] .f1-ai-input-shell textarea { max-height: max(44px, 18cqh); }
+  .f1-ai-conversation { padding-block: 8px; }
+}
+@container ai-panel (max-height: 380px) {
+  .f1-ai-suggestions-body { max-height: 68px; }
+  .f1-ai-suggestions[data-open='true'] { margin-bottom: 4px; }
+  .f1-ai-composer:has(textarea:focus) .f1-ai-suggestions { display: none; }
+  .f1-ai-input-shell { display: flex; align-items: center; }
+  .f1-ai-input-shell .f1-ai-shortcut-hint { display: none; }
+  .f1-ai-input-shell .f1-ai-suggest-toggle { flex: none; padding-inline: 6px; justify-content: center; }
+  .f1-ai-suggest-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .f1-ai-input-shell .f1-ai-input-bar { padding: 2px; }
+  html[data-moontvplus] .f1-ai-input-shell textarea { min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1299,8 +1348,8 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
 }
 
 /* Photo 9: source-aware episode selection. Size, quota and quality alternatives are never fabricated. */
-.f1-download-overlay { position: fixed; inset: 0; z-index: var(--z-modal, 400); display: flex; align-items: center; justify-content: center; padding: 18px; background: var(--f1-scrim); }
-.f1-download-reference { display: flex; flex-direction: column; width: min(580px,100%); max-height: calc(100dvh - 36px); overflow: hidden; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); color: var(--ptv-text); box-shadow: var(--glass-shadow-l1); }
+.f1-download-overlay { position: fixed; inset: 0; z-index: var(--z-modal, 400); display: flex; align-items: center; justify-content: center; padding: 18px; background: var(--glass-modal-scrim); }
+.f1-download-reference { display: flex; flex-direction: column; width: min(580px,100%); max-height: calc(100dvh - 36px); overflow: hidden; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); background-color: var(--glass-modal-bg); background-image: var(--glass-local-glow); color: var(--ptv-text); box-shadow: var(--glass-shadow-l1); }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .f1-download-reference {
     backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));

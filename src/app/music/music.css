@@ -10,8 +10,7 @@
  * JS 到了才切回渐变。dev 的 hydration 是未打包 + 按需编译，慢到肉眼能看清；prod 只闪一下。
  * 所以外壳上的兜底类已经撤了：这一份就是第一帧的地面，不需要兜底。
  *
- * 那些 !important 保留原样——它们压的是元素自己身上的 Tailwind 工具类，跟谁先谁后无关，
- * 别因为"看起来多余"就删。
+ * 非模态内容保留工具类颜色映射；模态外壳与遮罩直接使用统一玻璃令牌。
  */
 
 :root {
@@ -34,8 +33,8 @@
   color: var(--music-text);
 }
 
-.music-theme :is(button, [role='button']):not([data-glass-host]),
-.music-theme-portal :is(button, [role='button']):not([data-glass-host]) {
+.music-theme :is(button, [role='button']):not([data-glass-host], .apex-btn),
+.music-theme-portal :is(button, [role='button']):not([data-glass-host], .apex-btn) {
   min-width: 44px;
   min-height: 44px;
   touch-action: manipulation;
@@ -50,33 +49,33 @@
   outline-offset: 3px;
 }
 
-.music-theme :is([class*='bg-zinc-950'], [class*='bg-zinc-900']),
-.music-theme-portal :is([class*='bg-zinc-950'], [class*='bg-zinc-900']) {
+.music-theme :is([class*='bg-zinc-950'], [class*='bg-zinc-900']):not(.ptv-modal-surface, .ptv-modal-scrim),
+.music-theme-portal :is([class*='bg-zinc-950'], [class*='bg-zinc-900']):not(.ptv-modal-surface, .ptv-modal-scrim) {
   background-color: var(--music-bg-strong) !important;
 }
 
-.music-theme [class*='bg-zinc-800'],
-.music-theme-portal [class*='bg-zinc-800'] {
+.music-theme [class*='bg-zinc-800']:not(.ptv-modal-surface, .ptv-modal-scrim),
+.music-theme-portal [class*='bg-zinc-800']:not(.ptv-modal-surface, .ptv-modal-scrim) {
   background-color: var(--music-surface-soft) !important;
 }
 
-.music-theme :is([class*='bg-white/5'], [class*='bg-white/6'], [class*='bg-white/8'], [class*='bg-white/10'], [class*='bg-white/12']),
-.music-theme-portal :is([class*='bg-white/5'], [class*='bg-white/6'], [class*='bg-white/8'], [class*='bg-white/10'], [class*='bg-white/12']) {
+.music-theme :is([class*='bg-white/5'], [class*='bg-white/6'], [class*='bg-white/8'], [class*='bg-white/10'], [class*='bg-white/12']):not(.ptv-modal-surface, .ptv-modal-scrim),
+.music-theme-portal :is([class*='bg-white/5'], [class*='bg-white/6'], [class*='bg-white/8'], [class*='bg-white/10'], [class*='bg-white/12']):not(.ptv-modal-surface, .ptv-modal-scrim) {
   background-color: var(--music-glass) !important;
 }
 
-.music-theme [class*='bg-white/20'],
-.music-theme-portal [class*='bg-white/20'] {
+.music-theme [class*='bg-white/20']:not(.ptv-modal-surface, .ptv-modal-scrim),
+.music-theme-portal [class*='bg-white/20']:not(.ptv-modal-surface, .ptv-modal-scrim) {
   background-color: var(--music-glass-strong) !important;
 }
 
-.music-theme :is([class*='bg-black/90'], [class*='bg-black/50'], [class*='bg-black/30']),
-.music-theme-portal :is([class*='bg-black/90'], [class*='bg-black/50'], [class*='bg-black/30']) {
+.music-theme :is([class*='bg-black/90'], [class*='bg-black/50'], [class*='bg-black/30']):not(.ptv-modal-surface, .ptv-modal-scrim),
+.music-theme-portal :is([class*='bg-black/90'], [class*='bg-black/50'], [class*='bg-black/30']):not(.ptv-modal-surface, .ptv-modal-scrim) {
   background-color: var(--music-overlay) !important;
 }
 
-.music-theme :is([class*='border-white/'], [class*='border-zinc-']),
-.music-theme-portal :is([class*='border-white/'], [class*='border-zinc-']) {
+.music-theme :is([class*='border-white/'], [class*='border-zinc-']):not(.ptv-modal-surface, .ptv-modal-scrim),
+.music-theme-portal :is([class*='border-white/'], [class*='border-zinc-']):not(.ptv-modal-surface, .ptv-modal-scrim) {
   border-color: var(--music-border) !important;
 }
 
@@ -110,7 +109,7 @@
   color: var(--music-text-muted) !important;
 }
 
-.music-player-controls button:not([data-glass-host]) {
+.music-player-controls button:not([data-glass-host], .apex-btn) {
   min-width: 44px;
   min-height: 44px;
   display: inline-flex;
@@ -140,20 +139,15 @@
 .apex-sleeve-art .apex-sleeve-rank { margin-left: 0; align-self: flex-start; color: var(--ptv-media-text); font-size: 22px; }
 .apex-sleeve-shade { background: linear-gradient(180deg, var(--ptv-media-bg-alpha-45), var(--ptv-media-bg-alpha-10) 35%, var(--ptv-media-bg-alpha-88)); }
 
-/* 动态底部留白：随悬浮播放器与频谱高度自适应，关闭后即时撤回。 */
-.apex-music-main {
-  padding-bottom: calc(32px + env(safe-area-inset-bottom));
+/* 各页面根据实测的播放器和频谱高度留白。 */
+.f1-music-root .apex-music-main {
+  padding-bottom: calc(var(--music-nav-space, 0px) + 32px + env(safe-area-inset-bottom));
 }
-.apex-music-main[data-dock-active='true'] {
-  padding-bottom: calc(var(--music-dock-height, 112px) + 32px + env(safe-area-inset-bottom));
+.f1-music-root .apex-music-main[data-dock-active='true'] {
+  padding-bottom: calc(var(--music-nav-space, 0px) + var(--music-dock-height, 112px) + 32px + env(safe-area-inset-bottom));
 }
 @media (max-width: 767px) {
-  .apex-music-main {
-    padding-bottom: calc(var(--apex-nav-mobile, 56px) + 28px + env(safe-area-inset-bottom));
-  }
-  .apex-music-main[data-dock-active='true'] {
-    padding-bottom: calc(var(--apex-nav-mobile, 56px) + 12px + var(--music-dock-height, 112px) + 20px + env(safe-area-inset-bottom));
-  }
+  .f1-music-root { --music-nav-space: var(--apex-nav-mobile, 56px); }
 }
 
 /* 二级导航：仅活动项挂载 Liquid Glass，与底部导航选中态保持一致。 */
@@ -247,15 +241,15 @@
 /* 播放队列行语义拆分：拖拽握把、播放按钮、移除按钮为独立兄弟节点。 */
 .f1-queue-row {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
   cursor: default;
 }
 .f1-queue-row .f1-queue-grip {
-  min-width: 36px;
-  width: 36px;
+  min-width: 44px;
+  width: 44px;
 }
 .f1-queue-play-trigger {
   display: grid;
@@ -360,4 +354,33 @@
   .f1-music-search-controls .f1-music-search-types {
     border-bottom: 0;
   }
+}
+
+/* 整体面板可滚动，滚轮保留独立的固定高度滚动区。 */
+.music-sleep-panel {
+  max-height: calc(100vh - env(safe-area-inset-top));
+  max-height: calc(100dvh - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.f1-music-switch-menu { max-height: min(60dvh, 24rem); overflow-y: auto; overscroll-behavior: contain; }
+.f1-music-dock-surface { container: music-dock / inline-size; }
+@container music-dock (max-width: 640px) {
+  .f1-music-dock-surface .f1-music-dock-row { flex-wrap: wrap; }
+  .f1-music-dock-surface .f1-music-dock-extra { flex: 1 0 100%; justify-content: flex-end; }
+}
+@media (max-width: 767px), (max-height: 500px) {
+  .f1-music-root .f1-music-quality {
+    max-height: 90dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+@media (max-width: 1279px), (pointer: coarse), (hover: none) {
+  .f1-music-root :is(.f1-music-detail-actions button, .f1-music-search-types button, .f1-music-navigation a) { min-height: 44px; }
+  .music-theme :is(input:not([type='range']):not([type='checkbox']), textarea, select),
+  .music-theme-portal :is(input:not([type='range']):not([type='checkbox']), textarea, select) { font-size: 16px; }
 }

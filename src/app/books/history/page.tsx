@@ -439,14 +439,14 @@ export default function BookHistoryPage() {
         mounted &&
         createPortal(
           <div
-            className='fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-sm'
+            className='ptv-modal-scrim fixed inset-0 z-50 flex justify-end'
             onClick={() => setCacheModalOpen(false)}
           >
             <div
               role='dialog'
               aria-modal='true'
               aria-labelledby='book-cache-modal-title'
-              className='flex h-screen w-full max-w-lg flex-col overflow-hidden border-l border-library-edge bg-library-paper shadow-2xl supports-[height:100dvh]:h-[100dvh] dark:border-library-night-edge dark:bg-library-night'
+              className='ptv-modal-surface flex h-screen w-full max-w-lg flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]'
               onClick={(event) => event.stopPropagation()}
             >
               <div className='shrink-0 border-b border-library-edge bg-library-card px-4 pb-3.5 pt-[calc(1rem+var(--safe-top))] dark:border-library-night-edge dark:bg-library-night-card sm:px-5'>
@@ -598,7 +598,7 @@ export default function BookHistoryPage() {
         mounted &&
         createPortal(
           <div
-            className='fixed inset-0 z-[60] flex items-center justify-center bg-black/55 px-4 py-4 backdrop-blur-sm'
+            className='ptv-modal-scrim fixed inset-0 z-[60] flex items-center justify-center px-4 py-4'
             onClick={() => setConfirmAction(null)}
           >
             <div
@@ -607,7 +607,7 @@ export default function BookHistoryPage() {
               aria-labelledby='book-cache-confirm-title'
               className={cn(
                 LIBRARY_PANEL,
-                'flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-hidden p-5 shadow-2xl'
+                'ptv-modal-surface flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-hidden p-5'
               )}
               onClick={(event) => event.stopPropagation()}
             >

@@ -200,25 +200,6 @@ function LivePageClient() {
   const [isChannelListCollapsed, setIsChannelListCollapsed] = useState(false);
   const [isPanelClosing, setIsPanelClosing] = useState(false);
   const panelCloseTimerRef = useRef<number | null>(null);
-  const broadcastWorkspaceRef = useRef<HTMLDivElement | null>(null);
-  const [canSplitBroadcast, setCanSplitBroadcast] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const el = broadcastWorkspaceRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const updateSplit = (width: number) => {
-      // Only place right panel (>=320px + 16px gap) beside player when player area keeps >=600px
-      const next = width >= 936;
-      setCanSplitBroadcast((prev) => (prev === next ? prev : next));
-    };
-    updateSplit(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry) updateSplit(entry.contentRect.width);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [loading, error]);
 
   useEffect(() => () => {
     if (panelCloseTimerRef.current !== null) {
@@ -2693,11 +2674,7 @@ function LivePageClient() {
         </header>
 
         {/* 主工作区：左侧 16:9 影院主舞台 + 频道信息条 + 节目单，右侧宽裕频道/源列表 */}
-        <div
-          ref={broadcastWorkspaceRef}
-          className='f1-broadcast-workspace'
-          data-broadcast-split={canSplitBroadcast === null ? undefined : canSplitBroadcast ? 'true' : 'false'}
-        >
+        <div className='f1-broadcast-workspace'>
           <div className={`ptv-player-grid f1-tv-broadcast-grid ${isChannelListCollapsed ? 'ptv-player-grid-collapsed' : ''}`}>
             {/* 左列上：播放器 + 融合频道信息/外部播放条 */}
             <div className='ptv-player-stage'>

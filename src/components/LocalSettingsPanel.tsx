@@ -31,6 +31,7 @@ import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { toast } from '@/components/liquid-glass/glass-toast';
 import { ApexButton } from '@/components/ui/ApexButton';
+import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { useLocalSettingsSync } from '@/hooks/useLocalSettingsSync';
 import { useBangumiProxyScript } from '@/hooks/useBangumiProxyScript';
 import { clearAllDanmakuCache, getDanmakuCacheStats } from '@/lib/danmaku/api';
@@ -271,6 +272,7 @@ export function LocalSettingsPanel({
   if (confirm) lastConfirmRef.current = confirm;
   const activeConfirm = confirm ?? lastConfirmRef.current;
   const scrollRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useOverlayViewport();
   const sync = useLocalSettingsSync(open);
   const current = categories.find((item) => item.id === category)!;
   const id = (key: string) => `${instanceId}-${key}`;
@@ -555,7 +557,7 @@ export function LocalSettingsPanel({
   return (
     <Dialog open={open} onClose={close} className='ls-dialog'>
       <DialogBackdrop transition className='ls-backdrop' />
-      <div className='ls-position'>
+      <div ref={viewportRef} className='ls-position'>
         <DialogPanel transition className='ls-panel'>
           <header className='ls-header'>
             <div>
@@ -1294,7 +1296,7 @@ export function LocalSettingsPanel({
             className='ls-confirm-dialog'
           >
             <DialogBackdrop transition className='ls-backdrop' />
-            <div className='ls-position'>
+            <div ref={viewportRef} className='ls-position'>
               <DialogPanel transition className='ls-confirm'>
                 <DialogTitle>{activeConfirm?.title}</DialogTitle>
                 <p>{activeConfirm?.message}</p>

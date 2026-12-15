@@ -27,6 +27,7 @@ import { createPortal } from 'react-dom';
 import './UserMenu.css';
 
 import { ApexButton } from '@/components/ui/ApexButton';
+import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
@@ -227,6 +228,7 @@ export const UserMenu: React.FC<{
 
   const { mounted: menuMounted, closing: menuClosing } = usePresence(isOpen, 130);
   const { mounted: subscribeMounted, closing: subscribeClosing } = usePresence(isSubscribeOpen, 150);
+  const passwordViewportRef = useOverlayViewport();
   const { mounted: changePasswordMounted, closing: changePasswordClosing } = usePresence(isChangePasswordOpen, 150);
   const { mounted: confirmMounted, closing: confirmClosing } = usePresence(confirmDialog.isOpen, 150);
 
@@ -1244,7 +1246,7 @@ export const UserMenu: React.FC<{
       <div
         className={`${
           subscribeClosing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-        } fixed inset-0 bg-black/60 backdrop-blur-sm z-[1000]`}
+        } fixed inset-0 ptv-modal-scrim z-[1000]`}
         onClick={handleCloseSubscribe}
         onTouchMove={(e) => {
           e.preventDefault();
@@ -1261,7 +1263,7 @@ export const UserMenu: React.FC<{
       <div
         className={`ptv-dialog ${
           subscribeClosing ? 'ptv-modal-out' : 'ptv-modal-in'
-        } ptv-tv-access fixed top-1/2 left-1/2 z-[1001] max-h-[92vh] w-full max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-2xl shadow-black/30 dark:border-white/10 dark:bg-slate-950`}
+        } ptv-tv-access fixed top-1/2 left-1/2 z-[1001] max-h-[92vh] w-full max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-3xl border`}
       >
         <div
           className='max-h-[92vh] overflow-y-auto p-6 sm:p-7'
@@ -1616,7 +1618,7 @@ export const UserMenu: React.FC<{
       <div
         className={`${
           changePasswordClosing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-        } fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000]`}
+        } fixed inset-0 ptv-modal-scrim z-[1000]`}
         onClick={handleCloseChangePassword}
         onTouchMove={(e) => {
           // 只阻止滚动，允许其他触摸事件
@@ -1633,9 +1635,13 @@ export const UserMenu: React.FC<{
 
       {/* 修改密码面板 */}
       <div
+        ref={passwordViewportRef}
+        role='dialog'
+        aria-modal='true'
+        aria-label='修改密码'
         className={`${
           changePasswordClosing ? 'ptv-modal-out' : 'ptv-modal-in'
-        } fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white dark:bg-gray-900 rounded-xl shadow-xl z-[1001] overflow-hidden`}
+        } ptv-modal-surface ptv-password-panel fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md rounded-xl z-[1001] overflow-hidden`}
       >
         {/* 内容容器 - 独立的滚动区域 */}
         <div
@@ -1972,12 +1978,12 @@ export const UserMenu: React.FC<{
           <div
             className={`${
               confirmClosing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-            } fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm`}
+            } fixed inset-0 z-[10000] flex items-center justify-center ptv-modal-scrim`}
           >
             <div
               className={`${
                 confirmClosing ? 'ptv-modal-out' : 'ptv-modal-in'
-              } bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md m-4`}
+              } ptv-modal-surface rounded-lg w-full max-w-md m-4`}
             >
               {/* 标题 */}
               <div className='p-6 border-b border-gray-200 dark:border-gray-700'>

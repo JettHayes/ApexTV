@@ -83,13 +83,33 @@ const FilterScrollTrack: React.FC<FilterScrollTrackProps> = ({
     return () => window.cancelAnimationFrame(rafId);
   }, [activeKey, updateScrollCue]);
 
+  const revealFocusedFilter = (event: React.FocusEvent<HTMLDivElement>) => {
+    const track = event.currentTarget;
+    const button = (event.target as HTMLElement).closest('button');
+    // Portal dropdowns belong to this React tree but are outside the scroll track.
+    if (!button || !track.contains(button)) return;
+    const bounds = track.getBoundingClientRect();
+    const target = button.getBoundingClientRect();
+    const delta =
+      target.left < bounds.left + 16
+        ? target.left - bounds.left - 16
+        : target.right > bounds.right - 16
+          ? target.right - bounds.right + 16
+          : 0;
+    if (delta) track.scrollBy({ left: delta, behavior: 'auto' });
+  };
+
   return (
     <div
       className='f1-filter-track-wrap'
       data-has-more-left={scrollCue.left ? 'true' : 'false'}
       data-has-more-right={scrollCue.right ? 'true' : 'false'}
     >
-      <div ref={trackRef} className='f1-filter-track scrollbar-hide'>
+      <div
+        ref={trackRef}
+        className='f1-filter-track scrollbar-hide'
+        onFocusCapture={revealFocusedFilter}
+      >
         {children}
       </div>
     </div>

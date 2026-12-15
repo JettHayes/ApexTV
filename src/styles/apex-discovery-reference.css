@@ -270,9 +270,45 @@
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: 2px 14px 2px 2px;
-  margin: -2px;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 16px;
+  padding: 6px 16px 6px 6px;
+  margin: -6px;
   scrollbar-width: none;
+}
+
+/* The capsule and dropdown trigger row must retain their intrinsic width. */
+.f1-filter-track > div {
+  flex: none;
+}
+
+.f1-filter-track button {
+  flex-shrink: 0;
+  scroll-margin-inline: 16px;
+}
+
+/* Keep edge fades from covering a keyboard focus ring. */
+.f1-filter-track-wrap:focus-within::before,
+.f1-filter-track-wrap:focus-within::after {
+  visibility: hidden;
+}
+
+.f1-discovery-options {
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+}
+
+.f1-discovery-options button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1279px), (any-pointer: coarse) {
+  .f1-filter-track button,
+  .f1-discovery-options button {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 .f1-filter-track::-webkit-scrollbar {
@@ -354,6 +390,18 @@
 
   .f1-source-search-divider {
     padding-top: 14px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .f1-filter-rows {
+    gap: 8px;
+  }
+
+  .f1-filter-row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 8px;
   }
 }
 

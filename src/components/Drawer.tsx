@@ -88,7 +88,7 @@ export default function Drawer({
       } pointer-events-none`}
     >
       <div
-        className={`absolute inset-0 bg-black/45 transition-opacity motion-reduce:transition-none ${
+        className={`absolute inset-0 ptv-modal-scrim transition-opacity motion-reduce:transition-none ${
           isAnimating
             ? 'opacity-100 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-auto'
             : 'opacity-0 duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)] pointer-events-none'
@@ -97,7 +97,7 @@ export default function Drawer({
         aria-hidden='true'
       />
       <div
-        className={`ptv-dialog !rounded-none relative ${width} h-full bg-white dark:bg-gray-900 shadow-2xl flex flex-col transition-transform motion-reduce:transition-none pointer-events-auto ${
+        className={`ptv-dialog ptv-dialog-edge rounded-none relative ${width} h-full flex flex-col transition-transform motion-reduce:transition-none pointer-events-auto ${
           isAnimating
             ? 'duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)] translate-x-0'
             : position === 'right'

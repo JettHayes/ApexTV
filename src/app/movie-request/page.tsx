@@ -394,7 +394,7 @@ export default function MovieRequestPage() {
       {/* 提示弹窗 */}
       {alertModal.isOpen && typeof window !== 'undefined' && createPortal(
         <div
-          className='ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[1002] flex items-center justify-center p-4'
+          className='ptv-scrim-in fixed inset-0 ptv-modal-scrim z-[1002] flex items-center justify-center p-4'
           onClick={() => setAlertModal({ ...alertModal, isOpen: false })}
         >
           <div
@@ -437,7 +437,7 @@ export default function MovieRequestPage() {
       {/* 季度选择弹窗（头部信息 / 季度列表区 / 提交操作区分区排布） */}
       {showSeasonDialog && typeof window !== 'undefined' && createPortal(
         <div
-          className='ptv-scrim-in fixed inset-0 bg-black/50 backdrop-blur-sm z-[1001] flex items-center justify-center p-4'
+          className='ptv-scrim-in fixed inset-0 ptv-modal-scrim z-[1001] flex items-center justify-center p-4'
           onClick={() => {
             if (!submitting) setShowSeasonDialog(false);
           }}

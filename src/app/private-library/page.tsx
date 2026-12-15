@@ -18,6 +18,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { getFilterPopoverStyle } from '@/lib/filterPopover';
 import { base58Encode } from '@/lib/utils';
 
 import CapsuleSwitch from '@/components/CapsuleSwitch';
@@ -92,8 +93,8 @@ export default function PrivateLibraryPage() {
   const [sortBy, setSortBy] = useState<string>('SortName');
   const [sortOrder, setSortOrder] = useState<'Ascending' | 'Descending'>('Ascending');
   const [showSortDropdown, setShowSortDropdown] = useState(false);
-  const [sortDropdownPosition, setSortDropdownPosition] = useState<{ x: number; y: number; width: number }>({ x: 0, y: 0, width: 0 });
-  const sortButtonRef = useRef<HTMLDivElement | null>(null);
+  const [sortDropdownPosition, setSortDropdownPosition] = useState<React.CSSProperties>({});
+  const sortButtonRef = useRef<HTMLButtonElement | null>(null);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   // 小雅相关状态
   const [xiaoyaPath, setXiaoyaPath] = useState<string>('/');
@@ -118,11 +119,7 @@ export default function PrivateLibraryPage() {
   const observerTarget = useRef<HTMLDivElement>(null);
   const isFetchingRef = useRef(false);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const embyScrollContainerRef = useRef<HTMLDivElement>(null);
-  const isDraggingRef = useRef(false);
-  const startXRef = useRef(0);
-  const scrollLeftRef = useRef(0);
+  const dragRef = useRef<{ startX: number; scrollLeft: number; moved: boolean } | null>(null);
   const isInitializedRef = useRef(false);
   const hasRestoredViewRef = useRef(false);
 
@@ -362,36 +359,30 @@ export default function PrivateLibraryPage() {
     fetchEmbyViews();
   }, [sourceType, embyKey]);
 
-  // 鼠标拖动滚动
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!scrollContainerRef.current) return;
-    isDraggingRef.current = true;
-    startXRef.current = e.pageX - scrollContainerRef.current.offsetLeft;
-    scrollLeftRef.current = scrollContainerRef.current.scrollLeft;
-    scrollContainerRef.current.style.cursor = 'grabbing';
-    scrollContainerRef.current.style.userSelect = 'none';
-  };
-
-  const handleMouseLeave = () => {
-    if (!scrollContainerRef.current) return;
-    isDraggingRef.current = false;
-    scrollContainerRef.current.style.cursor = 'grab';
-    scrollContainerRef.current.style.userSelect = 'auto';
-  };
-
-  const handleMouseUp = () => {
-    if (!scrollContainerRef.current) return;
-    isDraggingRef.current = false;
-    scrollContainerRef.current.style.cursor = 'grab';
-    scrollContainerRef.current.style.userSelect = 'auto';
-  };
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current || !scrollContainerRef.current) return;
-    e.preventDefault();
-    const x = e.pageX - scrollContainerRef.current.offsetLeft;
-    const walk = (x - startXRef.current) * 2; // 滚动速度倍数
-    scrollContainerRef.current.scrollLeft = scrollLeftRef.current - walk;
+  // 触屏保留原生横滚，鼠标拖动越过阈值后不触发分类切换。
+  const categoryScrollProps = {
+    className: 'f1-library-track overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing',
+    onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+      dragRef.current = event.pointerType === 'mouse' && event.button === 0
+        ? { startX: event.clientX, scrollLeft: event.currentTarget.scrollLeft, moved: false }
+        : null;
+    },
+    onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+      const drag = dragRef.current;
+      if (!drag || event.buttons !== 1 || event.pointerType !== 'mouse') return;
+      const delta = event.clientX - drag.startX;
+      if (!drag.moved && Math.abs(delta) < 6) return;
+      if (event.currentTarget.scrollWidth <= event.currentTarget.clientWidth) return;
+      drag.moved = true;
+      event.currentTarget.scrollLeft = drag.scrollLeft - delta * 2;
+    },
+    onClickCapture(event: React.MouseEvent<HTMLDivElement>) {
+      if (dragRef.current?.moved && event.detail > 0) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      dragRef.current = null;
+    },
   };
 
   // 排序相关函数
@@ -412,82 +403,63 @@ export default function PrivateLibraryPage() {
     return sortBy === 'SortName' && sortOrder === 'Ascending';
   };
 
-  const calculateSortDropdownPosition = () => {
-    const element = sortButtonRef.current;
-    if (element) {
-      const rect = element.getBoundingClientRect();
-      const viewportWidth = window.innerWidth;
-      const isMobile = viewportWidth < 768;
-
-      let x = rect.left;
-      const minWidth = 200;
-      let dropdownWidth = Math.max(rect.width, minWidth);
-      let useFixedWidth = false;
-
-      if (isMobile) {
-        const padding = 16;
-        const maxWidth = viewportWidth - padding * 2;
-        dropdownWidth = Math.min(dropdownWidth, maxWidth);
-        useFixedWidth = true;
-
-        if (x + dropdownWidth > viewportWidth - padding) {
-          x = viewportWidth - dropdownWidth - padding;
-        }
-        if (x < padding) {
-          x = padding;
-        }
-      }
-
-      setSortDropdownPosition({ x, y: rect.bottom + 4, width: useFixedWidth ? dropdownWidth : rect.width });
+  const calculateSortDropdownPosition = useCallback(() => {
+    const button = sortButtonRef.current;
+    if (button) {
+      setSortDropdownPosition(getFilterPopoverStyle(button, { width: 200, tabletWidth: 240, gap: 4 }));
     }
-  };
+  }, []);
 
   const handleSortButtonClick = () => {
-    if (showSortDropdown) {
-      setShowSortDropdown(false);
-    } else {
-      setShowSortDropdown(true);
-      calculateSortDropdownPosition();
-    }
+    if (!showSortDropdown) calculateSortDropdownPosition();
+    setShowSortDropdown(!showSortDropdown);
   };
 
   const handleSortOptionSelect = (value: string) => {
     setSortBy(value);
     setShowSortDropdown(false);
+    sortButtonRef.current?.focus({ preventScroll: true });
   };
 
   const toggleSortOrder = () => {
     setSortOrder(sortOrder === 'Ascending' ? 'Descending' : 'Ascending');
   };
 
-  // 点击外部关闭排序下拉框
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        sortDropdownRef.current &&
-        !sortDropdownRef.current.contains(event.target as Node) &&
-        sortButtonRef.current &&
-        !sortButtonRef.current.contains(event.target as Node)
-      ) {
-        setShowSortDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    if (!showSortDropdown) return;
+    const panel = sortDropdownRef.current;
+    const button = sortButtonRef.current;
+    if (!panel || !button) return;
+    const selected = panel.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    selected?.focus({ preventScroll: true });
+    selected?.scrollIntoView({ block: 'nearest' });
 
-  // 滚动时关闭排序下拉框
-  useEffect(() => {
-    const handleScroll = () => {
-      if (showSortDropdown) {
-        setShowSortDropdown(false);
-      }
+    const closeIfOutside = (event: Event) => {
+      if (event.target instanceof Node && (panel.contains(event.target) || button.contains(event.target))) return;
+      setShowSortDropdown(false);
     };
-    document.body.addEventListener('scroll', handleScroll, { passive: true });
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setShowSortDropdown(false);
+      button.focus({ preventScroll: true });
+    };
+    document.addEventListener('pointerdown', closeIfOutside);
+    document.addEventListener('focusin', closeIfOutside);
+    document.addEventListener('keydown', onEscape);
+    document.addEventListener('scroll', closeIfOutside, true);
+    window.addEventListener('resize', calculateSortDropdownPosition);
+    window.visualViewport?.addEventListener('resize', calculateSortDropdownPosition);
+    window.visualViewport?.addEventListener('scroll', calculateSortDropdownPosition);
     return () => {
-      document.body.removeEventListener('scroll', handleScroll);
+      document.removeEventListener('pointerdown', closeIfOutside);
+      document.removeEventListener('focusin', closeIfOutside);
+      document.removeEventListener('keydown', onEscape);
+      document.removeEventListener('scroll', closeIfOutside, true);
+      window.removeEventListener('resize', calculateSortDropdownPosition);
+      window.visualViewport?.removeEventListener('resize', calculateSortDropdownPosition);
+      window.visualViewport?.removeEventListener('scroll', calculateSortDropdownPosition);
     };
-  }, [showSortDropdown]);
+  }, [showSortDropdown, calculateSortDropdownPosition]);
 
   // 加载数据的函数
   useEffect(() => {
@@ -701,31 +673,31 @@ export default function PrivateLibraryPage() {
                 className='flex w-full items-center gap-2 sm:max-w-xl'
               >
                 <div className='ptv-field-control'>
-                <Search aria-hidden='true' />
-                <input
-                  ref={librarySearchInputRef}
-                  type='text'
-                  value={librarySearchInput}
-                  onChange={(event) => setLibrarySearchInput(event.target.value)}
-                  onCompositionStart={() => { isComposingSearchRef.current = true; }}
-                  onCompositionEnd={() => { isComposingSearchRef.current = false; }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape' && !isComposingSearchRef.current) clearLibrarySearch();
-                  }}
-                  aria-label={sourceType === 'openlist' ? '搜索片名或原文件夹名' : '搜索片名'}
-                  placeholder={sourceType === 'openlist' ? '搜索片名或原文件夹名…' : '搜索片名…'}
-                  autoComplete='off'
-                />
-                {librarySearchInput && (
-                  <button
-                    type='button'
-                    onClick={clearLibrarySearch}
-                    aria-label='清空搜索'
-                    className='rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200'
-                  >
-                    <X className='h-4 w-4' aria-hidden='true' />
-                  </button>
-                )}
+                  <Search aria-hidden='true' />
+                  <input
+                    ref={librarySearchInputRef}
+                    type='text'
+                    value={librarySearchInput}
+                    onChange={(event) => setLibrarySearchInput(event.target.value)}
+                    onCompositionStart={() => { isComposingSearchRef.current = true; }}
+                    onCompositionEnd={() => { isComposingSearchRef.current = false; }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape' && !isComposingSearchRef.current) clearLibrarySearch();
+                    }}
+                    aria-label={sourceType === 'openlist' ? '搜索片名或原文件夹名' : '搜索片名'}
+                    placeholder={sourceType === 'openlist' ? '搜索片名或原文件夹名…' : '搜索片名…'}
+                    autoComplete='off'
+                  />
+                  {librarySearchInput && (
+                    <button
+                      type='button'
+                      onClick={clearLibrarySearch}
+                      aria-label='清空搜索'
+                      className='rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200'
+                    >
+                      <X className='h-4 w-4' aria-hidden='true' />
+                    </button>
+                  )}
                 </div>
                 <ApexButton type='submit' tone='primary' size='md' className='shrink-0'>
                   搜索
@@ -754,41 +726,12 @@ export default function PrivateLibraryPage() {
               服务
             </div>
             <div className='relative'>
-              <div
-                ref={embyScrollContainerRef}
-                className='overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing'
-                onMouseDown={(e) => {
-                  if (!embyScrollContainerRef.current) return;
-                  isDraggingRef.current = true;
-                  startXRef.current = e.pageX - embyScrollContainerRef.current.offsetLeft;
-                  scrollLeftRef.current = embyScrollContainerRef.current.scrollLeft;
-                  embyScrollContainerRef.current.style.cursor = 'grabbing';
-                  embyScrollContainerRef.current.style.userSelect = 'none';
-                }}
-                onMouseLeave={() => {
-                  if (!embyScrollContainerRef.current) return;
-                  isDraggingRef.current = false;
-                  embyScrollContainerRef.current.style.cursor = 'grab';
-                  embyScrollContainerRef.current.style.userSelect = 'auto';
-                }}
-                onMouseUp={() => {
-                  if (!embyScrollContainerRef.current) return;
-                  isDraggingRef.current = false;
-                  embyScrollContainerRef.current.style.cursor = 'grab';
-                  embyScrollContainerRef.current.style.userSelect = 'auto';
-                }}
-                onMouseMove={(e) => {
-                  if (!isDraggingRef.current || !embyScrollContainerRef.current) return;
-                  e.preventDefault();
-                  const x = e.pageX - embyScrollContainerRef.current.offsetLeft;
-                  const walk = (x - startXRef.current) * 2;
-                  embyScrollContainerRef.current.scrollLeft = scrollLeftRef.current - walk;
-                }}
-              >
+              <div {...categoryScrollProps}>
                 <div className='flex gap-2 px-4 min-w-min'>
                   {embySourceOptions.map((option) => (
                     <button
                       key={option.key}
+                      aria-pressed={embyKey === option.key}
                       onClick={() => setEmbyKey(option.key)}
                       className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
                         embyKey === option.key
@@ -812,16 +755,10 @@ export default function PrivateLibraryPage() {
               分类
             </div>
             <div className='relative'>
-              <div
-                ref={scrollContainerRef}
-                className='overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing'
-                onMouseDown={handleMouseDown}
-                onMouseLeave={handleMouseLeave}
-                onMouseUp={handleMouseUp}
-                onMouseMove={handleMouseMove}
-              >
+              <div {...categoryScrollProps}>
                 <div className='flex gap-2 px-4 min-w-min'>
                   <button
+                    aria-pressed={openlistCategory === 'all'}
                     onClick={() => setOpenlistCategory('all')}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
                       openlistCategory === 'all'
@@ -834,6 +771,7 @@ export default function PrivateLibraryPage() {
                   {openlistCategories.map((cat) => (
                     <button
                       key={cat}
+                      aria-pressed={openlistCategory === cat}
                       onClick={() => setOpenlistCategory(cat)}
                       className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
                         openlistCategory === cat
@@ -862,16 +800,10 @@ export default function PrivateLibraryPage() {
               </div>
             ) : embyViews.length > 0 ? (
               <div className='relative'>
-                <div
-                  ref={scrollContainerRef}
-                  className='overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing'
-                  onMouseDown={handleMouseDown}
-                  onMouseLeave={handleMouseLeave}
-                  onMouseUp={handleMouseUp}
-                  onMouseMove={handleMouseMove}
-                >
+                <div {...categoryScrollProps}>
                   <div className='flex gap-2 px-4 min-w-min'>
                     <button
+                      aria-pressed={selectedView === 'all'}
                       onClick={() => setSelectedView('all')}
                       className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
                         selectedView === 'all'
@@ -884,6 +816,7 @@ export default function PrivateLibraryPage() {
                     {embyViews.map((view) => (
                       <button
                         key={view.id}
+                        aria-pressed={selectedView === view.id}
                         onClick={() => setSelectedView(view.id)}
                         className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
                           selectedView === view.id
@@ -908,14 +841,15 @@ export default function PrivateLibraryPage() {
               排序
             </div>
             <div className='px-4'>
-              <div className='relative inline-flex rounded-full p-0.5 sm:p-1 bg-transparent gap-1 sm:gap-2'>
+              <div className='f1-library-sort relative inline-flex rounded-full p-0.5 sm:p-1 bg-transparent gap-1 sm:gap-2'>
                 {/* 排序字段选择 */}
-                <div ref={sortButtonRef} className='relative'>
+                <div className='relative'>
                   <button
+                    ref={sortButtonRef}
                     type='button'
                     onClick={handleSortButtonClick}
                     aria-expanded={showSortDropdown}
-                    aria-haspopup='listbox'
+                    aria-controls={showSortDropdown ? 'library-sort-options' : undefined}
                     aria-label={`排序方式：${getSortDisplayText()}`}
                     className={`relative z-10 inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap ${
                       showSortDropdown || !isDefaultSort()
@@ -967,26 +901,21 @@ export default function PrivateLibraryPage() {
         {mounted && showSortDropdown && createPortal(
           <div
             ref={sortDropdownRef}
-            className='ptv-pop-in origin-top-left fixed z-[9999] bg-white/95 dark:bg-gray-800/95 rounded-xl border border-gray-200/50 dark:border-gray-700/50 backdrop-blur-sm max-h-[50vh] flex flex-col'
-            style={{
-              left: `${sortDropdownPosition.x}px`,
-              top: `${sortDropdownPosition.y}px`,
-              minWidth: `${Math.max(sortDropdownPosition.width, 200)}px`,
-              maxWidth: '300px',
-              position: 'fixed',
-            }}
+            id='library-sort-options'
+            role='group'
+            aria-label='选择排序方式'
+            className='ptv-popover f1-library-sort-panel ptv-pop-in fixed z-[9999] flex flex-col'
+            style={sortDropdownPosition}
           >
-            <div className='p-2 sm:p-4 overflow-y-auto flex-1 min-h-0'>
+            <div className='p-2 sm:p-4 overflow-y-auto overscroll-contain flex-1 min-h-0'>
               <div className='grid grid-cols-2 gap-1 sm:gap-2'>
                 {sortOptions.map((option) => (
                   <button
                     key={option.value}
+                    type='button'
+                    aria-pressed={sortBy === option.value}
                     onClick={() => handleSortOptionSelect(option.value)}
-                    className={`px-2 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm rounded-lg transition-all duration-200 text-left ${
-                      sortBy === option.value
-                        ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border border-green-200 dark:border-green-700'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-gray-700/80'
-                    }`}
+                    className='py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg transition-colors duration-200 text-left'
                   >
                     {option.label}
                   </button>
@@ -1041,7 +970,7 @@ export default function PrivateLibraryPage() {
           )
         ) : sourceType === 'xiaoya' ? (
           // 小雅浏览模式
-          <div className='space-y-4'>
+          <div className='f1-library-folders space-y-4'>
             {/* 搜索框 */}
             <div className='flex justify-center md:justify-end'>
               <div className='relative w-full md:max-w-md'>
@@ -1052,7 +981,7 @@ export default function PrivateLibraryPage() {
                   value={xiaoyaSearchKeyword}
                   onChange={(e) => setXiaoyaSearchKeyword(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && xiaoyaSearchKeyword.trim()) {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && xiaoyaSearchKeyword.trim()) {
                       handleXiaoyaSearch();
                     }
                   }}
@@ -1166,7 +1095,7 @@ export default function PrivateLibraryPage() {
               <nav aria-label='当前目录路径' className='min-w-0 flex-1'>
                 <div
                   ref={xiaoyaBreadcrumbRef}
-                  className='flex items-center gap-1.5 overflow-x-auto scrollbar-hide whitespace-nowrap py-1 text-sm text-apex-muted'
+                  className='f1-library-track flex items-center gap-1.5 overflow-x-auto scrollbar-hide whitespace-nowrap py-1 text-sm text-apex-muted'
                   style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                 >
                   <button

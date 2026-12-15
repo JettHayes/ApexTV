@@ -139,7 +139,7 @@ const AlertModal = ({
       }`}
     >
       <div
-        className={`absolute inset-0 bg-black opacity-50 ${
+        className={`absolute inset-0 ptv-modal-scrim ${
           closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
         }`}
         onClick={onClose}
@@ -148,7 +148,7 @@ const AlertModal = ({
         ref={dialogRef}
         role={showConfirm && onConfirm ? 'alertdialog' : 'dialog'}
         aria-modal='true'
-        className={`ptv-dialog apex-admin-feedback relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 p-6 ${
+        className={`ptv-dialog apex-admin-feedback relative rounded-lg max-w-md w-full mx-4 p-6 ${
           closing ? 'ptv-modal-out' : 'ptv-modal-in'
         }`}
       >

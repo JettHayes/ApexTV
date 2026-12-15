@@ -1,7 +1,7 @@
 html[data-moontvplus] body { background: var(--ptv-page); color: var(--ptv-text); }
 html[data-moontvplus].dark body { background: var(--ptv-page); }
 html[data-moontvplus] ::selection { background: var(--ptv-action); color: var(--ptv-action-ink); }
-html[data-moontvplus] :where(.ptv-page, .ptv-auth, .ptv-dialog, .ptv-popover, .ptv-menu) :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+html[data-moontvplus] :where(.ptv-page, .ptv-auth, .ptv-dialog, .ptv-modal-surface, .ptv-popover, .ptv-menu) :is(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--ptv-accent);
   outline-offset: 3px;
 }
@@ -17,46 +17,45 @@ html[data-moontvplus] :where(.ptv-page, .ptv-auth, .ptv-dialog, .ptv-popover, .p
 .ptv-wallpaper:is([data-page='music'], [data-page='reading']) { opacity: var(--wallpaper-reading-opacity); }
 .ptv-wallpaper:is([data-page='admin'], [data-page='play'], [data-page='live']) { opacity: var(--wallpaper-quiet-opacity); }
 
-html[data-moontvplus] :is(.ptv-dialog:not(.apex-admin-overlay), .ptv-popover, .ptv-menu) { background-color: var(--glass-floating-bg); color: var(--ptv-text); border-color: var(--glass-border-strong); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.text-gray-900, .text-gray-800, .text-gray-700) { color: var(--ptv-text); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.text-gray-600, .text-gray-500) { color: var(--ptv-muted); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.text-blue-500, .text-blue-600, .text-blue-700) { color: var(--ptv-info); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.text-green-500, .text-green-600, .text-green-700) { color: var(--ptv-success); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.bg-white, .bg-gray-50) { background-color: var(--ptv-surface); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.bg-gray-100, .bg-gray-200) { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.border-gray-200, .border-gray-300) { border-color: var(--ptv-line); }
-.dark :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.dark\:text-gray-100, .dark\:text-gray-200, .dark\:text-gray-300) { color: var(--ptv-text); }
-.dark :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.dark\:text-gray-400, .dark\:text-gray-500) { color: var(--ptv-muted); }
-.dark :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.dark\:text-blue-200, .dark\:text-blue-300, .dark\:text-blue-400) { color: var(--ptv-info); }
-.dark :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) .dark\:text-green-400 { color: var(--ptv-success); }
-.dark :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.dark\:bg-gray-800, .dark\:bg-gray-900) { background-color: var(--ptv-surface); }
-.dark :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) .dark\:bg-gray-700 { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.dark :where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(.dark\:border-gray-600, .dark\:border-gray-700) { border-color: var(--ptv-line); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-gray-900, .text-gray-800, .text-gray-700) { color: var(--ptv-text); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-gray-600, .text-gray-500) { color: var(--ptv-muted); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-blue-500, .text-blue-600, .text-blue-700) { color: var(--ptv-info); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-green-500, .text-green-600, .text-green-700) { color: var(--ptv-success); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.bg-white, .bg-gray-50) { background-color: var(--ptv-surface); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.bg-gray-100, .bg-gray-200) { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.border-gray-200, .border-gray-300) { border-color: var(--ptv-line); }
+.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-gray-100, .dark\:text-gray-200, .dark\:text-gray-300) { color: var(--ptv-text); }
+.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-gray-400, .dark\:text-gray-500) { color: var(--ptv-muted); }
+.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-blue-200, .dark\:text-blue-300, .dark\:text-blue-400) { color: var(--ptv-info); }
+.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) .dark\:text-green-400 { color: var(--ptv-success); }
+.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:bg-gray-800, .dark\:bg-gray-900) { background-color: var(--ptv-surface); }
+.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) .dark\:bg-gray-700 { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:border-gray-600, .dark\:border-gray-700) { border-color: var(--ptv-line); }
 .ptv-primary {
   background: var(--ptv-action);
   color: var(--ptv-action-ink);
   border-color: transparent;
 }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-blue-500, .bg-blue-600) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a).bg-red-500 { background-color: var(--ptv-danger-fill); color: var(--ptv-media-text); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a).bg-yellow-500 { background-color: var(--ptv-warning); color: var(--ptv-action-ink); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600, .bg-blue-500, .bg-blue-600, .bg-red-500, .bg-yellow-500) .text-white { color: inherit; }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600):not(:disabled):hover { background-color: var(--ptv-action-hover); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-blue-500, .bg-blue-600):not(:disabled):hover { background-color: var(--ptv-action-hover); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(button, a).bg-red-500:not(:disabled):hover { background-color: var(--ptv-error-hover); }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-blue-500, .bg-blue-600) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a).bg-red-500 { background-color: var(--ptv-danger-fill); color: var(--ptv-media-text); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a).bg-yellow-500 { background-color: var(--ptv-warning); color: var(--ptv-action-ink); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600, .bg-blue-500, .bg-blue-600, .bg-red-500, .bg-yellow-500) .text-white { color: inherit; }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600):not(:disabled):hover { background-color: var(--ptv-action-hover); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-blue-500, .bg-blue-600):not(:disabled):hover { background-color: var(--ptv-action-hover); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a).bg-red-500:not(:disabled):hover { background-color: var(--ptv-error-hover); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
   color: var(--ptv-text);
   background-color: var(--ptv-panel);
   border-color: var(--ptv-field-line);
   accent-color: var(--ptv-accent);
 }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) input::placeholder { color: var(--ptv-muted); opacity: 1; }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(input, select, textarea):focus-visible {
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) input::placeholder { color: var(--ptv-muted); opacity: 1; }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(input, select, textarea):focus-visible {
   border-color: var(--ptv-accent);
   box-shadow: 0 0 0 3px var(--ptv-selected);
 }
-:where(.ptv-page, .ptv-dialog, .ptv-popover, .ptv-menu) :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--ptv-accent); }
+:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--ptv-accent); }
 .ptv-page :is(button, a) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
 .ptv-sidebar { background: var(--ptv-surface); border-color: var(--ptv-line); box-shadow: none; }
@@ -92,10 +91,7 @@ html[data-moontvplus] :is(.ptv-dialog:not(.apex-admin-overlay), .ptv-popover, .p
 .ptv-sidebar[data-animate='true'] .ptv-nav-group-title { transition: grid-template-rows 300ms var(--ptv-ease), opacity 200ms; }
 .ptv-nav-link { min-height: 46px; border-radius: 10px; color: var(--ptv-muted); transition: background-color 160ms, color 160ms; }
 .ptv-nav-link:is([data-active='true'], [aria-current='page']) { color: var(--ptv-accent); background: var(--ptv-selected); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-mobile-header, .ptv-mobile-nav { background: var(--f1-glass-strong, var(--ptv-surface)); border-color: var(--f1-glass-border, var(--ptv-line)); box-shadow: none; }
 .ptv-mobile-header :is(button, a:not(.ptv-brand)):not([data-glass-host]):not(.apex-btn) { min-width: 44px; min-height: 44px; }
-.ptv-mobile-nav a { min-height: 56px; color: var(--ptv-muted); }
-.ptv-mobile-nav a[aria-current='page'] { color: var(--ptv-accent); }
 .ptv-theme-icon { display: inline-flex; align-items: center; justify-content: center; }
 html[data-theme-switching],
 html[data-theme-switching] *,
@@ -135,10 +131,10 @@ html[data-theme-switching]::view-transition-new(ptv-theme-player) { animation: n
 .ptv-home-hero-wrap { max-width: var(--ptv-max); margin: 0 auto 24px; padding-inline: var(--ptv-gutter); }
 .ptv-page[data-page='home']:not([data-immersive='true']) .ptv-page-main { padding-top: 16px; }
 .ptv-home-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.ptv-home-tools :is(a, button):not([data-glass-host]) { min-height: 44px; border-radius: 10px; color: var(--ptv-muted); }
+.ptv-home-tools :is(a, button):not([data-glass-host], .apex-btn) { min-height: 44px; border-radius: 10px; color: var(--ptv-muted); }
 .ptv-continue { margin-block: 28px 36px; }
 .ptv-continue h2 { font-size: clamp(20px, 2vw, 24px); letter-spacing: -.025em; }
-.ptv-continue :is(button, a):not([data-glass-host]) { min-height: 36px; }
+.ptv-continue :is(button, a):not([data-glass-host], .apex-btn) { min-height: 36px; }
 
 .ptv-hero {
   position: relative;
@@ -163,15 +159,14 @@ html[data-theme-switching]::view-transition-new(ptv-theme-player) { animation: n
 .ptv-video-card:has(.ptv-card-open:focus-visible) { outline: 2px solid var(--ptv-accent); outline-offset: 4px; border-radius: 12px; }
 .ptv-card-open { z-index: 0; }
 .ptv-video-card-menu { position: absolute; right: 0; bottom: 0; z-index: 2; }
-.ptv-video-card .ptv-poster-score { display: none !important; }
 .ptv-video-card-title { min-height: 64px; padding-right: 40px; color: var(--ptv-text); text-align: left; font-size: 15px; font-weight: 600; line-height: 1.45; letter-spacing: -.015em; }
 .ptv-video-card-meta { display: flex; align-items: center; gap: 10px; color: var(--ptv-muted); font-size: 12px; line-height: 1.6; }
 .ptv-video-card-menu { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 10px; color: var(--ptv-muted); }
-.ptv-action-sheet { color: var(--ptv-text); background: var(--ptv-surface); border-color: var(--ptv-line); }
+.ptv-action-sheet { color: var(--ptv-text); }
 .ptv-action-sheet button { min-width: 44px; min-height: 44px; }
-.ptv-media-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
 .ptv-library-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
-.ptv-library-tools form { flex: 1 1 280px; }
+.ptv-library-tools form { min-width: 0; }
+@media (min-width: 640px) { .ptv-library-tools form { flex: 1 1 280px; } }
 .ptv-library-tools :is(input, button) { min-height: 44px; }
 .ptv-library-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; color: var(--ptv-muted); font-size: 14px; }
 .ptv-library-load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 100px; padding-block: 24px; }
@@ -497,12 +492,9 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
   .ptv-history-delete { position: static; width: 44px; height: 44px; opacity: 1; color: var(--ptv-muted); background: transparent; }
   .ptv-search-history .group { display: flex; align-items: center; border-radius: 24px; background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 }
-@media (min-width: 480px) { .ptv-media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 768px) {
   .ptv-page[data-page='home']:not([data-immersive='true']) .ptv-page-main { padding-top: 16px; }
-  .ptv-library-page > div:first-child { padding-right: 132px; }
   .ptv-page-main { margin-top: 0; padding-bottom: 24px; }
-  .ptv-media-grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 28px 18px; }
   .ptv-library-page, .ptv-more-page { padding-top: 24px; }
   .ptv-search-page { padding-top: 32px; }
 }
@@ -519,7 +511,6 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
   .ptv-player-grid > .ptv-player-panel[data-closing='true'] { animation: ptv-panel-out 140ms var(--f1-ease-exit, ease-in) forwards; pointer-events: none; }
 }
 @media (min-width: 1200px) {
-  .ptv-media-grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
   .ptv-player-grid { grid-template-columns: minmax(0, 1fr) 300px; }
   .ptv-player-grid.ptv-player-grid-collapsed { grid-template-columns: minmax(0, 1fr); }
   .ptv-player-grid > .ptv-player-panel { height: auto; min-height: 350px; max-height: 650px; align-self: stretch; }

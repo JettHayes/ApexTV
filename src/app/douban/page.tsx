@@ -805,7 +805,7 @@ function DoubanPageClient() {
 
           {/* 选择器组件 */}
           {type !== 'custom' ? (
-            <div className='apex-filter-panel'>
+            <div className='apex-filter-panel' role='region' aria-label='内容筛选'>
               <DoubanSelector
                 type={type as 'movie' | 'tv' | 'show' | 'anime'}
                 primarySelection={primarySelection}
@@ -819,7 +819,7 @@ function DoubanPageClient() {
               />
             </div>
           ) : (
-            <div className='apex-filter-panel'>
+            <div className='apex-filter-panel' role='region' aria-label='内容筛选'>
               <DoubanCustomSelector
                 customCategories={customCategories}
                 primarySelection={primarySelection}

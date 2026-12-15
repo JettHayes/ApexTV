@@ -127,6 +127,66 @@ html[data-moontvplus] {
   --palette-black-rgb: 0 0 0;
   --palette-white: rgb(var(--palette-white-rgb));
   --palette-black: rgb(var(--palette-black-rgb));
+
+  /* Native glass over posters and video stays light in both themes. */
+  --glass-media-blur: 18px;
+  --glass-media-saturation: 185%;
+  --glass-media-nav-hover-blur: 16px;
+  --glass-media-nav-hover-saturation: 180%;
+  --glass-media-border: rgb(var(--palette-white-rgb) / 0.3);
+  --glass-media-bg: rgb(var(--palette-white-rgb) / 0.15);
+  --glass-media-glow: linear-gradient(
+    180deg,
+    rgb(var(--palette-white-rgb) / 0.24) 0%,
+    rgb(var(--palette-white-rgb) / 0.06) 52%,
+    rgb(var(--palette-white-rgb) / 0.12) 100%
+  );
+  --glass-media-text-shadow: 0 1px 4px rgb(var(--palette-black-rgb) / 0.42);
+  --glass-media-shadow:
+    inset 0 1px 0 rgb(var(--palette-white-rgb) / 0.44),
+    inset 0 -1px 0 rgb(var(--palette-white-rgb) / 0.1),
+    0 6px 20px rgb(var(--palette-black-rgb) / 0.2);
+  --glass-media-icon-filter: drop-shadow(0 1px 2px rgb(var(--palette-black-rgb) / 0.35));
+  --glass-media-hover-bg: rgb(var(--palette-white-rgb) / 0.24);
+  --glass-media-hover-border: rgb(var(--palette-white-rgb) / 0.46);
+  --glass-media-hover-shadow:
+    inset 0 1px 0 rgb(var(--palette-white-rgb) / 0.58),
+    inset 0 -1px 0 rgb(var(--palette-white-rgb) / 0.14),
+    0 8px 24px rgb(var(--palette-black-rgb) / 0.26);
+  --glass-media-active-bg: rgb(var(--palette-white-rgb) / 0.28);
+  --glass-media-active-border: rgb(var(--palette-white-rgb) / 0.5);
+  --glass-media-mobile-scrim: linear-gradient(
+    180deg,
+    rgb(var(--apex-media-bg-rgb) / 0.42) 0%,
+    rgb(var(--apex-media-bg-rgb) / 0.14) 65%,
+    transparent 100%
+  );
+  --glass-media-mobile-brand-shadow: 0 2px 10px rgb(var(--palette-black-rgb) / 0.45);
+  --glass-media-brand-shadow: 0 2px 12px rgb(var(--palette-black-rgb) / 0.45);
+  --glass-media-nav-text: rgb(var(--palette-white-rgb) / 0.9);
+  --glass-media-nav-text-shadow: 0 1px 6px rgb(var(--palette-black-rgb) / 0.45);
+  --glass-media-nav-bg: rgb(var(--palette-white-rgb) / 0.18);
+  --glass-media-nav-glow: linear-gradient(
+    180deg,
+    rgb(var(--palette-white-rgb) / 0.26) 0%,
+    rgb(var(--palette-white-rgb) / 0.08) 54%,
+    rgb(var(--palette-white-rgb) / 0.14) 100%
+  );
+  --glass-media-nav-border: rgb(var(--palette-white-rgb) / 0.34);
+  --glass-media-nav-shadow:
+    inset 0 1px 0 rgb(var(--palette-white-rgb) / 0.46),
+    inset 0 -1px 0 rgb(var(--palette-white-rgb) / 0.1),
+    0 6px 18px rgb(var(--palette-black-rgb) / 0.18);
+  --glass-media-action-bg: rgb(var(--palette-white-rgb) / 0.13);
+  --glass-media-action-border: rgb(var(--palette-white-rgb) / 0.26);
+  --glass-media-action-shadow:
+    inset 0 1px 0 rgb(var(--palette-white-rgb) / 0.4),
+    inset 0 -1px 0 rgb(var(--palette-white-rgb) / 0.08),
+    0 4px 16px rgb(var(--palette-black-rgb) / 0.16);
+  --glass-media-nav-hover-bg: rgb(var(--palette-white-rgb) / 0.22);
+  --glass-media-action-hover-border: rgb(var(--palette-white-rgb) / 0.42);
+  --glass-media-icon-hover-bg: rgb(var(--palette-white-rgb) / 0.14);
+  --glass-media-icon-hover-border: rgb(var(--palette-white-rgb) / 0.22);
 }
 
 html[data-moontvplus].dark {
@@ -215,7 +275,20 @@ html[data-moontvplus].dark {
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   html[data-moontvplus],
   html[data-moontvplus].dark {
+    --glass-media-bg: var(--ptv-media-panel);
+    --glass-media-glow: none;
+    --glass-media-hover-bg: var(--ptv-media-panel);
+    --glass-media-active-bg: var(--ptv-media-panel);
+    --glass-media-nav-bg: var(--ptv-media-panel);
+    --glass-media-nav-glow: none;
+    --glass-media-action-bg: var(--ptv-media-panel);
+    --glass-media-nav-hover-bg: var(--ptv-media-panel);
+    --glass-media-icon-hover-bg: var(--ptv-media-panel);
     --glass-floating-bg: var(--ptv-elevated);
+    --glass-modal-bg: var(--ptv-elevated);
+    --glass-modal-sidebar-bg: var(--ptv-panel);
+    --glass-modal-content-bg: var(--ptv-elevated);
+    --glass-modal-footer-bg: var(--ptv-panel);
     --glass-surface-bg: var(--ptv-panel);
     --glass-quiet-bg: var(--ptv-panel);
     --f1-glass-bg: var(--ptv-panel);

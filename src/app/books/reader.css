@@ -16,20 +16,26 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .f1-book-reader .f1-reader-tts-bar {
-    bottom: calc(0.5rem + env(safe-area-inset-bottom));
-    max-width: calc(100% - 1.5rem - env(safe-area-inset-left) - env(safe-area-inset-right));
-  }
+  .f1-book-reader .f1-reader-tts-bar { bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+  .f1-book-reader .f1-reader-tts-panel > div { padding: 0.75rem 1rem; }
+}
 
+@media (max-width: 1279px), (pointer: coarse), (hover: none), (max-height: 500px) {
+  .f1-book-reader .f1-reader-tts-bar,
   .f1-book-reader .f1-reader-tts-panel {
-    bottom: calc(4.25rem + env(safe-area-inset-bottom));
     max-width: calc(100% - 1.5rem - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
-
   .f1-book-reader .f1-reader-tts-panel > div {
-    max-height: calc(100dvh - var(--book-header-height, 3.5rem) - 5.25rem - env(safe-area-inset-bottom));
-    overflow-y: auto;
+    max-height: calc(100vh - var(--book-header-height, 3.5rem) - 10rem - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - var(--book-header-height, 3.5rem) - 10rem - env(safe-area-inset-bottom));
     overscroll-behavior: contain;
-    padding: 0.75rem 1rem;
+  }
+  .f1-book-reader--chapters:has(.f1-reader-tts-bar[data-visible='true']) > .h-full {
+    scroll-padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+  }
+  .f1-book-prose { overflow-wrap: anywhere; }
+  .f1-book-reader .f1-reader-tts-panel {
+    bottom: calc(9rem + env(safe-area-inset-bottom));
   }
 }

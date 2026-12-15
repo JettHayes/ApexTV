@@ -291,10 +291,10 @@ export default function AnimeSubscribeModal({
   return createPortal(
     <div className='fixed inset-0 z-[10000] flex items-center justify-center p-4'>
       <div
-        className='absolute inset-0 bg-black/50 ptv-scrim-in'
+        className='absolute inset-0 ptv-modal-scrim ptv-scrim-in'
         onClick={onClose}
       />
-      <div className='relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-white dark:bg-gray-800 shadow-xl ptv-modal-in'>
+      <div className='ptv-modal-surface relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl ptv-modal-in'>
         <div className='sticky top-0 z-10 flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'>
           <h3 className='text-base font-semibold text-gray-900 dark:text-white'>
             添加追番订阅

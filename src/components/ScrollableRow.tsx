@@ -135,12 +135,13 @@ export default function ScrollableRow({
     <div
       className={`apex-media-rail relative${pageSize ? ' apex-paged-rail' : ''}`}
       style={pageSize ? { '--rail-page-size': pageSize } as React.CSSProperties : undefined}
-      onMouseEnter={() => {
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'mouse') return;
         setIsHovered(true);
         // 当鼠标进入时重新检查一次
         checkScroll();
       }}
-      onMouseLeave={() => setIsHovered(false)}
+      onPointerLeave={() => setIsHovered(false)}
       onPointerDownCapture={() => setIsKeyboardFocused(false)}
       onFocusCapture={(event) => setIsKeyboardFocused(event.target.matches(':focus-visible'))}
       onBlurCapture={(event) => {
@@ -152,12 +153,13 @@ export default function ScrollableRow({
         className={`apex-rail-track flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide py-1.5 sm:py-2 ${bottomPadding} px-1`}
         onScroll={checkScroll}
         onPointerDown={() => { pendingScrollRef.current = null; }}
+        onWheel={() => { pendingScrollRef.current = null; }}
       >
         {children}
       </div>
       <div
         aria-hidden={!showLeftScroll}
-        className={`hidden sm:flex absolute left-0 top-0 bottom-0 w-14 items-center justify-start pl-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
+        className={`apex-rail-control hidden sm:flex absolute left-0 top-0 bottom-0 w-14 items-center justify-start pl-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
           leftArrowVisible
             ? 'opacity-100 translate-x-0'
             : 'opacity-0 -translate-x-1'
@@ -177,7 +179,7 @@ export default function ScrollableRow({
       </div>
       <div
         aria-hidden={!showRightScroll}
-        className={`hidden sm:flex absolute right-0 top-0 bottom-0 w-14 items-center justify-end pr-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
+        className={`apex-rail-control hidden sm:flex absolute right-0 top-0 bottom-0 w-14 items-center justify-end pr-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
           rightArrowVisible
             ? 'opacity-100 translate-x-0'
             : 'opacity-0 translate-x-1'

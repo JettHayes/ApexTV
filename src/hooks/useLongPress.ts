@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 interface UseLongPressOptions {
   onLongPress: () => void;
@@ -22,6 +22,8 @@ export const useLongPress = ({
   const pressTimer = useRef<NodeJS.Timeout | null>(null);
   const startPosition = useRef<TouchPosition | null>(null);
   const isActive = useRef(false); // 防止重复触发
+  const touchStarted = useRef(false);
+  const suppressClick = useRef(false);
   const wasButton = useRef(false); // 记录触摸开始时是否是按钮
 
   const clearTimer = useCallback(() => {
@@ -30,6 +32,15 @@ export const useLongPress = ({
       pressTimer.current = null;
     }
   }, []);
+
+  useEffect(() => clearTimer, [clearTimer]);
+
+  const cancelGesture = useCallback(() => {
+    clearTimer();
+    isActive.current = false;
+    startPosition.current = null;
+    suppressClick.current = touchStarted.current;
+  }, [clearTimer]);
 
   const handleStart = useCallback(
     (clientX: number, clientY: number, isButton = false) => {
@@ -50,6 +61,7 @@ export const useLongPress = ({
         if (!isActive.current) return;
 
         isLongPress.current = true;
+        suppressClick.current = true;
 
         if (navigator.vibrate) {
           navigator.vibrate(50);
@@ -110,31 +122,41 @@ export const useLongPress = ({
         return;
       }
 
+      if (e.touches.length !== 1) {
+        cancelGesture();
+        return;
+      }
+      touchStarted.current = true;
+      suppressClick.current = false;
       const touch = e.touches[0];
       handleStart(touch.clientX, touch.clientY, false);
     },
-    [handleStart]
+    [handleStart, cancelGesture]
   );
 
   const onTouchMove = useCallback(
     (e: React.TouchEvent) => {
+      if (e.touches.length !== 1) {
+        cancelGesture();
+        return;
+      }
       const touch = e.touches[0];
       handleMove(touch.clientX, touch.clientY);
     },
-    [handleMove]
+    [handleMove, cancelGesture]
   );
 
   const onTouchEnd = useCallback(
     (e: React.TouchEvent) => {
-      // 只有本 hook 实际接管了触摸手势时才阻止浏览器默认 click。
-      // 若 touchstart 命中 data-button 区域会提前 return，不应在 touchend 阶段
-      // 再 preventDefault/stopPropagation，否则会吞掉外层卡片点击。
-      if (!isActive.current) {
+      // 滑动已取消长按时，仍需消费本次触摸，避免松手后合成 click。
+      if (!touchStarted.current) {
         return;
       }
 
       e.preventDefault();
       e.stopPropagation();
+      suppressClick.current = true;
+      touchStarted.current = false;
       handleEnd();
     },
     [handleEnd]
@@ -146,5 +168,19 @@ export const useLongPress = ({
     onTouchStart,
     onTouchMove,
     onTouchEnd,
+    onTouchCancel: () => {
+      cancelGesture();
+      touchStarted.current = false;
+    },
+    onPointerDownCapture: (event: React.PointerEvent) => {
+      if (event.isPrimary) suppressClick.current = false;
+    },
+    onClickCapture: (event: React.MouseEvent) => {
+      // 捕获阶段也覆盖内部播放按钮；键盘 click 的 detail 为 0，保持可达。
+      if (suppressClick.current && event.detail !== 0) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
   };
 };

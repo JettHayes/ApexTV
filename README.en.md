@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.8.0-0071E3?style=flat-square" alt="Apex TV 3.8.0"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.9.0-0071E3?style=flat-square" alt="Apex TV 3.9.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-1C1C22?style=flat-square&amp;logo=nextdotjs&amp;logoColor=white" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-0071E3?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-1C1C22?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="TypeScript"></a>
@@ -30,9 +30,9 @@
 
 ---
 
-Apex TV is a self-hosted media aggregation player that brings video, private libraries, live streams, music, and reading into one unified interface, with favorites, personal lists, and viewing plans to organize your collection.
+**Apex TV** is a self-hosted media player for movies, shows, private libraries, live streams, music, e-books, and manga. Organize titles with favorites, lists, and viewing plans. Pick up where you left off from Continue Watching on the home page.
 
-The project primarily targets Vercel deployment. Soft Light and Dark Glass themes combine three-tier frosted panels, full-viewport diffused ambient gradients, and WebGL2 Liquid Glass interactive controls across desktops, phones, tablets, and browser-based TV screens.
+Apex TV primarily targets Vercel. Start with the [deployment guide](#deploy) for a new site or [connect services](#services) to an existing one.
 
 > [!IMPORTANT]
 > This repository does not include media, third-party accounts, or access credentials. Configure sources and services you are authorized to use after deployment.
@@ -52,32 +52,42 @@ The project primarily targets Vercel deployment. Soft Light and Dark Glass theme
 | Music | Search, charts, playlists, lyrics, a playback queue, and floating playback controls |
 | E-books | OPDS and compatible Legado sources, with search, chapters, reading, shelves, history, and read-aloud controls |
 | Manga | Recommendations, search, details, chapter reading, shelves, and reading history |
-| AI and watch rooms | Wide-screen AI media assistant with cloud-synced multi-device history, AI comment generation, shared viewing, music synchronization, and screen sharing through configured services |
+| AI assistant | Ask about a title or plot, revisit synced conversations across devices, and generate reviews |
+| Watch rooms | Invite others to watch together, listen in sync, chat, or share a screen |
 | Administration | Users, permissions, content sources, appearance, connected services, and notifications |
 
-Entries depend on site settings and account permissions. Persistent storage makes account data such as favorites and playback history available across devices. Preferences and reading settings follow the storage scope of each feature.
+Site settings and account permissions determine available features. With persistent storage, you can access favorites and playback history across devices using the same account. Other preferences, such as reader settings, may be device-specific.
 
 <a id="interface"></a>
 
 ## 🎨 Interface and devices
 
-The home page pairs a cinematic hero and linked filmstrip with continue watching, curated picks, trending charts, anime schedules, and upcoming releases. Search has its own workspace. On desktop, a floating top navigation bar and grouped dropdown menus connect the modules, with account, appearance, and notification controls on the right. Playback and live pages use two columns. Phones keep bottom navigation, tablets adapt lists, panels, and players to available width, and Web TV provides a large-screen interface with remote navigation.
+| Where you use it | Controls and layout |
+| --- | --- |
+| Desktop | Hover over a category in the top bar to open its menu. Press `Esc` to close it. On wide screens, use cinema mode to hide the episode and source panel beside the player. |
+| Tablets and touchscreens | Tap a category to open it. Tap again or outside the menu to close it. Long-press a video card or tap its More button for actions, even in desktop browsing mode. |
+| Phones in portrait | Use the bottom navigation and swipe through lists and filters. Open More on the playback page for secondary controls. |
+| Phones in landscape | Swipe up or down on a short drama to change episodes. Drag the timeline to seek. Episode drawers and reading controls leave room for display cutouts and system gestures. |
+| Web TV | Use the remote’s arrow keys to move focus and the confirm button to select an item. |
 
-The main interface follows the system light/dark appearance by default, with an appearance menu (`System` / `Light` / `Dark`) for per-session switching. The light theme pairs blue and lilac ambient light with blue actions; the dark theme uses coral and violet glows behind charcoal glass. Core controls—including navigation pills, travelling-lens tabs, settings switches and sliders, toasts, slide-to-confirm destructive actions, and sign-in sweep transitions—use WebGL2 Liquid Glass refraction with automatic CSS fallback where WebGL2 is unavailable. Both themes share typography and layout using device system fonts where available, keep custom backgrounds optional and reader paper settings independent, and respect reduced-motion preferences.
+**Playback layout** adapts to the space available. Below a viewport width of 1,200 pixels, episodes or channels appear below the player. Live pages also require at least 960 pixels of content width for two columns.
 
-Codec support, autoplay, picture-in-picture, upscaling, and external player links vary by device and browser. The PWA can be installed, but installation does not download media.
+**Appearance** follows the system by default. Choose light or dark mode for the current session from the appearance menu. Primary actions are blue in light mode and coral in dark mode. Navigation and carousel controls over artwork use native frosted glass. Selected buttons, switches, and sliders use WebGL2 Liquid Glass with a CSS fallback. Readers have independent paper and typography settings. The interface respects reduced motion.
+
+> [!NOTE]
+> Codec support, autoplay, picture-in-picture, upscaling, and external player links vary by device and browser. Installing the PWA does not automatically download media.
 
 <a id="deploy"></a>
 
 ## 🚀 Deploy to Vercel
 
-Prepare a Vercel account and a persistent database, then fork or copy this repository to your GitHub account and import it into Vercel. You can also use the deployment button:
+You’ll need a Vercel account and a persistent database. Import your GitHub fork into Vercel or use the button below to create a project.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FJettHayes%2FApexTV)
 
 Select **Next.js** and **Node.js 24.x**, keeping the default output directory. The package manager version is specified in `package.json`. Use `pnpm install --frozen-lockfile` to install and `pnpm build` to build.
 
-For Upstash Redis, add these under **Settings → Environment Variables**:
+For Upstash Redis, set these five variables under **Settings → Environment Variables**.
 
 | Variable | Description |
 | --- | --- |
@@ -94,7 +104,7 @@ After deployment, sign in with the owner account and open the admin panel from t
 
 The code retains storage adapters for Redis, Kvrocks, Postgres, Turso, and D1/SQLite. See the [storage implementation](src/lib/db.ts). Check runtime support, connection settings, and database initialization before choosing another backend.
 
-On Vercel, scans and proxies are subject to function duration, instance lifetime, and bandwidth limits. Server-side local downloads are not a persistent download solution. Watch-room synchronization requires an external realtime service; a default Next.js deployment does not start the built-in service in `server.js`.
+Scans and proxies on Vercel are subject to function duration, instance lifetime, and bandwidth limits. Use persistent storage for files you need to keep.
 
 </details>
 
@@ -112,9 +122,10 @@ On Vercel, scans and proxies are subject to function duration, instance lifetime
 | Music | Connect a compatible LX music backend and configure authentication |
 | E-books | Add OPDS libraries or import Legado JSON subscriptions |
 | Manga | Connect a compatible manga service or use configured manga parsing sources |
+| Watch rooms | On Vercel, configure an external real-time service in the admin panel. The default deployment does not start the built-in service in [server.js](server.js) |
 | AI and notifications | Configure model, email, Telegram, or other notification services as needed |
 
-Metadata and playback URLs come from different services. A poster does not guarantee a playable source. Live quality options, embedded players, and media playback depend on source permissions, network access, and browser support.
+If a poster appears but playback fails, check that a working video source is configured. Artwork and playback URLs come from separate services. Live quality options, embedded players, and media playback depend on source permissions, network access, and browser support.
 
 Legado compatibility remains experimental and covers only some parsing rules. Sources requiring Android, WebView, or interactive sign-in may not work. Importing a subscription does not guarantee access to chapters, text, or covers.
 
@@ -124,7 +135,7 @@ Most settings are available in the admin panel. See the [configuration code](src
 
 ## 🛠️ Local development
 
-Use a patched **Node.js 24** release and the **pnpm** version specified in `package.json`:
+Use [Node.js 24](.node-version) and [pnpm 10.14.0](package.json) for local development.
 
 ```bash
 git clone https://github.com/JettHayes/ApexTV.git
@@ -132,9 +143,13 @@ cd ApexTV
 pnpm install --frozen-lockfile
 ```
 
-Create an untracked `.env.local` in the project root with login and development database settings. Run `pnpm dev`, then open `http://localhost:3000`. Use a separate database for development.
+Create `.env.local` in the project root. Use the [deployment settings](#deploy) with credentials for a separate development database. Keep this file out of version control.
 
-Development and production builds use Webpack.
+```bash
+pnpm dev
+```
+
+Open [localhost:3000](http://localhost:3000). Development and production builds both use Webpack.
 
 | Command | Purpose |
 | --- | --- |
@@ -145,9 +160,11 @@ Development and production builds use Webpack.
 | `pnpm test` | Run tests |
 | `pnpm format:check` | Check formatting |
 
-Pages and APIs are in `src/app`, shared components in `src/components`, service and storage logic in `src/lib`, and theme styles in `src/styles`.
+### Project structure and maintenance
 
-Light/dark colors, ambient gradients, and glass material parameters live in [theme-palette.css](src/styles/theme-palette.css). Pages use semantic variables from [theme-tokens.css](src/styles/theme-tokens.css).
+- Browse [pages and API routes](src/app), [shared components](src/components), and [services and storage](src/lib). See [layout.tsx](src/app/layout.tsx) for the global stylesheet order.
+- Define colors, gradients, shadows, and glass materials in [theme-palette.css](src/styles/theme-palette.css). Use the semantic variables in [theme-tokens.css](src/styles/theme-tokens.css).
+- For [ApexButton](src/components/ui/ApexButton.tsx), choose `primary` for the main action, `surface` for secondary actions on pages and in dialogs, and `media` for controls over posters or video. The last option uses native frosted glass by default so cross-origin artwork does not turn black during WebGL sampling.
 
 An optional [upstream synchronization workflow](.github/workflows/sync_fork.yml) prepares sync PRs for review. Review the differences before merging, and back up important settings and data before updates or database changes.
 

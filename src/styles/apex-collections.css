@@ -71,3 +71,47 @@
 @media(prefers-reduced-motion:reduce) {
   .my-plan-states button,.my-history-resume,.f1-personal-library[data-view='history'] .my-card-actions .my-text-button { transition:none; }
 }
+
+.f1-personal-library .my-collections button > .my-collection-name { color: inherit; font: inherit; }
+
+/* Personal collection controls and history cards on touch layouts. */
+@media (max-width: 1279px), (pointer: coarse) {
+  .f1-personal-library .my-search input,
+  .f1-personal-library .my-filter select { font-size: 16px; }
+  .f1-personal-library :is(.my-heading > div, .my-toolbar, .my-collections) { min-width: 0; }
+  .f1-personal-library .my-collections { flex-wrap: nowrap; overflow-x: auto; padding: 5px; margin-inline: -5px; scroll-padding-inline: 5px; scrollbar-width: thin; }
+  .f1-personal-library .my-collections button { flex: none; max-width: 100%; min-height: 44px; }
+  .f1-personal-library .my-collections button > .my-collection-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; font: inherit; }
+  .f1-personal-library .my-collections button > span:last-child { flex-shrink: 0; }
+  .f1-personal-library .my-plan-states { padding: 5px; margin-inline: -5px; scroll-padding-inline: 5px; }
+  .f1-personal-library .my-plan-states button { min-height: 44px; }
+  .f1-personal-library :is(.my-text-button, .my-icon-button, .apex-btn) { min-height: 44px; }
+  .f1-personal-library .my-icon-button { flex-shrink: 0; min-width: 44px; }
+  .f1-personal-library .my-card-actions { justify-content: flex-start; }
+  .f1-personal-library .my-card-actions .my-text-button { min-height: 44px; padding-inline: 8px; }
+  .f1-personal-library .my-video-title > a { overflow-wrap: anywhere; }
+  .f1-personal-library .my-storage-note > svg { flex-shrink: 0; }
+  .f1-personal-library[data-view='history'] .my-video-title { padding-right: 0; }
+  .f1-personal-library[data-view='history'] .my-video-title > .my-icon-button { position: static; min-width: 44px; min-height: 44px; padding: 6px; }
+  .f1-personal-library[data-view='history'] .my-video-title > .my-icon-button > span { display: none; }
+  .f1-personal-library[data-view='history'] .my-card-actions { padding-right: 52px; }
+  .f1-personal-library[data-view='history'] .my-history-resume { width: 44px; height: 44px; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 24px 16px; }
+  .f1-personal-library .my-summary { flex-wrap: wrap; }
+}
+@media (max-width: 767px) {
+  .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px; }
+  .f1-personal-library .my-toolbar { padding: 0; }
+  .f1-personal-library .my-filter { flex: 1 1 120px; }
+  .f1-personal-library .my-pagination { flex-wrap: wrap; gap: 12px; }
+  .f1-personal-library .my-pagination > span { flex-shrink: 0; }
+}
+@media (max-width: 479px) {
+  .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .f1-personal-library[data-view='history'] .my-video-title { grid-column: 1 / -1; }
+  .f1-personal-library[data-view='history'] .my-video-title > a { padding-block: 6px; }
+  .f1-personal-library[data-view='history'] .my-poster { grid-row: 2 / span 3; }
+  .f1-personal-library[data-view='history'] .my-card-actions { grid-column: 1 / -1; }
+}

@@ -25,9 +25,8 @@ const MobileHeader = ({
       data-over-hero={overHero ? 'true' : 'false'}
       data-scrolled={isScrolled ? 'true' : 'false'}
       data-compact-brand={showBackButton ? 'true' : 'false'}
-      style={{ paddingTop: 'var(--safe-top)' }}
     >
-      <div className='flex h-14 items-center gap-2 px-3'>
+      <div className='ptv-mobile-header-row flex h-full items-center gap-2'>
         {showBackButton && <BackButton />}
         <div className='min-w-0 flex-1'>
           <BrandLogo />

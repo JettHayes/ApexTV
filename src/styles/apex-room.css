@@ -666,3 +666,140 @@
     transform: none;
   }
 }
+
+/* Room-only responsive controls; qualified selectors also win later screen/listening sheets. */
+@media (max-width: 1023px) {
+  .apex-room-page .f1-room-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0;
+  }
+
+  .apex-room-page .f1-room-card-heading {
+    grid-column: 1 / -1;
+  }
+
+  .apex-room-page .f1-room-card-facts {
+    padding-inline: 16px;
+  }
+
+  .apex-room-page .f1-room-list-heading {
+    flex-wrap: wrap;
+  }
+
+  .f1-room-music .f1-shared-listening-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+@media (max-width: 1279px), (pointer: coarse), (hover: none) {
+  .apex-room-page :is(button, a),
+  .f1-room-music :is(button, a),
+  .f1-room-info-dialog button,
+  .f1-room-fab-stack button,
+  .f1-screen-reference :is(button, a, select) {
+    min-height: 44px;
+  }
+
+  .f1-room-chat .f1-room-chat-heading button,
+  .f1-room-chat > div button,
+  .f1-room-info-dialog button {
+    min-width: 44px;
+  }
+
+  .apex-room-page :is(input:not([type='checkbox']):not([type='radio']), textarea, select),
+  .f1-room-chat input,
+  .f1-screen-reference :is(input, select) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .apex-room-page label[for='isPublic'] {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .f1-room-chat .f1-room-chat-heading > .flex {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-block: 6px;
+  }
+
+  .f1-room-chat .f1-room-chat-heading > .flex > .shrink-0 {
+    margin-left: auto;
+  }
+
+  .f1-screen-reference .f1-screen-chat-header-actions {
+    flex-wrap: wrap;
+  }
+
+  .f1-screen-reference .f1-screen-controls select {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .f1-room-music > section {
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+}
+
+@media (max-width: 480px) {
+  .apex-room-page .f1-room-card-facts,
+  .apex-room-page .f1-room-card-footer {
+    grid-column: 1 / -1;
+  }
+
+  .apex-room-page .f1-room-card-facts {
+    padding-bottom: 12px;
+  }
+
+  .f1-room-music .f1-shared-listening-header {
+    align-items: flex-start;
+  }
+
+  .f1-room-music .f1-shared-listening-title {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+
+@media (max-height: 500px) and (max-width: 1100px) {
+  .f1-room-chat .f1-room-chat-heading {
+    flex-shrink: 1;
+    min-height: 44px;
+    max-height: 45%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .f1-room-chat .f1-room-chat-toolbar {
+    padding-block: 4px;
+  }
+
+  .f1-room-chat .f1-room-chat-heading > .flex {
+    padding-block: 4px;
+  }
+
+  .f1-room-info-dialog > [data-panel-content] {
+    padding: 12px;
+  }
+
+  .f1-room-info-dialog > [data-panel-content] > .mb-4 {
+    margin-bottom: 8px;
+  }
+
+  .f1-screen-reference .f1-screen-video {
+    min-height: 160px;
+  }
+}
+.f1-room-chat[data-compact-height] .f1-room-chat-heading {
+  flex-shrink: 1;
+  min-height: 44px;
+  max-height: 76px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.f1-room-chat[data-compact-height] .f1-room-chat-composer { padding-block: 4px; }
+.f1-room-chat[data-compact-height] .f1-room-chat-composer > .grid { max-height: 50px; }
+.f1-room-chat .f1-room-chat-composer > .grid { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
