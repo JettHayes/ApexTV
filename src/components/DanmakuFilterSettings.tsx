@@ -226,7 +226,7 @@ export default function DanmakuFilterSettings({
     >
       {/* 背景遮罩 */}
       <div
-        className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ease-out ${
+        className={`absolute inset-0 ptv-modal-scrim transition-opacity duration-300 ease-out ${
           isAnimating ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={onClose}
@@ -247,7 +247,7 @@ export default function DanmakuFilterSettings({
 
       {/* 弹窗主体 */}
       <div
-        className="relative w-full bg-white dark:bg-gray-900 rounded-t-3xl shadow-2xl transition-all duration-300 ease-out max-h-[85vh]"
+        className="ptv-modal-surface relative w-full rounded-t-3xl transition-all duration-300 ease-out max-h-[85vh]"
         onTouchMove={(e) => {
           // 允许弹窗内部滚动，阻止事件冒泡到外层
           e.stopPropagation();

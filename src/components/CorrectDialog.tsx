@@ -829,8 +829,8 @@ export default function CorrectDialog({
         </div>
       </div>
     ) : (
-      <div className={`${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 z-[9999] flex items-center justify-center bg-black/55`}>
-        <div role='dialog' aria-modal='true' aria-label='影片纠错' className={`ptv-dialog f1-task-dialog ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col m-4`}>
+      <div className={`${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 z-[9999] flex items-center justify-center ptv-modal-scrim`}>
+        <div role='dialog' aria-modal='true' aria-label='影片纠错' className={`ptv-dialog f1-task-dialog ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} rounded-lg w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col m-4`}>
           {dialogContent}
         </div>
       </div>

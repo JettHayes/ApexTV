@@ -35,6 +35,22 @@
   gap: 36px 20px; min-width: 0; padding: 0;
 }
 .apex-poster-grid > * { min-width: 0; }
+/* 普通结果、骨架和虚拟测量层共用实际可用宽度，桌面端保留各页原有密度。 */
+.ptv-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+@media (max-width: 1279px), (hover: none), (pointer: coarse) {
+  .ptv-page :is(.f1-search-page, .f1-catalog-page, .f1-duanju-page, .f1-private-library)
+    :is(.apex-poster-grid, .f1-poster-grid, .ptv-media-grid) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
+    gap: 24px 16px;
+  }
+}
+@media (max-width: 767px) {
+  .ptv-page :is(.f1-search-page, .f1-catalog-page, .f1-duanju-page, .f1-private-library)
+    :is(.apex-poster-grid, .f1-poster-grid, .ptv-media-grid) {
+    grid-template-columns: repeat(auto-fill, minmax(min(140px, 50% - 6px), 1fr));
+    gap: 22px 12px;
+  }
+}
 .apex-search-results { width: 100%; }
 .ptv-search-page { --apex-search-width: 800px; }
 .apex-search-controls,
@@ -106,7 +122,6 @@
 .apex-segmented button[aria-pressed='true'] { color: var(--ptv-accent); }
 .apex-filter-panel :is(.apex-segmented, .apex-secondary-button) { background-color: var(--glass-inner-bg); box-shadow: none; }
 .apex-reading-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 28px 20px; }
-.ptv-page .ptv-media-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 36px 20px; }
 .ptv-home-content .apex-media-rail > div:first-child { padding-inline: 4px; margin-inline: -4px; }
 .apex-rail-item { flex-shrink: 0; width: clamp(132px, 15vw, 180px); min-width: clamp(132px, 15vw, 180px); }
 .ptv-home-tools :is(button,a) { color: var(--ptv-muted); }
@@ -161,7 +176,6 @@
   html[data-moontvplus] { --ptv-page-top: 28px; }
   .ptv-page .ptv-search-page { padding-top: var(--ptv-page-top); }
   .ptv-page :is(.ptv-library-page,.ptv-more,.ptv-more-page) { padding-top: var(--ptv-page-top); }
-  .ptv-page .ptv-library-page > div:first-child { padding-right: 0; }
   .ptv-page .ptv-live-page { max-width: var(--ptv-max); padding-top: var(--ptv-page-top); }
   .apex-music-player {
     left: calc(50% + var(--ptv-sidebar-width, 240px) / 2);
@@ -176,16 +190,12 @@
   html[data-moontvplus] { --ptv-page-top: 24px; --ptv-gutter: 16px; }
   .apex-segmented button { min-height: 44px; }
   .apex-reading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
-  .ptv-page .ptv-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; }
-  .apex-poster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 12px; }
   .apex-page-heading { margin-bottom: 22px; }
   .apex-heading-row { align-items: flex-start; gap: 12px; }
   .apex-filter-panel { padding: 14px 12px; }
   .apex-media-header-inner { gap: 18px; }
   .apex-media-tabs > a { padding-inline: 12px; }
   .apex-media-main { padding-top: 20px; }
-  .apex-music-player { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
-  .apex-music-main { padding-bottom: calc(210px + env(safe-area-inset-bottom)); }
   .apex-media-main :is(input:not([type='checkbox']):not([type='range']),select),
   .my-filter select, .my-search input { font-size: 16px; }
   .apex-live-content .ptv-room-info { gap: 12px; }
@@ -194,8 +204,6 @@
   .apex-catalog-intro, .apex-page-heading, .apex-media-header-inner { animation: none; }
 }
 
-@media (max-width: 479px) { .apex-poster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; } }
-@media (min-width: 480px) and (max-width: 767px) { .ptv-page .ptv-media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .ptv-live-offline { background: var(--ptv-media-bg); color: var(--ptv-media-text); }
 .ptv-live-offline > svg { color: var(--ptv-media-muted); }

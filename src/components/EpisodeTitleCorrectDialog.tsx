@@ -170,11 +170,11 @@ export default function EpisodeTitleCorrectDialog({
 
   return createPortal(
     <div
-      className={`${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 z-[1000] flex items-center justify-center bg-black/55 p-4`}
+      className={`${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 z-[1000] flex items-center justify-center ptv-modal-scrim p-4`}
       onClick={onClose}
     >
       <div
-        className={`ptv-dialog ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} w-full max-w-md max-h-[85vh] overflow-hidden flex flex-col rounded-2xl bg-white dark:bg-gray-800 shadow-xl`}
+        className={`ptv-dialog ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} w-full max-w-md max-h-[85vh] overflow-hidden flex flex-col rounded-2xl`}
         onClick={(e) => e.stopPropagation()}
         role='dialog'
         aria-modal='true'

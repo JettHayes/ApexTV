@@ -102,7 +102,7 @@ export default function HttpWarningDialog({ onClose }: HttpWarningDialogProps) {
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${
+      className={`fixed inset-0 z-[9999] flex items-center justify-center ptv-modal-scrim p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${
         isVisible ? 'opacity-100' : 'opacity-0'
       }`}
       onClick={handleClose}
@@ -112,7 +112,7 @@ export default function HttpWarningDialog({ onClose }: HttpWarningDialogProps) {
         aria-modal='true'
         aria-labelledby='http-warning-title'
         aria-describedby='http-warning-desc'
-        className={`max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-[rgb(var(--apex-warning-rgb)/0.36)] bg-[var(--ptv-elevated)] text-apex-text shadow-xl transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${
+        className={`max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border ptv-modal-surface text-apex-text transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${
           isVisible ? 'scale-100' : 'scale-95'
         }`}
         onClick={(e) => e.stopPropagation()}

@@ -738,6 +738,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       };
       return configs[from] || configs.search;
     }, [from, isAggregate, douban_id, rate, isUpcoming]);
+    const hasPosterRating = Boolean(config.showRating && rate);
 
     const upcomingReleaseText = useMemo(() => {
       if (!isUpcoming || daysUntilRelease === null) return undefined;
@@ -1027,6 +1028,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           {...longPressProps}
           role='group'
           data-orientation={orientation}
+          data-has-rating={hasPosterRating || undefined}
           aria-label={actualTitle}
           style={
             {
@@ -1373,8 +1375,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             )}
 
             {/* 评分徽章 */}
-            {config.showRating &&
-              rate &&
+            {hasPosterRating &&
               (rateBadgeStyle === 'flag' ? (
                 <div
                   className={`ptv-poster-score mtv-rate mtv-rate-flag ${rateTier}`}
@@ -1456,7 +1457,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               isDirectPlaySource &&
               directLinkUrl && (
                 <div
-                  className='absolute top-1 left-1 right-1 sm:top-2 sm:left-2 sm:right-2 pt-1 px-1 sm:pt-2 sm:px-2'
+                  className='ptv-poster-direct-link absolute top-1 left-1 right-1 sm:top-2 sm:left-2 sm:right-2 pt-1 px-1 sm:pt-2 sm:px-2'
                   style={
                     {
                       WebkitUserSelect: 'none',
@@ -1493,7 +1494,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               actualEpisodes > 1 &&
               orientation === 'vertical' && (
                 <div
-                  className='absolute top-1 right-1 sm:top-2 sm:right-2 flex flex-col gap-0.5 sm:gap-1.5'
+                  className='ptv-poster-episodes absolute top-1 right-1 sm:top-2 sm:right-2 flex flex-col gap-0.5 sm:gap-1.5'
                   style={
                     {
                       WebkitUserSelect: 'none',
@@ -1840,7 +1841,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               <>
                 {/* 顶部轻遮罩 - 保持画幅通透同时确保标题可读 */}
                 <div
-                  className='absolute top-0 left-0 right-0 rounded-t-xl bg-gradient-to-b from-black/70 via-black/25 to-transparent pt-2.5 pb-6 px-2.5'
+                  className='ptv-poster-heading absolute top-0 left-0 right-0 rounded-t-xl bg-gradient-to-b from-black/70 via-black/25 to-transparent pt-2.5 pb-6 px-2.5'
                   style={
                     {
                       WebkitUserSelect: 'none',
@@ -2203,10 +2204,9 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                     ></div>
                   </div>
                 </div>
-                {(actualYear || (config.showRating && rate)) && (
+                {actualYear && actualYear !== 'unknown' && (
                   <div className='ptv-video-card-meta'>
-                    {actualYear && actualYear !== 'unknown' && <span>{actualYear}</span>}
-                    {config.showRating && rate && <span>★ {rate}</span>}
+                    <span>{actualYear}</span>
                   </div>
                 )}
               </div>
@@ -2216,6 +2216,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             type='button'
             className='ptv-video-card-menu'
             aria-label={`${actualTitle}的更多操作`}
+            aria-haspopup='dialog'
+            aria-expanded={showMobileActions}
             onPointerDown={(event) => event.stopPropagation()}
             onTouchStart={(event) => event.stopPropagation()}
             onClick={(event) => {

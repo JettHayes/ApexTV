@@ -710,8 +710,8 @@ export default function AcgSearch({
 
         {/* 命名弹窗 */}
         {showNameDialog && (
-          <div className='ptv-scrim-in fixed inset-0 z-[1000] flex items-center justify-center bg-black/50'>
-            <div role='dialog' aria-modal='true' aria-label='磁链资源操作' className='ptv-dialog f1-task-dialog ptv-modal-in bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl'>
+          <div className='ptv-scrim-in fixed inset-0 z-[1000] flex items-center justify-center ptv-modal-scrim'>
+            <div role='dialog' aria-modal='true' aria-label='磁链资源操作' className='ptv-dialog f1-task-dialog ptv-modal-in rounded-lg p-6 max-w-md w-full mx-4'>
               <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4'>
                 设置资源名称
               </h3>

@@ -251,7 +251,7 @@ const VINYL_NEEDLE_SVG = "url('/vinyl-needle.svg')";
 
 function VinylTurntable({ song, isPlaying }: { song: MusicQueueItem; isPlaying: boolean }) {
   return (
-    <div className="relative mx-auto mt-12 mb-5 flex h-[280px] w-[280px] items-center justify-center md:mt-16 md:mb-8 md:h-[340px] md:w-[340px]">
+    <div className="relative mx-auto mt-12 mb-5 flex h-[280px] w-[280px] items-center justify-center md:mt-16 md:mb-8 lg:h-[340px] lg:w-[340px]">
       <div
         className="pointer-events-none absolute left-1/2 top-[-54px] z-20 h-[140px] w-[108px] drop-shadow-xl transition-transform duration-500"
         style={{
@@ -264,7 +264,7 @@ function VinylTurntable({ song, isPlaying }: { song: MusicQueueItem; isPlaying: 
         }}
       />
       <div
-        className="relative flex h-[246px] w-[246px] items-center justify-center overflow-hidden rounded-full md:h-[300px] md:w-[300px]"
+        className="relative flex h-[246px] w-[246px] items-center justify-center overflow-hidden rounded-full lg:h-[300px] lg:w-[300px]"
         style={{
           background: "var(--ptv-vinyl-texture)",
           boxShadow: "var(--ptv-record-shadow)",
@@ -279,7 +279,7 @@ function VinylTurntable({ song, isPlaying }: { song: MusicQueueItem; isPlaying: 
           }}
         />
         <div className="pointer-events-none absolute left-[18%] top-[10%] h-[42%] w-[22%] rotate-[-28deg] rounded-full bg-white/10 blur-md" />
-        <div className="relative z-10 flex h-[158px] w-[158px] items-center justify-center overflow-hidden rounded-full border-[5px] border-black bg-zinc-800 md:h-[192px] md:w-[192px]">
+        <div className="relative z-10 flex h-[158px] w-[158px] items-center justify-center overflow-hidden rounded-full border-[5px] border-black bg-zinc-800 lg:h-[192px] lg:w-[192px]">
           {song.pic ? (
             <img src={song.pic} alt={song.name} className="h-full w-full rounded-full object-cover" />
           ) : (

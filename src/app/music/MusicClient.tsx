@@ -2051,9 +2051,10 @@ export default function MusicClient({ children: _children }: { children?: React.
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const sleepPickerItemHeight = 40;
+  const sleepPickerItemHeight = 44;
   const sleepPickerVisibleCount = 5;
   const sleepPickerHeight = sleepPickerItemHeight * sleepPickerVisibleCount;
+  const sleepPickerPadding = (sleepPickerHeight - sleepPickerItemHeight) / 2;
   const clampSleepPickerValue = (value: number, max: number) => Math.max(0, Math.min(max, value));
 
   const formatSleepTimer = (seconds: number) => {
@@ -2636,7 +2637,7 @@ export default function MusicClient({ children: _children }: { children?: React.
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 sm:gap-4 mt-1">
+              <div className="f1-music-dock-row flex items-center justify-between gap-2 sm:gap-4 mt-1">
                 {/* Song Info */}
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                   <button
@@ -2720,7 +2721,7 @@ export default function MusicClient({ children: _children }: { children?: React.
                 </div>
 
                 {/* Right Controls */}
-                <div className="hidden sm:flex shrink-0 items-center gap-1">
+                <div className="f1-music-dock-extra hidden sm:flex shrink-0 items-center gap-1">
                   <div className="hidden sm:flex items-center gap-2">
                     <input
                       type="range"
@@ -2798,7 +2799,7 @@ export default function MusicClient({ children: _children }: { children?: React.
       {lyricsPresence.mounted && activeLyricSong && (
         <div
           className={cn(
-            'f1-listening-scrim fixed inset-0 z-[100] flex items-center justify-center p-4',
+            'ptv-modal-scrim f1-listening-scrim fixed inset-0 z-[100] flex items-center justify-center p-4',
             lyricsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
           )}
           onClick={(e) => {
@@ -2810,7 +2811,7 @@ export default function MusicClient({ children: _children }: { children?: React.
         >
           <div
             className={cn(
-              'f1-listening-room relative w-full h-[90vh] supports-[height:100dvh]:h-[90dvh] overflow-hidden flex flex-col',
+              'ptv-modal-surface f1-listening-room relative w-full h-[90vh] supports-[height:100dvh]:h-[90dvh] overflow-hidden flex flex-col',
               lyricsPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
             )}
             onClick={() => setShowVolumeSlider(false)}
@@ -3205,14 +3206,14 @@ export default function MusicClient({ children: _children }: { children?: React.
       {playlistPresence.mounted && (
         <div
           className={cn(
-            'fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] flex items-center justify-center p-4',
+            'ptv-modal-scrim fixed inset-0 z-[100] flex items-center justify-center p-4',
             playlistPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
           )}
         >
           <div
             className={cn(
               playlistPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in',
-              'f1-music-queue',
+              'ptv-modal-surface f1-music-queue',
               MUSIC_QUEUE_SHELL
             )}
           >
@@ -3293,14 +3294,14 @@ export default function MusicClient({ children: _children }: { children?: React.
       {sleepTimerPresence.mounted && (
         <div
           className={cn(
-            'fixed inset-0 bg-black/50 backdrop-blur-sm z-[110] flex items-end justify-center',
+            'ptv-modal-scrim fixed inset-0 z-[110] flex items-end justify-center',
             sleepTimerPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
           )}
           onClick={() => setShowSleepTimerMenu(false)}
         >
           <div
             className={cn(
-              'w-full max-w-md bg-zinc-900 rounded-t-2xl border-t border-white/10 shadow-2xl',
+              'ptv-modal-surface music-sleep-panel w-full max-w-md rounded-t-2xl border-t',
               sleepTimerPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
             )}
             onClick={(e) => e.stopPropagation()}
@@ -3355,13 +3356,14 @@ export default function MusicClient({ children: _children }: { children?: React.
                 ].map((picker) => (
                   <div key={picker.label} className="block">
                     <span className="mb-2 block text-center text-xs text-zinc-500">{picker.label}</span>
-                    <div className="relative">
+                    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-zinc-800/80">
                       <div
                         ref={picker.ref}
                         onScroll={picker.onScroll}
-                        className="scrollbar-hide overflow-y-auto rounded-xl border border-white/10 bg-zinc-800/80 py-[80px] text-white"
+                        className="scrollbar-hide overflow-y-auto overscroll-contain text-white"
                         style={{
                           height: `${sleepPickerHeight}px`,
+                          paddingBlock: `${sleepPickerPadding}px`,
                           scrollbarWidth: 'none',
                           msOverflowStyle: 'none',
                           scrollSnapType: 'y mandatory',
@@ -3444,14 +3446,14 @@ export default function MusicClient({ children: _children }: { children?: React.
       {audioEffectsPresence.mounted && (
         <div
           className={cn(
-            'fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4',
+            'ptv-modal-scrim fixed inset-0 z-[100] flex items-center justify-center p-4',
             audioEffectsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
           )}
           onClick={() => setShowAudioEffectsMenu(false)}
         >
           <div
             className={cn(
-              'f1-music-effects relative w-full max-w-5xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] bg-zinc-900 rounded-2xl border border-white/10 shadow-2xl overflow-hidden',
+              'ptv-modal-surface f1-music-effects relative w-full max-w-5xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] rounded-2xl border overflow-hidden',
               audioEffectsPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
             )}
             onClick={(e) => e.stopPropagation()}
@@ -3476,14 +3478,14 @@ export default function MusicClient({ children: _children }: { children?: React.
       {qualityMenuPresence.mounted && (
         <div
           className={cn(
-            'fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-end justify-center',
+            'ptv-modal-scrim fixed inset-0 z-[100] flex items-end justify-center',
             qualityMenuPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
           )}
           onClick={() => setShowQualityMenu(false)}
         >
           <div
             className={cn(
-              'w-full max-w-md bg-zinc-900 rounded-t-2xl border-t border-white/10 shadow-2xl',
+              'ptv-modal-surface f1-music-quality w-full max-w-md rounded-t-2xl border-t',
               qualityMenuPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
             )}
             onClick={(e) => e.stopPropagation()}
@@ -3640,7 +3642,7 @@ export default function MusicClient({ children: _children }: { children?: React.
         createPortal(
           <div
             className={cn(
-              'music-theme-portal fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4',
+              'music-theme-portal ptv-modal-scrim fixed inset-0 flex items-center justify-center p-4',
               confirmModalPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
             )}
             style={{ zIndex: 99999 }}
@@ -3648,7 +3650,7 @@ export default function MusicClient({ children: _children }: { children?: React.
           >
             <div
               className={cn(
-                'bg-zinc-900 rounded-xl max-w-md w-full border border-white/10',
+                'ptv-modal-surface rounded-xl max-w-md w-full border',
                 confirmModalPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
               )}
               onClick={(e) => e.stopPropagation()}

@@ -90,8 +90,6 @@ export default function WebLivePage() {
   const [isChannelListCollapsed, setIsChannelListCollapsed] = useState(false);
   const [isPanelClosing, setIsPanelClosing] = useState(false);
   const panelCloseTimerRef = useRef<number | null>(null);
-  const broadcastWorkspaceRef = useRef<HTMLDivElement | null>(null);
-  const [canSplitBroadcast, setCanSplitBroadcast] = useState<boolean | null>(null);
 
   useEffect(() => () => {
     if (panelCloseTimerRef.current !== null) {
@@ -132,23 +130,6 @@ export default function WebLivePage() {
   const [isWebLiveEnabled, setIsWebLiveEnabled] = useState<boolean | null>(null);
   const hasAutoLoadedRef = useRef(false); // 防止重复自动加载
   const streamRequestRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    const el = broadcastWorkspaceRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const updateSplit = (width: number) => {
-      // Only place right panel (>=320px + 16px gap) beside player when player area keeps >=600px
-      const next = width >= 936;
-      setCanSplitBroadcast((prev) => (prev === next ? prev : next));
-    };
-    updateSplit(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry) updateSplit(entry.contentRect.width);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [loading, isWebLiveEnabled]);
 
   useYouTubeLiveRefresh(currentSource, isVideoLoading, (result) => {
     setPlayback(previous => previous?.embedUrl === result.embedUrl && previous?.liveStatus === result.liveStatus ? previous : result);
@@ -649,11 +630,7 @@ export default function WebLivePage() {
           </div>
         </header>
 
-        <div
-          ref={broadcastWorkspaceRef}
-          className='f1-broadcast-workspace'
-          data-broadcast-split={canSplitBroadcast === null ? undefined : canSplitBroadcast ? 'true' : 'false'}
-        >
+        <div className='f1-broadcast-workspace'>
 
           <div className={`ptv-player-grid f1-network-broadcast-grid ${isChannelListCollapsed ? 'ptv-player-grid-collapsed' : ''}`}>
             <div className='ptv-player-stage'>

@@ -76,6 +76,7 @@ export default function ChannelToolbar({
 
   const headerRef = useRef<HTMLElement>(null);
   const hoverCloseTimerRef = useRef<number | null>(null);
+  const triggerPointerRef = useRef<string | null>(null);
 
   const isHome = pathname === '/';
   const isWorkspace = pathname.startsWith('/admin');
@@ -102,14 +103,33 @@ export default function ChannelToolbar({
 
   useEffect(() => {
     if (!openMenu) return;
-    const closeIfHidden = () => {
-      const rect = headerRef.current?.getBoundingClientRect();
-      if (!rect || (rect.width === 0 && rect.height === 0)) {
+    const header = headerRef.current;
+    if (!header) return;
+    const updateMenuSpace = () => {
+      const rect = header.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) {
         setOpenMenu(null);
+        return;
       }
+      const viewport = window.visualViewport;
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      header.style.setProperty('--f1-mega-available-height', `${Math.max(0, bottom - rect.bottom - 18)}px`);
     };
-    window.addEventListener('resize', closeIfHidden);
-    return () => window.removeEventListener('resize', closeIfHidden);
+    updateMenuSpace();
+    const observer = new ResizeObserver(updateMenuSpace);
+    observer.observe(header);
+    window.addEventListener('resize', updateMenuSpace);
+    window.addEventListener('scroll', updateMenuSpace, { passive: true });
+    window.visualViewport?.addEventListener('resize', updateMenuSpace);
+    window.visualViewport?.addEventListener('scroll', updateMenuSpace);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateMenuSpace);
+      window.removeEventListener('scroll', updateMenuSpace);
+      window.visualViewport?.removeEventListener('resize', updateMenuSpace);
+      window.visualViewport?.removeEventListener('scroll', updateMenuSpace);
+      header.style.removeProperty('--f1-mega-available-height');
+    };
   }, [openMenu]);
 
   useEffect(() => setOpenMenu(null), [pathname, query]);
@@ -117,10 +137,15 @@ export default function ChannelToolbar({
   useEffect(() => {
     if (!openMenu) return;
     const closeOnOutside = (event: PointerEvent) => {
-      if (!headerRef.current?.contains(event.target as Node)) setOpenMenu(null);
+      const dropdown = headerRef.current?.querySelector(`[data-nav-menu="${openMenu}"]`);
+      if (!dropdown?.contains(event.target as Node)) {
+        clearHoverTimer();
+        setOpenMenu(null);
+      }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      clearHoverTimer();
       headerRef.current
         ?.querySelector<HTMLElement>(`[data-nav-menu="${openMenu}"] > button`)
         ?.focus();
@@ -132,7 +157,7 @@ export default function ChannelToolbar({
       document.removeEventListener('pointerdown', closeOnOutside);
       document.removeEventListener('keydown', closeOnEscape);
     };
-  }, [openMenu]);
+  }, [openMenu, clearHoverTimer]);
 
   if (sidebar) return null;
 
@@ -218,6 +243,7 @@ export default function ChannelToolbar({
           active ? (overMedia ? 'f1-site-nav-glass f1-site-nav-glass--media' : 'f1-site-nav-glass') : ''
         }`}
         aria-current={active ? 'page' : undefined}
+        onClick={() => setOpenMenu(null)}
       >
         {useWebglGlass && <GlassLayer material='tinted' />}
         <Icon size={16} className='f1-nav-icon relative z-[1]' aria-hidden='true' />
@@ -242,12 +268,13 @@ export default function ChannelToolbar({
         data-nav-menu={key}
         data-active={active ? 'true' : undefined}
         data-open={isMenuOpen ? 'true' : 'false'}
-        onMouseEnter={() => {
-          if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'mouse' || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
           clearHoverTimer();
           setOpenMenu(key);
         }}
-        onMouseLeave={() => {
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'mouse' || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
           clearHoverTimer();
           hoverCloseTimerRef.current = window.setTimeout(() => {
             if (headerRef.current?.querySelector(`[data-nav-menu="${key}"]`)?.contains(document.activeElement)) return;
@@ -273,9 +300,13 @@ export default function ChannelToolbar({
           aria-expanded={isMenuOpen}
           aria-haspopup='true'
           aria-controls={`f1-mega-${key}`}
+          onPointerDown={(event) => {
+            triggerPointerRef.current = event.pointerType;
+          }}
           onClick={(event) => {
             clearHoverTimer();
-            const hoverPointer = event.detail > 0 && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+            const hoverPointer = event.detail > 0 && triggerPointerRef.current === 'mouse' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+            triggerPointerRef.current = null;
             setOpenMenu((current) => current === key && !hoverPointer ? null : key);
           }}
         >

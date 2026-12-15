@@ -113,6 +113,7 @@ function DuanjuPageClient() {
   const skipCategoryFetchRef = useRef(false);
   const skipVideoFetchRef = useRef(false);
   const isDraggingRef = useRef(false);
+  const hasDraggedRef = useRef(false);
   const startXRef = useRef(0);
   const scrollLeftRef = useRef(0);
 
@@ -384,6 +385,33 @@ function DuanjuPageClient() {
     fetchVideos();
   }, [restoreChecked, selectedSource, selectedCategory, currentPage]);
 
+  // Keep restored or resized source selections visible without moving the page.
+  useIsomorphicLayoutEffect(() => {
+    const container = sourceScrollContainerRef.current;
+    if (!container) return;
+
+    const revealSelectedSource = () => {
+      const selected = container.querySelector<HTMLButtonElement>(
+        '[aria-pressed="true"]'
+      );
+      if (!selected) return;
+      const bounds = container.getBoundingClientRect();
+      const item = selected.getBoundingClientRect();
+      if (item.left < bounds.left || item.right > bounds.right) {
+        container.scrollLeft +=
+          item.left - bounds.left - (container.clientWidth - item.width) / 2;
+      }
+    };
+
+    revealSelectedSource();
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(revealSelectedSource);
+    observer?.observe(container);
+    return () => observer?.disconnect();
+  }, [selectedSource, sources, isLoadingSources]);
+
   // Intersection Observer for infinite scroll
   // 哨兵节点仅在列表非空时渲染；快照恢复不发请求、isLoadingVideos 不翻转，
   // 需要依赖列表出现才能（重新）挂载观察器
@@ -479,7 +507,31 @@ function DuanjuPageClient() {
           </div>
         )}
 
-        <div className='f1-source-toolbar f1-duanju-toolbar mb-8'>
+        <div
+          className='f1-source-toolbar f1-duanju-toolbar mb-8'
+          onFocusCapture={(event) => {
+            const target = event.target;
+            if (!(target instanceof HTMLElement) ||
+              !target.matches('button, [role="radio"]')) return;
+            let container = target.parentElement;
+            while (container && container !== event.currentTarget) {
+              if (
+                container.scrollWidth > container.clientWidth &&
+                getComputedStyle(container).overflowX === 'auto'
+              ) {
+                const bounds = container.getBoundingClientRect();
+                const item = target.getBoundingClientRect();
+                if (item.left < bounds.left || item.right > bounds.right) {
+                  container.scrollLeft +=
+                    item.left - bounds.left -
+                    (container.clientWidth - item.width) / 2;
+                }
+                break;
+              }
+              container = container.parentElement;
+            }
+          }}
+        >
           <div className='f1-duanju-filter-group relative'>
             <div className='f1-duanju-filter-label'>服务</div>
             {isLoadingSources ? (
@@ -501,9 +553,21 @@ function DuanjuPageClient() {
                   ref={sourceScrollContainerRef}
                   role='group'
                   aria-label='选择短剧采集源'
-                  className='overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing py-1 -my-1'
+                  className='f1-duanju-source-scroll overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing py-1 -my-1'
+                  onClickCapture={(event) => {
+                    if (hasDraggedRef.current && event.detail > 0) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      hasDraggedRef.current = false;
+                    }
+                  }}
                   onMouseDown={(e) => {
-                    if (!sourceScrollContainerRef.current) return;
+                    hasDraggedRef.current = false;
+                    if (
+                      e.button !== 0 ||
+                      !window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+                      !sourceScrollContainerRef.current
+                    ) return;
                     isDraggingRef.current = true;
                     startXRef.current = e.pageX - sourceScrollContainerRef.current.offsetLeft;
                     scrollLeftRef.current = sourceScrollContainerRef.current.scrollLeft;
@@ -527,6 +591,7 @@ function DuanjuPageClient() {
                     e.preventDefault();
                     const x = e.pageX - sourceScrollContainerRef.current.offsetLeft;
                     const walk = (x - startXRef.current) * 2;
+                    if (Math.abs(walk) > 5) hasDraggedRef.current = true;
                     sourceScrollContainerRef.current.scrollLeft = scrollLeftRef.current - walk;
                   }}
                 >
@@ -676,7 +741,7 @@ function DuanjuPageClient() {
 
       {/* 置顶（返回顶部）悬浮按钮 */}
       <div
-        className={`fixed bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+16px)] md:bottom-6 right-4 md:right-6 z-[500] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
+        className={`f1-duanju-back-top fixed bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+16px)] md:bottom-6 right-4 md:right-6 z-[500] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
           showBackToTop
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-3 pointer-events-none'

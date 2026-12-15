@@ -16,18 +16,20 @@ const EMOJI_LIST = ['😀', '😂', '😍', '🥰', '😎', '🤔', '👍', '�
 interface ViewportBounds {
   width: number;
   height: number;
+  bottomInset: number;
   isFullscreen: boolean;
 }
 
 function readViewportBounds(): ViewportBounds {
   if (typeof window === 'undefined') {
-    return { width: 1280, height: 800, isFullscreen: false };
+    return { width: 1280, height: 800, bottomInset: 0, isFullscreen: false };
   }
   const vv = window.visualViewport;
   const doc = document as Document & { webkitFullscreenElement?: Element | null };
   return {
     width: Math.round(vv?.width || window.innerWidth),
     height: Math.round(vv?.height || window.innerHeight),
+    bottomInset: vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0,
     isFullscreen: Boolean(document.fullscreenElement || doc.webkitFullscreenElement),
   };
 }
@@ -62,6 +64,7 @@ export default function ChatFloatingWindow() {
     document.addEventListener('fullscreenchange', syncViewportBounds);
     document.addEventListener('webkitfullscreenchange', syncViewportBounds);
     vv?.addEventListener('resize', syncViewportBounds);
+    vv?.addEventListener('scroll', syncViewportBounds);
 
     return () => {
       window.cancelAnimationFrame(rafId);
@@ -70,6 +73,7 @@ export default function ChatFloatingWindow() {
       document.removeEventListener('fullscreenchange', syncViewportBounds);
       document.removeEventListener('webkitfullscreenchange', syncViewportBounds);
       vv?.removeEventListener('resize', syncViewportBounds);
+      vv?.removeEventListener('scroll', syncViewportBounds);
     };
   }, [syncViewportBounds]);
 
@@ -180,7 +184,7 @@ export default function ChatFloatingWindow() {
 
   // Clamp margins so floating controls never cover Leave, Mute, or Send buttons across resize/fullscreen/orientation
   const topClearance = Math.min(76, Math.max(12, Math.floor(viewport.height * 0.14)));
-  const bottomClearance = viewport.isFullscreen
+  const bottomClearance = viewport.bottomInset > 100 ? 12 : viewport.isFullscreen
     ? 76
     : isScreenRoom
       ? 76
@@ -188,11 +192,11 @@ export default function ChatFloatingWindow() {
         ? 72
         : 16;
   const clampedChatWidth = Math.max(240, Math.min(isCompactViewport ? 340 : 384, viewport.width - 24));
-  const clampedChatHeight = Math.max(200, Math.min(560, viewport.height - topClearance - bottomClearance));
+  const clampedChatHeight = Math.max(0, Math.min(560, viewport.height - topClearance - bottomClearance));
 
   const fabStackStyle: CSSProperties = {
     right: 'max(12px, env(safe-area-inset-right))',
-    bottom: `calc(${bottomClearance}px + env(safe-area-inset-bottom))`,
+    bottom: `calc(${bottomClearance + viewport.bottomInset}px + env(safe-area-inset-bottom))`,
     maxWidth: 'calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))',
   };
 
@@ -280,7 +284,7 @@ export default function ChatFloatingWindow() {
         <>
           {/* 背景遮罩 */}
           <div
-            className={`${roomInfoPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 bg-black/60 z-[750]`}
+            className={`${roomInfoPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 ptv-modal-scrim z-[750]`}
             onClick={() => setShowRoomInfo(false)}
             onTouchMove={(e) => {
               e.preventDefault();
@@ -298,7 +302,7 @@ export default function ChatFloatingWindow() {
             role='dialog'
             aria-modal='true'
             aria-label='房间信息'
-            className={`ptv-dialog ${roomInfoPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex w-[min(28rem,calc(100vw-24px-env(safe-area-inset-left)-env(safe-area-inset-right)))] max-h-[calc(100dvh-24px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col z-[760] overflow-hidden`}
+            className={`f1-room-info-dialog ptv-dialog ${roomInfoPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex w-[min(28rem,calc(100vw-24px-env(safe-area-inset-left)-env(safe-area-inset-right)))] max-h-[calc(100dvh-24px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col z-[760] overflow-hidden`}
           >
             <div
               className='flex min-h-0 flex-1 flex-col p-5 sm:p-6'
@@ -497,6 +501,7 @@ export default function ChatFloatingWindow() {
           <div
             className={`f1-room-chat pointer-events-auto ${chatPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} origin-bottom-right flex flex-col rounded-2xl bg-[var(--ptv-elevated)] shadow-2xl`}
             style={chatWindowStyle}
+            data-compact-height={clampedChatHeight < 320 || undefined}
           >
             {/* 头部 */}
             <div className="f1-room-chat-heading shrink-0 rounded-t-2xl">
@@ -645,7 +650,7 @@ export default function ChatFloatingWindow() {
             </div>
 
             {/* 输入区域（固定底部，不被消息区挤压） */}
-            <div className="shrink-0 border-t border-[var(--ptv-line)] p-2.5 sm:p-3">
+            <div className="f1-room-chat-composer shrink-0 border-t border-[var(--ptv-line)] p-2.5 sm:p-3">
               {/* 表情选择器 */}
               {emojiPresence.mounted && (
                 <div className={`${emojiPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-bottom mb-2 grid max-h-28 grid-cols-6 gap-1.5 overflow-y-auto rounded-lg bg-[var(--ptv-soft)] p-2`}>

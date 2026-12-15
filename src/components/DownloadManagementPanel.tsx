@@ -553,8 +553,8 @@ export function DownloadManagementPanel({
     <>
       {createPortal(
         <div className='fixed inset-0 z-[9999] flex items-end justify-center p-0 sm:items-center sm:p-4'>
-          <div className='ptv-scrim-in absolute inset-0 bg-black/50' onClick={onClose} />
-          <div role='dialog' aria-modal='true' aria-label='下载管理' className='ptv-dialog f1-task-dialog ptv-sheet-in relative flex h-[92dvh] max-h-[92dvh] w-full max-w-4xl flex-col rounded-t-2xl bg-white shadow-xl dark:bg-gray-900 sm:h-auto sm:max-h-[90vh] sm:rounded-lg'>
+          <div className='ptv-scrim-in absolute inset-0 ptv-modal-scrim' onClick={onClose} />
+          <div role='dialog' aria-modal='true' aria-label='下载管理' className='ptv-dialog ptv-dialog-edge f1-task-dialog ptv-sheet-in relative flex h-[92dvh] max-h-[92dvh] w-full max-w-4xl flex-col rounded-t-2xl max-sm:pb-[env(safe-area-inset-bottom)] sm:h-auto sm:max-h-[90dvh] sm:rounded-[var(--f1-radius-xl)]'>
             {/* Header */}
             <div className='flex items-center justify-between border-b border-gray-200 p-3 dark:border-gray-700 sm:p-4'>
               <h2 className='flex items-center gap-2 text-lg font-semibold text-gray-800 dark:text-gray-200 sm:text-xl'><Download className='h-5 w-5' aria-hidden='true' />

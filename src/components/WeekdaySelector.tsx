@@ -49,6 +49,8 @@ const WeekdaySelector: React.FC<WeekdaySelectorProps> = ({
         return (
           <button
             key={weekday.value}
+            type='button'
+            aria-pressed={isActive}
             onClick={() => {
               setSelectedWeekday(weekday.value);
               onWeekdayChange(weekday.value);

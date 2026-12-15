@@ -96,13 +96,13 @@
 
 :root {
   --foreground-rgb: 255, 255, 255;
-  /* 顶部安全区：只在"装到主屏(独立窗口)"的沉浸式场景才留。
+  /* 顶部安全区仅用于独立窗口和全屏显示。
      普通浏览器里状态栏在视口之外，但升级后的部分 WebView 仍会上报
      env(safe-area-inset-top)，直接照用会凭空多出一条留白。 */
   --safe-top: 0px;
 }
 
-@media (display-mode: standalone) {
+@media (display-mode: standalone), (display-mode: fullscreen) {
   :root {
     --safe-top: env(safe-area-inset-top);
   }
@@ -1412,6 +1412,34 @@ html[data-loading-style='grid'] .mtv-err-box {
   transform: scale(1.06);
 }
 
+/* 评分独占顶部一行；集数、直链和横卡标题为三种徽章留出空间。 */
+.ptv-video-card .ptv-poster-score {
+  z-index: 3;
+  pointer-events: none;
+}
+.ptv-video-card[data-has-rating='true'] .ptv-poster-episodes {
+  top: 56px;
+}
+.ptv-video-card[data-has-rating='true'] .ptv-poster-direct-link {
+  padding-right: 48px;
+}
+.ptv-video-card[data-has-rating='true'] .ptv-poster-heading {
+  padding-right: 56px;
+}
+/* 这些页面的菜单已经在海报右上，保留菜单位置，将徽章放在其左侧。 */
+:is(.f1-search-page, .f1-home-rail-section, .f1-top10-section)
+  .ptv-video-card[data-has-rating='true'] .ptv-poster-score {
+  right: 52px;
+}
+:is(.f1-search-page, .f1-home-rail-section, .f1-top10-section)
+  .ptv-video-card[data-has-rating='true'] .ptv-poster-direct-link {
+  padding-right: 92px;
+}
+:is(.f1-search-page, .f1-home-rail-section, .f1-top10-section)
+  .ptv-video-card[data-has-rating='true'] .ptv-poster-heading {
+  padding-right: 100px;
+}
+
 /* 移动端：卡片小，整体缩小 20%，并再贴近右边缘一半 */
 @media (max-width: 639px) {
   .mtv-rate-flag,
@@ -1422,5 +1450,8 @@ html[data-loading-style='grid'] .mtv-err-box {
   }
   .group:hover .mtv-rate-medal {
     transform: scale(0.85);
+  }
+  .ptv-video-card[data-has-rating='true'] .ptv-poster-episodes {
+    top: 48px;
   }
 }

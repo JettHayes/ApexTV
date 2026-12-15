@@ -151,8 +151,8 @@ html[data-moontvplus] {
   );
   --ptv-danger-line: color-mix(in srgb, var(--ptv-error) 24%, var(--ptv-line));
   /* Media surfaces remain dark in either theme; photographs and video remain untouched. */
-
-
+  --ptv-media-filter: blur(var(--glass-media-blur)) saturate(var(--glass-media-saturation));
+  --ptv-media-nav-hover-filter: blur(var(--glass-media-nav-hover-blur)) saturate(var(--glass-media-nav-hover-saturation));
   --ptv-media-bg: rgb(var(--apex-media-bg-rgb));
   --apex-control-on-media: var(--ptv-media-bg);
   --ptv-media-panel: rgb(var(--apex-media-panel-rgb));

@@ -99,6 +99,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
     renameId?: string;
     action: () => Promise<void>;
   } | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const lastEditingRef = useRef<LibraryVideo | null>(null);
   if (editing) lastEditingRef.current = editing;
   const activeEditing = editing ?? lastEditingRef.current;
@@ -247,7 +248,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                 aria-pressed={list === item.id}
                 onClick={() => setList(item.id)}
               >
-                {item.name}
+                <span className='my-collection-name'>{item.name}</span>
                 <span>
                   {
                     Object.values(library.entries).filter((entry) =>
@@ -310,6 +311,10 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
             <Search size={18} aria-hidden='true' />
             <span className='sr-only'>搜索当前列表</span>
             <input
+              ref={searchInputRef}
+              inputMode='search'
+              autoComplete='off'
+              enterKeyHint='search'
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder='搜索片名或年份'
@@ -319,7 +324,10 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                 type='button'
                 className='my-icon-button'
                 aria-label='清除搜索'
-                onClick={() => setQuery('')}
+                onClick={() => {
+                  setQuery('');
+                  searchInputRef.current?.focus();
+                }}
               >
                 <X size={16} />
               </button>
@@ -703,6 +711,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                 <input
                   id='my-list-name'
                   autoFocus
+                  data-autofocus
                   maxLength={40}
                   value={listName}
                   disabled={busy}
@@ -754,6 +763,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
             <p>{activeConfirm?.copy}</p>
             {activeConfirm?.title === '重命名片单' && (
               <input
+                data-autofocus
                 aria-label='新的片单名称'
                 value={listName}
                 maxLength={40}
@@ -766,6 +776,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                 tone='surface'
                 size='md'
                 disabled={busy}
+                data-autofocus={!activeConfirm?.renameId || undefined}
                 onClick={() => setConfirm(null)}
               >
                 取消
