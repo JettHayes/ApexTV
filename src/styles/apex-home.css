@@ -35,6 +35,12 @@
   isolation: isolate;
 }
 
+.f1-home-hero .ptv-hero.f1-hero-loading {
+  justify-content: center;
+  align-items: center;
+  padding-top: calc(var(--f1-header-height, 64px) + var(--safe-top, 0px));
+}
+
 .f1-home-hero .ptv-hero::after {
   content: none;
   display: none;
@@ -1486,6 +1492,10 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
   .f1-home-hero .ptv-hero {
     min-block-size: clamp(360px, 52svh, 460px);
+  }
+
+  .f1-home-hero .ptv-hero.f1-hero-loading {
+    padding-top: calc(var(--apex-nav-mobile, 56px) + var(--safe-top, 0px));
   }
 
   .f1-home-hero .ptv-hero[data-scale='1.5'] {

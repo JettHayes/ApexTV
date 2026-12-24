@@ -646,7 +646,7 @@ export default function BannerCarousel({
     return (
       <div className='f1-hero-showcase f1-hero-stage-full'>
         <div
-          className='ptv-hero relative w-full flex flex-col gap-4 items-center justify-center'
+          className='ptv-hero f1-hero-loading relative w-full flex flex-col gap-4 items-center justify-center'
           data-scale={bannerHeightScale}
           style={{ '--ptv-hero-scale': Number(bannerHeightScale) } as React.CSSProperties}
           aria-label='正在加载精选影片'
