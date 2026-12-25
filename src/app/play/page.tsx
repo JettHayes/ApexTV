@@ -92,6 +92,10 @@ import {
 import { getIndexedDBVideoPlaybackUrl } from '@/lib/indexeddb-video-cache';
 import { isNetdiskSource, normalizeNetdiskSource } from '@/lib/netdisk/source';
 import {
+  createPlayerEnhancements,
+  type PlayerEnhancementController,
+} from '@/lib/player-enhancements';
+import {
   calculateSeekTime,
   DEFAULT_QUICK_FORWARD_SECONDS,
   DEFAULT_SEEK_STEP_SECONDS,
@@ -246,6 +250,8 @@ const PLAY_SHORTCUT_GROUPS = [
       { keys: ['P'], description: '快捷快进' },
       { keys: ['↑', '↓'], description: '音量增加 / 减少' },
       { keys: ['F'], description: '切换全屏' },
+      { keys: ['L'], description: '锁定 / 解锁画面' },
+      { keys: ['Shift', 'R'], description: '顺时针旋转画面 90°' },
     ],
   },
   {
@@ -2571,7 +2577,13 @@ function PlayPageClient() {
   const activeNetdiskHlsPlaybackModeRef =
     useRef<NetdiskHlsPlaybackMode | null>(null);
   const activeNativeHlsAdBlockRef = useRef<boolean | null>(null);
+  const playerEnhancementsRef = useRef<PlayerEnhancementController | null>(null);
   const syncAnime4KCanvasFlip = (flip?: string) => {
+    if (playerEnhancementsRef.current) {
+      playerEnhancementsRef.current.syncTransform(flip);
+      return;
+    }
+
     const canvas = anime4kRef.current?.canvas as HTMLCanvasElement | undefined;
     if (!canvas) return;
 
@@ -2604,6 +2616,8 @@ function PlayPageClient() {
     videoUrl: videoUrl || '',
     playerReady: playerReady,  // 传递播放器就绪状态
   });
+  const playSyncDisableControlsRef = useRef(false);
+  playSyncDisableControlsRef.current = playSync.shouldDisableControls;
 
   // 观影室：一键创建房间（未加入房间时显示入口）
   const watchRoomContext = useWatchRoomContextSafe();
@@ -4872,6 +4886,10 @@ function PlayPageClient() {
           artPlayerRef.current.video.hls.destroy();
         }
 
+        // 销毁播放器增强控制器
+        playerEnhancementsRef.current?.destroy();
+        playerEnhancementsRef.current = null;
+
         // 销毁 ArtPlayer 实例
         artPlayerRef.current.destroy();
         artPlayerRef.current = null;
@@ -4968,11 +4986,13 @@ function PlayPageClient() {
       outputCanvas.style.backgroundColor = 'transparent';
 
       outputCanvas.addEventListener('click', () => {
+        if (playerEnhancementsRef.current?.isLocked()) return;
         if (artPlayerRef.current) {
           artPlayerRef.current.toggle();
         }
       });
       outputCanvas.addEventListener('dblclick', () => {
+        if (playerEnhancementsRef.current?.isLocked()) return;
         if (artPlayerRef.current) {
           artPlayerRef.current.fullscreen = !artPlayerRef.current.fullscreen;
         }
@@ -6972,6 +6992,41 @@ function PlayPageClient() {
     )
       return;
 
+    // L = 锁定 / 解锁画面（锁屏状态下仍允许按 L 解锁）
+    if (
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !e.shiftKey &&
+      e.key.toLowerCase() === 'l'
+    ) {
+      if (playerEnhancementsRef.current) {
+        playerEnhancementsRef.current.toggleLocked();
+        e.preventDefault();
+      }
+      return;
+    }
+
+    // 画面锁定期间屏蔽其余播放快捷键
+    if (playerEnhancementsRef.current?.isLocked()) {
+      return;
+    }
+
+    // Shift + R = 顺时针旋转画面 90°
+    if (
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      e.shiftKey &&
+      e.key.toLowerCase() === 'r'
+    ) {
+      if (playerEnhancementsRef.current) {
+        playerEnhancementsRef.current.cycleRotation();
+        e.preventDefault();
+      }
+      return;
+    }
+
     // Alt + 左箭头 = 上一集
     if (e.altKey && e.key === 'ArrowLeft') {
       if (detailRef.current && currentEpisodeIndexRef.current > 0) {
@@ -7687,7 +7742,7 @@ function PlayPageClient() {
           // 观影室房员禁用长按加速（会临时改变倍速）
           fastForward: !playSync.shouldDisableControls,
           autoOrientation: true,
-          lock: true,
+          lock: false,
           ...(videoQualities.length > 0 ? {
             quality: videoQualities.map((q, index) => ({
               default: index === 0,
@@ -7873,6 +7928,10 @@ function PlayPageClient() {
               // 监听Manifest加载完成事件，启动xiaoya链接定时刷新
               hls.on(Hls.Events.MANIFEST_PARSED, () => {
                 console.log('[HLS] Manifest解析完成');
+                playerEnhancementsRef.current?.attachHlsQualityLevels(
+                  hls,
+                  videoQualities.length > 0
+                );
 
                 const player = artPlayerRef.current;
                 if (video.paused && (player?.option.autoplay || player?.loading)) {
@@ -8900,11 +8959,25 @@ function PlayPageClient() {
           ],
         });
 
+        playerEnhancementsRef.current?.destroy();
+        playerEnhancementsRef.current = createPlayerEnhancements({
+          art: artPlayerRef.current,
+          isIOS,
+          getAnime4KCanvas: () =>
+            anime4kRef.current?.canvas as HTMLCanvasElement | undefined,
+          shouldDisableSeek: () => playSyncDisableControlsRef.current,
+        });
+        if (artPlayerRef.current.video?.hls?.levels?.length > 1) {
+          playerEnhancementsRef.current.attachHlsQualityLevels(
+            artPlayerRef.current.video.hls,
+            videoQualities.length > 0
+          );
+        }
+
         artPlayerRef.current.on('destroy', () => {
+          playerEnhancementsRef.current = null;
           clearPlayerTimeouts();
         });
-
-        artPlayerRef.current.on('flip', syncAnime4KCanvasFlip);
 
         // 监听播放器事件
         artPlayerRef.current.on('ready', async () => {
@@ -9752,9 +9825,10 @@ function PlayPageClient() {
               const isFullscreen = artPlayerRef.current?.fullscreen || artPlayerRef.current?.fullscreenWeb || !!document.fullscreenElement;
               const isMobile = Math.min(window.innerWidth, window.innerHeight) < 768;
               const controlsVisible = !artPlayerRef.current?.template?.$player?.classList.contains('art-hide-cursor');
+              const isLocked = !!playerEnhancementsRef.current?.isLocked();
 
               if (container) {
-                const shouldShow = isFullscreen && isMobile && controlsVisible;
+                const shouldShow = isFullscreen && isMobile && controlsVisible && !isLocked;
                 container.style.opacity = shouldShow ? '1' : '0';
                 container.style.pointerEvents = shouldShow ? 'auto' : 'none';
               }
@@ -10087,6 +10161,7 @@ function PlayPageClient() {
         });
 
         // 监听视频时间更新事件，实现跳过片头片尾
+        let sleepTimerStoppedOutro = false;
         artPlayerRef.current.on('video:timeupdate', () => {
           if (!skipConfigRef.current.enable) return;
 
@@ -10111,11 +10186,17 @@ function PlayPageClient() {
 
           // 跳过片尾
           if (
+            !sleepTimerStoppedOutro &&
+            !artPlayerRef.current.paused &&
             skipConfigRef.current.outro_time < 0 &&
             duration > 0 &&
             currentTime >
             artPlayerRef.current.duration + skipConfigRef.current.outro_time
           ) {
+            if (playerEnhancementsRef.current?.consumeEpisodeEndStop()) {
+              sleepTimerStoppedOutro = true;
+              return;
+            }
             if (
               currentEpisodeIndexRef.current <
               (detailRef.current?.episodes?.length || 1) - 1
@@ -10194,6 +10275,10 @@ function PlayPageClient() {
 
         // 监听视频播放结束事件，自动播放下一集（房员禁用）
         artPlayerRef.current.on('video:ended', () => {
+          if (playerEnhancementsRef.current?.consumeEpisodeEndStop()) {
+            return;
+          }
+
           // 房员禁用自动播放下一集
           if (playSync.shouldDisableControls) {
             console.log('[PlayPage] Member cannot auto-play next episode');

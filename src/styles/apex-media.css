@@ -1024,3 +1024,273 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
 
   .f1-cinema-page .f1-film-side-episodes { height: max(240px, 70dvh); }
 }
+
+/* ==========================================================================
+   Player Enhancements: Right-Edge Frosted Glass Lock & Rotate + Gesture HUD
+   ========================================================================== */
+.art-video-player .apex-player-enhancements {
+  position: absolute;
+  inset: 0;
+  z-index: 65;
+  pointer-events: none;
+}
+
+.art-video-player .apex-lock-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: transparent;
+}
+
+.art-video-player.apex-player-locked .apex-lock-shield {
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.art-video-player.apex-player-locked :is(.art-bottom, .art-mask, .art-settings, .art-contextmenus, .seek-buttons-container) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.art-video-player .apex-side-tools {
+  position: absolute;
+  top: 50%;
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transform: translate3d(6px, -50%, 0) scale(0.95);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 180ms var(--f1-ease-enter, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 180ms var(--f1-ease-enter, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.art-video-player .apex-side-tools.is-visible,
+.art-video-player.apex-player-locked .apex-side-tools.is-lock-awake {
+  opacity: 1;
+  transform: translate3d(0, -50%, 0) scale(1);
+  pointer-events: auto;
+}
+
+.art-video-player.apex-player-locked .apex-side-btn--rotate {
+  display: none;
+}
+
+.art-video-player .apex-side-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--glass-media-border);
+  border-radius: 9999px;
+  background-color: var(--glass-media-bg);
+  background-image: var(--glass-media-glow);
+  color: var(--ptv-media-text);
+  box-shadow: var(--glass-media-shadow);
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 140ms var(--f1-ease-enter, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 140ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    border-color 140ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    box-shadow 140ms var(--f1-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+/* 44px touch target without enlarging the 40px glass pill */
+.art-video-player .apex-side-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+}
+
+.art-video-player .apex-side-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  filter: var(--glass-media-icon-filter);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .art-video-player .apex-side-btn,
+  .art-video-player .apex-gesture-hud {
+    backdrop-filter: var(--ptv-media-filter);
+    -webkit-backdrop-filter: var(--ptv-media-filter);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .art-video-player .apex-side-btn:hover {
+    background-color: var(--glass-media-hover-bg);
+    border-color: var(--glass-media-hover-border);
+    box-shadow: var(--glass-media-hover-shadow);
+    transform: scale(1.04);
+  }
+}
+
+.art-video-player .apex-side-btn:active {
+  background-color: var(--glass-media-active-bg);
+  border-color: var(--glass-media-active-border);
+  transform: scale(0.95);
+}
+
+.art-video-player .apex-side-btn:focus-visible {
+  outline: 2px solid var(--ptv-action);
+  outline-offset: 2px;
+}
+
+.art-video-player .apex-side-btn.is-locked,
+.art-video-player .apex-side-btn.is-active {
+  border-color: rgb(var(--apex-action-rgb) / 0.78);
+  box-shadow:
+    0 0 0 1px rgb(var(--apex-action-rgb) / 0.45),
+    0 6px 20px rgb(var(--apex-action-rgb) / 0.34),
+    var(--glass-media-shadow);
+}
+
+.art-video-player .apex-side-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  min-width: 22px;
+  padding: 1px 4px;
+  border-radius: 9999px;
+  background: var(--ptv-action);
+  color: var(--ptv-action-ink);
+  font-family: var(--f1-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 2px 6px rgb(var(--palette-black-rgb) / 0.35);
+  pointer-events: none;
+}
+
+.art-video-player .apex-gesture-hud {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 132px;
+  max-width: min(86%, 320px);
+  padding: 9px 14px;
+  border: 1px solid var(--glass-media-border);
+  border-radius: 9999px;
+  background-color: var(--glass-media-bg);
+  background-image: var(--glass-media-glow);
+  color: var(--ptv-media-text);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--glass-media-text-shadow);
+  box-shadow: var(--glass-media-shadow);
+  opacity: 0;
+  transform: translate3d(-50%, -50%, 0) scale(0.95);
+  pointer-events: none;
+  transition:
+    opacity 150ms var(--f1-ease-enter, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 150ms var(--f1-ease-enter, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.art-video-player .apex-gesture-hud.is-visible {
+  opacity: 1;
+  transform: translate3d(-50%, -50%, 0) scale(1);
+}
+
+.art-video-player .apex-gesture-hud-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.art-video-player .apex-gesture-hud-icon svg {
+  width: 16px;
+  height: 16px;
+  filter: var(--glass-media-icon-filter);
+}
+
+.art-video-player .apex-gesture-hud-text {
+  white-space: nowrap;
+}
+
+.art-video-player .apex-gesture-hud-bar {
+  position: relative;
+  display: block;
+  width: 68px;
+  height: 4px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgb(var(--palette-white-rgb) / 0.28);
+}
+
+.art-video-player .apex-gesture-hud-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ptv-action);
+}
+
+/* Smooth GPU transition for video rotation */
+.art-video-player .art-video {
+  transition: transform 200ms var(--f1-ease-enter, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+/* Mobile fullscreen seek-forward avoids colliding with right-side lock & rotate stack */
+.art-video-player .seek-button.seek-forward {
+  right: calc(max(14px, env(safe-area-inset-right)) + 56px) !important;
+}
+
+@media (max-width: 640px) {
+  .art-video-player .apex-side-tools {
+    right: max(10px, env(safe-area-inset-right));
+    gap: 8px;
+  }
+
+  .art-video-player .apex-side-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .art-video-player .apex-side-btn::after {
+    inset: -4px;
+  }
+
+  .art-video-player .apex-side-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .art-video-player .seek-button.seek-forward {
+    right: calc(max(10px, env(safe-area-inset-right)) + 52px) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art-video-player .apex-side-tools,
+  .art-video-player .apex-side-btn,
+  .art-video-player .apex-gesture-hud,
+  .art-video-player .art-video {
+    transition: none;
+  }
+
+  .art-video-player .apex-side-btn:hover,
+  .art-video-player .apex-side-btn:active {
+    transform: none;
+  }
+}
