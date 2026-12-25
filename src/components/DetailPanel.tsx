@@ -30,6 +30,7 @@ import { processImageUrl } from '@/lib/utils';
 import ImageViewer from '@/components/ImageViewer';
 import ProxyImage from '@/components/ProxyImage';
 import { useSite } from '@/components/SiteProvider';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface DetailPanelProps {
   isOpen: boolean;
@@ -1283,13 +1284,16 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   };
 
   const galleryEntryButton = canShowGalleryEntry ? (
-    <button
+    <ApexButton
+      tone='primary'
+      size='sm'
+      pull={false}
       onClick={openGallery}
-      className='inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg bg-blue-500 hover:bg-blue-600 text-white transition-colors'
+      icon={<Images size={16} aria-hidden='true' />}
+      iconPosition='start'
     >
-      <Images size={16} />
       照片墙
-    </button>
+    </ApexButton>
   ) : null;
 
   const virtualGalleryLayout = React.useMemo(() => {
@@ -1457,13 +1461,15 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           </p>
         )}
       </div>
-      <button
+      <ApexButton
+        tone='surface'
+        size='sm'
+        iconOnly
+        pull={false}
         onClick={() => setShowGallery(false)}
-        className='p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
         aria-label='关闭照片墙'
-      >
-        <X size={20} className='text-gray-500 dark:text-gray-400' />
-      </button>
+        icon={<X size={18} aria-hidden='true' />}
+      />
     </div>
   );
 
@@ -1503,13 +1509,15 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           </p>
         )}
       </div>
-      <button
+      <ApexButton
+        tone='surface'
+        size='sm'
+        iconOnly
+        pull={false}
         onClick={() => setShowEpisodeStills(false)}
-        className='p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
         aria-label='关闭剧照'
-      >
-        <X size={20} className='text-gray-500 dark:text-gray-400' />
-      </button>
+        icon={<X size={18} aria-hidden='true' />}
+      />
     </div>
   );
 
@@ -1592,13 +1600,15 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           选择正确的条目
         </p>
       </div>
-      <button
+      <ApexButton
+        tone='surface'
+        size='sm'
+        iconOnly
+        pull={false}
         onClick={() => setShowTmdbCorrection(false)}
-        className='p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
         aria-label='关闭纠错'
-      >
-        <X size={20} className='text-gray-500 dark:text-gray-400' />
-      </button>
+        icon={<X size={18} aria-hidden='true' />}
+      />
     </div>
   );
 
@@ -1707,41 +1717,41 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           </h2>
           <div className='flex items-center gap-2'>
             {currentSource === 'tmdb' && tmdbResults.length > 1 && (
-              <button
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
                 onClick={() => setShowTmdbCorrection(true)}
-                className='p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-150'
                 title='匹配错误?点此纠正'
                 aria-label='纠正匹配结果'
-              >
-                <SearchCheck
-                  size={18}
-                  className='text-gray-500 dark:text-gray-400'
-                />
-              </button>
+                icon={<SearchCheck size={16} aria-hidden='true' />}
+              />
             )}
             {externalUrl && (
-              <button
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
                 onClick={() =>
                   window.open(externalUrl, '_blank', 'noopener,noreferrer')
                 }
-                className='p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-150'
                 title='打开外部页面'
                 aria-label='打开外部页面'
-              >
-                <ExternalLink
-                  size={18}
-                  className='text-gray-500 dark:text-gray-400'
-                />
-              </button>
+                icon={<ExternalLink size={16} aria-hidden='true' />}
+              />
             )}
-            <button
+            <ApexButton
+              tone='surface'
+              size='sm'
+              iconOnly
+              pull={false}
               onClick={onClose}
-              className='p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-150'
               title='关闭'
               aria-label='关闭'
-            >
-              <X size={20} className='text-gray-500 dark:text-gray-400' />
-            </button>
+              icon={<X size={18} aria-hidden='true' />}
+            />
           </div>
         </div>
 
@@ -1776,21 +1786,25 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                   <div className='flex items-center gap-2 flex-wrap'>
                     {galleryEntryButton}
                     {currentSource !== 'tmdb' && canUseTmdb && (
-                      <button
+                      <ApexButton
+                        tone='primary'
+                        size='sm'
+                        pull={false}
                         onClick={handleToggleSource}
                         disabled={loading}
-                        className='px-3 py-1.5 text-sm rounded-lg bg-green-500 hover:bg-green-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                       >
                         切换到 TMDB
-                      </button>
+                      </ApexButton>
                     )}
                     {currentSource === 'tmdb' &&
                       originalSource !== 'tmdb' &&
                       (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
-                        <button
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
                           onClick={handleToggleSource}
                           disabled={loading}
-                          className='px-3 py-1.5 text-sm rounded-lg bg-gray-500 hover:bg-gray-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                         >
                           切换回{' '}
                           {originalSource === 'douban'
@@ -1798,7 +1812,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                             : originalSource === 'bangumi'
                             ? 'Bangumi'
                             : 'CMS'}
-                        </button>
+                        </ApexButton>
                       )}
                   </div>
                 </div>
@@ -2243,21 +2257,25 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                   <div className='flex items-center gap-2 flex-wrap'>
                     {galleryEntryButton}
                     {currentSource !== 'tmdb' && canUseTmdb && (
-                      <button
+                      <ApexButton
+                        tone='primary'
+                        size='sm'
+                        pull={false}
                         onClick={handleToggleSource}
                         disabled={loading}
-                        className='px-3 py-1.5 text-sm rounded-lg bg-green-500 hover:bg-green-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                       >
                         切换到 TMDB
-                      </button>
+                      </ApexButton>
                     )}
                     {currentSource === 'tmdb' &&
                       originalSource !== 'tmdb' &&
                       (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
-                        <button
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
                           onClick={handleToggleSource}
                           disabled={loading}
-                          className='px-3 py-1.5 text-sm rounded-lg bg-gray-500 hover:bg-gray-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                         >
                           切换回{' '}
                           {originalSource === 'douban'
@@ -2265,7 +2283,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                             : originalSource === 'bangumi'
                             ? 'Bangumi'
                             : 'CMS'}
-                        </button>
+                        </ApexButton>
                       )}
                   </div>
                 </div>
@@ -2315,41 +2333,41 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           </h2>
           <div className='flex items-center gap-2'>
             {currentSource === 'tmdb' && tmdbResults.length > 1 && (
-              <button
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
                 onClick={() => setShowTmdbCorrection(true)}
-                className='p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-150'
                 title='匹配错误?点此纠正'
                 aria-label='纠正匹配结果'
-              >
-                <SearchCheck
-                  size={18}
-                  className='text-gray-500 dark:text-gray-400'
-                />
-              </button>
+                icon={<SearchCheck size={16} aria-hidden='true' />}
+              />
             )}
             {externalUrl && (
-              <button
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
                 onClick={() =>
                   window.open(externalUrl, '_blank', 'noopener,noreferrer')
                 }
-                className='p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-150'
                 title='打开外部页面'
                 aria-label='打开外部页面'
-              >
-                <ExternalLink
-                  size={18}
-                  className='text-gray-500 dark:text-gray-400'
-                />
-              </button>
+                icon={<ExternalLink size={16} aria-hidden='true' />}
+              />
             )}
-            <button
+            <ApexButton
+              tone='surface'
+              size='sm'
+              iconOnly
+              pull={false}
               onClick={onClose}
-              className='p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-150'
               title='关闭'
               aria-label='关闭'
-            >
-              <X size={20} className='text-gray-500 dark:text-gray-400' />
-            </button>
+              icon={<X size={18} aria-hidden='true' />}
+            />
           </div>
         </div>
 
@@ -2382,21 +2400,25 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     </span>
                   </div>
                   {currentSource !== 'tmdb' && canUseTmdb && (
-                    <button
+                    <ApexButton
+                      tone='primary'
+                      size='sm'
+                      pull={false}
                       onClick={handleToggleSource}
                       disabled={loading}
-                      className='px-3 py-1.5 text-sm rounded-lg bg-green-500 hover:bg-green-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                     >
                       切换到 TMDB
-                    </button>
+                    </ApexButton>
                   )}
                   {currentSource === 'tmdb' &&
                     originalSource !== 'tmdb' &&
                     (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
-                      <button
+                      <ApexButton
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={handleToggleSource}
                         disabled={loading}
-                        className='px-3 py-1.5 text-sm rounded-lg bg-gray-500 hover:bg-gray-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                       >
                         切换回{' '}
                         {originalSource === 'douban'
@@ -2404,7 +2426,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                           : originalSource === 'bangumi'
                           ? 'Bangumi'
                           : 'CMS'}
-                      </button>
+                      </ApexButton>
                     )}
                 </div>
               </div>
@@ -2846,21 +2868,25 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     </span>
                   </div>
                   {currentSource !== 'tmdb' && canUseTmdb && (
-                    <button
+                    <ApexButton
+                      tone='primary'
+                      size='sm'
+                      pull={false}
                       onClick={handleToggleSource}
                       disabled={loading}
-                      className='px-3 py-1.5 text-sm rounded-lg bg-green-500 hover:bg-green-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                     >
                       切换到 TMDB
-                    </button>
+                    </ApexButton>
                   )}
                   {currentSource === 'tmdb' &&
                     originalSource !== 'tmdb' &&
                     (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
-                      <button
+                      <ApexButton
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={handleToggleSource}
                         disabled={loading}
-                        className='px-3 py-1.5 text-sm rounded-lg bg-gray-500 hover:bg-gray-600 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                       >
                         切换回{' '}
                         {originalSource === 'douban'
@@ -2868,7 +2894,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                           : originalSource === 'bangumi'
                           ? 'Bangumi'
                           : 'CMS'}
-                      </button>
+                      </ApexButton>
                     )}
                 </div>
               </div>

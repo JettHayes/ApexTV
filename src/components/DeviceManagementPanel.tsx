@@ -3,6 +3,8 @@
 import { LucideIcon, Monitor, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
+
 interface DeviceItem {
   tokenId: string;
   deviceInfo: string;
@@ -122,13 +124,16 @@ export function DeviceManagementPanel({
                             </div>
                           </div>
                           {!device.isCurrent && (
-                            <button
+                            <ApexButton
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={() => onRevokeDevice(device.tokenId)}
                               disabled={revoking === device.tokenId}
-                              className='ml-3 px-3 py-1.5 text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 border border-red-200 hover:border-red-300 dark:border-red-800 dark:hover:border-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+                              className='ml-3 !text-red-600 dark:!text-red-400 !border-red-200 dark:!border-red-800'
                             >
                               {revoking === device.tokenId ? '撤销中...' : '撤销'}
-                            </button>
+                            </ApexButton>
                           )}
                         </div>
                       </div>
@@ -139,13 +144,16 @@ export function DeviceManagementPanel({
           </div>
 
           <div className='p-6 border-t border-gray-200 dark:border-gray-700 space-y-3'>
-            <button
+            <ApexButton
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={onRevokeAllDevices}
               disabled={devices.length === 0}
-              className='w-full px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:bg-red-400 dark:bg-red-600 dark:hover:bg-red-700 dark:disabled:bg-red-500 text-white text-sm font-medium rounded-lg transition-colors disabled:cursor-not-allowed'
+              className='w-full !bg-red-600 !text-white !border-red-600/30'
             >
               登出所有设备
-            </button>
+            </ApexButton>
             <p className='text-xs text-gray-500 dark:text-gray-400 text-center'>
               登出所有设备后需要重新登录
             </p>

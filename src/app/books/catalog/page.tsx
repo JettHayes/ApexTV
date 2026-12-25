@@ -22,7 +22,6 @@ import { bookCardItem } from '@/components/media/adapters';
 import EmptyState from '@/components/media/EmptyState';
 import {
   LIBRARY_FIELD,
-  LIBRARY_GHOST_BUTTON,
   LIBRARY_MUTED,
   LIBRARY_SERIF,
   LIBRARY_TEXT,
@@ -415,9 +414,15 @@ export default function BooksCatalogPage() {
           title='选择一个书源开始浏览'
           description='在上方切换书源，或回到发现页查找。'
           action={
-            <Link href='/books' className={LIBRARY_GHOST_BUTTON}>
-              回到发现页
-            </Link>
+            <ApexButton
+              tone='surface'
+              size='md'
+              pull={false}
+              touchExpand
+              asChild
+            >
+              <Link href='/books'>回到发现页</Link>
+            </ApexButton>
           }
         />
       ) : (
@@ -486,17 +491,26 @@ export default function BooksCatalogPage() {
           ) : null}
           {nextHref && currentPage === pages && (
             <div ref={loader} className='flex justify-center py-4'>
-              <button
-                type='button'
+              <ApexButton
+                tone='surface'
+                size='md'
+                pull={false}
+                touchExpand
                 disabled={loadingMore}
+                icon={
+                  loadingMore ? (
+                    <Loader2
+                      className='animate-spin motion-reduce:animate-none'
+                      aria-hidden='true'
+                    />
+                  ) : undefined
+                }
+                iconPosition='start'
                 onClick={() => void loadCatalog(nextHref, true)}
-                className={cn(LIBRARY_GHOST_BUTTON, 'min-h-11')}
+                className='min-h-11'
               >
-                {loadingMore && (
-                  <Loader2 className='h-4 w-4 animate-spin motion-reduce:animate-none' />
-                )}
                 {loadingMore ? '正在加载后续页面' : '加载更多'}
-              </button>
+              </ApexButton>
             </div>
           )}
         </div>

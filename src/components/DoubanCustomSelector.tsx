@@ -4,7 +4,10 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
+import { GlassTabs } from '@/components/liquid-glass';
 import { smoothScrollBehavior } from '@/lib/motion';
+
+const GLASS_TABS_MAX_OPTIONS = 6;
 
 interface CustomCategory {
   name: string;
@@ -296,7 +299,7 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
       syncScrollCue(el, setSecondaryScrollCue);
       if (el.scrollWidth <= el.clientWidth + 1) return;
       const activeBtn = el.querySelector<HTMLElement>(
-        'button[aria-pressed="true"]'
+        'button[aria-pressed="true"], [role="radio"][aria-checked="true"]'
       );
       if (!activeBtn) return;
       const trackRect = el.getBoundingClientRect();
@@ -322,13 +325,27 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
     return () => window.cancelAnimationFrame(rafId);
   }, [secondarySelection, secondaryOptions, syncScrollCue]);
 
-  // 渲染胶囊式选择器
+  // 渲染胶囊式选择器（<=6 项使用液态玻璃 GlassTabs，超出时回退可横滚胶囊条）
   const renderCapsuleSelector = (
     options: { label: string; value: string }[],
     activeValue: string | undefined,
     onChange: (value: string) => void,
-    isPrimary = false
+    isPrimary = false,
+    ariaLabel = '分类切换'
   ) => {
+    if (options.length <= GLASS_TABS_MAX_OPTIONS) {
+      return (
+        <GlassTabs
+          size='sm'
+          aria-label={ariaLabel}
+          value={activeValue ?? options[0]?.value ?? ''}
+          onValueChange={onChange}
+          options={options}
+          className='shrink-0'
+        />
+      );
+    }
+
     const containerRef = isPrimary
       ? primaryContainerRef
       : secondaryContainerRef;
@@ -420,7 +437,8 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
                 primaryOptions,
                 primarySelection || primaryOptions[0]?.value,
                 onPrimaryChange,
-                true
+                true,
+                '自定义分类类型'
               )}
             </div>
           </div>
@@ -444,7 +462,8 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
                   secondaryOptions,
                   secondarySelection || secondaryOptions[0]?.value,
                   onSecondaryChange,
-                  false
+                  false,
+                  '自定义片单'
                 )}
               </div>
             </div>

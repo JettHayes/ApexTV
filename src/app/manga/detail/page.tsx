@@ -27,6 +27,7 @@ import {
   MangaShelfItem,
 } from '@/lib/manga.types';
 
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import {
   mangaReadHref,
   mangaRecordReadHref,
@@ -35,7 +36,6 @@ import {
   BOOK_COVER_LIFT,
   BOOK_SPINE_OVERLAY,
   LIBRARY_FOCUS,
-  LIBRARY_GHOST_BUTTON,
   LIBRARY_MUTED,
   LIBRARY_PANEL,
   LIBRARY_ROW,
@@ -399,8 +399,34 @@ export default function MangaDetailPage() {
       </div>
 
       <div className='f1-manga-detail-tabs' role='tablist' aria-label='漫画详情'>
-        <button type='button' role='tab' aria-selected={detailTab === 'chapters'} onClick={() => setDetailTab('chapters')}>章节目录</button>
-        {detail.description && <button type='button' role='tab' aria-selected={detailTab === 'description'} onClick={() => setDetailTab('description')}>作品简介</button>}
+        <button
+          type='button'
+          role='tab'
+          data-glass-host={detailTab === 'chapters' ? '' : undefined}
+          aria-selected={detailTab === 'chapters'}
+          className='relative'
+          onClick={() => setDetailTab('chapters')}
+        >
+          {detailTab === 'chapters' && (
+            <GlassLayer material='tinted' pull={false} />
+          )}
+          <span className='relative z-[1]'>章节目录</span>
+        </button>
+        {detail.description && (
+          <button
+            type='button'
+            role='tab'
+            data-glass-host={detailTab === 'description' ? '' : undefined}
+            aria-selected={detailTab === 'description'}
+            className='relative'
+            onClick={() => setDetailTab('description')}
+          >
+            {detailTab === 'description' && (
+              <GlassLayer material='tinted' pull={false} />
+            )}
+            <span className='relative z-[1]'>作品简介</span>
+          </button>
+        )}
         <span>共 {chapters.length} 话</span>
       </div>
       {detailTab === 'description' && detail.description && (
@@ -413,19 +439,25 @@ export default function MangaDetailPage() {
           >
             章节列表
           </h2>
-          <button
-            type='button'
+          <ApexButton
+            tone='surface'
+            size='sm'
+            pull={false}
+            touchExpand
             onClick={() => setDescOrder((prev) => !prev)}
             aria-pressed={descOrder}
-            className={cn(LIBRARY_GHOST_BUTTON, 'min-h-10 gap-1.5 px-3 py-2 text-xs')}
+            icon={
+              descOrder ? (
+                <ArrowDownWideNarrow aria-hidden='true' />
+              ) : (
+                <ArrowUpWideNarrow aria-hidden='true' />
+              )
+            }
+            iconPosition='start'
+            className='min-h-10 px-3 text-xs'
           >
-            {descOrder ? (
-              <ArrowDownWideNarrow className='h-4 w-4' />
-            ) : (
-              <ArrowUpWideNarrow className='h-4 w-4' />
-            )}
             {descOrder ? '倒序' : '正序'}
-          </button>
+          </ApexButton>
         </div>
         {unreadChapterCount > 0 && latestChapter && (
           <div className='mb-4 rounded-md border border-library-ochre/30 bg-library-ochre-tint px-4 py-3 text-sm text-library-ochre dark:border-library-night-ochre/30 dark:bg-library-night-ochre-tint dark:text-library-night-ochre'>

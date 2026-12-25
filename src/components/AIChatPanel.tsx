@@ -11,6 +11,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { VideoContext } from '@/lib/ai-orchestrator';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
@@ -1362,57 +1363,67 @@ export default function AIChatPanel({
       >
         {embedded ? (
           <header className='f1-ai-embedded-bar'>
-            <button
-              type='button'
-              className='f1-ai-embedded-pill'
+            <ApexButton
+              tone={historyOpen ? 'primary' : 'surface'}
+              size='sm'
+              pull={false}
               data-active={historyOpen ? 'true' : undefined}
               onClick={() => setHistoryOpen((prev) => !prev)}
               aria-label={historyOpen ? '收起历史对话' : '展开历史对话'}
               aria-expanded={historyOpen}
+              className='!px-3 !text-xs'
+              icon={<History size={14} aria-hidden='true' />}
+              iconPosition='start'
             >
-              <History size={14} aria-hidden='true' />
-              <span>历史</span>
-              {historySessions.length > 0 && (
-                <span className='f1-ai-embedded-count'>{historySessions.length}</span>
-              )}
-            </button>
+              <span className='inline-flex items-center gap-1.5'>
+                <span>历史</span>
+                {historySessions.length > 0 && (
+                  <span className='f1-ai-embedded-count'>{historySessions.length}</span>
+                )}
+              </span>
+            </ApexButton>
             <div className='f1-ai-embedded-actions'>
-              <button
-                type='button'
-                className='f1-ai-embedded-pill f1-ai-embedded-pill--accent'
+              <ApexButton
+                tone='primary'
+                size='sm'
+                pull={false}
                 onClick={handleNewSession}
                 disabled={isStreaming}
                 aria-label='新建对话'
+                className='!px-3 !text-xs'
+                icon={<Plus size={14} aria-hidden='true' />}
+                iconPosition='start'
               >
-                <Plus size={14} aria-hidden='true' />
-                <span>新对话</span>
-              </button>
-              <button
-                type='button'
-                className='f1-ai-embedded-icon'
+                新对话
+              </ApexButton>
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
                 onClick={handleClearContext}
                 disabled={isStreaming}
                 aria-label='清空当前对话'
                 title='清空当前对话'
-              >
-                <Trash2 size={15} />
-              </button>
+                icon={<Trash2 size={15} aria-hidden='true' />}
+              />
             </div>
           </header>
         ) : (
           <header className='f1-ai-header'>
             <div className='f1-ai-header-main'>
-              <button
-                type='button'
-                className='f1-ai-history-trigger'
+              <ApexButton
+                tone={historyOpen ? 'primary' : 'surface'}
+                size='sm'
+                iconOnly
+                pull={false}
                 data-active={historyOpen ? 'true' : undefined}
                 onClick={() => setHistoryOpen((prev) => !prev)}
                 aria-label={historyOpen ? '收起历史对话' : '展开历史对话'}
                 aria-expanded={historyOpen}
                 title={historyOpen ? '收起历史对话' : '历史对话'}
-              >
-                <History size={16} />
-              </button>
+                icon={<History size={16} aria-hidden='true' />}
+              />
               <span className='f1-ai-brand-badge' aria-hidden='true'>
                 <Sparkles size={16} />
               </span>
@@ -1433,32 +1444,51 @@ export default function AIChatPanel({
               </div>
             </div>
             <div className='f1-ai-header-actions'>
-              <button
-                type='button'
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
                 onClick={handleNewSession}
                 disabled={isStreaming}
                 aria-label='新建对话'
                 title='新建对话'
-              >
-                <Plus size={17} />
-              </button>
+                icon={<Plus size={16} aria-hidden='true' />}
+              />
               {!useDrawer && (
-                <button
-                  type='button'
+                <ApexButton
+                  tone={isExpanded ? 'primary' : 'surface'}
+                  size='sm'
+                  iconOnly
+                  pull={false}
                   className='f1-ai-expand-btn'
                   onClick={() => setIsExpanded((prev) => !prev)}
                   aria-label={isExpanded ? '恢复标准窗口' : '切换宽屏阅读'}
                   title={isExpanded ? '恢复标准窗口' : '切换宽屏阅读'}
-                >
-                  {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-                </button>
+                  icon={isExpanded ? <Minimize2 size={15} aria-hidden='true' /> : <Maximize2 size={15} aria-hidden='true' />}
+                />
               )}
-              <button type='button' onClick={handleClearContext} disabled={isStreaming} aria-label='清空当前对话' title='清空当前对话'>
-                <Trash2 size={16} />
-              </button>
-              <button type='button' onClick={onClose} aria-label='关闭 AI 问片' title='关闭'>
-                <X size={18} />
-              </button>
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
+                onClick={handleClearContext}
+                disabled={isStreaming}
+                aria-label='清空当前对话'
+                title='清空当前对话'
+                icon={<Trash2 size={15} aria-hidden='true' />}
+              />
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
+                onClick={onClose}
+                aria-label='关闭 AI 问片'
+                title='关闭'
+                icon={<X size={16} aria-hidden='true' />}
+              />
             </div>
           </header>
         )}
@@ -1479,16 +1509,19 @@ export default function AIChatPanel({
           >
             <div className='f1-ai-history-inner'>
               <div className='f1-ai-history-top'>
-                <button
-                  type='button'
-                  className='f1-ai-new-chat'
+                <ApexButton
+                  tone='primary'
+                  size='sm'
+                  pull={false}
+                  className='w-full'
                   tabIndex={historyOpen ? 0 : -1}
                   onClick={handleNewSession}
                   disabled={isStreaming}
+                  icon={<Plus size={15} aria-hidden='true' />}
+                  iconPosition='start'
                 >
-                  <Plus size={15} aria-hidden='true' />
-                  <span>新建对话</span>
-                </button>
+                  新建对话
+                </ApexButton>
               </div>
               <div className='f1-ai-history-meta'>
                 <span>历史记录 ({historySessions.length})</span>
@@ -1588,9 +1621,17 @@ export default function AIChatPanel({
                             {renderAssistantContent(message.content)}
                           </div>
                           {message.error && index === messages.length - 1 && !isStreaming && message.retryMessage && (
-                            <button type='button' className='f1-ai-retry' onClick={() => handleSendMessage(message.retryMessage)}>
-                              <RefreshCw size={14} />重试
-                            </button>
+                            <ApexButton
+                              tone='primary'
+                              size='sm'
+                              pull={false}
+                              className='mt-2.5'
+                              icon={<RefreshCw size={14} aria-hidden='true' />}
+                              iconPosition='start'
+                              onClick={() => handleSendMessage(message.retryMessage)}
+                            >
+                              重试
+                            </ApexButton>
                           )}
                           {isStreaming && index === messages.length - 1 && !message.content && toolChain.length === 0 && (
                             <div className='f1-ai-thinking ptv-fade-in' role='status'>
@@ -1602,8 +1643,13 @@ export default function AIChatPanel({
                             !(isStreaming && index === messages.length - 1) &&
                             !(index === 0 && message.content === welcomeMessage) && (
                             <div className='f1-ai-message-actions ptv-fade-in'>
-                              <button
-                                type='button'
+                              <ApexButton
+                                tone={copiedContent === message.content ? 'primary' : 'surface'}
+                                size='sm'
+                                pull={false}
+                                className='!h-7 !px-2.5 !text-xs'
+                                icon={copiedContent === message.content ? <Check size={13} aria-hidden='true' /> : <Copy size={13} aria-hidden='true' />}
+                                iconPosition='start'
                                 onClick={async () => {
                                   setCopyError('');
                                   try {
@@ -1615,9 +1661,8 @@ export default function AIChatPanel({
                                 }}
                                 aria-label='复制回复'
                               >
-                                {copiedContent === message.content ? <Check size={13} /> : <Copy size={13} />}
                                 {copiedContent === message.content ? '已复制' : '复制回复'}
-                              </button>
+                              </ApexButton>
                             </div>
                           )}
                         </>
@@ -1641,14 +1686,19 @@ export default function AIChatPanel({
                     <div className='f1-ai-suggestions-body'>
                       <div className='f1-ai-suggestions-head'>
                         <h3><Sparkles size={13} aria-hidden />推荐提问</h3>
-                        <button
-                          type='button'
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          className='!h-7 !px-2.5 !text-xs'
                           tabIndex={shouldShowSuggestions ? 0 : -1}
                           disabled={isStreaming}
+                          icon={<RefreshCw size={12} aria-hidden='true' />}
+                          iconPosition='start'
                           onClick={() => setSuggestionOffset((value) => (value + 4) % suggestions.length)}
                         >
-                          <RefreshCw size={12} />换一换
-                        </button>
+                          换一换
+                        </ApexButton>
                       </div>
                       <div key={suggestionOffset} className='f1-ai-suggestions-grid ptv-fade-in'>
                         {visibleSuggestions.map((suggestion) => (
@@ -1690,28 +1740,33 @@ export default function AIChatPanel({
                   <div className='f1-ai-input-bar'>
                     <div className='f1-ai-input-meta'>
                       {hasUserMessages && (
-                        <button
-                          type='button'
-                          className='f1-ai-suggest-toggle'
+                        <ApexButton
+                          tone={showSuggestionsInChat ? 'primary' : 'surface'}
+                          size='sm'
+                          pull={false}
+                          className='!h-7 !px-2.5 !text-xs'
                           data-active={showSuggestionsInChat ? 'true' : undefined}
                           onClick={() => setShowSuggestionsInChat((prev) => !prev)}
                           disabled={isStreaming}
+                          icon={<Sparkles size={12} aria-hidden='true' />}
+                          iconPosition='start'
                         >
-                          <Sparkles size={12} aria-hidden />
                           <span>{showSuggestionsInChat ? '收起灵感' : '推荐提问'}</span>
-                        </button>
+                        </ApexButton>
                       )}
                       {!isMobile && <span className='f1-ai-shortcut-hint'>Enter 发送 · Shift+Enter 换行</span>}
                     </div>
-                    <button
-                      type='button'
-                      className='f1-ai-send'
+                    <ApexButton
+                      tone='primary'
+                      size='sm'
+                      iconOnly
+                      pull={false}
+                      className='!h-9 !w-9'
                       onClick={() => handleSendMessage()}
                       disabled={!input.trim() || isStreaming}
                       aria-label={isStreaming ? '正在生成回复' : '发送问题'}
-                    >
-                      {isStreaming ? <Loader2 size={17} className='animate-spin' /> : <Send size={16} />}
-                    </button>
+                      icon={isStreaming ? <Loader2 size={17} className='animate-spin' aria-hidden='true' /> : <Send size={16} aria-hidden='true' />}
+                    />
                   </div>
                 </div>
                 {copyError && <p className='f1-ai-copy-error' role='status'>{copyError}</p>}

@@ -60,18 +60,15 @@ import { smoothScrollBehavior } from '@/lib/motion';
 import { resolveThemeColor } from '@/lib/theme-colors';
 
 import {
-  LIBRARY_BUTTON,
   LIBRARY_FIELD,
-  LIBRARY_GHOST_BUTTON,
   LIBRARY_MUTED,
   LIBRARY_PAGE,
   LIBRARY_PROGRESS_BAR,
   LIBRARY_PROGRESS_TRACK,
-  READER_ICON_BUTTON,
-  READER_PLAY_BUTTON,
   READER_SHEET,
   READER_SLIDER,
 } from '@/components/media/library';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 declare global {
   interface Window {
@@ -1477,13 +1474,18 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               >
                 <div className='f1-reader-drawer-heading shrink-0 px-4 pt-[calc(1rem+var(--safe-top))] pr-[max(1rem,env(safe-area-inset-right))]'>
                   <h2>目录</h2>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     onClick={() => setTocOpen(false)}
                     aria-label='关闭目录'
+                    className='h-10 w-10'
                   >
-                    <X className='h-4 w-4' />
-                  </button>
+                    <X className='h-4 w-4' aria-hidden='true' />
+                  </ApexButton>
                 </div>
                 <div className='f1-reader-drawer-list min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]'>
                   {chapters.map((item, index) => {
@@ -1542,8 +1544,19 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                 )}
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className='f1-reader-settings-header mb-4'>
-                  <button type='button' className='f1-reader-settings-close' onClick={() => setSettingsOpen(false)} aria-label='关闭阅读设置'><X className='h-4 w-4' /></button>
+                <div className='f1-reader-settings-header mb-4 pr-12'>
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
+                    className='f1-reader-settings-close !h-11 !w-11'
+                    onClick={() => setSettingsOpen(false)}
+                    aria-label='关闭阅读设置'
+                  >
+                    <X className='h-4 w-4' aria-hidden='true' />
+                  </ApexButton>
                   <div className='text-base font-semibold text-library-ink dark:text-library-night-ink'>
                     阅读设置
                   </div>
@@ -1657,13 +1670,15 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                     />
                   </div>
                   <div className='f1-reader-settings-footer flex justify-end'>
-                    <button
-                      type='button'
-                      className={cn(LIBRARY_BUTTON, 'px-4 py-2')}
+                    <ApexButton
+                      tone='primary'
+                      size='md'
+                      pull={false}
+                      touchExpand
                       onClick={() => setSettingsOpen(false)}
                     >
                       完成
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
               </div>
@@ -1732,20 +1747,28 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
         </article>
         {settings.mode === 'scrolled' ? (
           <div className='mx-auto mt-5 flex max-w-3xl justify-between gap-3 pb-8'>
-            <button
+            <ApexButton
+              tone='surface'
+              size='md'
+              pull={false}
+              touchExpand
               disabled={currentIndex <= 0}
               onClick={goPrevChapter}
-              className={cn(LIBRARY_GHOST_BUTTON, 'px-4 py-2 disabled:opacity-50')}
+              className='shadow-sm'
             >
               上一章
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
+              tone='primary'
+              size='md'
+              pull={false}
+              touchExpand
               disabled={currentIndex >= chapters.length - 1}
               onClick={goNextChapter}
-              className={cn(LIBRARY_BUTTON, 'px-4 py-2 disabled:opacity-50')}
+              className='shadow-sm'
             >
               下一章
-            </button>
+            </ApexButton>
           </div>
         ) : null}
       </div>
@@ -1756,7 +1779,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
         data-visible={String(ttsBarVisible)}
         aria-hidden={!ttsBarVisible}
       >
-        <div className={cn(READER_SHEET, 'overflow-hidden')}>
+        <div className={cn(READER_SHEET, 'overflow-visible')}>
               <div className='px-2 pt-2'>
                 <input
                   type='range'
@@ -1780,22 +1803,26 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               </div>
               <div className='px-3 py-2.5'>
                 <div className='flex items-center gap-2'>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='primary'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
                     onClick={() => void toggleTtsPlayback()}
                     disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
                     tabIndex={ttsBarVisible ? undefined : -1}
-                    className={cn(READER_PLAY_BUTTON, 'h-10 w-10')}
+                    className='h-10 w-10'
                   >
                     {ttsLoadingChunkIndex !== null ? (
-                      <Loader2 className='h-4 w-4 animate-spin' />
+                      <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
                     ) : ttsStatus === 'playing' ? (
-                      <Pause className='h-4 w-4' />
+                      <Pause className='h-4 w-4' aria-hidden='true' />
                     ) : (
-                      <Play className='h-4 w-4' />
+                      <Play className='h-4 w-4' aria-hidden='true' />
                     )}
-                  </button>
+                  </ApexButton>
                   <div className='min-w-0 flex-1'>
                     <div className='truncate text-sm font-medium text-library-ink dark:text-library-night-ink'>
                       {currentChapterTitle || '语音朗读'}
@@ -1819,20 +1846,25 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                       ) : null}
                     </div>
                   </div>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label={ttsPanelOpen ? '收起听书控制面板' : '展开听书控制面板'}
                     aria-expanded={ttsPanelOpen}
                     onClick={() => setTtsPanelOpen((prev) => !prev)}
                     tabIndex={ttsBarVisible ? undefined : -1}
-                    className={cn(READER_ICON_BUTTON, 'h-9 w-9')}
+                    className='h-9 w-9'
                   >
                     <ChevronUp
                       className={`h-4 w-4 transition-transform ${
                         ttsPanelOpen ? 'rotate-180' : ''
                       }`}
+                      aria-hidden='true'
                     />
-                  </button>
+                  </ApexButton>
                 </div>
                 <div className='mt-2 flex items-center justify-between text-[11px] text-library-muted dark:text-library-night-muted'>
                   <span>{selectedVoice?.displayName || '默认音色'}</span>
@@ -1865,14 +1897,18 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                     <Headphones className='h-4 w-4 text-library-ochre dark:text-library-night-ochre' />
                     听书控制
                   </div>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label='关闭听书控制'
                     onClick={() => setTtsPanelOpen(false)}
-                    className={cn(READER_ICON_BUTTON, 'h-8 w-8')}
+                    className='h-8 w-8'
                   >
-                    <X className='h-4 w-4' />
-                  </button>
+                    <X className='h-4 w-4' aria-hidden='true' />
+                  </ApexButton>
                 </div>
                 <div className={cn('mb-4 flex items-center justify-between rounded-md px-3 py-2 text-xs', LIBRARY_PAGE, LIBRARY_MUTED)}>
                   <span className='truncate'>
@@ -1883,8 +1919,12 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                   </span>
                 </div>
                 <div className='mb-4 flex items-center justify-center gap-3'>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label='上一段'
                     onClick={() => {
                       const next = Math.max(0, ttsCurrentChunkIndex - 1);
@@ -1893,27 +1933,35 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                     disabled={
                       ttsCurrentChunkIndex <= 0 || ttsChunks.length === 0
                     }
-                    className={cn(READER_ICON_BUTTON, 'h-11 w-11')}
+                    className='h-11 w-11'
                   >
-                    <SkipBack className='h-5 w-5' />
-                  </button>
-                  <button
-                    type='button'
+                    <SkipBack className='h-5 w-5' aria-hidden='true' />
+                  </ApexButton>
+                  <ApexButton
+                    tone='primary'
+                    size='lg'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
                     onClick={() => void toggleTtsPlayback()}
                     disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
-                    className={cn(READER_PLAY_BUTTON, 'h-14 w-14 shadow-lg')}
+                    className='h-14 w-14 shadow-lg'
                   >
                     {ttsLoadingChunkIndex !== null ? (
-                      <Loader2 className='h-5 w-5 animate-spin' />
+                      <Loader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
                     ) : ttsStatus === 'playing' ? (
-                      <Pause className='h-5 w-5' />
+                      <Pause className='h-5 w-5' aria-hidden='true' />
                     ) : (
-                      <Play className='h-5 w-5' />
+                      <Play className='h-5 w-5' aria-hidden='true' />
                     )}
-                  </button>
-                  <button
-                    type='button'
+                  </ApexButton>
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label='下一段'
                     onClick={() => {
                       const next = ttsCurrentChunkIndex + 1;
@@ -1923,19 +1971,23 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                       ttsCurrentChunkIndex >= ttsChunks.length - 1 ||
                       ttsChunks.length === 0
                     }
-                    className={cn(READER_ICON_BUTTON, 'h-11 w-11')}
+                    className='h-11 w-11'
                   >
-                    <SkipForward className='h-5 w-5' />
-                  </button>
-                  <button
-                    type='button'
+                    <SkipForward className='h-5 w-5' aria-hidden='true' />
+                  </ApexButton>
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label='停止'
                     onClick={() => stopTts(true)}
                     disabled={ttsStatus === 'idle' && ttsChunks.length === 0}
-                    className={cn(READER_ICON_BUTTON, 'h-11 w-11')}
+                    className='h-11 w-11'
                   >
-                    <Square className='h-4 w-4' />
-                  </button>
+                    <Square className='h-4 w-4' aria-hidden='true' />
+                  </ApexButton>
                 </div>
                 <select
                   value={ttsSettings.voice}
@@ -3856,9 +3908,18 @@ export default function BookReadPage() {
               >
                 <div className='f1-reader-drawer-heading shrink-0 px-4 pt-[calc(1rem+var(--safe-top))] pr-[max(1rem,env(safe-area-inset-right))]'>
                   <h2>目录</h2>
-                  <button type='button' onClick={() => setTocOpen(false)} aria-label='关闭目录'>
-                    <X className='h-4 w-4' />
-                  </button>
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
+                    onClick={() => setTocOpen(false)}
+                    aria-label='关闭目录'
+                    className='h-10 w-10'
+                  >
+                    <X className='h-4 w-4' aria-hidden='true' />
+                  </ApexButton>
                 </div>
                 <div
                   className='f1-reader-drawer-list min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]'
@@ -3904,8 +3965,19 @@ export default function BookReadPage() {
                 )}
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className='f1-reader-settings-header mb-4'>
-                  <button type='button' className='f1-reader-settings-close' onClick={() => setSettingsOpen(false)} aria-label='关闭阅读设置'><X className='h-4 w-4' /></button>
+                <div className='f1-reader-settings-header mb-4 pr-12'>
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
+                    className='f1-reader-settings-close !h-11 !w-11'
+                    onClick={() => setSettingsOpen(false)}
+                    aria-label='关闭阅读设置'
+                  >
+                    <X className='h-4 w-4' aria-hidden='true' />
+                  </ApexButton>
                   <div className='text-base font-semibold text-library-ink dark:text-library-night-ink'>
                     阅读设置
                   </div>
@@ -4034,13 +4106,15 @@ export default function BookReadPage() {
                   </div>
 
                   <div className='f1-reader-settings-footer flex justify-end'>
-                    <button
-                      type='button'
-                      className={cn(LIBRARY_BUTTON, 'px-4 py-2')}
+                    <ApexButton
+                      tone='primary'
+                      size='md'
+                      pull={false}
+                      touchExpand
                       onClick={() => setSettingsOpen(false)}
                     >
                       完成
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
               </div>
@@ -4057,7 +4131,7 @@ export default function BookReadPage() {
             data-visible={String(ttsBarVisible)}
             aria-hidden={!ttsBarVisible}
           >
-            <div className={cn(READER_SHEET, 'overflow-hidden')}>
+            <div className={cn(READER_SHEET, 'overflow-visible')}>
               <div className='px-2 pt-2'>
                 <input
                   type='range'
@@ -4109,22 +4183,26 @@ export default function BookReadPage() {
               </div>
               <div className='px-3 py-2.5'>
                 <div className='flex items-center gap-2'>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='primary'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
                     onClick={() => void toggleTtsPlayback()}
                     disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
                     tabIndex={ttsBarVisible ? undefined : -1}
-                    className={cn(READER_PLAY_BUTTON, 'h-10 w-10')}
+                    className='h-10 w-10'
                   >
                     {ttsLoadingChunkIndex !== null ? (
-                      <Loader2 className='h-4 w-4 animate-spin' />
+                      <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
                     ) : ttsStatus === 'playing' ? (
-                      <Pause className='h-4 w-4' />
+                      <Pause className='h-4 w-4' aria-hidden='true' />
                     ) : (
-                      <Play className='h-4 w-4' />
+                      <Play className='h-4 w-4' aria-hidden='true' />
                     )}
-                  </button>
+                  </ApexButton>
                   <div className='min-w-0 flex-1'>
                     <div className='truncate text-sm font-medium text-library-ink dark:text-library-night-ink'>
                       {ttsCurrentChapterTitle ||
@@ -4151,20 +4229,25 @@ export default function BookReadPage() {
                       ) : null}
                     </div>
                   </div>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label={ttsPanelOpen ? '收起听书控制面板' : '展开听书控制面板'}
                     aria-expanded={ttsPanelOpen}
                     onClick={() => setTtsPanelOpen((prev) => !prev)}
                     tabIndex={ttsBarVisible ? undefined : -1}
-                    className={cn(READER_ICON_BUTTON, 'h-9 w-9')}
+                    className='h-9 w-9'
                   >
                     <ChevronUp
                       className={`h-4 w-4 transition-transform ${
                         ttsPanelOpen ? 'rotate-180' : ''
                       }`}
+                      aria-hidden='true'
                     />
-                  </button>
+                  </ApexButton>
                 </div>
                 <div className='mt-2 flex items-center justify-between text-[11px] text-library-muted dark:text-library-night-muted'>
                   <span>{selectedVoice?.displayName || '默认音色'}</span>
@@ -4198,14 +4281,18 @@ export default function BookReadPage() {
                     <Headphones className='h-4 w-4 text-library-ochre dark:text-library-night-ochre' />
                     听书控制
                   </div>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label='关闭听书控制'
                     onClick={() => setTtsPanelOpen(false)}
-                    className={cn(READER_ICON_BUTTON, 'h-8 w-8')}
+                    className='h-8 w-8'
                   >
-                    <X className='h-4 w-4' />
-                  </button>
+                    <X className='h-4 w-4' aria-hidden='true' />
+                  </ApexButton>
                 </div>
 
                 <div className={cn('mb-4 flex items-center justify-between rounded-md px-3 py-2 text-xs', LIBRARY_PAGE, LIBRARY_MUTED)}>
@@ -4218,8 +4305,12 @@ export default function BookReadPage() {
                 </div>
 
                 <div className='mb-4 flex items-center justify-center gap-3'>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label='上一段'
                     onClick={() => {
                       const next = Math.max(0, ttsCurrentChunkIndex - 1);
@@ -4228,27 +4319,35 @@ export default function BookReadPage() {
                     disabled={
                       ttsCurrentChunkIndex <= 0 || ttsChunks.length === 0
                     }
-                    className={cn(READER_ICON_BUTTON, 'h-11 w-11')}
+                    className='h-11 w-11'
                   >
-                    <SkipBack className='h-5 w-5' />
-                  </button>
-                  <button
-                    type='button'
+                    <SkipBack className='h-5 w-5' aria-hidden='true' />
+                  </ApexButton>
+                  <ApexButton
+                    tone='primary'
+                    size='lg'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
                     onClick={() => void toggleTtsPlayback()}
                     disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
-                    className={cn(READER_PLAY_BUTTON, 'h-14 w-14 shadow-lg')}
+                    className='h-14 w-14 shadow-lg'
                   >
                     {ttsLoadingChunkIndex !== null ? (
-                      <Loader2 className='h-5 w-5 animate-spin' />
+                      <Loader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
                     ) : ttsStatus === 'playing' ? (
-                      <Pause className='h-5 w-5' />
+                      <Pause className='h-5 w-5' aria-hidden='true' />
                     ) : (
-                      <Play className='h-5 w-5' />
+                      <Play className='h-5 w-5' aria-hidden='true' />
                     )}
-                  </button>
-                  <button
-                    type='button'
+                  </ApexButton>
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label='下一段'
                     onClick={() => {
                       const next = ttsCurrentChunkIndex + 1;
@@ -4258,19 +4357,23 @@ export default function BookReadPage() {
                       ttsCurrentChunkIndex >= ttsChunks.length - 1 ||
                       ttsChunks.length === 0
                     }
-                    className={cn(READER_ICON_BUTTON, 'h-11 w-11')}
+                    className='h-11 w-11'
                   >
-                    <SkipForward className='h-5 w-5' />
-                  </button>
-                  <button
-                    type='button'
+                    <SkipForward className='h-5 w-5' aria-hidden='true' />
+                  </ApexButton>
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
                     aria-label='停止朗读'
                     onClick={() => stopTts(true)}
                     disabled={ttsStatus === 'idle' && ttsChunks.length === 0}
-                    className={cn(READER_ICON_BUTTON, 'h-11 w-11')}
+                    className='h-11 w-11'
                   >
-                    <Square className='h-4 w-4' />
-                  </button>
+                    <Square className='h-4 w-4' aria-hidden='true' />
+                  </ApexButton>
                 </div>
 
                 <div className='space-y-4'>
@@ -4419,14 +4522,18 @@ export default function BookReadPage() {
 
       {showScrolledNextChapter ? (
         <div className='pointer-events-none fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] z-30'>
-          <button
-            type='button'
+          <ApexButton
+            tone='primary'
+            size='md'
+            iconOnly
+            pull={false}
+            touchExpand
             onClick={goToNextChapter}
             aria-label='下一章'
-            className='pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-library-ochre/90 text-white shadow-lg dark:bg-library-night-ochre/90'
+            className='pointer-events-auto h-11 w-11 shadow-lg'
           >
-            <ChevronRight className='h-5 w-5' />
-          </button>
+            <ChevronRight className='h-5 w-5' aria-hidden='true' />
+          </ApexButton>
         </div>
       ) : null}
     </div>

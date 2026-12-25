@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { cn } from '@/lib/cn';
 
+import { ApexButton } from '@/components/ui/ApexButton';
+
 import {
   MUSIC_MENU,
   MUSIC_MENU_CHECK,
@@ -12,7 +14,6 @@ import {
   MUSIC_MENU_ITEM_ACTIVE,
   MUSIC_MENU_ITEM_IDLE,
   MUSIC_MONOGRAM,
-  MUSIC_SWITCH,
   MUSIC_SWITCH_CARET,
   MUSIC_SWITCH_KEY,
   MUSIC_SWITCH_VALUE,
@@ -65,32 +66,42 @@ export default function MusicSwitch<T extends string>({
 
   return (
     <div className={cn('f1-music-switch relative max-w-full min-w-0', className)}>
-      <button
-        ref={triggerRef}
-        type='button'
-        onClick={() => setOpen((prev) => !prev)}
-        className={cn(MUSIC_SWITCH, 'max-w-full min-w-0')}
-        title={fullLabel}
-        aria-label={fullLabel}
-        aria-haspopup='listbox'
-        aria-expanded={open}
+      <ApexButton
+        asChild
+        tone='surface'
+        size='md'
+        pull={false}
+        touchExpand
+        className='max-w-full min-w-0 gap-0! rounded-[10px] px-0! text-[13px]! font-normal'
       >
-        <span className={cn(MUSIC_SWITCH_KEY, 'shrink-0')}>{field}</span>
-        <span className={cn(MUSIC_SWITCH_VALUE, 'min-w-0 flex-1 overflow-hidden')}>
-          {current?.monogram ? (
-            <span className={MUSIC_MONOGRAM}>{current.monogram}</span>
-          ) : null}
-          <span className='min-w-0 truncate'>{current?.label}</span>
-          <ChevronDown
-            className={cn(
-              MUSIC_SWITCH_CARET,
-              'transition-transform duration-200',
-              open && 'rotate-180'
-            )}
-            strokeWidth={2.5}
-          />
-        </span>
-      </button>
+        <button
+          ref={triggerRef}
+          type='button'
+          onClick={() => setOpen((prev) => !prev)}
+          title={fullLabel}
+          aria-label={fullLabel}
+          aria-haspopup='listbox'
+          aria-expanded={open}
+        >
+          <span className={cn(MUSIC_SWITCH_KEY, 'inline-flex h-full shrink-0 items-center')}>
+            {field}
+          </span>
+          <span className={cn(MUSIC_SWITCH_VALUE, 'min-w-0 flex-1 overflow-hidden')}>
+            {current?.monogram ? (
+              <span className={MUSIC_MONOGRAM}>{current.monogram}</span>
+            ) : null}
+            <span className='min-w-0 truncate'>{current?.label}</span>
+            <ChevronDown
+              className={cn(
+                MUSIC_SWITCH_CARET,
+                'size-3! transition-transform duration-200',
+                open && 'rotate-180'
+              )}
+              strokeWidth={2.5}
+            />
+          </span>
+        </button>
+      </ApexButton>
 
       {open ? (
         <>

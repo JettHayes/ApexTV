@@ -4,6 +4,8 @@ import { Bell, Info, Mail, MonitorSmartphone, Send, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useState } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
+
 interface EmailSettingsPanelProps {
   isOpen: boolean;
   mounted: boolean;
@@ -317,22 +319,26 @@ export function EmailSettingsPanel({
                             </div>
                           )}
                           <div className='flex gap-2'>
-                            <button
-                              type='button'
+                            <ApexButton
+                              tone='primary'
+                              size='md'
+                              pull={false}
                               onClick={onCreateTelegramBindCode}
                               disabled={telegramBindingBusy}
-                              className='flex-1 rounded-lg bg-sky-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-sky-400'
+                              className='flex-1 !rounded-xl'
                             >
                               {telegramBindingBusy ? '生成中...' : '生成绑定码'}
-                            </button>
+                            </ApexButton>
                             {telegramDeepLink && (
-                              <button
-                                type='button'
+                              <ApexButton
+                                tone='surface'
+                                size='md'
+                                pull={false}
                                 onClick={() => window.open(telegramDeepLink, '_blank', 'noopener,noreferrer')}
-                                className='flex-1 rounded-lg border border-sky-300 px-3 py-2 text-sm font-medium text-sky-700 transition-colors hover:bg-sky-50 dark:border-sky-700 dark:text-sky-300 dark:hover:bg-sky-900/30'
+                                className='flex-1 !rounded-xl'
                               >
                                 打开 Telegram
-                              </button>
+                              </ApexButton>
                             )}
                           </div>
                         </>
@@ -357,20 +363,23 @@ export function EmailSettingsPanel({
                 </>
               )}
 
-              <button
+              <ApexButton
+                tone='primary'
+                size='md'
+                pull={false}
                 onClick={onSave}
                 disabled={emailSettingsSaving}
-                className="mt-[10px] flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-apex-accent focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-blue-400 dark:focus:ring-offset-gray-900 dark:disabled:bg-blue-500"
+                className='mt-[10px] w-full !rounded-xl'
               >
                 {emailSettingsSaving ? (
-                  <>
-                    <span className='h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent' />
+                  <span className='inline-flex items-center gap-2'>
+                    <span className='h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent' />
                     <span>保存中...</span>
-                  </>
+                  </span>
                 ) : (
                   '保存通知设置'
                 )}
-              </button>
+              </ApexButton>
 
               {statusMessage ? (
                 <p

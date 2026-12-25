@@ -11,6 +11,7 @@ import {
 import { Check, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { motionDuration } from '@/lib/motion';
 
 import { libraryKey, WATCH_STATES } from '@/lib/personal-library';
@@ -249,10 +250,17 @@ export default function OrganizeVideoDialog({
                   onChange={(event) => setName(event.target.value)}
                   placeholder='新片单名称'
                 />
-                <button className='my-button' disabled={!name.trim() || busy}>
-                  <Plus size={16} />
+                <ApexButton
+                  type='submit'
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  icon={<Plus size={16} aria-hidden='true' />}
+                  iconPosition='start'
+                  disabled={!name.trim() || busy}
+                >
                   新建
-                </button>
+                </ApexButton>
               </form>
             </fieldset>
             {error && (
@@ -267,13 +275,15 @@ export default function OrganizeVideoDialog({
                 ? '保存到当前账号，多设备可用'
                 : '保存在当前浏览器'}
             </span>
-            <button
-              className='my-button my-primary'
+            <ApexButton
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={save}
               disabled={!ready || busy}
             >
               {busy ? '正在保存…' : '保存'}
-            </button>
+            </ApexButton>
           </footer>
         </DialogPanel>
       </div>

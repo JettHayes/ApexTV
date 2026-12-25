@@ -14,6 +14,7 @@ import React, {
 } from 'react';
 
 import DownloadEpisodeSelector from '@/components/DownloadEpisodeSelector';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 import { useDownload } from '@/contexts/DownloadContext';
 import {
@@ -315,7 +316,28 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
 #djplayer .drawer .dtitle { font-size:15px; font-weight:800; }
 #djplayer .drawer .dsub { font-size:12px; color: var(--muted); margin-left:auto; font-variant-numeric: tabular-nums; }
 #djplayer .drawer .dbody { overflow-y:auto; padding:14px 16px 22px; }
-#djplayer .drawer .dclose {
+#djplayer .rail-item {
+  position:relative; display:grid; place-items:center; gap:4px; width:52px; color:var(--media-ctrl-ink);
+}
+#djplayer .rail-item .lab { font-size:11px; text-shadow:0 1px 4px var(--ptv-media-bg-alpha-70); }
+#djplayer .rail-item.on .lab { color: var(--accent-2); font-weight:700; }
+#djplayer .rail-item .badge {
+  position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 4px; pointer-events:none;
+  border-radius:999px; background: var(--accent); color: var(--accent-ink);
+  font-size:11px; font-weight:900; display:grid; place-items:center; border:2px solid var(--player); z-index:2;
+}
+#djplayer .rail-item.pop .apex-btn { animation: dj-pop .34s ease; }
+#djplayer .eplab-glass {
+  flex:1; min-width:0; justify-content:flex-start; text-align:left;
+  transition: opacity .25s ease, transform .14s ease, background-color .15s ease, border-color .15s ease;
+}
+#djplayer .eplab-glass .ep {
+  font-size:14.5px; font-weight:800; font-variant-numeric: tabular-nums;
+  text-shadow:0 1px 4px var(--ptv-media-bg-alpha-70);
+}
+#djplayer .eplab-glass .ep em { color: var(--accent-2); font-style:normal; }
+#djplayer.clean .eplab, #djplayer.clean .eplab-glass { opacity:0; pointer-events:none; }
+#djplayer .drawer .dclose:not(.apex-btn) {
   margin-left:auto; display:inline-grid; place-items:center; width:30px; height:30px; flex:none;
   border-radius:50%; border:none; cursor:pointer; background: var(--surface-2); color: var(--fg);
 }
@@ -1690,13 +1712,14 @@ function DuanjuPlayClient() {
     return (
       <div className='fixed inset-0 flex flex-col items-center justify-center gap-4 bg-black px-8 text-center text-gray-300'>
         <p>{error}</p>
-        <button
-          type='button'
+        <ApexButton
+          tone='primary'
+          size='md'
+          pull={false}
           onClick={goBack}
-          className='rounded-full bg-apex-action px-5 py-2 text-sm font-semibold text-apex-action-ink'
         >
           返回
-        </button>
+        </ApexButton>
       </div>
     );
   }
@@ -1768,15 +1791,28 @@ function DuanjuPlayClient() {
 
         {/* 顶栏 */}
         <div className='top'>
-          <button type='button' className='iconbtn' title='返回' aria-label='返回' onClick={goBack}>
-            <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' strokeLinejoin='round'>
-              <path d='M15 18l-6-6 6-6' />
-            </svg>
-          </button>
+          <ApexButton
+            tone='media'
+            size='sm'
+            iconOnly
+            pull={false}
+            className='!h-9 !w-9'
+            title='返回'
+            aria-label='返回'
+            onClick={goBack}
+            icon={
+              <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+                <path d='M15 18l-6-6 6-6' />
+              </svg>
+            }
+          />
           <span className='name'>{detail?.title || titleParam || '短剧'}</span>
-          <button
-            type='button'
-            className='iconbtn'
+          <ApexButton
+            tone='media'
+            size='sm'
+            iconOnly
+            pull={false}
+            className='!h-9 !w-9'
             title='更多'
             aria-label='更多'
             aria-haspopup='menu'
@@ -1786,13 +1822,14 @@ function DuanjuPlayClient() {
               setMenuOpen((v) => !v);
               setSpeedsOpen(false);
             }}
-          >
-            <svg width='18' height='18' viewBox='0 0 24 24' fill='currentColor'>
-              <circle cx='5' cy='12' r='1.8' />
-              <circle cx='12' cy='12' r='1.8' />
-              <circle cx='19' cy='12' r='1.8' />
-            </svg>
-          </button>
+            icon={
+              <svg width='18' height='18' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
+                <circle cx='5' cy='12' r='1.8' />
+                <circle cx='12' cy='12' r='1.8' />
+                <circle cx='19' cy='12' r='1.8' />
+              </svg>
+            }
+          />
         </div>
 
         {/* 更多菜单 */}
@@ -1859,33 +1896,47 @@ function DuanjuPlayClient() {
 
         {/* 右侧操作列：收藏 + 换源 */}
         <div className='rail'>
-          <button
-            type='button'
-            className={`railbtn ${fav ? 'on' : ''} ${favPop ? 'pop' : ''}`}
-            title='收藏'
-            aria-pressed={fav}
-            aria-label='收藏'
-            onClick={toggleFav}
-          >
-            <span className='bubble'>
-              <svg width='22' height='22' viewBox='0 0 24 24' fill={fav ? 'currentColor' : 'none'} stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-                <path d='M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z' />
-              </svg>
-            </span>
+          <div className={`rail-item ${fav ? 'on' : ''} ${favPop ? 'pop' : ''}`}>
+            <ApexButton
+              tone={fav ? 'primary' : 'media'}
+              size='lg'
+              iconOnly
+              pull={false}
+              title='收藏'
+              aria-pressed={fav}
+              aria-label='收藏'
+              onClick={toggleFav}
+              icon={
+                <svg width='22' height='22' viewBox='0 0 24 24' fill={fav ? 'currentColor' : 'none'} stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+                  <path d='M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z' />
+                </svg>
+              }
+            />
             <span className='lab'>{fav ? '已收藏' : '收藏'}</span>
-          </button>
-          <button type='button' className='railbtn' title='换源' aria-label='换源' onClick={openSrcDrawer}>
-            <span className='bubble'>
-              <svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-                <path d='M3 12a9 9 0 0 1 15-6.7L21 8' />
-                <path d='M21 3v5h-5' />
-                <path d='M21 12a9 9 0 0 1-15 6.7L3 16' />
-                <path d='M3 21v-5h5' />
-              </svg>
+          </div>
+          <div className='rail-item'>
+            <div className='relative'>
+              <ApexButton
+                tone='media'
+                size='lg'
+                iconOnly
+                pull={false}
+                title='换源'
+                aria-label='换源'
+                onClick={openSrcDrawer}
+                icon={
+                  <svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+                    <path d='M3 12a9 9 0 0 1 15-6.7L21 8' />
+                    <path d='M21 3v5h-5' />
+                    <path d='M21 12a9 9 0 0 1-15 6.7L3 16' />
+                    <path d='M3 21v-5h5' />
+                  </svg>
+                }
+              />
               {sources.length > 0 && <span className='badge'>{sources.length}</span>}
-            </span>
+            </div>
             <span className='lab'>换源</span>
-          </button>
+          </div>
         </div>
 
         {/* 底部 */}
@@ -1929,54 +1980,70 @@ function DuanjuPlayClient() {
           </div>
 
           <div className='epblock'>
-            <button type='button' className='eplab' aria-label='选集' onClick={() => setDrawer('ep')}>
+            <ApexButton
+              tone='media'
+              size='md'
+              pull={false}
+              className='eplab-glass !rounded-xl !px-3'
+              aria-label='选集'
+              onClick={() => setDrawer('ep')}
+            >
               <span className='ep'>
                 第 <em>{epNo}</em> 集 / 共 <em>{total}</em> 集
               </span>
-            </button>
-            <button
-              type='button'
-              className={`clearbtn ${clean ? 'on' : ''}`}
+            </ApexButton>
+            <ApexButton
+              tone={clean ? 'primary' : 'media'}
+              size='md'
+              iconOnly
+              pull={false}
               title={clean ? '退出清屏' : '清屏'}
               aria-label={clean ? '退出清屏' : '清屏'}
               aria-pressed={clean}
               onClick={toggleClean}
-            >
-              <svg className='icon-off' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-                <path d='M3 3l18 18' />
-                <path d='M10.6 10.6a2 2 0 0 0 2.8 2.8' />
-                <path d='M9.4 5.3A9.7 9.7 0 0 1 12 5c5 0 9 4.5 9 7 0 .9-.5 2-1.4 3.1' />
-                <path d='M6.2 6.2C4.2 7.6 3 9.5 3 12c0 2.5 4 7 9 7 1.6 0 3-.4 4.2-1' />
-              </svg>
-              <svg className='icon-on' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-                <path d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z' />
-                <circle cx='12' cy='12' r='3' />
-              </svg>
-            </button>
-            <button
-              type='button'
-              className='fsbtn'
+              icon={
+                clean ? (
+                  <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+                    <path d='M3 3l18 18' />
+                    <path d='M10.6 10.6a2 2 0 0 0 2.8 2.8' />
+                    <path d='M9.4 5.3A9.7 9.7 0 0 1 12 5c5 0 9 4.5 9 7 0 .9-.5 2-1.4 3.1' />
+                    <path d='M6.2 6.2C4.2 7.6 3 9.5 3 12c0 2.5 4 7 9 7 1.6 0 3-.4 4.2-1' />
+                  </svg>
+                ) : (
+                  <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+                    <path d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z' />
+                    <circle cx='12' cy='12' r='3' />
+                  </svg>
+                )
+              }
+            />
+            <ApexButton
+              tone={isFullscreen ? 'primary' : 'media'}
+              size='md'
+              iconOnly
+              pull={false}
               title={isFullscreen ? '退出全屏' : '全屏'}
               aria-label={isFullscreen ? '退出全屏' : '全屏'}
               aria-pressed={isFullscreen}
               onClick={toggleFullscreen}
-            >
-              {isFullscreen ? (
-                <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-                  <path d='M3 8h3a2 2 0 0 0 2-2V3' />
-                  <path d='M21 8h-3a2 2 0 0 1-2-2V3' />
-                  <path d='M3 16h3a2 2 0 0 1 2 2v3' />
-                  <path d='M21 16h-3a2 2 0 0 0-2 2v3' />
-                </svg>
-              ) : (
-                <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-                  <path d='M8 3H5a2 2 0 0 0-2 2v3' />
-                  <path d='M16 3h3a2 2 0 0 1 2 2v3' />
-                  <path d='M8 21H5a2 2 0 0 1-2-2v-3' />
-                  <path d='M16 21h3a2 2 0 0 0 2-2v-3' />
-                </svg>
-              )}
-            </button>
+              icon={
+                isFullscreen ? (
+                  <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+                    <path d='M3 8h3a2 2 0 0 0 2-2V3' />
+                    <path d='M21 8h-3a2 2 0 0 1-2-2V3' />
+                    <path d='M3 16h3a2 2 0 0 1 2 2v3' />
+                    <path d='M21 16h-3a2 2 0 0 0-2 2v3' />
+                  </svg>
+                ) : (
+                  <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+                    <path d='M8 3H5a2 2 0 0 0-2 2v3' />
+                    <path d='M16 3h3a2 2 0 0 1 2 2v3' />
+                    <path d='M8 21H5a2 2 0 0 1-2-2v-3' />
+                    <path d='M16 21h3a2 2 0 0 0 2-2v-3' />
+                  </svg>
+                )
+              }
+            />
           </div>
         </div>
       </div>
@@ -1994,10 +2061,10 @@ function DuanjuPlayClient() {
           </div>
           {detail?.desc && <button type='button' className={`reference-description ${expanded ? 'expanded' : ''}`} aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>{detail.desc}</button>}
           <div className='reference-actions'>
-            <button type='button' aria-pressed={fav} onClick={toggleFav}>{fav ? '已收藏' : '收藏'}</button>
-            <button type='button' onClick={() => setDlOpen(true)}>下载</button>
-            <button type='button' onClick={openSrcDrawer}>换源</button>
-            <button type='button' onClick={() => setDrawer('detail')}>详情</button>
+            <ApexButton tone={fav ? 'primary' : 'surface'} size='sm' pull={false} aria-pressed={fav} onClick={toggleFav}>{fav ? '已收藏' : '收藏'}</ApexButton>
+            <ApexButton tone='surface' size='sm' pull={false} onClick={() => setDlOpen(true)}>下载</ApexButton>
+            <ApexButton tone='surface' size='sm' pull={false} onClick={openSrcDrawer}>换源</ApexButton>
+            <ApexButton tone='surface' size='sm' pull={false} onClick={() => setDrawer('detail')}>详情</ApexButton>
           </div>
         </div>
       {/* 选集 */}
@@ -2006,11 +2073,20 @@ function DuanjuPlayClient() {
         <div className='dhead'>
           <span className='dtitle'>选集</span>
           <span className='dsub'>共 {total} 集</span>
-          <button className='dclose' aria-label='关闭' onClick={() => setDrawer('')}>
-            <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round'>
-              <path d='M6 6l12 12M18 6L6 18' />
-            </svg>
-          </button>
+          <ApexButton
+            tone='surface'
+            size='sm'
+            iconOnly
+            pull={false}
+            className='dclose ml-auto'
+            aria-label='关闭'
+            onClick={() => setDrawer('')}
+            icon={
+              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'>
+                <path d='M6 6l12 12M18 6L6 18' />
+              </svg>
+            }
+          />
         </div>
         <div className='dbody'>
           <div className='grpbar'>
@@ -2029,11 +2105,21 @@ function DuanjuPlayClient() {
                 );
               })}
             </div>
-            <button className='flip' title='切换排序' aria-label='切换排序' onClick={() => setEpDesc((v) => !v)}>
-              <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-                <path d='M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4' />
-              </svg>
-            </button>
+            <ApexButton
+              tone={epDesc ? 'primary' : 'surface'}
+              size='sm'
+              iconOnly
+              pull={false}
+              aria-pressed={epDesc}
+              title='切换排序'
+              aria-label='切换排序'
+              onClick={() => setEpDesc((v) => !v)}
+              icon={
+                <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+                  <path d='M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4' />
+                </svg>
+              }
+            />
           </div>
           <div className='epgrid'>
             {gridEpisodes.map((n) => (
@@ -2055,20 +2141,32 @@ function DuanjuPlayClient() {
         <div className='dhead'>
           <span className='dtitle'>换源</span>
           <span className='dsub'>{detail?.source_name || ''}</span>
-          <button
-            className='retest'
+          <ApexButton
+            tone='surface'
+            size='sm'
+            pull={false}
+            className='ml-2 !h-7 !px-2.5 !text-xs'
             onClick={() => {
               setSrcInfo({});
               void measureSources(sources);
             }}
           >
             全部重测
-          </button>
-          <button className='dclose' aria-label='关闭' onClick={() => setDrawer('')}>
-            <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round'>
-              <path d='M6 6l12 12M18 6L6 18' />
-            </svg>
-          </button>
+          </ApexButton>
+          <ApexButton
+            tone='surface'
+            size='sm'
+            iconOnly
+            pull={false}
+            className='dclose ml-auto'
+            aria-label='关闭'
+            onClick={() => setDrawer('')}
+            icon={
+              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'>
+                <path d='M6 6l12 12M18 6L6 18' />
+              </svg>
+            }
+          />
         </div>
         <div className='dbody'>
           {sources.map((s) => {
@@ -2126,11 +2224,20 @@ function DuanjuPlayClient() {
         <div className='grab' />
         <div className='dhead'>
           <span className='dtitle'>剧集详情</span>
-          <button className='dclose' aria-label='关闭' onClick={() => setDrawer('')}>
-            <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round'>
-              <path d='M6 6l12 12M18 6L6 18' />
-            </svg>
-          </button>
+          <ApexButton
+            tone='surface'
+            size='sm'
+            iconOnly
+            pull={false}
+            className='dclose ml-auto'
+            aria-label='关闭'
+            onClick={() => setDrawer('')}
+            icon={
+              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'>
+                <path d='M6 6l12 12M18 6L6 18' />
+              </svg>
+            }
+          />
         </div>
         <div className='dbody'>
           <div className='dhero'>

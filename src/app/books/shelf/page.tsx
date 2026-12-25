@@ -1,6 +1,7 @@
 'use client';
 
 import { BookmarkCheck, CircleMinus, Info } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -22,6 +23,7 @@ import MediaActionButton from '@/components/media/MediaActionButton';
 import MediaGrid from '@/components/media/MediaGrid';
 import MediaGridSkeleton from '@/components/media/MediaGridSkeleton';
 import MediaPressCard from '@/components/media/MediaPressCard';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 export default function BookShelfPage() {
   const router = useRouter();
@@ -100,6 +102,17 @@ export default function BookShelfPage() {
             icon={<BookmarkCheck className='h-7 w-7' />}
             title='书架还是空的'
             description='在详情页点「加入书架」，收藏的电子书会排到这里。'
+            action={
+              <ApexButton
+                tone='primary'
+                size='md'
+                pull={false}
+                touchExpand
+                asChild
+              >
+                <Link href='/books'>去发现书籍</Link>
+              </ApexButton>
+            }
           />
         ) : (
           <MediaGrid className='sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
@@ -165,7 +178,24 @@ export default function BookShelfPage() {
           </MediaGrid>
         )}
         {!loading && items.length > 0 && !filtered.length && (
-          <EmptyState title='没有匹配的书籍' description='试试其他书名或作者。' />
+          <EmptyState
+            title='没有匹配的书籍'
+            description='试试其他书名或作者。'
+            action={
+              <ApexButton
+                tone='surface'
+                size='md'
+                pull={false}
+                touchExpand
+                onClick={() => {
+                  setFilter('');
+                  setPage(1);
+                }}
+              >
+                清除筛选
+              </ApexButton>
+            }
+          />
         )}
         <BooksPagination
           page={currentPage}

@@ -4,6 +4,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
+import { GlassTabs } from '@/components/liquid-glass';
 import { smoothScrollBehavior } from '@/lib/motion';
 
 import MultiLevelSelector from './MultiLevelSelector';
@@ -61,7 +62,7 @@ const FilterScrollTrack: React.FC<FilterScrollTrackProps> = ({
       updateScrollCue();
       if (el.scrollWidth <= el.clientWidth + 1) return;
       const activeBtn = el.querySelector<HTMLElement>(
-        'button[aria-pressed="true"]'
+        'button[aria-pressed="true"], [role="radio"][aria-checked="true"]'
       );
       if (!activeBtn) return;
 
@@ -145,21 +146,6 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
   viewMode = 'grid',
   onViewModeChange,
 }) => {
-  // 为不同的选择器创建独立的refs和状态
-  const primaryContainerRef = useRef<HTMLDivElement>(null);
-  const primaryButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [primaryIndicatorStyle, setPrimaryIndicatorStyle] = useState<{
-    left: number;
-    width: number;
-  }>({ left: 0, width: 0 });
-
-  const secondaryContainerRef = useRef<HTMLDivElement>(null);
-  const secondaryButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [secondaryIndicatorStyle, setSecondaryIndicatorStyle] = useState<{
-    left: number;
-    width: number;
-  }>({ left: 0, width: 0 });
-
   // 电影的一级选择器选项
   const moviePrimaryOptions: SelectorOption[] = [
     { label: '全部', value: '全部' },
@@ -228,309 +214,22 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
     onMultiLevelChange?.(values);
   };
 
-  // 更新指示器位置的通用函数
-  const updateIndicatorPosition = (
-    activeIndex: number,
-    containerRef: React.RefObject<HTMLDivElement | null>,
-    buttonRefs: React.MutableRefObject<(HTMLButtonElement | null)[]>,
-    setIndicatorStyle: React.Dispatch<
-      React.SetStateAction<{ left: number; width: number }>
-    >
-  ) => {
-    if (
-      activeIndex >= 0 &&
-      buttonRefs.current[activeIndex] &&
-      containerRef.current
-    ) {
-      const timeoutId = setTimeout(() => {
-        const button = buttonRefs.current[activeIndex];
-        const container = containerRef.current;
-        if (button && container) {
-          const buttonRect = button.getBoundingClientRect();
-          const containerRect = container.getBoundingClientRect();
-
-          if (buttonRect.width > 0) {
-            setIndicatorStyle({
-              left: buttonRect.left - containerRect.left,
-              width: buttonRect.width,
-            });
-          }
-        }
-      }, 0);
-      return () => clearTimeout(timeoutId);
-    }
-  };
-
-  // 组件挂载时立即计算初始位置
-  useEffect(() => {
-    // 主选择器初始位置
-    if (type === 'movie') {
-      const activeIndex = moviePrimaryOptions.findIndex(
-        (opt) =>
-          opt.value === (primarySelection || moviePrimaryOptions[0].value)
-      );
-      updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-    } else if (type === 'tv') {
-      const activeIndex = tvPrimaryOptions.findIndex(
-        (opt) => opt.value === (primarySelection || tvPrimaryOptions[1].value)
-      );
-      updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-    } else if (type === 'anime') {
-      const activeValue =
-        primarySelection === '每日放送' && viewMode === 'schedule'
-          ? scheduleValue
-          : primarySelection || animePrimaryOptions[0].value;
-      const activeIndex = animeSelectorOptions.findIndex(
-        (opt) => opt.value === activeValue
-      );
-      updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-    } else if (type === 'show') {
-      const activeIndex = showPrimaryOptions.findIndex(
-        (opt) => opt.value === (primarySelection || showPrimaryOptions[1].value)
-      );
-      updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-    }
-
-    // 副选择器初始位置
-    let secondaryActiveIndex = -1;
-    if (type === 'movie') {
-      secondaryActiveIndex = movieSecondaryOptions.findIndex(
-        (opt) =>
-          opt.value === (secondarySelection || movieSecondaryOptions[0].value)
-      );
-    } else if (type === 'tv') {
-      secondaryActiveIndex = tvSecondaryOptions.findIndex(
-        (opt) =>
-          opt.value === (secondarySelection || tvSecondaryOptions[0].value)
-      );
-    } else if (type === 'show') {
-      secondaryActiveIndex = showSecondaryOptions.findIndex(
-        (opt) =>
-          opt.value === (secondarySelection || showSecondaryOptions[0].value)
-      );
-    }
-
-    if (secondaryActiveIndex >= 0) {
-      updateIndicatorPosition(
-        secondaryActiveIndex,
-        secondaryContainerRef,
-        secondaryButtonRefs,
-        setSecondaryIndicatorStyle
-      );
-    }
-  }, [type]); // 只在type变化时重新计算
-
-  // 监听主选择器变化
-  useEffect(() => {
-    if (type === 'movie') {
-      const activeIndex = moviePrimaryOptions.findIndex(
-        (opt) => opt.value === primarySelection
-      );
-      const cleanup = updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-      return cleanup;
-    } else if (type === 'tv') {
-      const activeIndex = tvPrimaryOptions.findIndex(
-        (opt) => opt.value === primarySelection
-      );
-      const cleanup = updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-      return cleanup;
-    } else if (type === 'anime') {
-      const activeValue =
-        primarySelection === '每日放送' && viewMode === 'schedule'
-          ? scheduleValue
-          : primarySelection;
-      const activeIndex = animeSelectorOptions.findIndex(
-        (opt) => opt.value === activeValue
-      );
-      const cleanup = updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-      return cleanup;
-    } else if (type === 'show') {
-      const activeIndex = showPrimaryOptions.findIndex(
-        (opt) => opt.value === primarySelection
-      );
-      const cleanup = updateIndicatorPosition(
-        activeIndex,
-        primaryContainerRef,
-        primaryButtonRefs,
-        setPrimaryIndicatorStyle
-      );
-      return cleanup;
-    }
-  }, [primarySelection, viewMode]);
-
-  // 监听副选择器变化
-  useEffect(() => {
-    let activeIndex = -1;
-    let options: SelectorOption[] = [];
-
-    if (type === 'movie') {
-      activeIndex = movieSecondaryOptions.findIndex(
-        (opt) => opt.value === secondarySelection
-      );
-      options = movieSecondaryOptions;
-    } else if (type === 'tv') {
-      activeIndex = tvSecondaryOptions.findIndex(
-        (opt) => opt.value === secondarySelection
-      );
-      options = tvSecondaryOptions;
-    } else if (type === 'show') {
-      activeIndex = showSecondaryOptions.findIndex(
-        (opt) => opt.value === secondarySelection
-      );
-      options = showSecondaryOptions;
-    }
-
-    if (options.length > 0) {
-      const cleanup = updateIndicatorPosition(
-        activeIndex,
-        secondaryContainerRef,
-        secondaryButtonRefs,
-        setSecondaryIndicatorStyle
-      );
-      return cleanup;
-    }
-  }, [secondarySelection]);
-
-  // 视口或侧边栏宽度变化时同步更新胶囊指示器位置
-  useEffect(() => {
-    const syncIndicators = () => {
-      if (type === 'movie') {
-        const pIdx = moviePrimaryOptions.findIndex(
-          (opt) => opt.value === (primarySelection || moviePrimaryOptions[0].value)
-        );
-        updateIndicatorPosition(pIdx, primaryContainerRef, primaryButtonRefs, setPrimaryIndicatorStyle);
-        const sIdx = movieSecondaryOptions.findIndex(
-          (opt) => opt.value === (secondarySelection || movieSecondaryOptions[0].value)
-        );
-        if (sIdx >= 0) updateIndicatorPosition(sIdx, secondaryContainerRef, secondaryButtonRefs, setSecondaryIndicatorStyle);
-      } else if (type === 'tv') {
-        const pIdx = tvPrimaryOptions.findIndex(
-          (opt) => opt.value === (primarySelection || tvPrimaryOptions[1].value)
-        );
-        updateIndicatorPosition(pIdx, primaryContainerRef, primaryButtonRefs, setPrimaryIndicatorStyle);
-        const sIdx = tvSecondaryOptions.findIndex(
-          (opt) => opt.value === (secondarySelection || tvSecondaryOptions[0].value)
-        );
-        if (sIdx >= 0) updateIndicatorPosition(sIdx, secondaryContainerRef, secondaryButtonRefs, setSecondaryIndicatorStyle);
-      } else if (type === 'anime') {
-        const activeValue =
-          primarySelection === '每日放送' && viewMode === 'schedule'
-            ? scheduleValue
-            : primarySelection || animePrimaryOptions[0].value;
-        const pIdx = animeSelectorOptions.findIndex((opt) => opt.value === activeValue);
-        updateIndicatorPosition(pIdx, primaryContainerRef, primaryButtonRefs, setPrimaryIndicatorStyle);
-      } else if (type === 'show') {
-        const pIdx = showPrimaryOptions.findIndex(
-          (opt) => opt.value === (primarySelection || showPrimaryOptions[1].value)
-        );
-        updateIndicatorPosition(pIdx, primaryContainerRef, primaryButtonRefs, setPrimaryIndicatorStyle);
-        const sIdx = showSecondaryOptions.findIndex(
-          (opt) => opt.value === (secondarySelection || showSecondaryOptions[0].value)
-        );
-        if (sIdx >= 0) updateIndicatorPosition(sIdx, secondaryContainerRef, secondaryButtonRefs, setSecondaryIndicatorStyle);
-      }
-    };
-
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(syncIndicators);
-    if (primaryContainerRef.current) observer?.observe(primaryContainerRef.current);
-    if (secondaryContainerRef.current) observer?.observe(secondaryContainerRef.current);
-    window.addEventListener('resize', syncIndicators);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', syncIndicators);
-    };
-  }, [type, primarySelection, secondarySelection, viewMode]);
-
-  // 渲染胶囊式选择器
+  // 渲染液态玻璃分页选择器
   const renderCapsuleSelector = (
     options: SelectorOption[],
     activeValue: string | undefined,
     onChange: (value: string) => void,
-    isPrimary = false
-  ) => {
-    const containerRef = isPrimary
-      ? primaryContainerRef
-      : secondaryContainerRef;
-    const buttonRefs = isPrimary ? primaryButtonRefs : secondaryButtonRefs;
-    const indicatorStyle = isPrimary
-      ? primaryIndicatorStyle
-      : secondaryIndicatorStyle;
-
-    return (
-      <div
-        ref={containerRef}
-        className='relative inline-flex rounded-xl border border-apex-line bg-apex-soft p-1'
-      >
-        {/* 滑动的高对比度背景指示器 */}
-        {indicatorStyle.width > 0 && (
-          <div
-            className='absolute left-0 top-1 bottom-1 rounded-lg border border-apex-accent/25 bg-apex-surface shadow-sm transition-[transform,width] duration-[240ms] ease-[cubic-bezier(.16,1,.3,1)]'
-            style={{
-              transform: `translateX(${indicatorStyle.left}px)`,
-              width: `${indicatorStyle.width}px`,
-            }}
-          />
-        )}
-
-        {options.map((option, index) => {
-          const isActive = activeValue === option.value;
-          return (
-            <button
-              type='button'
-              key={option.value}
-              ref={(el) => {
-                buttonRefs.current[index] = el;
-              }}
-              onClick={() => onChange(option.value)}
-              aria-pressed={isActive}
-              className={`relative z-10 min-h-[36px] px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm rounded-lg transition-colors duration-150 whitespace-nowrap ${
-                isActive
-                  ? 'font-semibold text-apex-accent cursor-default'
-                  : 'font-medium text-apex-muted-on-soft hover:text-apex-text cursor-pointer'
-              }`}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
+    ariaLabel: string
+  ) => (
+    <GlassTabs
+      size='sm'
+      aria-label={ariaLabel}
+      value={activeValue ?? options[0]?.value ?? ''}
+      onValueChange={onChange}
+      options={options}
+      className='shrink-0'
+    />
+  );
 
   return (
     <div className='f1-filter-rows'>
@@ -545,7 +244,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                 moviePrimaryOptions,
                 primarySelection || moviePrimaryOptions[0].value,
                 onPrimaryChange,
-                true
+                '电影分类'
               )}
             </FilterScrollTrack>
           </div>
@@ -559,7 +258,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                   movieSecondaryOptions,
                   secondarySelection || movieSecondaryOptions[0].value,
                   onSecondaryChange,
-                  false
+                  '电影地区'
                 )}
               </FilterScrollTrack>
             </div>
@@ -590,7 +289,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                 tvPrimaryOptions,
                 primarySelection || tvPrimaryOptions[1].value,
                 onPrimaryChange,
-                true
+                '电视剧分类'
               )}
             </FilterScrollTrack>
           </div>
@@ -604,7 +303,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                   tvSecondaryOptions,
                   secondarySelection || tvSecondaryOptions[0].value,
                   onSecondaryChange,
-                  false
+                  '电视剧类型'
                 )}
               </FilterScrollTrack>
             </div>
@@ -650,7 +349,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                   onPrimaryChange(value);
                   onViewModeChange?.('grid');
                 },
-                true
+                '动漫分类'
               )}
             </FilterScrollTrack>
           </div>
@@ -699,7 +398,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                 showPrimaryOptions,
                 primarySelection || showPrimaryOptions[1].value,
                 onPrimaryChange,
-                true
+                '综艺分类'
               )}
             </FilterScrollTrack>
           </div>
@@ -713,7 +412,7 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
                   showSecondaryOptions,
                   secondarySelection || showSecondaryOptions[0].value,
                   onSecondaryChange,
-                  false
+                  '综艺类型'
                 )}
               </FilterScrollTrack>
             </div>

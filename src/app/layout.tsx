@@ -428,6 +428,7 @@ export default async function RootLayout({
       lang='zh-CN'
       data-moontvplus='1'
       data-loading-style={loadingStyle}
+      data-navigation-layout='top'
       suppressHydrationWarning
     >
       <head>

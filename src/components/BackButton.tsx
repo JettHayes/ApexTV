@@ -3,6 +3,8 @@
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
+import { ApexButton, type ApexButtonTone } from '@/components/ui/ApexButton';
+
 const visitedPaths: string[] = [];
 let navigationIndex = -1;
 let listening = false;
@@ -34,7 +36,13 @@ export function recordNavigation(path: string) {
   navigationIndex = visitedPaths.length - 1;
 }
 
-export function BackButton() {
+export function BackButton({
+  tone = 'surface',
+  className = '',
+}: {
+  tone?: ApexButtonTone;
+  className?: string;
+} = {}) {
   const router = useRouter();
   const goBack = () => {
     let sameOrigin = false;
@@ -43,8 +51,15 @@ export function BackButton() {
     else router.push('/');
   };
   return (
-    <button type='button' onClick={goBack} className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-gray-200/50 dark:hover:bg-gray-700/50 active:scale-95 transition-[background-color,transform] duration-150' aria-label='返回'>
-      <ArrowLeft className='h-5 w-5' />
-    </button>
+    <ApexButton
+      tone={tone}
+      size='md'
+      iconOnly
+      pull={false}
+      onClick={goBack}
+      icon={<ArrowLeft aria-hidden='true' />}
+      className={className}
+      aria-label='返回'
+    />
   );
 }

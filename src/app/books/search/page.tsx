@@ -40,7 +40,6 @@ import EmptyState from '@/components/media/EmptyState';
 import {
   LIBRARY_FIELD,
   LIBRARY_FOCUS,
-  LIBRARY_GHOST_BUTTON,
   LIBRARY_MUTED,
   LIBRARY_PANEL,
   LIBRARY_SERIF,
@@ -595,20 +594,20 @@ export default function BooksSearchPage() {
             </div>
           </div>
         </details>
-        <div className='mt-3 flex flex-wrap items-center gap-x-4 gap-y-2'>
+        <div className='mt-3 flex flex-wrap items-center gap-2'>
           <span className={cn('text-xs', LIBRARY_MUTED)}>试试</span>
           {QUICK_SEARCHES.map((keyword) => (
-            <button
-              type='button'
+            <ApexButton
               key={keyword}
+              tone='surface'
+              size='sm'
+              pull={false}
+              touchExpand
               onClick={() => submit(keyword)}
-              className={cn(
-                LIBRARY_GHOST_BUTTON,
-                'min-h-10 border-transparent px-2 text-xs'
-              )}
+              className='text-xs'
             >
               {keyword}
-            </button>
+            </ApexButton>
           ))}
         </div>
         {sourceError && (
@@ -771,31 +770,36 @@ export default function BooksSearchPage() {
               </h2>
               {!loading && (
                 <div className='flex flex-wrap gap-2'>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    touchExpand
                     onClick={() =>
                       void beginSearch(view.keyword, view.scope, {
                         force: true,
                       })
                     }
-                    className={LIBRARY_GHOST_BUTTON}
                   >
                     重新搜索
-                  </button>
+                  </ApexButton>
                   {view.status === 'complete' && view.mode === 'quick' && (
-                    <button
-                      type='button'
+                    <ApexButton
+                      tone='surface'
+                      size='md'
+                      pull={false}
+                      touchExpand
+                      icon={<ArrowDown aria-hidden='true' />}
+                      iconPosition='start'
                       onClick={() =>
                         void beginSearch(view.keyword, view.scope, {
                           deep: true,
                           force: true,
                         })
                       }
-                      className={LIBRARY_GHOST_BUTTON}
                     >
-                      <ArrowDown className='h-4 w-4' />
                       深入搜索
-                    </button>
+                    </ApexButton>
                   )}
                 </div>
               )}

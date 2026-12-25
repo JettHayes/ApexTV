@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { M3U8DownloadTask, M3U8SegmentLogStatus } from '@/lib/m3u8-downloader';
 
 import { useDownload } from '@/contexts/DownloadContext';
@@ -211,73 +212,99 @@ export function DownloadPanel() {
 
                   {/* 错误信息 */}
                   {task.errorNum > 0 && (
-                    <div className='mb-3 flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-400/30 dark:bg-rose-400/10'>
+                    <div className='mb-3 flex items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-400/30 dark:bg-rose-400/10'>
                       <div className='text-xs text-rose-600 dark:text-rose-300' role='alert'>
                         {task.errorNum} 个片段下载失败
                       </div>
-                      <button
+                      <ApexButton
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={() => retryFailedSegments(task.id)}
-                        className='cursor-pointer text-xs text-sky-600 underline transition-colors hover:text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:text-sky-300 dark:hover:text-sky-200'
                       >
                         重试失败片段
-                      </button>
+                      </ApexButton>
                     </div>
                   )}
 
                   {/* 操作按钮 */}
                   <div className='flex flex-wrap items-center gap-2'>
-                    <button
+                    <ApexButton
+                      tone='surface'
+                      size='sm'
+                      pull={false}
+                      icon={
+                        <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M9 17v-6m4 6V7m4 10v-3M5 19h14M5 5h14' />
+                        </svg>
+                      }
+                      iconPosition='start'
                       onClick={() => {
                         setLogTaskId(task.id);
                         setLogFilter('all');
                       }}
-                      className='flex cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors duration-200 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     >
-                      <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M9 17v-6m4 6V7m4 10v-3M5 19h14M5 5h14' />
-                      </svg>
-                      查看日志
-                      {task.segmentLogs.length > 0 && (
-                        <span className='rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-700 dark:bg-slate-700 dark:text-slate-200'>
-                          {task.segmentLogs.length}
-                        </span>
-                      )}
-                    </button>
+                      <span className='inline-flex items-center gap-1.5'>
+                        <span>查看日志</span>
+                        {task.segmentLogs.length > 0 && (
+                          <span className='rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-700 dark:bg-slate-700 dark:text-slate-200'>
+                            {task.segmentLogs.length}
+                          </span>
+                        )}
+                      </span>
+                    </ApexButton>
 
                     {task.status === 'downloading' && (
-                      <button
+                      <ApexButton
+                        tone='primary'
+                        size='sm'
+                        pull={false}
+                        icon={
+                          <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M10 9v6m4-6v6' />
+                          </svg>
+                        }
+                        iconPosition='start'
                         onClick={() => pauseTask(task.id)}
-                        className='flex cursor-pointer items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-400'
+                        className='!bg-amber-500 !text-white !border-amber-500/30'
                       >
-                        <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M10 9v6m4-6v6' />
-                        </svg>
                         暂停
-                      </button>
+                      </ApexButton>
                     )}
 
                     {(task.status === 'pause' || task.status === 'ready' || task.status === 'error') && (
-                      <button
+                      <ApexButton
+                        tone='primary'
+                        size='sm'
+                        pull={false}
+                        icon={
+                          <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z' />
+                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M21 12a9 9 0 11-18 0 9 9 0 0118 0z' />
+                          </svg>
+                        }
+                        iconPosition='start'
                         onClick={() => startTask(task.id)}
-                        className='flex cursor-pointer items-center gap-1 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-400'
                       >
-                        <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z' />
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M21 12a9 9 0 11-18 0 9 9 0 0118 0z' />
-                        </svg>
                         {task.status === 'error' ? '重试' : '开始'}
-                      </button>
+                      </ApexButton>
                     )}
 
-                    <button
+                    <ApexButton
+                      tone='primary'
+                      size='sm'
+                      pull={false}
+                      icon={
+                        <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16' />
+                        </svg>
+                      }
+                      iconPosition='start'
                       onClick={() => cancelTask(task.id)}
-                      className='flex cursor-pointer items-center gap-1 rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-400'
+                      className='!bg-rose-500 !text-white !border-rose-500/30'
                     >
-                      <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16' />
-                      </svg>
                       删除
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
               );
@@ -341,17 +368,15 @@ export function DownloadPanel() {
 
               <div className='mt-4 flex flex-wrap gap-2'>
                 {(['all', 'downloading', 'success', 'retry', 'timeout', 'error', 'aborted'] as Array<'all' | M3U8SegmentLogStatus>).map((filter) => (
-                  <button
+                  <ApexButton
                     key={filter}
+                    tone={logFilter === filter ? 'primary' : 'surface'}
+                    size='sm'
+                    pull={false}
                     onClick={() => setLogFilter(filter)}
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-sky-500 ${
-                      logFilter === filter
-                        ? 'border-sky-500 bg-sky-500 text-white'
-                        : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
                   >
                     {filter === 'all' ? '全部' : getLogStatusText(filter)}
-                  </button>
+                  </ApexButton>
                 ))}
               </div>
             </div>

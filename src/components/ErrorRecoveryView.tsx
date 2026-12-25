@@ -4,6 +4,7 @@ import { Home } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { reportAppError } from '@/lib/app-error';
 
 import ErrorNotice from './ErrorNotice';
@@ -32,16 +33,30 @@ export default function ErrorRecoveryView({
         <h1>{title}</h1>
         <ErrorNotice error={error} context={context} onRetry={reset} />
         {hardHome ? (
-          // eslint-disable-next-line @next/next/no-html-link-for-pages
-          <a href='/' className='apex-error-home'>
-            <Home size={17} aria-hidden='true' />
-            返回首页
-          </a>
+          <ApexButton
+            asChild
+            tone='surface'
+            size='md'
+            pull={false}
+            icon={<Home size={17} aria-hidden='true' />}
+            iconPosition='start'
+            className='apex-error-home'
+          >
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href='/'>返回首页</a>
+          </ApexButton>
         ) : (
-          <Link href='/' className='apex-error-home'>
-            <Home size={17} aria-hidden='true' />
-            返回首页
-          </Link>
+          <ApexButton
+            asChild
+            tone='surface'
+            size='md'
+            pull={false}
+            icon={<Home size={17} aria-hidden='true' />}
+            iconPosition='start'
+            className='apex-error-home'
+          >
+            <Link href='/'>返回首页</Link>
+          </ApexButton>
         )}
       </div>
     </main>

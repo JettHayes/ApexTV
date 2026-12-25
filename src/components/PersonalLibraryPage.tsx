@@ -263,9 +263,11 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
         {activeList && current.id === 'favorites' && (
           <div className='my-active-list'>
             <h2>{activeList.name}</h2>
-            <button
+            <ApexButton
               type='button'
-              className='my-text-button'
+              tone='surface'
+              size='sm'
+              pull={false}
               onClick={() => {
                 setListName(activeList.name);
                 setShowListForm(false);
@@ -278,10 +280,13 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
               }}
             >
               重命名
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
-              className='my-text-button my-danger'
+              tone='surface'
+              size='sm'
+              pull={false}
+              className='text-apex-error'
               onClick={() =>
                 setConfirm({
                   title: '删除这个片单？',
@@ -291,7 +296,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
               }
             >
               删除片单
-            </button>
+            </ApexButton>
           </div>
         )}
         {current.id === 'watch-later' && (
@@ -371,9 +376,12 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
             {current.id === 'history' ? '按最近观看排序' : '按最近保存排序'}
           </span>
           {items.length > 0 && !list && current.id !== 'watch-later' && (
-            <button
+            <ApexButton
               type='button'
-              className='my-text-button my-danger'
+              tone='surface'
+              size='sm'
+              pull={false}
+              className='max-[479px]:ml-auto text-apex-error'
               disabled={busy}
               onClick={() =>
                 setConfirm({
@@ -393,7 +401,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
               }
             >
               清空{current.id === 'history' ? '记录' : '收藏'}
-            </button>
+            </ApexButton>
           )}
         </div>
         {error && (
@@ -619,27 +627,33 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
         )}
         {totalPages > 1 && (
           <nav className='my-pagination' aria-label='个人内容分页'>
-            <button
+            <ApexButton
               type='button'
-              className='my-button'
+              tone='surface'
+              size='md'
+              pull={false}
               disabled={safePage === 1}
+              icon={<ChevronLeft aria-hidden='true' />}
+              iconPosition='start'
               onClick={() => setPage(safePage - 1)}
             >
-              <ChevronLeft size={16} />
               上一页
-            </button>
+            </ApexButton>
             <span>
               {safePage} / {totalPages}
             </span>
-            <button
+            <ApexButton
               type='button'
-              className='my-button'
+              tone='surface'
+              size='md'
+              pull={false}
               disabled={safePage === totalPages}
+              icon={<ChevronRight aria-hidden='true' />}
+              iconPosition='end'
               onClick={() => setPage(safePage + 1)}
             >
               下一页
-              <ChevronRight size={16} />
-            </button>
+            </ApexButton>
           </nav>
         )}
         <p className='my-storage-note'>

@@ -9,7 +9,6 @@ import { cn } from '@/lib/cn';
 import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import {
   LIBRARY_FOCUS,
-  LIBRARY_ICON_BUTTON_GHOST,
   LIBRARY_MUTED,
   LIBRARY_PAGE,
   LIBRARY_SERIF,
@@ -17,6 +16,7 @@ import {
   SPINE_TAB_IDLE,
 } from '@/components/media/library';
 import PageLayout from '@/components/PageLayout';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 export interface MediaShellTab {
   href: string;
@@ -98,13 +98,19 @@ export default function MediaShell({
             }
           >
             {backHref ? (
-              <Link
-                href={backHref}
-                aria-label='返回'
-                className={cn(LIBRARY_ICON_BUTTON_GHOST, LIBRARY_FOCUS)}
+              <ApexButton
+                tone='surface'
+                size='md'
+                iconOnly
+                pull={false}
+                touchExpand
+                asChild
+                className='h-10 w-10'
               >
-                <ChevronLeft className='h-5 w-5' />
-              </Link>
+                <Link href={backHref} aria-label='返回'>
+                  <ChevronLeft className='h-5 w-5' aria-hidden='true' />
+                </Link>
+              </ApexButton>
             ) : isReader ? (
               <Link
                 href='/'

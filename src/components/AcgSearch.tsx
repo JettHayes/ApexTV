@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import CapsuleSwitch from '@/components/CapsuleSwitch';
 import OpenListSourceSelect from '@/components/OpenListSourceSelect';
 import Toast, { ToastProps } from '@/components/Toast';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface AcgSearchItem {
   title: string;
@@ -628,65 +629,80 @@ export default function AcgSearch({
 
               {/* 操作按钮 */}
               <div className='flex flex-wrap items-center gap-2'>
-                <button
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='sm'
+                  pull={false}
                   onClick={() => handleOpenDownloadDialog(item, index)}
                   disabled={downloadingId === itemId}
-                  className='flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-green-600 text-white text-sm hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
                   title='存到私人影库'
+                  icon={
+                    downloadingId === itemId ? (
+                      <Loader2 aria-hidden='true' className='animate-spin' />
+                    ) : (
+                      <Download aria-hidden='true' />
+                    )
+                  }
+                  iconPosition='start'
                 >
-                  {downloadingId === itemId ? (
-                    <>
-                      <Loader2 className='h-4 w-4 animate-spin' />
-                      <span>下载中...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className='h-4 w-4' />
-                      <span>存到私人影库</span>
-                    </>
-                  )}
-                </button>
-                <button
+                  {downloadingId === itemId ? '下载中...' : '存到私人影库'}
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() => handleCheckHealth(item, index)}
                   disabled={!item.torrentUrl || isHealthChecking}
-                  className='flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-sky-600 text-white text-sm hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
                   title='Tracker 测活（全站并发上限可由 MAGNET_HEALTH_MAX_CONCURRENT 配置）'
+                  icon={
+                    isHealthChecking ? (
+                      <Loader2 aria-hidden='true' className='animate-spin' />
+                    ) : (
+                      <Activity aria-hidden='true' />
+                    )
+                  }
+                  iconPosition='start'
                 >
-                  {isHealthChecking ? (
-                    <>
-                      <Loader2 className='h-4 w-4 animate-spin' />
-                      <span>测活中...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Activity className='h-4 w-4' />
-                      <span>{health ? '重新测活' : '测活'}</span>
-                    </>
-                  )}
-                </button>
-                <button
+                  {isHealthChecking ? '测活中...' : health ? '重新测活' : '测活'}
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() => handleCopyMagnet(item, index)}
                   disabled={(!item.torrentUrl && !item.link) || copyingId === itemId}
-                  className='flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-gray-200 text-gray-700 text-sm hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
                   title='复制磁链'
+                  icon={
+                    copyingId === itemId ? (
+                      <Loader2 aria-hidden='true' className='animate-spin' />
+                    ) : (
+                      <Copy aria-hidden='true' />
+                    )
+                  }
+                  iconPosition='start'
                 >
-                  {copyingId === itemId ? (
-                    <Loader2 className='h-4 w-4 animate-spin' />
-                  ) : (
-                    <Copy className='h-4 w-4' />
-                  )}
-                  <span>复制磁链</span>
-                </button>
-                <a
-                  href={item.link || item.torrentUrl || '#'}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-gray-200 text-gray-700 text-sm hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors'
-                  title='查看详情'
+                  复制磁链
+                </ApexButton>
+                <ApexButton
+                  asChild
+                  tone='surface'
+                  size='sm'
+                  pull={false}
+                  icon={<ExternalLink aria-hidden='true' />}
+                  iconPosition='start'
                 >
-                  <ExternalLink className='h-4 w-4' />
-                  <span>详情</span>
-                </a>
+                  <a
+                    href={item.link || item.torrentUrl || '#'}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    title='查看详情'
+                  >
+                    详情
+                  </a>
+                </ApexButton>
               </div>
             </div>
             );
@@ -755,7 +771,11 @@ export default function AcgSearch({
                 可选；最终保存到「该目录/资源名称」
               </p>
               <div className='mt-4 flex gap-2 justify-end'>
-                <button
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
                   onClick={() => {
                     setShowNameDialog(false);
                     setSelectedItem(null);
@@ -764,17 +784,19 @@ export default function AcgSearch({
                     setDownloadSource('');
                     setDownloadPath('');
                   }}
-                  className='px-4 py-2 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors'
                 >
                   取消
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
                   onClick={handleConfirmDownload}
                   disabled={!customName.trim()}
-                  className='px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
                 >
                   确定
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>

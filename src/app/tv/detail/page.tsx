@@ -422,14 +422,18 @@ function TVDetailClient() {
             )}
           </div>
           <div className='min-w-0 py-2'>
-            <button
+            <ApexButton
               type='button'
+              tone='surface'
+              size='md'
+              pull={false}
               onClick={() => router.back()}
-              className='f1-tv-detail-back tv-focusable mb-6 flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-3 text-xl font-bold outline-none'
+              icon={<ArrowLeft className='h-6 w-6' aria-hidden='true' />}
+              iconPosition='start'
+              className='f1-tv-detail-back tv-focusable mb-6 !h-auto rounded-2xl'
             >
-              <ArrowLeft className='h-6 w-6' aria-hidden='true' />
               返回
-            </button>
+            </ApexButton>
             <h1 className='break-words text-6xl font-black tracking-tight text-white'>
               {detail.title}
             </h1>
@@ -496,45 +500,48 @@ function TVDetailClient() {
               const active =
                 detail.source === item.source && detail.id === item.id;
               return (
-                <button
+                <ApexButton
                   key={`${item.source}-${item.id}`}
                   type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
                   data-selected={active}
                   aria-pressed={active}
                   onClick={() => play(item)}
-                  className={`tv-focusable flex min-w-[210px] cursor-pointer flex-col items-start justify-center gap-1 whitespace-nowrap rounded-2xl px-6 py-4 text-left text-2xl font-bold outline-none ${
-                    active
-                      ? 'bg-apex-selected text-apex-accent'
-                      : 'bg-white/10 text-slate-200'
+                  className={`tv-focusable !h-auto min-w-[210px] justify-start whitespace-nowrap rounded-2xl px-6 py-4 text-left text-2xl font-bold outline-none ${
+                    active ? 'bg-apex-selected text-apex-accent' : ''
                   }`}
                 >
-                  <span className='flex items-center gap-2'>
-                    <Server className='h-6 w-6 shrink-0' aria-hidden='true' /> #{index + 1}{' '}
-                    {item.source_name || item.source}
-                    {active && (
-                      <span className='f1-tv-selected-pill rounded-full px-2 py-0.5 text-xs font-bold'>
-                        当前源
+                  <span className='flex flex-col items-start gap-1'>
+                    <span className='flex items-center gap-2'>
+                      <Server className='h-6 w-6 shrink-0' aria-hidden='true' /> #{index + 1}{' '}
+                      {item.source_name || item.source}
+                      {active && (
+                        <span className='f1-tv-selected-pill rounded-full px-2 py-0.5 text-xs font-bold'>
+                          当前源
+                        </span>
+                      )}
+                    </span>
+                    {info && (
+                      <span
+                        className={`text-base font-bold ${
+                          info.status === 'ok'
+                            ? "text-apex-accent-on-soft"
+                            : info.status === 'testing'
+                            ? 'text-amber-200'
+                            : 'text-red-200'
+                        }`}
+                      >
+                        {info.status === 'ok'
+                          ? `${info.quality} · ${info.loadSpeed}`
+                          : info.status === 'testing'
+                          ? '测速中...'
+                          : '测试失败'}
                       </span>
                     )}
                   </span>
-                  {info && (
-                    <span
-                      className={`text-base font-bold ${
-                        info.status === 'ok'
-                          ? "text-apex-accent-on-soft"
-                          : info.status === 'testing'
-                          ? 'text-amber-200'
-                          : 'text-red-200'
-                      }`}
-                    >
-                      {info.status === 'ok'
-                        ? `${info.quality} · ${info.loadSpeed}`
-                        : info.status === 'testing'
-                        ? '测速中...'
-                        : '测试失败'}
-                    </span>
-                  )}
-                </button>
+                </ApexButton>
               );
             })}
           </div>

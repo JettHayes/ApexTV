@@ -4,6 +4,7 @@ import { AlertTriangle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 
 interface HttpWarningDialogProps {
@@ -151,21 +152,25 @@ export default function HttpWarningDialog({ onClose }: HttpWarningDialogProps) {
 
           {/* 按钮组 */}
           <div className='mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:gap-3'>
-            <button
-              type='button'
+            <ApexButton
+              tone='surface'
+              size='md'
+              pull={false}
               onClick={handleDontShowAgain}
-              className='min-h-[44px] flex-1 rounded-full border border-[var(--glass-border-strong)] bg-[var(--glass-inner-bg)] px-4 py-2 text-sm font-semibold text-apex-text transition-colors hover:bg-[var(--glass-hover-row)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent focus-visible:ring-offset-2'
+              className='min-h-[44px] flex-1'
             >
               不再提示
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               ref={primaryButtonRef}
-              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={handleClose}
-              className='min-h-[44px] flex-1 rounded-full bg-apex-action px-4 py-2 text-sm font-semibold text-apex-action-ink transition-colors hover:bg-apex-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent focus-visible:ring-offset-2'
+              className='min-h-[44px] flex-1'
             >
               我知道了
-            </button>
+            </ApexButton>
           </div>
         </div>
       </div>

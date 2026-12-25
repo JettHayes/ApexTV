@@ -13,6 +13,7 @@ import {
   subscribeToDataUpdates,
 } from '@/lib/db.client';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
 
 interface FavoriteItem {
@@ -148,12 +149,15 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
           </div>
           <div className='flex items-center gap-2'>
             {favoriteItems.length > 0 && (
-              <button
+              <ApexButton
+                tone='surface'
+                size='sm'
+                pull={false}
                 onClick={() => setShowConfirmDialog(true)}
-                className='text-xs text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition-colors'
+                className='!text-red-600 dark:!text-red-400'
               >
                 清空全部
-              </button>
+              </ApexButton>
             )}
             <button
               onClick={onClose}
@@ -224,18 +228,24 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
 
               {/* 按钮组 */}
               <div className="flex gap-3 mt-6">
-                <button
+                <ApexButton
+                  tone="surface"
+                  size="md"
+                  pull={false}
                   onClick={() => setShowConfirmDialog(false)}
-                  className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
+                  className="flex-1"
                 >
                   取消
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  tone="primary"
+                  size="md"
+                  pull={false}
                   onClick={handleClearAll}
-                  className="flex-1 px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
+                  className="flex-1 !bg-red-600 !text-white !border-red-600/30"
                 >
                   确定清空
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>

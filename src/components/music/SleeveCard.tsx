@@ -7,6 +7,8 @@ import { cn } from '@/lib/cn';
 import { subscribeRankingCover } from '@/lib/music/ranking-covers.client';
 import type { MusicSource } from '@/lib/music/types';
 
+import { ApexButton } from '@/components/ui/ApexButton';
+
 /** 榜单有封面时展示原图，缺图或加载失败时使用编号唱片套。 */
 export default function SleeveCard({
   rank,
@@ -104,7 +106,18 @@ export default function SleeveCard({
           {!src && <span className='f1-album-fallback' aria-hidden><Disc3 strokeWidth={.8} /></span>}
           <span className='f1-album-rank'>{rankLabel}</span>
           {top && <span className='f1-album-source'>{top}</span>}
-          <span className='f1-album-play' aria-hidden><Play size={22} fill='currentColor' /></span>
+          <ApexButton
+            asChild
+            tone='media'
+            size='md'
+            iconOnly
+            aria-hidden='true'
+            className='f1-album-play bg-[var(--glass-media-bg)]! text-[var(--ptv-media-text)]! [background-image:var(--glass-media-glow)]! hover:bg-[var(--glass-media-hover-bg)]!'
+          >
+            <span>
+              <Play size={20} fill='currentColor' aria-hidden='true' />
+            </span>
+          </ApexButton>
       </span>
       <span className='f1-album-caption'><span className='f1-album-title'>{name}</span>{meta && <span className='f1-album-meta'>{meta}</span>}</span>
     </button>

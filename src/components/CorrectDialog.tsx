@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { usePresence } from '@/hooks/usePresence';
 import { getTMDBImageUrl } from '@/lib/tmdb.search';
 import { processImageUrl } from '@/lib/utils';
@@ -437,14 +438,19 @@ export default function CorrectDialog({
                 placeholder='输入搜索关键词'
                 className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent"
               />
-              <button
+              <ApexButton
+                tone='primary'
+                size='md'
+                pull={false}
+                icon={<Search size={18} aria-hidden='true' />}
+                iconPosition='start'
                 onClick={handleSearch}
                 disabled={searching}
-                className='px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2'
+                className='max-sm:!w-10 max-sm:!px-0 max-sm:!gap-0'
+                aria-label={searching ? '搜索中' : '搜索'}
               >
-                <Search size={20} />
                 <span className='hidden sm:inline'>{searching ? '搜索中...' : '搜索'}</span>
-              </button>
+              </ApexButton>
             </div>
             {error && (
               <p className='mt-2 text-sm text-red-600 dark:text-red-400'>{error}</p>
@@ -458,13 +464,14 @@ export default function CorrectDialog({
             // 手动输入界面
             <div>
               <div className='mb-4 flex items-center gap-2'>
-                <button
+                <ApexButton
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={handleBackToSearch}
-                  className='text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-1'
                 >
-                  <span>←</span>
-                  <span>返回搜索</span>
-                </button>
+                  ← 返回搜索
+                </ApexButton>
               </div>
 
               <div className='space-y-4'>
@@ -636,26 +643,30 @@ export default function CorrectDialog({
                 )}
 
                 {/* 提交按钮 */}
-                <button
+                <ApexButton
+                  tone='primary'
+                  size='md'
+                  pull={false}
                   onClick={handleManualSubmit}
                   disabled={correcting}
-                  className='w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed'
+                  className='w-full'
                 >
                   {correcting ? '提交中...' : '提交纠错'}
-                </button>
+                </ApexButton>
               </div>
             </div>
           ) : showSeasonSelection ? (
             // 季度选择界面
             <div>
               <div className='mb-4 flex items-center gap-2'>
-                <button
+                <ApexButton
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={handleBackToResults}
-                  className='text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-1'
                 >
-                  <span>←</span>
-                  <span>返回搜索结果</span>
-                </button>
+                  ← 返回搜索结果
+                </ApexButton>
               </div>
 
               {selectedResult && (
@@ -717,13 +728,15 @@ export default function CorrectDialog({
 
                       {/* 选择按钮 */}
                       <div className='flex-shrink-0 flex items-center'>
-                        <button
+                        <ApexButton
+                          tone='primary'
+                          size='sm'
+                          pull={false}
                           onClick={() => handleSelectSeason(season)}
                           disabled={correcting}
-                          className='px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed'
                         >
                           {correcting ? '处理中...' : '选择'}
-                        </button>
+                        </ApexButton>
                       </div>
                     </div>
                   ))}
@@ -740,12 +753,14 @@ export default function CorrectDialog({
               {/* 手动纠错入口 */}
               {!searching && (
                 <div className='mt-6 pt-4 border-t border-gray-200 dark:border-gray-700 text-center'>
-                  <button
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={handleShowManualInput}
-                    className='text-xs text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors'
                   >
                     搜不到影片？手动纠错
-                  </button>
+                  </ApexButton>
                 </div>
               )}
             </>
@@ -794,13 +809,15 @@ export default function CorrectDialog({
 
                     {/* 选择按钮 */}
                     <div className='flex-shrink-0 flex items-center'>
-                      <button
+                      <ApexButton
+                        tone='primary'
+                        size='sm'
+                        pull={false}
                         onClick={() => handleSelectResult(result)}
                         disabled={correcting || loadingSeasons}
-                        className='px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed'
                       >
                         {correcting || loadingSeasons ? '处理中...' : '选择'}
-                      </button>
+                      </ApexButton>
                     </div>
                   </div>
                 ))}
@@ -808,12 +825,14 @@ export default function CorrectDialog({
 
               {/* 手动纠错入口 */}
               <div className='mt-6 pt-4 border-t border-gray-200 dark:border-gray-700 text-center'>
-                <button
+                <ApexButton
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={handleShowManualInput}
-                  className='text-xs text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors'
                 >
                   搜不到影片？手动纠错
-                </button>
+                </ApexButton>
               </div>
             </>
           )}

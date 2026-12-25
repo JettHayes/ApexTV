@@ -67,6 +67,7 @@ import {
   resolveTVEpisodeUrl,
 } from '@/components/tv/player/utils';
 import TVVirtualRemote from '@/components/tv/TVVirtualRemote';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 const TV_DANMAKU_LANES = 8;
 const TV_DANMAKU_SPAWN_GRACE = 0.6;
@@ -1285,19 +1286,28 @@ function TVPlayClient() {
             {error || '播放信息不存在'}
           </h1>
           <div className='mt-8 flex justify-center gap-4'>
-            <button
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='lg'
+              pull={false}
               onClick={() => window.location.reload()}
-              className='tv-focusable flex cursor-pointer items-center gap-3 rounded-2xl bg-rose-600 px-7 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-rose-300'
+              icon={<RotateCcw className='h-7 w-7' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
             >
-              <RotateCcw className='h-7 w-7' />
               重试
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='media'
+              size='lg'
+              pull={false}
               onClick={() => router.back()}
-              className='tv-focusable rounded-2xl bg-white/10 px-7 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-white/40'
+              className='tv-focusable !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
             >
               返回
-            </button>
+            </ApexButton>
           </div>
         </section>
       </main>
@@ -1402,27 +1412,37 @@ function TVPlayClient() {
               可以重试当前地址，或打开选集与线路面板切换播放源。
             </p>
             <div className='mt-8 flex justify-center gap-4'>
-              <button
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='lg'
+                pull={false}
                 onClick={() => {
                   setPlaybackError(false);
                   setRetryNonce((v) => v + 1);
                 }}
-                className='tv-focusable flex cursor-pointer items-center gap-3 rounded-2xl bg-rose-600 px-7 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-rose-300'
+                icon={<RotateCcw className='h-7 w-7' aria-hidden='true' />}
+                iconPosition='start'
+                className='tv-focusable !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
               >
-                <RotateCcw className='h-7 w-7' />
                 重试
-              </button>
-              <button
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='media'
+                size='lg'
+                pull={false}
                 onClick={() => {
                   setPlaybackError(false);
                   setShowPanel(true);
                   setShowEpisodes(true);
                 }}
-                className='tv-focusable flex cursor-pointer items-center gap-3 rounded-2xl bg-white/10 px-7 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-white/40'
+                icon={<ListVideo className='h-7 w-7' aria-hidden='true' />}
+                iconPosition='start'
+                className='tv-focusable !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
               >
-                <ListVideo className='h-7 w-7' />
                 换源/选集
-              </button>
+              </ApexButton>
             </div>
           </section>
         </div>
@@ -1442,15 +1462,19 @@ function TVPlayClient() {
           showPanel ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
-        <button
+        <ApexButton
           type='button'
+          tone='media'
+          size='lg'
+          pull={false}
           onClick={() => router.back()}
           data-tv-player-control
-          className='tv-focusable flex shrink-0 cursor-pointer items-center gap-3 rounded-2xl bg-black/70 px-5 py-4 text-2xl font-black outline-none backdrop-blur'
+          icon={<ArrowLeft className='h-7 w-7' aria-hidden='true' />}
+          iconPosition='start'
+          className='tv-focusable !h-auto shrink-0 rounded-2xl px-5 py-4 text-2xl font-black'
         >
-          <ArrowLeft className='h-7 w-7' aria-hidden='true' />
           返回
-        </button>
+        </ApexButton>
         <div className='min-w-0 rounded-2xl bg-black/70 px-6 py-4 text-right backdrop-blur'>
           <div className='max-w-[60vw] truncate text-3xl font-black'>
             {detail.title}
@@ -1472,63 +1496,86 @@ function TVPlayClient() {
             onFocusCapture={scrollFocusedControlIntoView}
             className='flex items-center gap-3 overflow-x-auto px-1.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:shrink-0 [&_button]:whitespace-nowrap'
           >
-            <button
+            <ApexButton
               type='button'
+              tone='media'
+              size='lg'
+              pull={false}
               onClick={() => switchEpisode(episodeIndex - 1)}
               data-tv-player-control
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
+              icon={<SkipBack className='h-6 w-6' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-5 py-4 text-xl font-bold'
             >
-              <SkipBack className='h-6 w-6' aria-hidden='true' />
               上一集
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone='primary'
+              size='lg'
+              pull={false}
               onClick={() => setToggleCommand((value) => value + 1)}
               data-tv-player-control
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-rose-600 px-6 py-4 text-xl font-black outline-none'
+              icon={
+                isPlaying ? (
+                  <Pause className='h-6 w-6' aria-hidden='true' />
+                ) : (
+                  <Play className='h-6 w-6 fill-current' aria-hidden='true' />
+                )
+              }
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-6 py-4 text-xl font-black'
             >
-              {isPlaying ? (
-                <Pause className='h-6 w-6' aria-hidden='true' />
-              ) : (
-                <Play className='h-6 w-6 fill-current' aria-hidden='true' />
-              )}
               {isPlaying ? '暂停' : '播放'}
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone='media'
+              size='lg'
+              pull={false}
               onClick={() => switchEpisode(episodeIndex + 1)}
               data-tv-player-control
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
+              icon={<SkipForward className='h-6 w-6' aria-hidden='true' />}
+              iconPosition='end'
+              className='tv-focusable !h-auto rounded-2xl px-5 py-4 text-xl font-bold'
             >
               下一集
-              <SkipForward className='h-6 w-6' aria-hidden='true' />
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone='media'
+              size='lg'
+              pull={false}
               onClick={() => setShowEpisodes((v) => !v)}
               data-tv-player-control
               data-selected={showEpisodes}
               aria-expanded={showEpisodes}
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
+              icon={<ListVideo className='h-6 w-6' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-5 py-4 text-xl font-bold'
             >
-              <ListVideo className='h-6 w-6' aria-hidden='true' />
               选集
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone={favorited ? 'primary' : 'media'}
+              size='lg'
+              pull={false}
               onClick={toggleFavorite}
               data-tv-player-control
               data-selected={favorited}
               aria-pressed={favorited}
-              className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl px-5 py-4 text-xl font-bold outline-none ${
-                favorited ? 'bg-rose-600' : 'bg-white/10'
-              }`}
+              icon={<Heart className={`h-6 w-6 ${favorited ? 'fill-current' : ''}`} aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-5 py-4 text-xl font-bold'
             >
-              <Heart className={`h-6 w-6 ${favorited ? 'fill-current' : ''}`} aria-hidden='true' />
               收藏
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone='media'
+              size='lg'
+              pull={false}
               onClick={() => {
                 setShowDetail(true);
                 revealPanel();
@@ -1536,26 +1583,32 @@ function TVPlayClient() {
               data-tv-player-control
               data-selected={showDetail}
               aria-expanded={showDetail}
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
+              icon={<Info className='h-6 w-6' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-5 py-4 text-xl font-bold'
             >
-              <Info className='h-6 w-6' aria-hidden='true' />
               详情
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone={danmakuEnabled ? 'primary' : 'media'}
+              size='lg'
+              pull={false}
               onClick={() => setDanmakuEnabled((v) => !v)}
               data-tv-player-control
               data-selected={danmakuEnabled}
               aria-pressed={danmakuEnabled}
-              className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl px-5 py-4 text-xl font-bold outline-none ${
-                danmakuEnabled ? 'bg-rose-600' : 'bg-white/10'
-              }`}
+              icon={<MessageCircle className='h-6 w-6' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-5 py-4 text-xl font-bold'
             >
-              <MessageCircle className='h-6 w-6' aria-hidden='true' />
               弹幕
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone='media'
+              size='lg'
+              pull={false}
               onClick={() => {
                 setShowEpisodes(false);
                 setShowDanmakuSettings(true);
@@ -1564,39 +1617,49 @@ function TVPlayClient() {
               data-tv-player-control
               data-selected={showDanmakuSettings}
               aria-expanded={showDanmakuSettings}
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
+              icon={<SlidersHorizontal className='h-6 w-6' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-5 py-4 text-xl font-bold'
             >
-              <SlidersHorizontal className='h-6 w-6' aria-hidden='true' />
               弹幕设置
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone={adFilterEnabled ? 'primary' : 'media'}
+              size='lg'
+              pull={false}
               onClick={() => setAdFilterEnabled((v) => !v)}
               data-tv-player-control
               data-selected={adFilterEnabled}
               aria-pressed={adFilterEnabled}
-              className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl px-5 py-4 text-xl font-bold outline-none ${
-                adFilterEnabled ? 'bg-rose-600' : 'bg-white/10'
-              }`}
+              icon={<ShieldOff className='h-6 w-6' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-5 py-4 text-xl font-bold'
             >
-              <ShieldOff className='h-6 w-6' aria-hidden='true' />
               去广告
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone='media'
+              size='lg'
+              pull={false}
               onClick={cyclePlaybackRate}
               data-tv-player-control
               aria-label={`播放倍速 ${playbackRate} 倍`}
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-xl font-bold outline-none'
+              className='tv-focusable !h-auto rounded-2xl px-5 py-4 text-xl font-bold'
             >
               {playbackRate}x
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone='media'
+              size='lg'
+              iconOnly
+              pull={false}
               onClick={toggleMute}
               data-tv-player-control
               aria-label={muted ? '取消静音' : '静音'}
-              className='tv-focusable rounded-2xl bg-white/10 p-4 outline-none'
+              className='tv-focusable !h-auto !w-auto rounded-2xl !p-4'
               title='静音'
             >
               {muted ? (
@@ -1604,16 +1667,20 @@ function TVPlayClient() {
               ) : (
                 <Volume2 className='h-6 w-6' aria-hidden='true' />
               )}
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
               type='button'
+              tone='media'
+              size='lg'
+              iconOnly
+              pull={false}
               onClick={toggleFullscreen}
               data-tv-player-control
               aria-label='切换全屏'
-              className='tv-focusable rounded-2xl bg-white/10 p-4 outline-none'
+              className='tv-focusable !h-auto !w-auto rounded-2xl !p-4'
             >
               <Maximize className='h-6 w-6' aria-hidden='true' />
-            </button>
+            </ApexButton>
             <span className='shrink-0 whitespace-nowrap px-2 text-xl font-bold text-slate-200'>
               {formatTVTime(time.current)} / {formatTVTime(time.duration)}
             </span>
@@ -1665,21 +1732,22 @@ function TVPlayClient() {
                   const playingSource =
                     detail.source === item.source && detail.id === item.id;
                   return (
-                    <button
+                    <ApexButton
                       key={`${item.source}-${item.id}`}
                       type='button'
+                      tone='media'
+                      size='md'
+                      pull={false}
                       onClick={() => switchSource(item)}
                       data-tv-player-control
                       data-tv-episode-focus-group='sources'
                       data-selected={playingSource}
                       data-playing={playingSource ? 'true' : undefined}
                       aria-current={playingSource ? 'true' : undefined}
-                      className={`tv-focusable shrink-0 cursor-pointer rounded-2xl px-5 py-3 text-xl font-bold outline-none ${
-                        playingSource ? 'bg-rose-600' : 'bg-white/10'
-                      }`}
+                      className='tv-focusable !h-auto shrink-0 rounded-2xl px-5 py-3 text-xl font-bold'
                     >
                       {item.source_name || item.source}
-                    </button>
+                    </ApexButton>
                   );
                 })
               ) : (
@@ -1786,17 +1854,22 @@ function TVPlayClient() {
                 <SlidersHorizontal className='h-8 w-8 text-rose-500' />
                 弹幕设置
               </h2>
-              <button
+              <ApexButton
+                type='button'
+                tone='media'
+                size='lg'
+                pull={false}
                 onClick={() => {
                   setShowDanmakuSettings(false);
                   blurTVPlayerControl();
                 }}
                 data-tv-player-control
-                className='tv-focusable flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-2xl bg-white/10 px-5 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-rose-300'
+                icon={<X className='h-7 w-7' aria-hidden='true' />}
+                iconPosition='start'
+                className='tv-focusable !h-auto shrink-0 whitespace-nowrap rounded-2xl px-5 py-4 text-2xl font-black'
               >
-                <X className='h-7 w-7' />
                 关闭
-              </button>
+              </ApexButton>
             </div>
 
             <div className='space-y-7'>
@@ -1915,15 +1988,20 @@ function TVPlayClient() {
                   </span>
                 </div>
               </div>
-              <button
+              <ApexButton
                 ref={detailCloseButtonRef}
+                type='button'
+                tone='media'
+                size='lg'
+                pull={false}
                 onClick={() => setShowDetail(false)}
                 data-tv-player-control
-                className='tv-focusable flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-5 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-rose-300'
+                icon={<X className='h-7 w-7' aria-hidden='true' />}
+                iconPosition='start'
+                className='tv-focusable !h-auto shrink-0 rounded-2xl px-5 py-4 text-2xl font-black'
               >
-                <X className='h-7 w-7' />
                 关闭
-              </button>
+              </ApexButton>
             </div>
             <div className='f1-tv-detail-body' data-has-poster={Boolean(detail.poster)}>
               {detail.poster && <img src={detail.poster} alt={detail.title} className='f1-tv-detail-poster' />}

@@ -14,6 +14,7 @@ import TVLayout from '@/components/tv/TVLayout';
 import { getAllPlayRecords, subscribeToDataUpdates, type PlayRecord } from '@/lib/db.client';
 import TVCard from '@/components/tv/TVCard';
 import { TVItem } from '@/components/tv/types';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 type SourceType = 'openlist' | 'emby' | 'xiaoya';
 type Video = { id: string; title: string; poster?: string; year?: string; rating?: number; voteAverage?: number };
@@ -154,10 +155,44 @@ export default function TVPrivatePage() {
         <div className='flex flex-wrap items-center justify-between gap-6'>
           <div className='flex min-w-0 items-center gap-4'><HardDrive className='h-14 w-14 shrink-0 text-rose-500' aria-hidden='true' /><div className='min-w-0'><h1 className='text-6xl font-black'>私人影库</h1><p className='mt-2 text-2xl text-slate-300'>选择媒体源，浏览和播放你的私人收藏。</p></div></div>
           <div data-tv-focus-row='horizontal' className='f1-tv-private-sources'>
-            <span>媒体源</span>{enabledSources.map((item) => <button key={item} type='button' onClick={() => setSource(item)} data-selected={source === item} aria-pressed={source === item} className={`cursor-pointer rounded-2xl px-6 py-4 text-2xl font-bold outline-none transition tv-focusable ${source === item ? 'bg-apex-selected text-apex-accent' : 'bg-white/8 text-slate-200 hover:bg-white/12'}`}>{sourceLabel[item]}</button>)}
+            <span>媒体源</span>{enabledSources.map((item) => (
+              <ApexButton
+                key={item}
+                type='button'
+                tone='surface'
+                size='md'
+                pull={false}
+                onClick={() => setSource(item)}
+                data-selected={source === item}
+                aria-pressed={source === item}
+                className={`tv-focusable !h-auto rounded-2xl px-6 py-4 text-2xl font-bold outline-none ${source === item ? 'bg-apex-selected text-apex-accent' : ''}`}
+              >
+                {sourceLabel[item]}
+              </ApexButton>
+            ))}
           </div>
         </div>
-        {source === 'emby' && embySources.length > 1 && <div data-tv-focus-row='horizontal' className='mt-6 flex gap-3 overflow-x-auto px-3 py-3 [scrollbar-width:none]'>{embySources.map((item) => <button key={item.key} type='button' onClick={() => setEmbyKey(item.key)} data-selected={embyKey === item.key} aria-pressed={embyKey === item.key} className={`tv-focusable shrink-0 cursor-pointer rounded-2xl px-5 py-3 text-xl font-bold ${embyKey === item.key ? 'bg-apex-selected text-apex-accent' : 'bg-white/10 text-white'}`}><Server className='mr-2 inline h-5 w-5' aria-hidden='true' />{item.name}</button>)}</div>}
+        {source === 'emby' && embySources.length > 1 && (
+          <div data-tv-focus-row='horizontal' className='mt-6 flex gap-3 overflow-x-auto px-3 py-3 [scrollbar-width:none]'>
+            {embySources.map((item) => (
+              <ApexButton
+                key={item.key}
+                type='button'
+                tone='surface'
+                size='md'
+                pull={false}
+                onClick={() => setEmbyKey(item.key)}
+                data-selected={embyKey === item.key}
+                aria-pressed={embyKey === item.key}
+                icon={<Server className='h-5 w-5' aria-hidden='true' />}
+                iconPosition='start'
+                className={`tv-focusable !h-auto shrink-0 rounded-2xl px-5 py-3 text-xl font-bold ${embyKey === item.key ? 'bg-apex-selected text-apex-accent' : ''}`}
+              >
+                {item.name}
+              </ApexButton>
+            ))}
+          </div>
+        )}
       </section>
 
       {loading && <div className='mt-16 flex justify-center gap-4 text-2xl text-slate-300'><Loader2 className='h-8 w-8 animate-spin' />正在加载私人影库...</div>}
@@ -189,19 +224,23 @@ export default function TVPrivatePage() {
         <div className='f1-tv-private-pathbar flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5'>
           <div className='min-w-0 flex-1 break-all text-xl text-slate-300'>当前位置：{xiaoyaPath}</div>
           {xiaoyaPath !== '/' && (
-            <button
+            <ApexButton
               ref={upButtonRef}
               type='button'
+              tone='surface'
+              size='md'
+              pull={false}
               onClick={() => {
                 lastExitedFolderRef.current = xiaoyaPath;
                 const parent = '/' + xiaoyaPath.split('/').filter(Boolean).slice(0, -1).join('/');
                 setXiaoyaPath(parent);
               }}
-              className='tv-focusable inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-white/10 px-6 py-3.5 text-xl font-bold outline-none'
+              icon={<ArrowUp className='h-5 w-5' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto shrink-0 rounded-2xl px-6 py-3.5 text-xl font-bold outline-none'
             >
-              <ArrowUp className='h-5 w-5' aria-hidden='true' />
               返回上级
-            </button>
+            </ApexButton>
           )}
         </div>
         {folders.length > 0 && <div><h2 className='mb-5 text-4xl font-black'>文件夹</h2><div className='f1-tv-private-folders grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>{folders.map((folder) => <button key={folder.path} ref={(el) => { folderButtonRefs.current[folder.path] = el; }} type='button' onClick={() => setXiaoyaPath(folder.path)} className='flex min-h-20 min-w-0 cursor-pointer items-center gap-3 rounded-3xl border border-white/10 bg-white/[0.06] p-5 text-left text-xl font-bold outline-none tv-focusable'><Folder className='h-8 w-8 shrink-0 text-rose-400' aria-hidden='true' /><span className='line-clamp-2 min-w-0 break-words'>{folder.name}</span></button>)}</div></div>}

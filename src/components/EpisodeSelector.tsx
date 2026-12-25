@@ -334,12 +334,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   const faintTextClass = 'text-[color:var(--ptv-muted)]';
   const inactiveTabClass = 'text-[color:var(--ptv-muted)] bg-[var(--ptv-soft)] hover:text-[color:var(--ptv-accent)]';
   const inactiveActionTextClass = 'text-[color:var(--ptv-muted)] hover:text-[color:var(--ptv-accent)]';
-  const iconButtonClass = 'text-[color:var(--ptv-muted)] hover:text-[color:var(--ptv-accent)] hover:bg-[var(--ptv-soft)]';
   const inactiveEpisodeClass = 'bg-[var(--ptv-soft)] text-[color:var(--ptv-text)] border-transparent hover:bg-[var(--ptv-surface)]';
   const inactiveEpisodeRowClass = 'bg-[var(--ptv-soft)] text-[color:var(--ptv-text)] border-transparent hover:bg-[var(--ptv-surface)]';
   const sourceTitleClass = 'text-[color:var(--ptv-text)]';
   const sourcePillTextClass = 'text-[color:var(--ptv-text)]';
-  const disabledTextClass = 'text-[color:var(--ptv-muted)] opacity-60 cursor-not-allowed';
 
   const parseSxxExxTitle = useCallback((title?: string) => {
     const match = title?.match(/[Ss](\d+)[Ee](\d{1,4}(?:\.\d+)?)/);
@@ -1124,48 +1122,52 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
               </div>
             </div>
             {/* 向上/向下按钮 */}
-            <button
-              type='button'
+            <ApexButton
+              tone={descending ? 'primary' : 'surface'}
+              size='sm'
+              iconOnly
+              pull={false}
               aria-label={descending ? '切换为正序' : '切换为倒序'}
               aria-pressed={descending}
               title={descending ? '切换为正序' : '切换为倒序'}
-              className={`f1-episode-icon flex-shrink-0 flex items-center justify-center ${iconButtonClass} transition-[color,background-color,transform] duration-150 active:scale-[0.95]`}
               onClick={() => {
                 // 切换集数排序（正序/倒序）
                 setDescending((prev) => !prev);
               }}
-            >
-              <svg
-                className={`w-4 h-4 transition-transform duration-200 ${descending ? 'rotate-180' : 'rotate-0'}`}
-                fill='none'
-                stroke='currentColor'
-                viewBox='0 0 24 24'
-                aria-hidden='true'
-              >
-                <path
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  strokeWidth='2'
-                  d='M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4'
-                />
-              </svg>
-            </button>
+              icon={
+                <svg
+                  className={`w-4 h-4 transition-transform duration-200 ${descending ? 'rotate-180' : 'rotate-0'}`}
+                  fill='none'
+                  stroke='currentColor'
+                  viewBox='0 0 24 24'
+                  aria-hidden='true'
+                >
+                  <path
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                    strokeWidth='2'
+                    d='M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4'
+                  />
+                </svg>
+              }
+            />
             {/* 更多菜单（集数视图切换 / 集数屏蔽 / 手动矫正标题） */}
             <div
               className='relative flex-shrink-0'
               ref={episodeMenuRef}
             >
-              <button
-                type='button'
-                className={`f1-episode-icon flex items-center justify-center ${iconButtonClass} transition-colors`}
+              <ApexButton
+                tone={showEpisodeMenu ? 'primary' : 'surface'}
+                size='sm'
+                iconOnly
+                pull={false}
                 onClick={() => setShowEpisodeMenu((v) => !v)}
                 title='更多选集选项'
                 aria-label='更多选集选项'
                 aria-haspopup='menu'
                 aria-expanded={showEpisodeMenu}
-              >
-                <MoreVertical className='w-4 h-4' aria-hidden='true' />
-              </button>
+                icon={<MoreVertical className='w-4 h-4' aria-hidden='true' />}
+              />
               {showEpisodeMenu && (
                 <div
                   className='ptv-menu ptv-pop-in origin-top-right absolute right-0 top-11 z-50 min-w-[10rem] p-1.5'
@@ -1529,18 +1531,16 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                               // 只有第一次测试完成后（有测速数据）才显示重新测试按钮
                               if (videoInfo) {
                                 return (
-                                  <button
-                                    type='button'
+                                  <ApexButton
+                                    tone='surface'
+                                    size='sm'
+                                    pull={false}
                                     onClick={(e) => handleRetestSource(source, e)}
                                     disabled={isTesting}
-                                    className={`text-xs font-medium transition-colors ${
-                                      isTesting
-                                        ? disabledTextClass
-                                        : 'text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer'
-                                    }`}
+                                    className='!h-7 !px-2.5 !text-xs'
                                   >
                                     {isTesting ? '测试中...' : '重新测试'}
-                                  </button>
+                                  </ApexButton>
                                 );
                               }
                               return null;
@@ -1560,8 +1560,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                   </div>
                 )}
                 <div className='flex-shrink-0 mt-auto pt-2 border-t border-apex-line'>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => {
                       if (videoTitle) {
                         router.push(
@@ -1569,10 +1571,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         );
                       }
                     }}
-                    className={`w-full text-center text-xs ${faintTextClass} hover:text-apex-accent transition-colors py-2`}
+                    className='w-full !text-xs'
                   >
                     影片匹配有误？点击去搜索
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             )}

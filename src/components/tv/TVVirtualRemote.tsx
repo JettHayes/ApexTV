@@ -17,6 +17,8 @@ import { useEffect, useRef, useState } from 'react';
 import { smoothScrollBehavior } from '@/lib/motion';
 import { fireTVRemoteKey } from '@/lib/tv-remote-core';
 
+import { ApexButton, type ApexButtonTone } from '@/components/ui/ApexButton';
+
 const focusableSelector = [
   'a[href]',
   'button:not([disabled])',
@@ -418,6 +420,7 @@ function RemoteButton({
   onClick,
   onRepeat,
   repeatable = false,
+  tone = 'media',
   className = '',
   children,
 }: {
@@ -425,6 +428,7 @@ function RemoteButton({
   onClick: () => void;
   onRepeat?: () => void;
   repeatable?: boolean;
+  tone?: ApexButtonTone;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -440,9 +444,16 @@ function RemoteButton({
 
   useEffect(() => clearRepeat, []);
 
+  const widthClass = /(^|\s)!?w-/.test(className) ? '' : '!w-full';
+  const roundedClass = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-2xl';
+
   return (
-    <button
+    <ApexButton
       type='button'
+      tone={tone}
+      size='lg'
+      iconOnly
+      pull={false}
       aria-label={label}
       title={label}
       onClick={() => {
@@ -461,10 +472,10 @@ function RemoteButton({
       onPointerCancel={clearRepeat}
       onPointerLeave={clearRepeat}
       onMouseDown={(event) => event.preventDefault()}
-      className={`flex cursor-pointer items-center justify-center rounded-2xl border border-white/12 bg-white/10 text-white shadow-lg shadow-black/30 outline-none transition hover:bg-white/20 active:scale-95 focus-visible:ring-4 focus-visible:ring-apex-action/70 ${className}`}
+      className={`${widthClass} ${roundedClass} shadow-lg shadow-black/30 focus-visible:ring-4 focus-visible:ring-apex-action/70 ${className}`.trim()}
     >
       {children}
-    </button>
+    </ApexButton>
   );
 }
 
@@ -635,8 +646,9 @@ export default function TVVirtualRemote() {
         </div>
         <RemoteButton
           label='关闭遥控器'
+          tone='primary'
           onClick={() => setOpen(false)}
-          className='h-11 w-11 shrink-0 rounded-full bg-apex-action text-apex-action-ink hover:bg-apex-action-hover'
+          className='!h-11 !w-11 shrink-0 rounded-full'
         >
           <Power className='h-5 w-5' />
         </RemoteButton>
@@ -646,21 +658,21 @@ export default function TVVirtualRemote() {
         <RemoteButton
           label='返回'
           onClick={() => fireTVRemoteKey('back')}
-          className='h-12 sm:h-14'
+          className='!h-12 sm:!h-14'
         >
           <RotateCcw className='h-5 w-5 sm:h-6 sm:w-6' />
         </RemoteButton>
         <RemoteButton
           label='主页'
           onClick={() => fireTVRemoteKey('home')}
-          className='h-12 sm:h-14'
+          className='!h-12 sm:!h-14'
         >
           <Home className='h-5 w-5 sm:h-6 sm:w-6' />
         </RemoteButton>
         <RemoteButton
           label='菜单'
           onClick={() => fireTVRemoteKey('menu')}
-          className='h-12 sm:h-14'
+          className='!h-12 sm:!h-14'
         >
           <Menu className='h-5 w-5 sm:h-6 sm:w-6' />
         </RemoteButton>
@@ -671,7 +683,7 @@ export default function TVVirtualRemote() {
           onClick={() => fireTVRemoteKey('up')}
           onRepeat={() => fireTVRemoteKey('up', true)}
           repeatable
-          className='h-14 sm:h-16'
+          className='!h-14 sm:!h-16'
         >
           <ChevronUp className='h-8 w-8 sm:h-9 sm:w-9' />
         </RemoteButton>
@@ -682,14 +694,15 @@ export default function TVVirtualRemote() {
           onClick={() => fireTVRemoteKey('left')}
           onRepeat={() => fireTVRemoteKey('left', true)}
           repeatable
-          className='h-14 sm:h-16'
+          className='!h-14 sm:!h-16'
         >
           <ChevronLeft className='h-8 w-8 sm:h-9 sm:w-9' />
         </RemoteButton>
         <RemoteButton
           label='确认'
+          tone='primary'
           onClick={() => fireTVRemoteKey('ok')}
-          className='h-14 rounded-full bg-white text-black hover:bg-slate-200 sm:h-16'
+          className='!h-14 rounded-full sm:!h-16'
         >
           <CornerDownLeft className='h-7 w-7 sm:h-8 sm:w-8' />
         </RemoteButton>
@@ -698,7 +711,7 @@ export default function TVVirtualRemote() {
           onClick={() => fireTVRemoteKey('right')}
           onRepeat={() => fireTVRemoteKey('right', true)}
           repeatable
-          className='h-14 sm:h-16'
+          className='!h-14 sm:!h-16'
         >
           <ChevronRight className='h-8 w-8 sm:h-9 sm:w-9' />
         </RemoteButton>
@@ -709,7 +722,7 @@ export default function TVVirtualRemote() {
           onClick={() => fireTVRemoteKey('down')}
           onRepeat={() => fireTVRemoteKey('down', true)}
           repeatable
-          className='h-14 sm:h-16'
+          className='!h-14 sm:!h-16'
         >
           <ChevronDown className='h-8 w-8 sm:h-9 sm:w-9' />
         </RemoteButton>

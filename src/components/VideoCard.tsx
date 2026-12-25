@@ -63,6 +63,7 @@ import { ImagePlaceholder } from '@/components/ImagePlaceholder';
 import ImageViewer from '@/components/ImageViewer';
 import MobileActionSheet from '@/components/MobileActionSheet';
 import TrailerPickerDialog from '@/components/TrailerPickerDialog';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 
 const OrganizeVideoDialog = dynamic(() => import('./OrganizeVideoDialog'), { ssr: false });
@@ -1314,41 +1315,48 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                   }}
                 >
                   {config.showCheckCircle && (
-                    <button
+                    <ApexButton
                       type='button'
+                      tone='media'
+                      iconOnly
+                      size='sm'
+                      pull={false}
                       onClick={handleDeleteRecord}
                       aria-label='删除记录'
-                      className='inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white transition-[color,background-color,transform] duration-150 hover:bg-black/92 hover:text-apex-error hover:scale-105'
+                      className='hover:text-apex-error'
+                      icon={<Trash2 size={15} aria-hidden='true' />}
                       onContextMenu={(e) => {
                         e.preventDefault();
                         return false;
                       }}
-                    >
-                      <Trash2 size={15} aria-hidden='true' />
-                    </button>
+                    />
                   )}
                   {config.showHeart && from !== 'search' && (
-                    <button
+                    <ApexButton
                       type='button'
+                      tone='media'
+                      iconOnly
+                      size='sm'
+                      pull={false}
                       onClick={handleToggleFavorite}
                       aria-label={favorited ? '取消收藏' : '加入收藏'}
                       aria-pressed={favorited}
-                      className='inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white transition-[color,background-color,transform] duration-150 hover:bg-black/92 hover:scale-105'
+                      icon={
+                        <Heart
+                          size={15}
+                          aria-hidden='true'
+                          className={
+                            favorited
+                              ? 'fill-apex-error stroke-apex-error'
+                              : 'fill-transparent stroke-white'
+                          }
+                        />
+                      }
                       onContextMenu={(e) => {
                         e.preventDefault();
                         return false;
                       }}
-                    >
-                      <Heart
-                        size={15}
-                        aria-hidden='true'
-                        className={
-                          favorited
-                            ? 'fill-apex-error stroke-apex-error'
-                            : 'fill-transparent stroke-white'
-                        }
-                      />
-                    </button>
+                    />
                   )}
                 </div>
               )}
@@ -1609,15 +1617,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             {config.showDoubanLink &&
               actualDoubanId &&
               actualDoubanId !== 0 && (
-                <a
-                  href={
-                    isBangumi
-                      ? getBangumiSubjectUrl(actualDoubanId.toString())
-                      : `https://movie.douban.com/subject/${actualDoubanId.toString()}`
-                  }
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  onClick={(e) => e.stopPropagation()}
+                <div
                   className='absolute top-2 left-2 opacity-0 -translate-x-2 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.16,1,.3,1)] sm:group-hover:opacity-100 sm:group-hover:translate-x-0'
                   style={
                     {
@@ -1626,38 +1626,38 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                       WebkitTouchCallout: 'none',
                     } as React.CSSProperties
                   }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
                 >
-                  <div
-                    className='flex h-7 w-7 items-center justify-center rounded-full bg-apex-action text-apex-action-ink text-xs font-bold shadow-md transition-[background-color,transform] duration-200 hover:bg-apex-action-hover hover:scale-105'
-                    style={
-                      {
-                        WebkitUserSelect: 'none',
-                        userSelect: 'none',
-                        WebkitTouchCallout: 'none',
-                      } as React.CSSProperties
+                  <ApexButton
+                    asChild
+                    tone='media'
+                    iconOnly
+                    size='sm'
+                    pull={false}
+                    aria-label={isBangumi ? 'Bangumi 详情' : '豆瓣详情'}
+                    title={isBangumi ? 'Bangumi 详情' : '豆瓣详情'}
+                    icon={
+                      <Link
+                        size={15}
+                        aria-hidden='true'
+                        style={{ pointerEvents: 'none' }}
+                      />
                     }
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      return false;
-                    }}
                   >
-                    <Link
-                      size={16}
-                      style={
-                        {
-                          WebkitUserSelect: 'none',
-                          userSelect: 'none',
-                          WebkitTouchCallout: 'none',
-                          pointerEvents: 'none',
-                        } as React.CSSProperties
+                    <a
+                      href={
+                        isBangumi
+                          ? getBangumiSubjectUrl(actualDoubanId.toString())
+                          : `https://movie.douban.com/subject/${actualDoubanId.toString()}`
                       }
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      onClick={(e) => e.stopPropagation()}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                      }}
                     />
-                  </div>
-                </a>
+                  </ApexButton>
+                </div>
               )}
 
             {/* 聚合播放源指示器 */}

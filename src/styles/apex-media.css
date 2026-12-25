@@ -214,8 +214,51 @@ html[data-moontvplus] .f1-private-library :is(.f1-library-track, .apex-segmented
 :is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-controls-left,
 :is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-controls-right { gap: 4px; }
 :is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-control { border-radius: 6px; }
-:is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-setting-panel { border: 1px solid var(--ptv-media-text-alpha-18); border-radius: 12px; background: var(--ptv-media-bg-alpha-96); color: var(--ptv-silver); }
-:is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-setting-item { min-height: 42px; }
+:is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-settings {
+  box-sizing: content-box;
+  border: 1px solid var(--glass-media-border);
+  border-radius: 14px;
+  background: var(--glass-media-bg);
+  color: var(--ptv-silver);
+  box-shadow: var(--glass-media-shadow), var(--glass-media-glow);
+  -webkit-backdrop-filter: var(--ptv-media-filter);
+  backdrop-filter: var(--ptv-media-filter);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--apex-media-text-rgb) / 0.24) transparent;
+}
+:is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-settings::-webkit-scrollbar {
+  width: 5px;
+}
+:is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-settings::-webkit-scrollbar-track {
+  background: transparent;
+}
+:is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-settings::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(var(--apex-media-text-rgb) / 0.24);
+}
+:is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-settings::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--apex-media-text-rgb) / 0.42);
+}
+:is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-setting-panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ptv-silver);
+}
+:is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-setting-item {
+  box-sizing: border-box;
+  padding-inline: 10px;
+}
+:is(.f1-cinema-page, .f1-tv-live-page, .f1-web-live-page) .art-setting-item-back {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--ptv-media-bg-alpha-96);
+  -webkit-backdrop-filter: var(--ptv-media-filter);
+  backdrop-filter: var(--ptv-media-filter);
+  border-bottom: 1px solid var(--ptv-media-text-alpha-18);
+  font-weight: 600;
+}
 
 /* Short-drama has its own immersive canvas and inherits only panel tokens. */
 html[data-moontvplus] #djplayer.f1-duanju-player { --surface: var(--ptv-panel); --surface-2: var(--ptv-soft); --fg: var(--ptv-text); --muted: var(--ptv-muted); --line: var(--ptv-line); --accent: var(--ptv-action); --accent-2: var(--ptv-accent); --accent-ink: var(--ptv-action-ink); --radius: var(--f1-radius); --player: var(--ptv-media-bg); font-family: inherit; }
@@ -481,6 +524,12 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
 
 .f1-cinema-page .ptv-player-tools > div {
   overflow: visible;
+}
+
+@media (max-width: 1023px) {
+  .f1-cinema-page .ptv-tool-external button[data-glass-host] {
+    gap: 0;
+  }
 }
 
 .f1-cinema-page .ptv-tool-stack {
@@ -886,7 +935,7 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
   font-weight: 700;
 }
 
-.f1-film-detail-heading button {
+.f1-film-detail-heading button:not([data-glass-host], .apex-btn) {
   min-height: 36px;
   padding: 6px 10px;
   border-radius: 6px;

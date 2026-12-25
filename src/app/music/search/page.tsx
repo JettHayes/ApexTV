@@ -30,7 +30,6 @@ import {
   MUSIC_HOT_RANK,
   MUSIC_HOT_RANK_TOP,
   MUSIC_HOT_WORD,
-  MUSIC_ICON_BUTTON,
   MUSIC_LABEL,
   MUSIC_MUTED,
   MUSIC_SINGER,
@@ -520,11 +519,28 @@ export default function MusicSearchPage() {
       </form>
 
       <div className='f1-music-search-controls'>
-        <div className='f1-music-search-types' role='group' aria-label='搜索类型'>
-          {searchTypeOptions.map((option) => (
-            <button key={option.key} type='button' aria-pressed={selectedType === option.key}
-              onClick={() => changeType(option.key)}>{option.label}</button>
-          ))}
+        <div className='f1-music-search-types gap-2! py-1.5!' role='group' aria-label='搜索类型'>
+          {searchTypeOptions.map((option) => {
+            const active = selectedType === option.key;
+            return (
+              <ApexButton
+                key={option.key}
+                tone={active ? 'primary' : 'surface'}
+                size='sm'
+                pull={false}
+                aria-pressed={active}
+                onClick={() => changeType(option.key)}
+                className={cn(
+                  'min-h-9! px-4! py-0!',
+                  active
+                    ? 'border-transparent! text-apex-action-ink!'
+                    : 'border-[var(--glass-border-strong)]! text-[var(--ptv-text)]!'
+                )}
+              >
+                {option.label}
+              </ApexButton>
+            );
+          })}
         </div>
 
         <div className='f1-music-search-meta'>
@@ -585,19 +601,25 @@ export default function MusicSearchPage() {
         <div>
           <div className='mb-2 flex items-center justify-between gap-3'>
             <span className={MUSIC_LABEL}>热门搜索 · {currentSourceLabel}</span>
-            <button
-              type='button'
+            <ApexButton
+              tone='surface'
+              size='sm'
+              iconOnly
+              pull={false}
+              touchExpand
               onClick={() => void loadHotSearch(true)}
               disabled={hotLoading}
               aria-label='刷新热搜'
               title='刷新热搜'
-              className={MUSIC_ICON_BUTTON}
-            >
-              <RefreshCw
-                className={cn('h-3.5 w-3.5', hotLoading && 'animate-spin motion-reduce:animate-none')}
-                strokeWidth={2}
-              />
-            </button>
+              icon={
+                <RefreshCw
+                  className={cn(hotLoading && 'animate-spin motion-reduce:animate-none')}
+                  strokeWidth={2}
+                  aria-hidden='true'
+                />
+              }
+              iconPosition='start'
+            />
           </div>
 
           {hotLoading ? (

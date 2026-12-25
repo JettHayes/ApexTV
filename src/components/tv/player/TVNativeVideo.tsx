@@ -11,6 +11,8 @@ import {
   loadCustomAdFilterCode,
 } from '@/lib/hls-ad-filter.client';
 
+import { ApexButton } from '@/components/ui/ApexButton';
+
 declare global {
   interface HTMLVideoElement {
     hls?: any;
@@ -367,14 +369,20 @@ export default function TVNativeVideo({
           {error}
         </div>
       )}
-      {!controls && <button
-        type='button'
-        onClick={toggle}
-        className='tv-focusable absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/35 text-white opacity-0 outline-none backdrop-blur transition hover:opacity-100 focus:opacity-100'
-        aria-label={playing ? '暂停' : '播放'}
-      >
-        {playing ? <Pause className='h-12 w-12' /> : <Play className='h-12 w-12 fill-current' />}
-      </button>}
+      {!controls && (
+        <ApexButton
+          type='button'
+          tone='media'
+          size='xl'
+          iconOnly
+          pull={false}
+          onClick={toggle}
+          className='tv-focusable absolute left-1/2 top-1/2 !h-24 !w-24 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition hover:opacity-100 focus:opacity-100'
+          aria-label={playing ? '暂停' : '播放'}
+        >
+          {playing ? <Pause className='h-12 w-12' /> : <Play className='h-12 w-12 fill-current' />}
+        </ApexButton>
+      )}
     </div>
   );
 }

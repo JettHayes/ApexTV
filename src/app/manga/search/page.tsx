@@ -496,7 +496,29 @@ export default function MangaSearchPage() {
             ) : undefined
           }
         />
-        {error && <EmptyState tone='error' description={error} />}
+        {error && (
+          <EmptyState
+            tone='error'
+            description={error}
+            action={
+              lastSearchedQuery ? (
+                <ApexButton
+                  tone='surface'
+                  size='sm'
+                  pull={false}
+                  touchExpand
+                  onClick={() =>
+                    void performSearch(lastSearchedQuery, lastSearchedSourceId, {
+                      forceRefresh: true,
+                    })
+                  }
+                >
+                  重试
+                </ApexButton>
+              ) : undefined
+            }
+          />
+        )}
         {loading && results.length === 0 ? (
           <MediaGridSkeleton count={12} />
         ) : results.length === 0 ? (

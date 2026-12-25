@@ -25,8 +25,9 @@
 .f1-manga-description h2 { margin-bottom: 10px; font-weight: 700; }
 .f1-manga-description p { color: var(--ptv-muted); line-height: 1.8; white-space: pre-wrap; }
 .f1-reader-settings-header { position: relative; padding-right: 36px; }
-.f1-reader-settings-close { position: absolute; top: -4px; right: 0; display: grid; place-items: center; min-width: 36px; min-height: 36px; border-radius: 6px; }
-.f1-reader-settings-close:hover { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.f1-reader-settings-close { position: absolute; top: -4px; right: 0; }
+.f1-reader-settings-close:not([data-glass-host], .apex-btn) { display: grid; place-items: center; min-width: 36px; min-height: 36px; border-radius: 6px; }
+.f1-reader-settings-close:not([data-glass-host], .apex-btn):hover { background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .f1-comic-mode-bar {
   position: fixed; z-index: var(--z-floating, 120); top: calc(4.25rem + var(--safe-top, 0px)); left: 50%; transform: translate(-50%, 0);
   display: flex; max-width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); padding: 4px; overflow-x: auto;

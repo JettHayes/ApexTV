@@ -1295,14 +1295,15 @@ export const UserMenu: React.FC<{
                   <h3 className='mt-3 text-2xl font-black'>扫描电视二维码</h3>
                   <p className='mt-1 text-sm text-white/75'>支持扫码登录，也支持打开局域网遥控器</p>
                 </div>
-                <button
-                  type='button'
+                <ApexButton
+                  tone='media'
+                  size='md'
+                  iconOnly
+                  pull={false}
                   onClick={closeTvQrScanner}
-                  className='flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70'
+                  icon={<X aria-hidden='true' />}
                   aria-label='关闭扫码'
-                >
-                  <X className='h-5 w-5' />
-                </button>
+                />
               </div>
               <div className='absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/85 to-transparent p-5 sm:p-7'>
                 {tvQrScannerStatus && (
@@ -1448,13 +1449,17 @@ export const UserMenu: React.FC<{
                         value={subscribeUrl}
                         readOnly
                       />
-                      <button
+                      <ApexButton
+                        tone='primary'
+                        size='md'
+                        pull={false}
+                        icon={<Copy className='h-4 w-4' aria-hidden='true' />}
+                        iconPosition='start'
                         onClick={handleCopySubscribeUrl}
-                        className='inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-black text-white transition hover:bg-green-700'
+                        className='!rounded-xl'
                       >
-                        <Copy className='h-4 w-4' />
                         {copySuccess ? '已复制' : '复制'}
-                      </button>
+                      </ApexButton>
                     </div>
                     {(subscribeAdFilterEnabled || subscribeYellowFilterEnabled) && (
                       <p className='mt-2 rounded-xl border border-yellow-400/25 bg-yellow-400/10 px-3 py-2 text-xs font-semibold text-yellow-700 dark:text-yellow-300'>
@@ -1464,13 +1469,16 @@ export const UserMenu: React.FC<{
                   </div>
 
                   <div className='pt-1'>
-                    <button
+                    <ApexButton
+                      tone='primary'
+                      size='md'
+                      pull={false}
                       onClick={handleResetToken}
                       disabled={isResettingToken}
-                      className='w-full cursor-pointer rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60'
+                      className='w-full !rounded-xl !bg-red-600 !text-white !border-red-600/30'
                     >
                       {isResettingToken ? '重置中...' : '重置订阅Token'}
-                    </button>
+                    </ApexButton>
                     <p className='mt-2 text-center text-xs text-slate-500 dark:text-slate-400'>
                       ⚠️ 重置后旧链接将失效
                     </p>
@@ -1512,28 +1520,39 @@ export const UserMenu: React.FC<{
                     value={typeof window !== 'undefined' ? window.location.origin : ''}
                     className='min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none dark:border-white/10 dark:bg-slate-900 dark:text-slate-200'
                   />
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    icon={<Copy className='h-4 w-4' aria-hidden='true' />}
+                    iconPosition='start'
                     onClick={handleCopyOrionBaseUrl}
-                    className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-apex-action px-4 py-2.5 text-sm font-black text-apex-action-ink transition hover:bg-apex-action"
+                    className='!rounded-xl'
                   >
-                    <Copy className='h-4 w-4' />
                     {orionBaseUrlCopySuccess ? '已复制' : '复制'}
-                  </button>
+                  </ApexButton>
                 </div>
                 <p className='mt-2 text-xs text-slate-500 dark:text-slate-400'>
                   在 OrionTV 中填写该地址作为后端服务地址。
                 </p>
               </div>
-              <a
-                href='https://github.com/mtvpls/OrionTV_Build/tags'
-                target='_blank'
-                rel='noopener noreferrer'
-                className="mt-5 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-apex-action px-5 py-3 text-sm font-black text-apex-action-ink transition hover:bg-apex-action"
+              <ApexButton
+                asChild
+                tone='primary'
+                size='md'
+                pull={false}
+                icon={<ExternalLink className='h-4 w-4' aria-hidden='true' />}
+                iconPosition='end'
+                className='mt-5 !rounded-xl'
               >
-                下载 OrionTV
-                <ExternalLink className='h-4 w-4' />
-              </a>
+                <a
+                  href='https://github.com/mtvpls/OrionTV_Build/tags'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                >
+                  下载 OrionTV
+                </a>
+              </ApexButton>
             </section>
           )}
 
@@ -1568,38 +1587,52 @@ export const UserMenu: React.FC<{
               <p className='mt-3 text-sm text-slate-600 dark:text-slate-400'>如浏览器不支持网页扫码，可使用系统相机扫描电视端二维码。</p>
               <div className='mt-5 grid gap-2 sm:grid-cols-2'>
                 {tvModeEnabled && (
-                  <a
-                    href='/tv'
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    className='ptv-tv-open inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold sm:col-span-2'
+                  <ApexButton
+                    asChild
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    icon={<Monitor className='h-4 w-4' aria-hidden='true' />}
+                    iconPosition='start'
+                    className='ptv-tv-open w-full !rounded-xl sm:col-span-2'
                   >
-                    <Monitor className='h-4 w-4' />
-                    打开 Web 电视
-                  </a>
+                    <a
+                      href='/tv'
+                      target='_blank'
+                      rel='noopener noreferrer'
+                    >
+                      打开 Web 电视
+                    </a>
+                  </ApexButton>
                 )}
-                <button
-                  type='button'
+                <ApexButton
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  icon={<Smartphone className='h-4 w-4' aria-hidden='true' />}
+                  iconPosition='end'
                   onClick={startTvQrScanner}
                   disabled={!tvModeEnabled}
-                  className='inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-black text-white transition hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-white/10 dark:disabled:text-slate-500'
+                  className='w-full !rounded-xl !bg-rose-600 !text-white !border-rose-600/30'
                 >
                   打开相机扫码
-                  <Smartphone className='h-4 w-4' />
-                </button>
-                <button
-                  type='button'
+                </ApexButton>
+                <ApexButton
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  icon={<Sliders className='h-4 w-4' aria-hidden='true' />}
+                  iconPosition='start'
                   onClick={() => {
                     if (!tvModeEnabled || !tvRemoteAvailable) return;
                     setIsSubscribeOpen(false);
                     setIsTVRemoteOpen(true);
                   }}
                   disabled={!tvModeEnabled || !tvRemoteAvailable}
-                  className='inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/70 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200 dark:disabled:bg-white/10 dark:disabled:text-slate-500'
+                  className='w-full !rounded-xl'
                 >
-                  <Sliders className='h-4 w-4' />
                   远程电视遥控器
-                </button>
+                </ApexButton>
               </div>
 
             </section>
@@ -1711,20 +1744,26 @@ export const UserMenu: React.FC<{
 
           {/* 操作按钮 */}
           <div className='flex gap-3 mt-6 pt-4 border-t border-gray-200 dark:border-gray-700'>
-            <button
+            <ApexButton
+              tone='surface'
+              size='md'
+              pull={false}
               onClick={handleCloseChangePassword}
-              className='flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-md transition-colors'
+              className='flex-1'
               disabled={passwordLoading}
             >
               取消
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={handleSubmitChangePassword}
-              className='flex-1 px-4 py-2 text-sm font-medium text-white bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+              className='flex-1'
               disabled={passwordLoading || !newPassword || !confirmPassword}
             >
               {passwordLoading ? '修改中...' : '确认修改'}
-            </button>
+            </ApexButton>
           </div>
 
           {/* 底部说明 */}
@@ -2001,20 +2040,25 @@ export const UserMenu: React.FC<{
 
               {/* 按钮 */}
               <div className='p-6 pt-0 flex gap-3 justify-end'>
-                <button
+                <ApexButton
+                  tone='surface'
+                  size='md'
+                  pull={false}
                   onClick={() =>
                     setConfirmDialog({ ...confirmDialog, isOpen: false })
                   }
-                  className='px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 rounded-lg transition-colors'
                 >
                   取消
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  tone='primary'
+                  size='md'
+                  pull={false}
                   onClick={confirmDialog.onConfirm}
-                  className='px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 rounded-lg transition-colors'
+                  className='!bg-red-600 !text-white !border-red-600/30'
                 >
                   确定
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>,

@@ -10,6 +10,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { cn } from '@/lib/cn';
 import { MangaReadRecord } from '@/lib/manga.types';
 
 import {
@@ -18,6 +19,7 @@ import {
   mangaSavedDetailHref,
 } from '@/components/media/adapters';
 import MediaCard from '@/components/media/MediaCard';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface MangaHistoryCardProps {
   item: MangaReadRecord;
@@ -73,49 +75,78 @@ export default function MangaHistoryCard({
         onTouchStart={(event) => event.stopPropagation()}
         onTouchEnd={(event) => event.stopPropagation()}
       >
-        <Link href={readHref} className='f1-manga-card-action touch-manipulation'>
-          <BookOpen size={15} aria-hidden='true' />
-          继续阅读
-        </Link>
-        <Link href={detailHref} className='f1-manga-card-action touch-manipulation'>
-          <Info size={15} aria-hidden='true' />
-          详情
-        </Link>
-        <button
-          type='button'
+        <ApexButton
+          tone='primary'
+          size='sm'
+          pull={false}
+          touchExpand
+          asChild
+          icon={<BookOpen size={15} aria-hidden='true' />}
+          iconPosition='start'
+          className='min-h-[40px] w-full !rounded-[7px] px-2.5 text-xs touch-manipulation'
+        >
+          <Link href={readHref}>继续阅读</Link>
+        </ApexButton>
+        <ApexButton
+          tone='surface'
+          size='sm'
+          pull={false}
+          touchExpand
+          asChild
+          icon={<Info size={15} aria-hidden='true' />}
+          iconPosition='start'
+          className='min-h-[40px] w-full !rounded-[7px] px-2.5 text-xs touch-manipulation'
+        >
+          <Link href={detailHref}>详情</Link>
+        </ApexButton>
+        <ApexButton
+          tone='surface'
+          size='sm'
+          pull={false}
+          touchExpand
           data-button='true'
           disabled={pending}
           aria-pressed={inShelf}
           aria-label={`${inShelf ? '移出书架' : '加入书架'}：${item.title}`}
-          className='f1-manga-card-action touch-manipulation'
+          icon={
+            inShelf ? (
+              <BookmarkCheck size={15} aria-hidden='true' />
+            ) : (
+              <BookmarkPlus size={15} aria-hidden='true' />
+            )
+          }
+          iconPosition='start'
+          className={cn(
+            'min-h-[40px] w-full !rounded-[7px] px-2.5 text-xs touch-manipulation',
+            inShelf && 'border-[var(--ptv-accent)]/40 text-[var(--ptv-accent)]'
+          )}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
             void handleAction(onToggleShelf);
           }}
         >
-          {inShelf ? (
-            <BookmarkCheck size={15} aria-hidden='true' />
-          ) : (
-            <BookmarkPlus size={15} aria-hidden='true' />
-          )}
           {inShelf ? '移出书架' : '加入书架'}
-        </button>
-        <button
-          type='button'
+        </ApexButton>
+        <ApexButton
+          tone='surface'
+          size='sm'
+          pull={false}
+          touchExpand
           data-button='true'
           disabled={pending}
           aria-label={`移除阅读记录：${item.title}`}
-          className='f1-manga-card-action f1-manga-card-action--danger touch-manipulation'
+          icon={<Trash2 size={15} aria-hidden='true' />}
+          iconPosition='start'
+          className='min-h-[40px] w-full !rounded-[7px] px-2.5 text-xs text-[var(--ptv-muted)] touch-manipulation hover:border-red-400 hover:text-red-600 dark:hover:border-red-500/60 dark:hover:text-red-400'
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
             void handleAction(onDelete);
           }}
         >
-          <Trash2 size={15} aria-hidden='true' />
           移除记录
-        </button>
+        </ApexButton>
       </div>
       {error && (
         <p role='alert' className='f1-manga-action-error'>

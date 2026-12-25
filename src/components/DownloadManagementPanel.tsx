@@ -4,6 +4,7 @@ import { Check, ChevronDown, Download, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { formatAppError, reportAppError } from '@/lib/app-error';
 import { CompletedTask,downloadDB } from '@/lib/download-db';
 import {
@@ -595,28 +596,36 @@ export function DownloadManagementPanel({
                 </span>
               </div>
               <div className='ml-auto flex flex-shrink-0 items-center justify-end gap-2'>
-                <button
+                <ApexButton
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  icon={<Download className='h-4 w-4' aria-hidden='true' />}
+                  iconPosition='start'
                   onClick={handleExport}
                   aria-label={isExporting ? '导出中' : '导出选中'}
                   disabled={selectedIds.size === 0 || isExporting || isDeleting}
-                  className='flex h-10 w-10 items-center justify-center rounded bg-green-500 text-white transition-colors hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50 sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-2 sm:text-sm'
+                  className='max-sm:!w-10 max-sm:!px-0 max-sm:!gap-0'
                 >
-                  <Download className='h-4 w-4' />
                   <span className='hidden sm:inline'>
                     {isExporting ? '导出中...' : '导出选中'}
                   </span>
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  icon={<Trash2 className='h-4 w-4' aria-hidden='true' />}
+                  iconPosition='start'
                   onClick={handleDelete}
                   aria-label={isDeleting ? '删除中' : '删除选中'}
                   disabled={selectedIds.size === 0 || isDeleting || isExporting}
-                  className='flex h-10 w-10 items-center justify-center rounded bg-red-500 text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50 sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-2 sm:text-sm'
+                  className='!bg-red-600 !text-white !border-red-600/30 max-sm:!w-10 max-sm:!px-0 max-sm:!gap-0'
                 >
-                  <Trash2 className='h-4 w-4' />
                   <span className='hidden sm:inline'>
                     {isDeleting ? '删除中...' : '删除选中'}
                   </span>
-                </button>
+                </ApexButton>
               </div>
             </div>
 

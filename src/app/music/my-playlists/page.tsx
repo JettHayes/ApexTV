@@ -17,10 +17,8 @@ import MusicPage from '@/components/music/MusicPage';
 import SongList from '@/components/music/SongList';
 import {
   MUSIC_ART_BROKEN,
-  MUSIC_BACK_BUTTON,
   MUSIC_BAR_TITLE,
   MUSIC_COUNT,
-  MUSIC_DANGER_BUTTON,
   MUSIC_DRAWER_ITEM,
   MUSIC_DRAWER_ITEM_ACTIVE,
   MUSIC_DRAWER_ITEM_IDLE,
@@ -273,17 +271,21 @@ export default function MusicMyPlaylistsPage() {
           >
             {selectedUserPlaylist ? (
               <>
-                <button
-                  type='button'
+                <ApexButton
+                  tone='surface'
+                  size='sm'
+                  pull={false}
+                  touchExpand
                   onClick={(event) => {
                     event.stopPropagation();
                     backToList();
                   }}
-                  className={cn(MUSIC_BACK_BUTTON, 'mb-4 md:hidden')}
+                  icon={<ArrowLeft strokeWidth={2} aria-hidden='true' />}
+                  iconPosition='start'
+                  className='mb-4 md:hidden'
                 >
-                  <ArrowLeft className='h-3.5 w-3.5' strokeWidth={2} />
                   全部歌单
-                </button>
+                </ApexButton>
                 {/* 这里不画下边框：曲目列表自己的上沿有一道实线，两条线一叠会像画歪了。 */}
                 <div className='flex flex-wrap items-start justify-between gap-3 pb-2'>
                   <div className='min-w-0 flex-1'>
@@ -322,20 +324,24 @@ export default function MusicMyPlaylistsPage() {
                     >
                       播放全部
                     </ApexButton>
-                    <button
-                      type='button'
+                    <ApexButton
+                      tone='surface'
+                      size='md'
+                      pull={false}
+                      touchExpand
                       onClick={(event) => {
                         event.stopPropagation();
                         void deleteUserPlaylist(selectedUserPlaylist.id);
                       }}
                       disabled={deletingPlaylistId !== null}
-                      className={cn(MUSIC_DANGER_BUTTON, 'min-h-11')}
+                      icon={<Trash2 strokeWidth={2} aria-hidden='true' />}
+                      iconPosition='start'
+                      className='hover:border-red-400 hover:text-red-600 dark:hover:border-red-500/60 dark:hover:text-red-400'
                     >
-                      <Trash2 className='h-3.5 w-3.5' strokeWidth={2} />
                       {deletingPlaylistId === selectedUserPlaylist.id
                         ? '删除中…'
                         : '删除歌单'}
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
 

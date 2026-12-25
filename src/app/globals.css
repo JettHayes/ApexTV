@@ -1050,14 +1050,13 @@ html[data-loading-style='grid'] .mtv-err-box {
   }
 }
 
-/* 加载遮罩用 fixed 铺满整个视口，桌面端要把左侧固定侧边栏的宽度让出来，
-   否则内容会按「含侧边栏的整屏」居中，看起来偏左。左偏移跟随侧边栏展开/收起：
-   Sidebar 收起时会在 <html> 上写 data-sidebar-collapsed。移动端无侧边栏，不偏移。 */
+/* 加载遮罩用 fixed 铺满整个视口；仅在显式启用侧边栏布局时让出左侧宽度，
+   全站默认的顶部导航布局保持 inset: 0 居中，避免首帧或切页瞬间偏右跳动。 */
 @media (min-width: 768px) {
-  .mtv-load-overlay {
+  html[data-navigation-layout='sidebar'] .mtv-load-overlay {
     left: 16rem; /* 侧边栏展开 = w-64 */
   }
-  html[data-sidebar-collapsed] .mtv-load-overlay {
+  html[data-navigation-layout='sidebar'][data-sidebar-collapsed] .mtv-load-overlay {
     left: var(--ptv-sidebar-collapsed-width, 4rem);
   }
 }

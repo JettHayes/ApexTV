@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { useDownload } from '@/contexts/DownloadContext';
 
 export function DownloadBubble() {
@@ -107,6 +108,7 @@ export function DownloadBubble() {
 
   return (
     <div
+      className='group'
       style={{
         position: 'fixed',
         left: `${position.x}px`,
@@ -114,10 +116,14 @@ export function DownloadBubble() {
         zIndex: 9998,
       }}
     >
-      <button
+      <ApexButton
+        tone='primary'
+        size='lg'
+        iconOnly
+        pull={false}
         onMouseDown={handleMouseDown}
         onTouchStart={handleTouchStart}
-        onClick={(e) => {
+        onClick={() => {
           if (!isDragging) {
             setShowDownloadPanel(true);
           }
@@ -126,38 +132,40 @@ export function DownloadBubble() {
           cursor: isDragging ? 'grabbing' : 'grab',
           touchAction: 'none',
         }}
-        className="relative group bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-apex-action-ink rounded-full p-4 shadow-lg hover:shadow-xl transition-transform duration-200 hover:scale-105 active:scale-95"
-      >
-        {/* 下载图标 */}
-        <svg
-          className='w-6 h-6'
-          fill='none'
-          stroke='currentColor'
-          viewBox='0 0 24 24'
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth='2'
-            d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'
-          />
-        </svg>
+        className='!h-14 !w-14 shadow-lg hover:shadow-xl'
+        aria-label={downloadingCount > 0 ? `${downloadingCount} 个任务下载中，查看下载任务` : '查看下载任务'}
+        icon={
+          <svg
+            className='!size-6'
+            fill='none'
+            stroke='currentColor'
+            viewBox='0 0 24 24'
+            aria-hidden='true'
+          >
+            <path
+              strokeLinecap='round'
+              strokeLinejoin='round'
+              strokeWidth='2'
+              d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'
+            />
+          </svg>
+        }
+      />
 
-        {/* 下载中数量徽章 */}
-        {downloadingCount > 0 && (
-          <div className='absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center motion-safe:animate-pulse'>
-            {downloadingCount}
-          </div>
-        )}
-
-        {/* 悬停提示 */}
-        <div className='absolute bottom-full right-0 mb-2 invisible opacity-0 transition-opacity duration-150 group-hover:visible group-hover:opacity-100'>
-          <div className='bg-gray-900 text-white text-sm rounded-lg py-2 px-3 whitespace-nowrap'>
-            {downloadingCount > 0 ? `${downloadingCount} 个任务下载中` : '查看下载任务'}
-            <div className='absolute top-full right-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900'></div>
-          </div>
+      {/* 下载中数量徽章 */}
+      {downloadingCount > 0 && (
+        <div className='pointer-events-none absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center motion-safe:animate-pulse'>
+          {downloadingCount}
         </div>
-      </button>
+      )}
+
+      {/* 悬停提示 */}
+      <div className='pointer-events-none absolute bottom-full right-0 mb-2 invisible opacity-0 transition-opacity duration-150 group-hover:visible group-hover:opacity-100'>
+        <div className='bg-gray-900 text-white text-sm rounded-lg py-2 px-3 whitespace-nowrap'>
+          {downloadingCount > 0 ? `${downloadingCount} 个任务下载中` : '查看下载任务'}
+          <div className='absolute top-full right-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900'></div>
+        </div>
+      </div>
     </div>
   );
 }

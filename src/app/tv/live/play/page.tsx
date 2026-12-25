@@ -12,6 +12,7 @@ import { resolveLiveUrl, type LiveSource, type LiveChannel, type TVPlayerSourceT
 
 import TVNativeVideo from '@/components/tv/player/TVNativeVideo';
 import TVVirtualRemote from '@/components/tv/TVVirtualRemote';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 type EpgProgram = { start: string; end: string; title: string };
 
@@ -438,8 +439,28 @@ function TVLivePlayClient() {
           <AlertTriangle className='mx-auto mb-5 h-16 w-16 text-red-300' />
           <h1 className='text-4xl font-black text-red-100'>{error || '没有可播放频道'}</h1>
           <div className='mt-8 flex justify-center gap-4'>
-            <button onClick={() => window.location.reload()} className='tv-focusable flex cursor-pointer items-center gap-3 rounded-2xl bg-rose-600 px-7 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-rose-300'><RotateCcw className='h-7 w-7' />重试</button>
-            <button onClick={() => router.back()} className='tv-focusable rounded-2xl bg-white/10 px-7 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-white/40'>返回</button>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='lg'
+              pull={false}
+              onClick={() => window.location.reload()}
+              icon={<RotateCcw className='h-7 w-7' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
+            >
+              重试
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='media'
+              size='lg'
+              pull={false}
+              onClick={() => router.back()}
+              className='tv-focusable !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
+            >
+              返回
+            </ApexButton>
           </div>
         </section>
       </main>
@@ -465,7 +486,16 @@ function TVLivePlayClient() {
             <AlertTriangle className='mx-auto mb-5 h-14 w-14 text-amber-300' />
             <h2 className='text-4xl font-black'>当前直播流格式不支持</h2>
             <p className='mt-3 text-2xl text-slate-300'>{unsupportedError}</p>
-            <button onClick={() => setShowPanel(true)} className='tv-focusable mt-8 rounded-2xl bg-white/10 px-7 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-white/40'>频道列表</button>
+            <ApexButton
+              type='button'
+              tone='media'
+              size='lg'
+              pull={false}
+              onClick={() => setShowPanel(true)}
+              className='tv-focusable mt-8 !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
+            >
+              频道列表
+            </ApexButton>
           </section>
         </div>
       ) : videoUrl ? <TVNativeVideo key={`${videoType || 'auto'}:${videoUrl}`} url={videoUrl} sourceType={videoType} poster={getLogoUrl(channel.logo, source?.key)} live title={channel.name} onError={() => setPlaybackError(true)} /> : <div className='flex h-full items-center justify-center text-3xl font-bold'><Loader2 className='mr-4 h-10 w-10 animate-spin text-rose-500' />正在解析直播地址...</div>}
@@ -477,8 +507,28 @@ function TVLivePlayClient() {
             <h2 className='text-4xl font-black'>当前频道播放失败</h2>
             <p className='mt-3 text-2xl text-slate-300'>{retryCount < 3 ? `正在自动重连（${retryCount + 1}/3）...` : '可以重试当前频道，或打开频道面板切换频道/直播源。'}</p>
             <div className='mt-8 flex justify-center gap-4'>
-              <button onClick={() => { setPlaybackError(false); setUnsupportedError(''); setVideoUrl(''); setVideoType(undefined); if (channel) resolveLiveUrl(channel.url, source).then(({ url, type }) => { setVideoType(type); setVideoUrl(url); }).catch((err) => setUnsupportedError(formatAppError(reportAppError(err, "电视端"), "电视端"))); }} className='tv-focusable flex cursor-pointer items-center gap-3 rounded-2xl bg-rose-600 px-7 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-rose-300'><RotateCcw className='h-7 w-7' />重试</button>
-              <button onClick={() => { setPlaybackError(false); setShowPanel(true); }} className='tv-focusable rounded-2xl bg-white/10 px-7 py-4 text-2xl font-black outline-none focus:ring-4 focus:ring-white/40'>频道列表</button>
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='lg'
+                pull={false}
+                onClick={() => { setPlaybackError(false); setUnsupportedError(''); setVideoUrl(''); setVideoType(undefined); if (channel) resolveLiveUrl(channel.url, source).then(({ url, type }) => { setVideoType(type); setVideoUrl(url); }).catch((err) => setUnsupportedError(formatAppError(reportAppError(err, "电视端"), "电视端"))); }}
+                icon={<RotateCcw className='h-7 w-7' aria-hidden='true' />}
+                iconPosition='start'
+                className='tv-focusable !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
+              >
+                重试
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='media'
+                size='lg'
+                pull={false}
+                onClick={() => { setPlaybackError(false); setShowPanel(true); }}
+                className='tv-focusable !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
+              >
+                频道列表
+              </ApexButton>
             </div>
           </section>
         </div>
@@ -490,16 +540,66 @@ function TVLivePlayClient() {
       </div>
 
       <div className={`f1-tv-player-heading absolute left-8 right-8 top-8 flex flex-wrap items-center justify-between gap-3 transition-opacity duration-300 ${showPanel ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-        <button type='button' onClick={() => { if (showPanel) setShowPanel(false); else router.back(); }} data-tv-live-control className='tv-focusable flex shrink-0 cursor-pointer items-center gap-3 rounded-2xl bg-black/70 px-5 py-4 text-2xl font-black outline-none backdrop-blur'><ArrowLeft className='h-7 w-7' aria-hidden='true' />返回</button>
+        <ApexButton
+          type='button'
+          tone='media'
+          size='lg'
+          pull={false}
+          onClick={() => { if (showPanel) setShowPanel(false); else router.back(); }}
+          data-tv-live-control
+          icon={<ArrowLeft className='h-7 w-7' aria-hidden='true' />}
+          iconPosition='start'
+          className='tv-focusable !h-auto shrink-0 rounded-2xl px-5 py-4 text-2xl font-black'
+        >
+          返回
+        </ApexButton>
         <div className='flex min-w-0 items-center gap-4 rounded-2xl bg-black/70 px-5 py-3 backdrop-blur'>
           {channel.logo ? <img src={getLogoUrl(channel.logo, source?.key)} alt='' className='h-10 w-10 shrink-0 rounded-xl object-contain sm:h-12 sm:w-12' /> : <Radio className='h-9 w-9 shrink-0 text-rose-500' aria-hidden='true' />}
           <div className='min-w-0'><div className='truncate text-2xl font-black sm:text-3xl'>{channel.name}</div><div className='truncate text-base text-slate-300 sm:text-xl'>{source?.name} · {channel.group}</div></div>
         </div>
         <div className='flex shrink-0 items-center gap-2 sm:gap-3'>
-          <button type='button' aria-label={muted ? '取消静音' : '静音'} onClick={toggleMute} data-tv-live-control className='tv-focusable rounded-2xl bg-black/70 p-3.5 outline-none backdrop-blur sm:p-4'>{muted ? <VolumeX className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' /> : <Volume2 className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' />}</button>
+          <ApexButton
+            type='button'
+            tone='media'
+            size='lg'
+            iconOnly
+            pull={false}
+            aria-label={muted ? '取消静音' : '静音'}
+            onClick={toggleMute}
+            data-tv-live-control
+            className='tv-focusable !h-auto !w-auto rounded-2xl !p-3.5 sm:!p-4'
+          >
+            {muted ? <VolumeX className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' /> : <Volume2 className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' />}
+          </ApexButton>
           <input aria-label='直播音量' data-tv-live-control type='range' min='0' max='1' step='0.05' value={muted ? 0 : volume} onChange={(e) => setVideoVolume(Number(e.target.value))} className='tv-focusable w-20 accent-rose-600 sm:w-28' />
-          <button type='button' aria-label='切换全屏' onClick={toggleFullscreen} data-tv-live-control className='tv-focusable rounded-2xl bg-black/70 p-3.5 outline-none backdrop-blur sm:p-4'><Maximize className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' /></button>
-          <button type='button' onClick={toggleFavorite} data-tv-live-control data-selected={favorited} aria-pressed={favorited} className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-2xl px-4 py-3.5 text-xl font-black outline-none backdrop-blur sm:gap-3 sm:px-5 sm:py-4 sm:text-2xl ${favorited ? 'bg-rose-600' : 'bg-black/70'}`}><Heart className={`h-6 w-6 sm:h-7 sm:w-7 ${favorited ? 'fill-current' : ''}`} aria-hidden='true' />收藏</button>
+          <ApexButton
+            type='button'
+            tone='media'
+            size='lg'
+            iconOnly
+            pull={false}
+            aria-label='切换全屏'
+            onClick={toggleFullscreen}
+            data-tv-live-control
+            className='tv-focusable !h-auto !w-auto rounded-2xl !p-3.5 sm:!p-4'
+          >
+            <Maximize className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' />
+          </ApexButton>
+          <ApexButton
+            type='button'
+            tone={favorited ? 'primary' : 'media'}
+            size='lg'
+            pull={false}
+            onClick={toggleFavorite}
+            data-tv-live-control
+            data-selected={favorited}
+            aria-pressed={favorited}
+            icon={<Heart className={`h-6 w-6 sm:h-7 sm:w-7 ${favorited ? 'fill-current' : ''}`} aria-hidden='true' />}
+            iconPosition='start'
+            className='tv-focusable !h-auto rounded-2xl px-4 py-3.5 text-xl font-black sm:px-5 sm:py-4 sm:text-2xl'
+          >
+            收藏
+          </ApexButton>
         </div>
       </div>
 
@@ -511,7 +611,21 @@ function TVLivePlayClient() {
               <>
                 <h2 className='mb-3 text-2xl font-black'>直播源</h2>
                 <div className='mb-5 space-y-3'>
-                  {sources.map((item) => <button key={item.key} type='button' onClick={() => switchSource(item)} data-selected={source?.key === item.key} aria-pressed={source?.key === item.key} className={`tv-focusable w-full cursor-pointer rounded-2xl px-4 py-4 text-left text-xl font-black outline-none ${source?.key === item.key ? 'bg-rose-600' : 'bg-white/10'}`}>{item.name}</button>)}
+                  {sources.map((item) => (
+                    <ApexButton
+                      key={item.key}
+                      type='button'
+                      tone='media'
+                      size='md'
+                      pull={false}
+                      onClick={() => switchSource(item)}
+                      data-selected={source?.key === item.key}
+                      aria-pressed={source?.key === item.key}
+                      className='tv-focusable !h-auto w-full justify-start rounded-2xl px-4 py-4 text-left text-xl font-black'
+                    >
+                      {item.name}
+                    </ApexButton>
+                  ))}
                 </div>
               </>
             )}

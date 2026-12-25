@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import ProxyImage from '@/components/ProxyImage';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface ImageViewerProps {
   isOpen: boolean;
@@ -132,15 +133,21 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
       />
 
       {/* 关闭按钮 */}
-      <button
-        onClick={onClose}
-        className={`absolute top-4 right-4 z-10 p-2 rounded-full bg-black/50 hover:bg-black/70 transition-[background-color,opacity] duration-200 ease-out ${
+      <div
+        className={`absolute top-4 right-4 z-10 transition-opacity duration-200 ease-out ${
           isAnimating ? 'opacity-100' : 'opacity-0'
         }`}
-        aria-label="关闭"
       >
-        <X size={24} className="text-white" />
-      </button>
+        <ApexButton
+          tone="media"
+          size="md"
+          iconOnly
+          pull={false}
+          onClick={onClose}
+          icon={<X aria-hidden="true" />}
+          aria-label="关闭"
+        />
+      </div>
 
       {/* 图片容器 */}
       <div

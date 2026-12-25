@@ -37,7 +37,6 @@ import {
   BOOK_COVER_LIFT,
   BOOK_SPINE_OVERLAY,
   LIBRARY_FOCUS,
-  LIBRARY_GHOST_BUTTON,
   LIBRARY_MUTED,
   LIBRARY_PANEL,
   LIBRARY_ROW,
@@ -50,10 +49,6 @@ import { ApexButton } from '@/components/ui/ApexButton';
 
 const PANEL_CLASS = cn(LIBRARY_PANEL, 'p-4 sm:p-5');
 const ROW_CLASS = cn(LIBRARY_ROW, 'px-4 py-3');
-const GHOST_BUTTON_CLASS = cn(
-  LIBRARY_GHOST_BUTTON,
-  'cursor-pointer px-5 py-2.5 disabled:cursor-not-allowed disabled:opacity-60'
-);
 
 const CHAPTER_PREVIEW_LIMIT = 60;
 
@@ -529,8 +524,11 @@ export default function BookDetailPage() {
                     {item.rel}
                   </div>
                 </div>
-                <button
-                  type='button'
+                <ApexButton
+                  tone='surface'
+                  size='sm'
+                  pull={false}
+                  touchExpand
                   disabled={
                     !format ||
                     fileBusy !== '' ||
@@ -557,18 +555,15 @@ export default function BookDetailPage() {
                         item.href
                       );
                     } catch (err) {
-                      reportAppError(err, '打开电子书'); setError(formatAppError(err, '打开电子书'));
+                      reportAppError(err, '打开电子书');
+                      setError(formatAppError(err, '打开电子书'));
                     } finally {
                       setFileBusy('');
                     }
                   }}
-                  className={cn(
-                    'shrink-0 cursor-pointer rounded-sm px-3 py-1.5 text-xs font-medium text-library-ochre transition-colors duration-200 hover:bg-library-ochre-tint disabled:cursor-not-allowed disabled:text-library-muted dark:text-library-night-ochre dark:hover:bg-library-night-ochre-tint dark:disabled:text-library-night-muted',
-                    LIBRARY_FOCUS
-                  )}
                 >
                   打开
-                </button>
+                </ApexButton>
               </div>
             );
           })}
@@ -635,13 +630,16 @@ export default function BookDetailPage() {
             </div>
           ) : null}
           {chapters.length > CHAPTER_PREVIEW_LIMIT && !showAllChapters ? (
-            <button
-              type='button'
+            <ApexButton
+              tone='surface'
+              size='md'
+              pull={false}
+              touchExpand
               onClick={() => setShowAllChapters(true)}
-              className={cn('mt-3', GHOST_BUTTON_CLASS)}
+              className='mt-3'
             >
               展开全部 {chapters.length} 章
-            </button>
+            </ApexButton>
           ) : null}
         </section>
       ) : null}

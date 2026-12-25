@@ -12,6 +12,7 @@ import {
   subscribeToDataUpdates,
 } from '@/lib/db.client';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
 
 type PlayRecordItem = PlayRecord & {
@@ -189,43 +190,56 @@ export default function PlayRecordsPanel({
             {playRecords.length > 0 &&
               (editMode ? (
                 <>
-                  <button
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={
                       allSelected ? () => setSelectedKeys(new Set()) : selectAll
                     }
-                    className='text-xs text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition-colors'
                   >
                     {allSelected ? '取消全选' : '全选'}
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    tone='primary'
+                    size='sm'
+                    pull={false}
+                    icon={<Trash2 className='w-3.5 h-3.5' aria-hidden='true' />}
+                    iconPosition='start'
                     onClick={() => setShowDeleteSelectedDialog(true)}
                     disabled={selectedCount === 0 || deletingSelected}
-                    className='inline-flex items-center gap-1 text-xs text-red-500 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-red-400 dark:hover:text-red-300 transition-colors'
+                    className='!bg-red-600 !text-white !border-red-600/30'
                   >
-                    <Trash2 className='w-3.5 h-3.5' />
                     删除{selectedCount > 0 ? `(${selectedCount})` : ''}
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={toggleEditMode}
-                    className='text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors'
                   >
                     取消
-                  </button>
+                  </ApexButton>
                 </>
               ) : (
                 <>
-                  <button
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={toggleEditMode}
-                    className='text-xs text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300 transition-colors'
                   >
                     编辑
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => setShowConfirmDialog(true)}
-                    className='text-xs text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition-colors'
+                    className='!text-red-600 dark:!text-red-400'
                   >
                     清空全部
-                  </button>
+                  </ApexButton>
                 </>
               ))}
             <button
@@ -341,18 +355,24 @@ export default function PlayRecordsPanel({
                 </div>
 
                 <div className='flex gap-3 mt-6'>
-                  <button
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => setShowConfirmDialog(false)}
-                    className='flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors'
+                    className='flex-1'
                   >
                     取消
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    tone='primary'
+                    size='md'
+                    pull={false}
                     onClick={handleClearAll}
-                    className='flex-1 px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors'
+                    className='flex-1 !bg-red-600 !text-white !border-red-600/30'
                   >
                     确定清空
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -389,20 +409,26 @@ export default function PlayRecordsPanel({
                 </div>
 
                 <div className='flex gap-3 mt-6'>
-                  <button
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => setShowDeleteSelectedDialog(false)}
                     disabled={deletingSelected}
-                    className='flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-60 rounded-lg transition-colors'
+                    className='flex-1'
                   >
                     取消
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    tone='primary'
+                    size='md'
+                    pull={false}
                     onClick={handleDeleteSelected}
                     disabled={deletingSelected}
-                    className='flex-1 px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-lg transition-colors'
+                    className='flex-1 !bg-red-600 !text-white !border-red-600/30'
                   >
                     {deletingSelected ? '删除中...' : '确定删除'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>

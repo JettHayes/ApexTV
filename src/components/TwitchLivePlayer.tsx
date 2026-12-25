@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { reportAppError } from '@/lib/app-error';
 
 interface TwitchInstance {
@@ -172,18 +173,20 @@ export default function TwitchLivePlayer({
         )
       )}
       {blocked && !fallback && (
-        <button
-          type='button'
-          className='ptv-twitch-play absolute bottom-4 left-4 rounded-lg px-4 py-3 text-sm'
+        <ApexButton
+          tone='media'
+          size='md'
+          pull={false}
+          className='absolute bottom-4 left-4 z-10'
           onClick={() => {
             try { playerRef.current?.play(); }
             catch (error) { reportAppError(error, '启动 Twitch 播放'); setNotice('Twitch 暂时未能启动播放，请在官方播放器内再次点击播放。'); }
           }}
         >
           点击开始播放
-        </button>
+        </ApexButton>
       )}
-      {notice && <div className='ptv-embed-notice' role='status'><p>{notice}</p><button type='button' onClick={() => setAttempt(value => value + 1)}>重试加载</button></div>}
+      {notice && <div className='ptv-embed-notice' role='status'><p>{notice}</p><ApexButton tone='media' size='sm' pull={false} onClick={() => setAttempt(value => value + 1)}>重试加载</ApexButton></div>}
     </div>
   );
 }

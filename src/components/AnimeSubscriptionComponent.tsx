@@ -163,32 +163,41 @@ const AlertModal = ({
             </p>
           )}
 
-          <div className="flex justify-center space-x-3 mt-6">
+          <div className="flex justify-center gap-3 mt-6">
             {showConfirm && onConfirm ? (
               <>
-                <button
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
                   onClick={onClose}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
                 >
                   取消
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
                   onClick={() => {
                     onConfirm();
                     onClose();
                   }}
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
                 >
                   {confirmText}
-                </button>
+                </ApexButton>
               </>
             ) : (
-              <button
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='md'
+                pull={false}
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
               >
                 {confirmText}
-              </button>
+              </ApexButton>
             )}
           </div>
         </div>
@@ -766,20 +775,25 @@ export default function AnimeSubscriptionComponent({
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
                   过滤关键词 *
                 </label>
-                <button
+                <ApexButton
                   type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={handleRecognize}
                   disabled={recognizing}
                   title='按番剧名搜索一次，识别字幕组与字幕形态'
-                  className='flex items-center gap-1 px-2 py-0.5 text-xs rounded-full border border-blue-300 dark:border-blue-500/60 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors disabled:opacity-50'
+                  icon={
+                    recognizing ? (
+                      <Loader2 size={14} className='animate-spin' aria-hidden='true' />
+                    ) : (
+                      <Sparkles size={14} aria-hidden='true' />
+                    )
+                  }
+                  iconPosition='start'
                 >
-                  {recognizing ? (
-                    <Loader2 size={12} className='animate-spin' />
-                  ) : (
-                    <Sparkles size={12} />
-                  )}
                   智能识别
-                </button>
+                </ApexButton>
               </div>
               <input
                 type='text'
@@ -899,20 +913,25 @@ export default function AnimeSubscriptionComponent({
                 <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
                   集数提取正则
                 </label>
-                <button
+                <ApexButton
                   type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={handleTest}
                   disabled={testing}
                   title='按当前表单实际搜索一次，查看能过滤到哪些集数'
-                  className='flex items-center gap-1 px-2 py-0.5 text-xs rounded-full border border-blue-300 dark:border-blue-500/60 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors disabled:opacity-50'
+                  icon={
+                    testing ? (
+                      <Loader2 size={14} className='animate-spin' aria-hidden='true' />
+                    ) : (
+                      <FlaskConical size={14} aria-hidden='true' />
+                    )
+                  }
+                  iconPosition='start'
                 >
-                  {testing ? (
-                    <Loader2 size={12} className='animate-spin' />
-                  ) : (
-                    <FlaskConical size={12} />
-                  )}
                   测试
-                </button>
+                </ApexButton>
               </div>
               <input
                 type='text'
@@ -1091,14 +1110,16 @@ export default function AnimeSubscriptionComponent({
               单集只下一次：同集多种子只入队一条。缺集重新检索：首搜跳集时按「番名+集数」补搜中间集（如 02）
             </p>
             <div className='apex-admin-action-bar pt-2'>
-              <button
+              <ApexButton
                 type='button'
+                tone='surface'
+                size='md'
+                pull={false}
                 onClick={resetForm}
                 disabled={loading}
-                className='apex-admin-button apex-admin-button--neutral'
               >
                 取消
-              </button>
+              </ApexButton>
               <ApexButton
                 type='button'
                 tone='primary'
@@ -1166,36 +1187,53 @@ export default function AnimeSubscriptionComponent({
                     onChange={() => handleToggleSubscription(sub)}
                     disabled={loading}
                   />
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    iconOnly
+                    pull={false}
                     onClick={() => handleCheckSubscription(sub.id)}
                     disabled={checkingId === sub.id}
-                    className='p-3 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 rounded-lg transition-colors disabled:opacity-50'
                     title='立即检查'
-                  >
-                    {checkingId === sub.id ? (
-                      <Loader2 size={18} className='animate-spin' />
-                    ) : (
-                      <RefreshCw size={18} />
-                    )}
-                  </button>
-                  <button
+                    aria-label='立即检查'
+                    icon={
+                      checkingId === sub.id ? (
+                        <Loader2 size={16} className='animate-spin' aria-hidden='true' />
+                      ) : (
+                        <RefreshCw size={16} aria-hidden='true' />
+                      )
+                    }
+                  />
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    iconOnly
+                    pull={false}
                     onClick={() => handleEdit(sub)}
                     disabled={loading}
-                    className='p-3 text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20 rounded-lg transition-colors disabled:opacity-50'
                     title='编辑'
-                  >
-                    <svg className='w-[18px] h-[18px]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                      <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' />
-                    </svg>
-                  </button>
-                  <button
+                    aria-label='编辑'
+                    icon={
+                      <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' />
+                      </svg>
+                    }
+                  />
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    iconOnly
+                    pull={false}
                     onClick={() => handleDelete(sub.id, sub.title)}
                     disabled={loading}
-                    className='p-3 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50'
                     title='删除'
-                  >
-                    <Trash2 size={18} />
-                  </button>
+                    aria-label='删除'
+                    className='text-red-600 dark:text-red-400'
+                    icon={<Trash2 size={16} aria-hidden='true' />}
+                  />
                 </div>
               </div>
 
@@ -1242,41 +1280,55 @@ export default function AnimeSubscriptionComponent({
                   ) : null}
                 </div>
                 <div className='flex flex-wrap items-center gap-2 pt-1'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => handleCheckSubscription(sub.id)}
                     disabled={checkingId === sub.id}
-                    className='flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm text-blue-600 bg-blue-50 hover:bg-blue-100 dark:text-blue-400 dark:bg-blue-900/20 dark:hover:bg-blue-900/30 rounded-lg transition-colors disabled:opacity-50'
+                    className='flex-1'
+                    icon={
+                      checkingId === sub.id ? (
+                        <Loader2 size={15} className='animate-spin' aria-hidden='true' />
+                      ) : (
+                        <RefreshCw size={15} aria-hidden='true' />
+                      )
+                    }
+                    iconPosition='start'
                   >
-                    {checkingId === sub.id ? (
-                      <>
-                        <Loader2 size={16} className='animate-spin' />
-                        <span>检查中</span>
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw size={16} />
-                        <span>检查</span>
-                      </>
-                    )}
-                  </button>
-                  <button
+                    {checkingId === sub.id ? '检查中' : '检查'}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => handleEdit(sub)}
                     disabled={loading}
-                    className='flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm text-green-600 bg-green-50 hover:bg-green-100 dark:text-green-400 dark:bg-green-900/20 dark:hover:bg-green-900/30 rounded-lg transition-colors disabled:opacity-50'
+                    className='flex-1'
+                    icon={
+                      <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' />
+                      </svg>
+                    }
+                    iconPosition='start'
                   >
-                    <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                      <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' />
-                    </svg>
-                    <span>编辑</span>
-                  </button>
-                  <button
+                    编辑
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => handleDelete(sub.id, sub.title)}
                     disabled={loading}
-                    className='flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm text-red-600 bg-red-50 hover:bg-red-100 dark:text-red-400 dark:bg-red-900/20 dark:hover:bg-red-900/30 rounded-lg transition-colors disabled:opacity-50'
+                    className='flex-1 text-red-600 dark:text-red-400'
+                    icon={<Trash2 size={15} aria-hidden='true' />}
+                    iconPosition='start'
                   >
-                    <Trash2 size={16} />
-                    <span>删除</span>
-                  </button>
+                    删除
+                  </ApexButton>
                 </div>
               </div>
             </div>

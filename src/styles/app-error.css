@@ -155,8 +155,10 @@
   padding-left: 40px;
 }
 
-.apex-error-actions > button,
-.apex-error-home {
+.apex-error-actions > button:not([data-glass-host], .apex-btn),
+.apex-error-home:not([data-glass-host], .apex-btn),
+html[data-global-error='true'] .apex-error-actions > button,
+html[data-global-error='true'] .apex-error-home {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -177,8 +179,10 @@
     border-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, var(--ptv-ease, ease));
 }
 
-.apex-error-actions > button:hover,
-.apex-error-home:hover {
+.apex-error-actions > button:not([data-glass-host], .apex-btn):hover,
+.apex-error-home:not([data-glass-host], .apex-btn):hover,
+html[data-global-error='true'] .apex-error-actions > button:hover,
+html[data-global-error='true'] .apex-error-home:hover {
   background: var(--glass-hover-row, rgba(29, 29, 31, 0.06));
   border-color: rgb(var(--apex-accent-rgb, 0 101 204) / 0.45);
 }

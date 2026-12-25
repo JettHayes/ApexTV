@@ -43,10 +43,6 @@ import EmptyState from '@/components/media/EmptyState';
 import {
   LIBRARY_ACCENT_ICON,
   LIBRARY_FIELD,
-  LIBRARY_FOCUS,
-  LIBRARY_GHOST_BUTTON,
-  LIBRARY_ICON_BUTTON,
-  LIBRARY_ICON_BUTTON_DANGER,
   LIBRARY_MUTED,
   LIBRARY_PANEL,
   LIBRARY_ROW,
@@ -57,14 +53,13 @@ import MediaActionButton from '@/components/media/MediaActionButton';
 import MediaGrid from '@/components/media/MediaGrid';
 import MediaGridSkeleton from '@/components/media/MediaGridSkeleton';
 import MediaPressCard from '@/components/media/MediaPressCard';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 /** 缓存面板里的一行（书名 + 大小 + 删除键）。 */
 const CARD_CLASS = cn(
   LIBRARY_ROW,
   'bg-library-card dark:bg-library-night-card'
 );
-const DANGER_BUTTON_CLASS =
-  'cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-red-700';
 
 function looksLikeInternalHref(value?: string) {
   if (!value) return false;
@@ -255,16 +250,20 @@ export default function BookHistoryPage() {
               <Clock3 className={cn('h-4 w-4', LIBRARY_ACCENT_ICON)} />共{' '}
               {items.length} 条记录
             </div>
-            <button
+            <ApexButton
               ref={cacheTriggerRef}
-              type='button'
+              tone='surface'
+              size='md'
+              iconOnly
+              pull={false}
+              touchExpand
               onClick={() => setCacheModalOpen(true)}
-              className={cn(LIBRARY_ICON_BUTTON, LIBRARY_FOCUS)}
               aria-label='缓存管理'
               title='缓存管理'
+              className='h-11 w-11'
             >
-              <FolderCog className='h-5 w-5' />
-            </button>
+              <FolderCog className='h-5 w-5' aria-hidden='true' />
+            </ApexButton>
           </div>
 
           <input
@@ -296,6 +295,17 @@ export default function BookHistoryPage() {
             icon={<Clock3 className='h-7 w-7' />}
             title='还没有阅读记录'
             description='打开过的电子书会按时间排在这里，点卡片即可接着上次的位置读，长按或点下方按钮可删除。'
+            action={
+              <ApexButton
+                tone='primary'
+                size='md'
+                pull={false}
+                touchExpand
+                asChild
+              >
+                <Link href='/books'>去发现书籍</Link>
+              </ApexButton>
+            }
           />
         ) : (
           <MediaGrid className='sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
@@ -386,22 +396,33 @@ export default function BookHistoryPage() {
                         )}
                       >
                         {detailHref ? (
-                          <Link
-                            href={detailHref}
-                            prefetch={false}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              rememberOpen(item);
-                            }}
-                            aria-label={`查看详情：${item.title}`}
-                            className={cn(
-                              'inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-1 rounded-md border border-[var(--glass-border)] bg-[var(--ptv-panel)] px-2 py-2 text-xs font-medium text-[var(--ptv-muted)] transition-colors duration-200 hover:border-[var(--ptv-accent)] hover:text-[var(--ptv-accent)]',
-                              LIBRARY_FOCUS
-                            )}
+                          <ApexButton
+                            tone='surface'
+                            size='md'
+                            pull={false}
+                            touchExpand
+                            asChild
+                            icon={
+                              <Info
+                                className='h-3.5 w-3.5 shrink-0'
+                                aria-hidden='true'
+                              />
+                            }
+                            iconPosition='start'
+                            className='min-h-10 w-full !rounded-md px-2 text-xs font-medium text-[var(--ptv-muted)] touch-manipulation hover:border-[var(--ptv-accent)] hover:text-[var(--ptv-accent)]'
                           >
-                            <Info className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
-                            详情
-                          </Link>
+                            <Link
+                              href={detailHref}
+                              prefetch={false}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                rememberOpen(item);
+                              }}
+                              aria-label={`查看详情：${item.title}`}
+                            >
+                              详情
+                            </Link>
+                          </ApexButton>
                         ) : null}
                         <MediaActionButton
                           tone='danger'
@@ -424,7 +445,24 @@ export default function BookHistoryPage() {
         )}
 
         {!loading && items.length > 0 && !filtered.length && (
-          <EmptyState title='没有匹配的记录' description='试试其他书名或作者。' />
+          <EmptyState
+            title='没有匹配的记录'
+            description='试试其他书名或作者。'
+            action={
+              <ApexButton
+                tone='surface'
+                size='md'
+                pull={false}
+                touchExpand
+                onClick={() => {
+                  setFilter('');
+                  setPage(1);
+                }}
+              >
+                清除筛选
+              </ApexButton>
+            }
+          />
         )}
         <BooksPagination
           page={currentPage}
@@ -471,39 +509,47 @@ export default function BookHistoryPage() {
                     </div>
                   </div>
                   <div className='flex shrink-0 items-center gap-1.5'>
-                    <button
-                      type='button'
+                    <ApexButton
+                      tone='surface'
+                      size='md'
+                      iconOnly
+                      pull={false}
+                      touchExpand
                       onClick={() => void loadCacheItems()}
-                      className={cn(LIBRARY_ICON_BUTTON, LIBRARY_FOCUS)}
                       aria-label='刷新缓存'
                       title='刷新缓存'
+                      className='h-10 w-10'
                     >
-                      <RefreshCw className='h-4 w-4' />
-                    </button>
-                    <button
-                      type='button'
+                      <RefreshCw className='h-4 w-4' aria-hidden='true' />
+                    </ApexButton>
+                    <ApexButton
+                      tone='surface'
+                      size='md'
+                      iconOnly
+                      pull={false}
+                      touchExpand
                       disabled={cacheItems.length === 0}
                       onClick={() => setConfirmAction({ type: 'clear-all' })}
-                      className={cn(
-                        LIBRARY_ICON_BUTTON_DANGER,
-                        LIBRARY_FOCUS,
-                        'disabled:cursor-not-allowed disabled:opacity-40'
-                      )}
                       aria-label='清空全部缓存'
                       title='清空全部缓存'
+                      className='h-10 w-10 hover:border-red-400 hover:text-red-600 dark:hover:border-red-500/60 dark:hover:text-red-400'
                     >
-                      <Trash2 className='h-4 w-4' />
-                    </button>
-                    <button
+                      <Trash2 className='h-4 w-4' aria-hidden='true' />
+                    </ApexButton>
+                    <ApexButton
                       ref={cacheCloseButtonRef}
-                      type='button'
+                      tone='surface'
+                      size='md'
+                      iconOnly
+                      pull={false}
+                      touchExpand
                       onClick={() => setCacheModalOpen(false)}
-                      className={cn(LIBRARY_ICON_BUTTON, LIBRARY_FOCUS)}
                       aria-label='关闭'
                       title='关闭'
+                      className='h-10 w-10'
                     >
-                      <X className='h-4 w-4' />
-                    </button>
+                      <X className='h-4 w-4' aria-hidden='true' />
+                    </ApexButton>
                   </div>
                 </div>
               </div>
@@ -542,8 +588,12 @@ export default function BookHistoryPage() {
                             {new Date(item.lastOpenTime).toLocaleString()}
                           </div>
                         </div>
-                        <button
-                          type='button'
+                        <ApexButton
+                          tone='surface'
+                          size='md'
+                          iconOnly
+                          pull={false}
+                          touchExpand
                           onClick={() =>
                             setConfirmAction({
                               type: 'delete-one',
@@ -551,15 +601,12 @@ export default function BookHistoryPage() {
                               title: item.title,
                             })
                           }
-                          className={cn(
-                            LIBRARY_ICON_BUTTON_DANGER,
-                            LIBRARY_FOCUS
-                          )}
                           aria-label={`删除缓存：${item.title}`}
                           title='删除缓存'
+                          className='h-10 w-10 hover:border-red-400 hover:text-red-600 dark:hover:border-red-500/60 dark:hover:text-red-400'
                         >
-                          <Trash2 className='h-4 w-4' />
-                        </button>
+                          <Trash2 className='h-4 w-4' aria-hidden='true' />
+                        </ApexButton>
                       </div>
                     </div>
                   ))}
@@ -569,24 +616,26 @@ export default function BookHistoryPage() {
               <div className='shrink-0 border-t border-library-edge bg-library-card px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 dark:border-library-night-edge dark:bg-library-night-card sm:px-5'>
                 <div className='flex items-center justify-end gap-2'>
                   {cacheItems.length > 0 && (
-                    <button
-                      type='button'
+                    <ApexButton
+                      tone='surface'
+                      size='md'
+                      pull={false}
+                      touchExpand
                       onClick={() => setConfirmAction({ type: 'clear-all' })}
-                      className={cn(
-                        LIBRARY_GHOST_BUTTON,
-                        'min-h-10 px-4 py-2 text-xs text-red-600 hover:border-red-400 hover:text-red-700 dark:text-red-400'
-                      )}
+                      className='text-red-600 hover:border-red-400 hover:text-red-700 dark:text-red-400'
                     >
                       清空全部
-                    </button>
+                    </ApexButton>
                   )}
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    touchExpand
                     onClick={() => setCacheModalOpen(false)}
-                    className={cn(LIBRARY_GHOST_BUTTON, 'min-h-10 px-5 py-2 text-sm')}
                   >
                     关闭
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -637,18 +686,20 @@ export default function BookHistoryPage() {
                     }》的本地缓存吗？`}
               </div>
               <div className='mt-5 flex shrink-0 justify-end gap-3'>
-                <button
-                  type='button'
+                <ApexButton
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  touchExpand
                   onClick={() => setConfirmAction(null)}
-                  className={cn(
-                    LIBRARY_GHOST_BUTTON,
-                    'min-h-10 cursor-pointer px-4 py-2 text-sm'
-                  )}
                 >
                   取消
-                </button>
-                <button
-                  type='button'
+                </ApexButton>
+                <ApexButton
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  touchExpand
                   onClick={async () => {
                     if (confirmAction.type === 'clear-all') {
                       await Promise.all(
@@ -663,10 +714,10 @@ export default function BookHistoryPage() {
                     }
                     setConfirmAction(null);
                   }}
-                  className={cn(DANGER_BUTTON_CLASS, 'min-h-10', LIBRARY_FOCUS)}
+                  className='!border-red-600/30 !bg-red-600 !text-white hover:!bg-red-700'
                 >
                   确认
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>,

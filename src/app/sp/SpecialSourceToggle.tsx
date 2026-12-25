@@ -103,15 +103,18 @@ export function SpecialSourceEntryAction({ enabled }: { enabled: boolean }) {
   }
 
   return (
-    <button
-      type='button'
+    <ApexButton
       disabled
       aria-disabled='true'
+      tone='surface'
+      size='md'
+      pull={false}
+      icon={<Search aria-hidden='true' />}
+      iconPosition='start'
       title='请先打开上方开关'
-      className='inline-flex min-h-[40px] w-full flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-inner-bg)] px-5 text-sm font-semibold text-apex-muted opacity-60'
+      className='w-full justify-center sm:flex-1'
     >
-      <Search className='h-4 w-4 shrink-0' aria-hidden='true' />
       前往里世界
-    </button>
+    </ApexButton>
   );
 }

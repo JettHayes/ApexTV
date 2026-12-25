@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { getFilterPopoverStyle } from '@/lib/filterPopover';
 
 interface MultiLevelOption {
@@ -552,36 +553,38 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
               }}
               className='relative shrink-0'
             >
-              <button
+              <ApexButton
                 type='button'
+                tone={isOpen || isModified ? 'primary' : 'surface'}
+                size='sm'
+                pull={false}
                 onClick={() => handleCategoryClick(category.key)}
                 aria-expanded={isOpen}
                 aria-haspopup='listbox'
                 aria-controls={isOpen ? `${selectorId}-options` : undefined}
-                className={`relative z-10 inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap cursor-pointer ${
-                  isOpen || isModified
-                    ? 'border-apex-accent/35 bg-apex-selected text-apex-accent font-semibold'
-                    : 'border-apex-line bg-apex-soft/75 text-apex-muted-on-soft hover:text-apex-text hover:border-apex-accent/25'
-                }`}
+                className='relative z-10'
+                icon={
+                  <svg
+                    className={`transition-transform duration-200 ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
+                    aria-hidden='true'
+                  >
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M19 9l-7 7-7-7'
+                    />
+                  </svg>
+                }
+                iconPosition='end'
               >
-                <span>{getDisplayText(category.key)}</span>
-                <svg
-                  className={`inline-block w-3 h-3 transition-transform duration-200 ${
-                    isOpen ? 'rotate-180' : ''
-                  }`}
-                  fill='none'
-                  stroke='currentColor'
-                  viewBox='0 0 24 24'
-                  aria-hidden='true'
-                >
-                  <path
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth={2}
-                    d='M19 9l-7 7-7-7'
-                  />
-                </svg>
-              </button>
+                {getDisplayText(category.key)}
+              </ApexButton>
             </div>
           );
         })}

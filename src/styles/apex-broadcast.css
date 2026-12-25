@@ -672,7 +672,7 @@ html[data-moontvplus].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f
 .ptv-embed-loading { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; background: var(--ptv-media-bg); color: var(--ptv-media-muted); font-size: 14px; }
 .ptv-embed-notice { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 12px; max-width: 520px; padding: 12px 14px; border: 1px solid var(--ptv-media-line); border-radius: 8px; background: var(--ptv-media-panel); color: var(--ptv-media-text); font-size: 13px; }
 .ptv-embed-notice p { flex: 1; line-height: 1.6; }
-.ptv-embed-notice button { flex: none; padding: 8px 12px; border: 1px solid var(--ptv-media-line); border-radius: 6px; color: var(--ptv-media-text); }
+.ptv-embed-notice button:not([data-glass-host], .apex-btn) { flex: none; padding: 8px 12px; border: 1px solid var(--ptv-media-line); border-radius: 6px; color: var(--ptv-media-text); }
 .ptv-embed-notice button:focus-visible { outline: 2px solid var(--ptv-action); outline-offset: 2px; }
 
 /* Keep touch targets and nested scrolling usable throughout tablet widths. */

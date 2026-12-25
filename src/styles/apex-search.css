@@ -309,7 +309,7 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 .f1-search-filter-buttons { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .f1-search-filter-buttons > div > button:not([data-glass-host], .apex-btn), .f1-filter-mobile-trigger:not([data-glass-host], .apex-btn) { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; max-width: 180px; padding: 7px 11px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-sm); background-color: var(--glass-inner-bg); color: var(--ptv-muted); font-size: 12px; font-weight: 500; white-space: nowrap; transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard), color var(--f1-dur-fast) var(--f1-ease-standard); }
 .f1-search-filter-buttons button span { overflow: hidden; text-overflow: ellipsis; }
-.f1-search-filter-buttons button[data-selected='true'] { border-color: rgb(var(--apex-accent-rgb) / .35); color: var(--ptv-accent); background-color: var(--glass-focus-row); }
+.f1-search-filter-buttons button:not([data-glass-host], .apex-btn)[data-selected='true'] { border-color: rgb(var(--apex-accent-rgb) / .35); color: var(--ptv-accent); background-color: var(--glass-focus-row); }
 .f1-filter-mobile-trigger { display: none; }
 .f1-filter-active-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ptv-accent); }
 .f1-filter-panel { position: fixed; z-index: var(--z-drawer); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); color: var(--ptv-text); box-shadow: var(--glass-shadow-l1); transform-origin: top left; }
@@ -354,8 +354,8 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-recent-clear:hover { color: var(--ptv-error); background-color: var(--glass-hover-row); }
   .f1-search-result-actions > button:not([data-glass-host], .apex-btn):hover,
   .f1-search-advanced-trigger:not([data-glass-host], .apex-btn):not([aria-expanded='true']):hover,
-  .f1-search-filter-buttons > div > button:not([data-selected='true']):hover,
-  .f1-filter-mobile-trigger:hover { background-color: var(--glass-hover-row); border-color: var(--glass-border-strong); color: var(--ptv-text); }
+  .f1-search-filter-buttons > div > button:not([data-glass-host], .apex-btn):not([data-selected='true']):hover,
+  .f1-filter-mobile-trigger:not([data-glass-host], .apex-btn):hover { background-color: var(--glass-hover-row); border-color: var(--glass-border-strong); color: var(--ptv-text); }
   .f1-filter-options button:not([data-selected='true']):hover,
   .f1-filter-panel > header button:hover { background-color: var(--glass-hover-row); color: var(--ptv-text); }
   .f1-search-filter-chips button:not(.f1-search-reset-filters):hover,
@@ -410,7 +410,8 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-advanced > button:not([data-glass-host], .apex-btn),
   .f1-search-advanced-trigger:not([data-glass-host], .apex-btn) { min-height: 36px; padding: 6px 10px; font-size: 12px; }
   .f1-search-filter-buttons { display: none; }
-  .f1-filter-mobile-trigger { display: inline-flex; min-height: 36px; padding: 6px 10px; font-size: 12px; }
+  .f1-filter-mobile-trigger { display: inline-flex; min-height: 36px; }
+  .f1-filter-mobile-trigger:not([data-glass-host], .apex-btn) { padding: 6px 10px; font-size: 12px; }
   .f1-search-filter-chips { order: 4; flex-basis: 100%; }
   .f1-search-source-progress { order: 5; flex-basis: 100%; }
   .f1-filter-panel--sheet > header { padding: 12px 16px; }

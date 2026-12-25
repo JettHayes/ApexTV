@@ -1,13 +1,15 @@
+'use client';
+
 import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
 
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import ProxyImage from '@/components/ProxyImage';
 
 import {
   BOOK_COVER_LIFT,
   BOOK_SPINE_OVERLAY,
-  LIBRARY_BUTTON,
   LIBRARY_FOCUS,
   LIBRARY_MUTED,
   LIBRARY_PANEL,
@@ -131,7 +133,13 @@ export default function ContinueReadingCard({
               </span>
             </div>
           )}
-          <span className={cn(LIBRARY_BUTTON, 'shrink-0')}>{ctaLabel}</span>
+          <span
+            data-glass-host=''
+            className='apex-btn apex-btn-primary bg-apex-action text-apex-action-ink relative inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-sm font-semibold select-none'
+          >
+            <GlassLayer material='tinted' pull={false} />
+            <span className='relative z-[1]'>{ctaLabel}</span>
+          </span>
         </div>
       </div>
     </Link>

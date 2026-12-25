@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 interface OfflineDownloadTask {
@@ -188,26 +189,22 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
           <div className='flex items-center gap-3'>
             {/* 视图切换按钮 */}
             <div className='ptv-offline-tabs flex gap-2'>
-              <button
+              <ApexButton
+                tone={viewMode === 'tasks' ? 'primary' : 'surface'}
+                size='sm'
+                pull={false}
                 onClick={() => setViewMode('tasks')}
-                className={`px-3 py-1 text-sm font-medium rounded transition-colors ${
-                  viewMode === 'tasks'
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-                }`}
               >
                 任务列表
-              </button>
-              <button
+              </ApexButton>
+              <ApexButton
+                tone={viewMode === 'library' ? 'primary' : 'surface'}
+                size='sm'
+                pull={false}
                 onClick={() => setViewMode('library')}
-                className={`px-3 py-1 text-sm font-medium rounded transition-colors ${
-                  viewMode === 'library'
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-                }`}
               >
                 视频库 ({libraryVideos.length})
-              </button>
+              </ApexButton>
             </div>
             {/* 关闭按钮 */}
             <button
@@ -317,24 +314,30 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
                         ))}
                       </div>
                       {/* 删除全部按钮 */}
-                      <button
+                      <ApexButton
+                        tone='primary'
+                        size='sm'
+                        pull={false}
+                        icon={
+                          <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                            <path
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth='2'
+                              d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'
+                            />
+                          </svg>
+                        }
+                        iconPosition='start'
                         onClick={() => {
                           if (confirm(`确定要删除《${video.metadata?.videoTitle || video.title}》的所有已下载集数吗？`)) {
                             episodes.forEach((ep) => handleDeleteTask(ep.id));
                           }
                         }}
-                        className='flex items-center gap-1 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white text-xs font-medium rounded transition-colors'
+                        className='!bg-red-600 !text-white !border-red-600/30'
                       >
-                        <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                          <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth='2'
-                            d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'
-                          />
-                        </svg>
                         删除全部集数
-                      </button>
+                      </ApexButton>
                     </div>
                   </div>
                 </div>
@@ -420,35 +423,46 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
                 <div className='ptv-offline-actions flex flex-wrap items-center gap-2'>
                   {/* 重试按钮 - 只在错误或暂停状态显示 */}
                   {(task.status === 'error' || task.status === 'paused') && (
-                    <button
+                    <ApexButton
+                      tone='primary'
+                      size='sm'
+                      pull={false}
+                      icon={
+                        <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                          <path
+                            strokeLinecap='round'
+                            strokeLinejoin='round'
+                            strokeWidth='2'
+                            d='M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'
+                          />
+                        </svg>
+                      }
+                      iconPosition='start'
                       onClick={() => handleRetryTask(task.id)}
-                      className='flex items-center gap-1 px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium rounded transition-colors'
                     >
-                      <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                      重试
+                    </ApexButton>
+                  )}
+                  <ApexButton
+                    tone='primary'
+                    size='sm'
+                    pull={false}
+                    icon={
+                      <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
                         <path
                           strokeLinecap='round'
                           strokeLinejoin='round'
                           strokeWidth='2'
-                          d='M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'
+                          d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'
                         />
                       </svg>
-                      重试
-                    </button>
-                  )}
-                  <button
+                    }
+                    iconPosition='start'
                     onClick={() => handleDeleteTask(task.id)}
-                    className='flex items-center gap-1 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white text-xs font-medium rounded transition-colors'
+                    className='!bg-red-600 !text-white !border-red-600/30'
                   >
-                    <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth='2'
-                        d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'
-                      />
-                    </svg>
                     删除
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             ))

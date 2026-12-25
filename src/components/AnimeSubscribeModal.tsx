@@ -25,6 +25,7 @@ import {
 } from '@/lib/anime-filter-presets';
 
 import OpenListPathInput from '@/components/OpenListPathInput';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { MAIN_SOURCE_NAME } from '@/lib/openlist-sources';
 import { type EpisodeTestResult } from '@/types/anime-subscription';
 
@@ -330,20 +331,24 @@ export default function AnimeSubscribeModal({
               <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
                 过滤关键词 *
               </label>
-              <button
-                type='button'
+              <ApexButton
+                tone='surface'
+                size='sm'
+                pull={false}
                 onClick={handleRecognize}
                 disabled={recognizing}
                 title='按番剧名搜索一次，识别字幕组与字幕形态'
-                className='flex items-center gap-1 px-2 py-0.5 text-xs rounded-full border border-blue-300 dark:border-blue-500/60 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors disabled:opacity-50'
+                icon={
+                  recognizing ? (
+                    <Loader2 size={13} className='animate-spin' aria-hidden='true' />
+                  ) : (
+                    <Sparkles size={13} aria-hidden='true' />
+                  )
+                }
+                iconPosition='start'
               >
-                {recognizing ? (
-                  <Loader2 size={12} className='animate-spin' />
-                ) : (
-                  <Sparkles size={12} />
-                )}
                 智能识别
-              </button>
+              </ApexButton>
             </div>
             <input
               value={form.filterText}
@@ -453,20 +458,24 @@ export default function AnimeSubscribeModal({
               <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
                 集数提取正则
               </label>
-              <button
-                type='button'
+              <ApexButton
+                tone='surface'
+                size='sm'
+                pull={false}
                 onClick={handleTest}
                 disabled={testing}
                 title='按当前表单实际搜索一次，查看能过滤到哪些集数'
-                className='flex items-center gap-1 px-2 py-0.5 text-xs rounded-full border border-blue-300 dark:border-blue-500/60 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors disabled:opacity-50'
+                icon={
+                  testing ? (
+                    <Loader2 size={13} className='animate-spin' aria-hidden='true' />
+                  ) : (
+                    <FlaskConical size={13} aria-hidden='true' />
+                  )
+                }
+                iconPosition='start'
               >
-                {testing ? (
-                  <Loader2 size={12} className='animate-spin' />
-                ) : (
-                  <FlaskConical size={12} />
-                )}
                 测试
-              </button>
+              </ApexButton>
             </div>
             <input
               value={form.episodeRegex}
@@ -644,23 +653,26 @@ export default function AnimeSubscribeModal({
           ) : null}
 
           <div className='flex justify-end gap-2 pt-1'>
-            <button
-              type='button'
+            <ApexButton
+              tone='surface'
+              size='md'
+              pull={false}
               onClick={onClose}
               disabled={loading}
-              className='px-4 py-2 rounded-lg text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
             >
               取消
-            </button>
-            <button
-              type='button'
+            </ApexButton>
+            <ApexButton
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={handleSubmit}
               disabled={loading}
-              className='px-4 py-2 rounded-lg text-sm bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 flex items-center gap-2'
+              icon={loading ? <Loader2 size={16} className='animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
             >
-              {loading ? <Loader2 size={16} className='animate-spin' /> : null}
               添加订阅
-            </button>
+            </ApexButton>
           </div>
         </div>
       </div>

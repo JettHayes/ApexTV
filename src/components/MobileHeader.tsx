@@ -27,7 +27,7 @@ const MobileHeader = ({
       data-compact-brand={showBackButton ? 'true' : 'false'}
     >
       <div className='ptv-mobile-header-row flex h-full items-center gap-2'>
-        {showBackButton && <BackButton />}
+        {showBackButton && <BackButton tone={controlTone} />}
         <div className='min-w-0 flex-1'>
           <BrandLogo />
         </div>

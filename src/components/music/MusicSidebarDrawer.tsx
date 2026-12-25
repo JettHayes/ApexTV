@@ -1,7 +1,12 @@
+'use client';
+
 import { ArrowLeft, Disc3, Heart, ListMusic, Search, X } from 'lucide-react';
 
 import { cn } from '@/lib/cn';
 import type { MusicSource } from '@/lib/music/types';
+
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 import {
   MUSIC_DRAWER,
@@ -82,29 +87,37 @@ export default function MusicSidebarDrawer({
             return (
               <button
                 key={item.key}
+                type='button'
                 onClick={() => navigate(href)}
                 aria-current={active ? 'page' : undefined}
+                data-glass-host={active ? '' : undefined}
                 className={cn(
+                  'relative',
                   MUSIC_DRAWER_ITEM,
                   active ? MUSIC_DRAWER_ITEM_ACTIVE : MUSIC_DRAWER_ITEM_IDLE
                 )}
               >
-                <item.Icon className='h-4 w-4 shrink-0' strokeWidth={1.9} />
-                <span className={MUSIC_DRAWER_LABEL}>{item.label}</span>
-                {active ? <span aria-hidden className={MUSIC_DRAWER_MARK} /> : null}
+                {active && <GlassLayer material='tinted' />}
+                <item.Icon className='relative z-[1] h-4 w-4 shrink-0' strokeWidth={1.9} />
+                <span className={cn('relative z-[1]', MUSIC_DRAWER_LABEL)}>{item.label}</span>
+                {active ? <span aria-hidden className={cn('relative z-[1]', MUSIC_DRAWER_MARK)} /> : null}
               </button>
             );
           })}
         </nav>
 
         <div className='mt-auto border-t border-music-edge pt-4 dark:border-music-night-edge'>
-          <button
+          <ApexButton
+            tone='surface'
+            size='md'
+            pull={false}
             onClick={() => navigate('/')}
-            className={cn(MUSIC_DRAWER_ITEM, MUSIC_DRAWER_ITEM_IDLE)}
+            icon={<ArrowLeft strokeWidth={1.9} aria-hidden='true' />}
+            iconPosition='start'
+            className='w-full justify-start'
           >
-            <ArrowLeft className='h-4 w-4 shrink-0' strokeWidth={1.9} />
-            <span className={MUSIC_DRAWER_LABEL}>返回主页</span>
-          </button>
+            返回主页
+          </ApexButton>
         </div>
       </aside>
     </div>

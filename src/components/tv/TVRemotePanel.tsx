@@ -29,6 +29,8 @@ import type {
   TVRemoteTextMode,
 } from '@/lib/tv-remote-types';
 
+import { ApexButton, type ApexButtonTone } from '@/components/ui/ApexButton';
+
 type TVRemotePanelProps = {
   isOpen: boolean;
   mounted: boolean;
@@ -44,12 +46,14 @@ function RemoteButton({
   label,
   onPress,
   repeatable = false,
+  tone = 'surface',
   className = '',
   children,
 }: {
   label: string;
   onPress: (repeat?: boolean) => void;
   repeatable?: boolean;
+  tone?: ApexButtonTone;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -65,9 +69,16 @@ function RemoteButton({
 
   useEffect(() => clearRepeat, []);
 
+  const widthClass = /(^|\s)!?w-/.test(className) ? '' : '!w-full';
+  const roundedClass = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-2xl';
+
   return (
-    <button
+    <ApexButton
       type='button'
+      tone={tone}
+      size='lg'
+      iconOnly
+      pull={false}
       aria-label={label}
       title={label}
       onClick={() => {
@@ -85,10 +96,10 @@ function RemoteButton({
       onPointerUp={clearRepeat}
       onPointerCancel={clearRepeat}
       onPointerLeave={clearRepeat}
-      className={`flex cursor-pointer items-center justify-center rounded-2xl border border-apex-line bg-apex-surface text-apex-text shadow-sm transition hover:border-apex-accent hover:bg-apex-selected hover:text-apex-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent ${className}`}
+      className={`${widthClass} ${roundedClass} shadow-sm ${className}`.trim()}
     >
       {children}
-    </button>
+    </ApexButton>
   );
 }
 
@@ -235,14 +246,18 @@ export default function TVRemotePanel({
                 电视遥控器
               </h3>
             </div>
-            <button
+            <ApexButton
               type='button'
+              tone='surface'
+              size='md'
+              iconOnly
+              pull={false}
               onClick={onClose}
-              className='flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-apex-muted transition hover:bg-apex-soft hover:text-apex-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent'
+              className='!h-11 !w-11 shrink-0 rounded-full'
               aria-label='关闭遥控器'
             >
               <X className='h-5 w-5' />
-            </button>
+            </ApexButton>
           </div>
 
           <div className='mb-4 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.04]'>
@@ -251,10 +266,16 @@ export default function TVRemotePanel({
                 <Monitor className='h-4 w-4' aria-hidden='true' />
                 在线电视端
               </div>
-              <button
+              <ApexButton
                 type='button'
-                onClick={() => loadDevices()}
-                className='flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-slate-500 transition hover:bg-white hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent dark:hover:bg-white/10 dark:hover:text-white'
+                tone='surface'
+                size='md'
+                iconOnly
+                pull={false}
+                onClick={() => {
+                  void loadDevices();
+                }}
+                className='!h-11 !w-11 rounded-full'
                 aria-label='刷新电视端列表'
               >
                 {loading ? (
@@ -262,7 +283,7 @@ export default function TVRemotePanel({
                 ) : (
                   <RefreshCw className='h-4 w-4' />
                 )}
-              </button>
+              </ApexButton>
             </div>
 
             {devices.length > 0 ? (
@@ -295,34 +316,34 @@ export default function TVRemotePanel({
           </div>
 
           <div className='grid grid-cols-3 gap-3'>
-            <RemoteButton label='返回' onPress={() => sendKey('back')} className='h-14'>
+            <RemoteButton label='返回' onPress={() => { void sendKey('back'); }} className='!h-14'>
               <RotateCcw className='h-6 w-6' />
             </RemoteButton>
-            <RemoteButton label='主页' onPress={() => sendKey('home')} className='h-14'>
+            <RemoteButton label='主页' onPress={() => { void sendKey('home'); }} className='!h-14'>
               <Home className='h-6 w-6' />
             </RemoteButton>
-            <RemoteButton label='菜单' onPress={() => sendKey('menu')} className='h-14'>
+            <RemoteButton label='菜单' onPress={() => { void sendKey('menu'); }} className='!h-14'>
               <Menu className='h-6 w-6' />
             </RemoteButton>
 
             <div />
-            <RemoteButton label='上' onPress={(repeat) => sendKey('up', repeat)} repeatable className='h-16'>
+            <RemoteButton label='上' onPress={(repeat) => { void sendKey('up', repeat); }} repeatable className='!h-16'>
               <ChevronUp className='h-9 w-9' />
             </RemoteButton>
             <div />
 
-            <RemoteButton label='左' onPress={(repeat) => sendKey('left', repeat)} repeatable className='h-16'>
+            <RemoteButton label='左' onPress={(repeat) => { void sendKey('left', repeat); }} repeatable className='!h-16'>
               <ChevronLeft className='h-9 w-9' />
             </RemoteButton>
-            <RemoteButton label='确认' onPress={() => sendKey('ok')} className='h-16 rounded-full bg-slate-950 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200'>
+            <RemoteButton label='确认' tone='primary' onPress={() => { void sendKey('ok'); }} className='!h-16 rounded-full'>
               <CornerDownLeft className='h-8 w-8' />
             </RemoteButton>
-            <RemoteButton label='右' onPress={(repeat) => sendKey('right', repeat)} repeatable className='h-16'>
+            <RemoteButton label='右' onPress={(repeat) => { void sendKey('right', repeat); }} repeatable className='!h-16'>
               <ChevronRight className='h-9 w-9' />
             </RemoteButton>
 
             <div />
-            <RemoteButton label='下' onPress={(repeat) => sendKey('down', repeat)} repeatable className='h-16'>
+            <RemoteButton label='下' onPress={(repeat) => { void sendKey('down', repeat); }} repeatable className='!h-16'>
               <ChevronDown className='h-9 w-9' />
             </RemoteButton>
             <div />
@@ -330,14 +351,19 @@ export default function TVRemotePanel({
 
           <div className='mt-4 grid grid-cols-5 gap-2'>
             {Array.from({ length: 10 }, (_, index) => String((index + 1) % 10)).map((digit) => (
-              <button
+              <ApexButton
                 key={digit}
                 type='button'
-                onClick={() => sendKey('digit', false, digit)}
-                className='h-11 cursor-pointer rounded-xl border border-apex-line bg-apex-surface text-lg font-bold text-apex-text transition hover:border-apex-accent hover:bg-apex-selected hover:text-apex-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent'
+                tone='surface'
+                size='md'
+                pull={false}
+                onClick={() => {
+                  void sendKey('digit', false, digit);
+                }}
+                className='!h-11 w-full rounded-xl !px-0 text-lg font-bold'
               >
                 {digit}
-              </button>
+              </ApexButton>
             ))}
           </div>
 
@@ -354,31 +380,45 @@ export default function TVRemotePanel({
               className='w-full resize-none rounded-xl border border-apex-field-line bg-apex-surface px-3 py-2 text-sm text-apex-text outline-none transition focus:border-apex-accent focus:ring-2 focus:ring-apex-accent/25'
             />
             <div className='mt-2 grid grid-cols-4 gap-2'>
-              <button
+              <ApexButton
                 type='button'
-                onClick={() => sendText('replace')}
-                className='col-span-2 inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-apex-action px-3 py-2 text-sm font-bold text-apex-action-ink transition hover:bg-apex-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent'
+                tone='primary'
+                size='md'
+                pull={false}
+                onClick={() => {
+                  void sendText('replace');
+                }}
+                icon={<Send className='h-4 w-4' aria-hidden='true' />}
+                iconPosition='start'
+                className='col-span-2 !h-11 w-full rounded-xl px-3 text-sm font-bold'
               >
-                <Send className='h-4 w-4' aria-hidden='true' />
                 发送
-              </button>
-              <button
+              </ApexButton>
+              <ApexButton
                 type='button'
-                onClick={() => sendText('backspace', '')}
-                className='min-h-[44px] cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent dark:border-white/10 dark:bg-slate-900 dark:text-slate-200'
+                tone='surface'
+                size='md'
+                pull={false}
+                onClick={() => {
+                  void sendText('backspace', '');
+                }}
+                className='!h-11 w-full rounded-xl px-3 text-sm font-bold'
               >
                 退格
-              </button>
-              <button
+              </ApexButton>
+              <ApexButton
                 type='button'
+                tone='surface'
+                size='md'
+                pull={false}
                 onClick={() => {
                   setText('');
-                  sendText('clear', '');
+                  void sendText('clear', '');
                 }}
-                className='min-h-[44px] cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent dark:border-white/10 dark:bg-slate-900 dark:text-slate-200'
+                className='!h-11 w-full rounded-xl px-3 text-sm font-bold'
               >
                 清空
-              </button>
+              </ApexButton>
             </div>
           </div>
 

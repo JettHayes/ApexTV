@@ -727,20 +727,18 @@ export default function PrivateLibraryPage() {
             </div>
             <div className='relative'>
               <div {...categoryScrollProps}>
-                <div className='flex gap-2 px-4 min-w-min'>
+                <div className='flex gap-2 px-4 py-1 min-w-min'>
                   {embySourceOptions.map((option) => (
-                    <button
+                    <ApexButton
                       key={option.key}
+                      tone={embyKey === option.key ? 'primary' : 'surface'}
+                      size='sm'
+                      pull={false}
                       aria-pressed={embyKey === option.key}
                       onClick={() => setEmbyKey(option.key)}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                        embyKey === option.key
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                      }`}
                     >
                       {option.name}
-                    </button>
+                    </ApexButton>
                   ))}
                 </div>
               </div>
@@ -756,31 +754,27 @@ export default function PrivateLibraryPage() {
             </div>
             <div className='relative'>
               <div {...categoryScrollProps}>
-                <div className='flex gap-2 px-4 min-w-min'>
-                  <button
+                <div className='flex gap-2 px-4 py-1 min-w-min'>
+                  <ApexButton
+                    tone={openlistCategory === 'all' ? 'primary' : 'surface'}
+                    size='sm'
+                    pull={false}
                     aria-pressed={openlistCategory === 'all'}
                     onClick={() => setOpenlistCategory('all')}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                      openlistCategory === 'all'
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                    }`}
                   >
                     全部
-                  </button>
+                  </ApexButton>
                   {openlistCategories.map((cat) => (
-                    <button
+                    <ApexButton
                       key={cat}
+                      tone={openlistCategory === cat ? 'primary' : 'surface'}
+                      size='sm'
+                      pull={false}
                       aria-pressed={openlistCategory === cat}
                       onClick={() => setOpenlistCategory(cat)}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                        openlistCategory === cat
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                      }`}
                     >
                       {cat}
-                    </button>
+                    </ApexButton>
                   ))}
                 </div>
               </div>
@@ -801,31 +795,27 @@ export default function PrivateLibraryPage() {
             ) : embyViews.length > 0 ? (
               <div className='relative'>
                 <div {...categoryScrollProps}>
-                  <div className='flex gap-2 px-4 min-w-min'>
-                    <button
+                  <div className='flex gap-2 px-4 py-1 min-w-min'>
+                    <ApexButton
+                      tone={selectedView === 'all' ? 'primary' : 'surface'}
+                      size='sm'
+                      pull={false}
                       aria-pressed={selectedView === 'all'}
                       onClick={() => setSelectedView('all')}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                        selectedView === 'all'
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                      }`}
                     >
                       全部
-                    </button>
+                    </ApexButton>
                     {embyViews.map((view) => (
-                      <button
+                      <ApexButton
                         key={view.id}
+                        tone={selectedView === view.id ? 'primary' : 'surface'}
+                        size='sm'
+                        pull={false}
                         aria-pressed={selectedView === view.id}
                         onClick={() => setSelectedView(view.id)}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                          selectedView === view.id
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                        }`}
                       >
                         {view.name}
-                      </button>
+                      </ApexButton>
                     ))}
                   </div>
                 </div>
@@ -841,56 +831,55 @@ export default function PrivateLibraryPage() {
               排序
             </div>
             <div className='px-4'>
-              <div className='f1-library-sort relative inline-flex rounded-full p-0.5 sm:p-1 bg-transparent gap-1 sm:gap-2'>
+              <div className='f1-library-sort relative inline-flex rounded-full p-0.5 sm:p-1 bg-transparent gap-1.5 sm:gap-2'>
                 {/* 排序字段选择 */}
                 <div className='relative'>
-                  <button
+                  <ApexButton
                     ref={sortButtonRef}
-                    type='button'
+                    tone={showSortDropdown || !isDefaultSort() ? 'primary' : 'surface'}
+                    size='sm'
+                    pull={false}
                     onClick={handleSortButtonClick}
                     aria-expanded={showSortDropdown}
                     aria-controls={showSortDropdown ? 'library-sort-options' : undefined}
                     aria-label={`排序方式：${getSortDisplayText()}`}
-                    className={`relative z-10 inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap ${
-                      showSortDropdown || !isDefaultSort()
-                        ? 'border-apex-accent/35 bg-apex-selected text-apex-accent font-semibold'
-                        : 'border-apex-line bg-apex-soft/75 text-apex-muted-on-soft hover:text-apex-text cursor-pointer'
-                    }`}
+                    icon={
+                      <svg
+                        className={`w-3 h-3 transition-transform duration-200 ${
+                          showSortDropdown ? 'rotate-180' : ''
+                        }`}
+                        fill='none'
+                        stroke='currentColor'
+                        viewBox='0 0 24 24'
+                        aria-hidden='true'
+                      >
+                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 9l-7 7-7-7' />
+                      </svg>
+                    }
+                    iconPosition='end'
                   >
-                    <span>{getSortDisplayText()}</span>
-                    <svg
-                      className={`inline-block w-3 h-3 transition-transform duration-200 ${
-                        showSortDropdown ? 'rotate-180' : ''
-                      }`}
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                      aria-hidden='true'
-                    >
-                      <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 9l-7 7-7-7' />
-                    </svg>
-                  </button>
+                    {getSortDisplayText()}
+                  </ApexButton>
                 </div>
 
                 {/* 排序方向切换 */}
                 <div className='relative'>
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone={isDefaultSort() ? 'surface' : 'primary'}
+                    size='sm'
+                    iconOnly
+                    pull={false}
                     onClick={toggleSortOrder}
-                    className={`relative z-10 inline-flex items-center justify-center min-h-[36px] min-w-[36px] px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg border transition-colors duration-150 whitespace-nowrap cursor-pointer ${
-                      isDefaultSort()
-                        ? 'border-apex-line bg-apex-soft/75 text-apex-muted-on-soft hover:text-apex-text'
-                        : 'border-apex-accent/35 bg-apex-selected text-apex-accent'
-                    }`}
                     aria-label={sortOrder === 'Ascending' ? '切换为降序（当前升序）' : '切换为升序（当前降序）'}
                     title={sortOrder === 'Ascending' ? '当前升序，点击切换降序' : '当前降序，点击切换升序'}
-                  >
-                    {sortOrder === 'Ascending' ? (
-                      <ArrowUpNarrowWide className='inline-block w-4 h-4' aria-hidden='true' />
-                    ) : (
-                      <ArrowDownWideNarrow className='inline-block w-4 h-4' aria-hidden='true' />
-                    )}
-                  </button>
+                    icon={
+                      sortOrder === 'Ascending' ? (
+                        <ArrowUpNarrowWide className='w-4 h-4' aria-hidden='true' />
+                      ) : (
+                        <ArrowDownWideNarrow className='w-4 h-4' aria-hidden='true' />
+                      )
+                    }
+                  />
                 </div>
               </div>
             </div>
@@ -1020,15 +1009,17 @@ export default function PrivateLibraryPage() {
                   <h3 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
                     搜索结果 ({xiaoyaSearchResults.length})
                   </h3>
-                  <button
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => {
                       setXiaoyaSearchKeyword('');
                       setXiaoyaSearchResults([]);
                     }}
-                    className='text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300'
                   >
                     返回浏览
-                  </button>
+                  </ApexButton>
                 </div>
                 <div className='grid grid-cols-1 gap-2'>
                   {xiaoyaSearchResults.map((item) => {
@@ -1136,8 +1127,10 @@ export default function PrivateLibraryPage() {
 
               <div className='flex shrink-0 items-center justify-between gap-2 border-t border-apex-line/70 pt-2.5 sm:justify-end sm:border-t-0 sm:pt-0'>
                 {xiaoyaPath !== '/' ? (
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     aria-label='返回上级目录'
                     onClick={() => {
                       const parts = xiaoyaPath.split('/').filter(Boolean);
@@ -1147,11 +1140,11 @@ export default function PrivateLibraryPage() {
                           : '/';
                       setXiaoyaPath(parentPath);
                     }}
-                    className='inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-apex-line bg-apex-soft/70 px-3 text-xs sm:text-sm font-medium text-apex-text transition-colors hover:border-apex-accent/40 hover:text-apex-accent'
+                    icon={<ArrowLeft className='h-4 w-4 shrink-0' aria-hidden='true' />}
+                    iconPosition='start'
                   >
-                    <ArrowLeft className='h-4 w-4 shrink-0' aria-hidden='true' />
-                    <span>返回上级</span>
-                  </button>
+                    返回上级
+                  </ApexButton>
                 ) : (
                   <span className='text-xs text-apex-muted sm:hidden'>目录视图</span>
                 )}
@@ -1159,36 +1152,30 @@ export default function PrivateLibraryPage() {
                 <div
                   role='group'
                   aria-label='切换目录视图'
-                  className='inline-flex items-center gap-1 rounded-lg border border-apex-line bg-apex-soft/60 p-0.5'
+                  className='inline-flex items-center gap-1.5'
                 >
-                  <button
-                    type='button'
+                  <ApexButton
+                    tone={xiaoyaViewMode === 'grid' ? 'primary' : 'surface'}
+                    size='sm'
+                    iconOnly
+                    pull={false}
                     aria-label='切换为卡片视图'
                     title='卡片视图'
                     aria-pressed={xiaoyaViewMode === 'grid'}
                     onClick={() => setXiaoyaViewMode('grid')}
-                    className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors ${
-                      xiaoyaViewMode === 'grid'
-                        ? 'bg-apex-selected text-apex-accent font-semibold'
-                        : 'text-apex-muted hover:text-apex-text'
-                    }`}
-                  >
-                    <LayoutGrid className='h-4 w-4' aria-hidden='true' />
-                  </button>
-                  <button
-                    type='button'
+                    icon={<LayoutGrid className='h-4 w-4' aria-hidden='true' />}
+                  />
+                  <ApexButton
+                    tone={xiaoyaViewMode === 'list' ? 'primary' : 'surface'}
+                    size='sm'
+                    iconOnly
+                    pull={false}
                     aria-label='切换为列表视图'
                     title='列表视图'
                     aria-pressed={xiaoyaViewMode === 'list'}
                     onClick={() => setXiaoyaViewMode('list')}
-                    className={`inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors ${
-                      xiaoyaViewMode === 'list'
-                        ? 'bg-apex-selected text-apex-accent font-semibold'
-                        : 'text-apex-muted hover:text-apex-text'
-                    }`}
-                  >
-                    <List className='h-4 w-4' aria-hidden='true' />
-                  </button>
+                    icon={<List className='h-4 w-4' aria-hidden='true' />}
+                  />
                 </div>
               </div>
             </div>

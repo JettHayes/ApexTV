@@ -5,6 +5,8 @@ import { useState } from 'react';
 
 import { cn } from '@/lib/cn';
 
+import { ApexButton } from '@/components/ui/ApexButton';
+
 import {
   MUSIC_ART_BROKEN,
   MUSIC_ART_BROKEN_LABEL,
@@ -54,7 +56,18 @@ export default function CoverCard({
             </span>
           </span>
         )}
-        <span className='f1-album-play' aria-hidden><Play size={22} fill='currentColor' /></span>
+        <ApexButton
+          asChild
+          tone='media'
+          size='md'
+          iconOnly
+          aria-hidden='true'
+          className='f1-album-play bg-[var(--glass-media-bg)]! text-[var(--ptv-media-text)]! [background-image:var(--glass-media-glow)]! hover:bg-[var(--glass-media-hover-bg)]!'
+        >
+          <span>
+            <Play size={20} fill='currentColor' aria-hidden='true' />
+          </span>
+        </ApexButton>
       </span>
       <span className={cn(MUSIC_COVER_BODY, 'f1-album-caption block')}>
         <span className={cn(MUSIC_COVER_NAME, 'f1-album-title block')}>{name}</span>

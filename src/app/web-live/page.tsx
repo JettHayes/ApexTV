@@ -771,56 +771,64 @@ export default function WebLivePage() {
                           </summary>
                           <div className='ptv-player-more-options'>
                             {/* PotPlayer */}
-                            <button
-                              type='button'
+                            <ApexButton
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={(e) => {
                                 e.preventDefault();
                                 if (originalVideoUrl) {
                                   window.open(`potplayer://${originalVideoUrl}`, '_blank');
                                 }
                               }}
-                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              icon={<img src='/players/potplayer.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
+                              iconPosition='start'
                               title='PotPlayer'
                             >
-                              <img src='/players/potplayer.png' alt='PotPlayer' className='h-3.5 w-3.5 flex-shrink-0' />
-                              <span>PotPlayer</span>
-                            </button>
+                              PotPlayer
+                            </ApexButton>
 
                             {/* VLC */}
-                            <button
-                              type='button'
+                            <ApexButton
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={(e) => {
                                 e.preventDefault();
                                 if (originalVideoUrl) {
                                   window.open(`vlc://${originalVideoUrl}`, '_blank');
                                 }
                               }}
-                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              icon={<img src='/players/vlc.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
+                              iconPosition='start'
                               title='VLC'
                             >
-                              <img src='/players/vlc.png' alt='VLC' className='h-3.5 w-3.5 flex-shrink-0' />
-                              <span>VLC</span>
-                            </button>
+                              VLC
+                            </ApexButton>
 
                             {/* MPV */}
-                            <button
-                              type='button'
+                            <ApexButton
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={(e) => {
                                 e.preventDefault();
                                 if (originalVideoUrl) {
                                   window.open(`mpv://${originalVideoUrl}`, '_blank');
                                 }
                               }}
-                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              icon={<img src='/players/mpv.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
+                              iconPosition='start'
                               title='MPV'
                             >
-                              <img src='/players/mpv.png' alt='MPV' className='h-3.5 w-3.5 flex-shrink-0' />
-                              <span>MPV</span>
-                            </button>
+                              MPV
+                            </ApexButton>
 
                             {/* MX Player */}
-                            <button
-                              type='button'
+                            <ApexButton
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={(e) => {
                                 e.preventDefault();
                                 if (originalVideoUrl) {
@@ -832,32 +840,36 @@ export default function WebLivePage() {
                                   );
                                 }
                               }}
-                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              icon={<img src='/players/mxplayer.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
+                              iconPosition='start'
                               title='MX Player'
                             >
-                              <img src='/players/mxplayer.png' alt='MX Player' className='h-3.5 w-3.5 flex-shrink-0' />
-                              <span>MX Player</span>
-                            </button>
+                              MX Player
+                            </ApexButton>
 
                             {/* nPlayer */}
-                            <button
-                              type='button'
+                            <ApexButton
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={(e) => {
                                 e.preventDefault();
                                 if (originalVideoUrl) {
                                   window.open(`nplayer-${originalVideoUrl}`, '_blank');
                                 }
                               }}
-                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              icon={<img src='/players/nplayer.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
+                              iconPosition='start'
                               title='nPlayer'
                             >
-                              <img src='/players/nplayer.png' alt='nPlayer' className='h-3.5 w-3.5 flex-shrink-0' />
-                              <span>nPlayer</span>
-                            </button>
+                              nPlayer
+                            </ApexButton>
 
                             {/* IINA */}
-                            <button
-                              type='button'
+                            <ApexButton
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={(e) => {
                                 e.preventDefault();
                                 if (originalVideoUrl) {
@@ -867,12 +879,12 @@ export default function WebLivePage() {
                                   );
                                 }
                               }}
-                              className='f1-tv-ext-btn inline-flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-surface px-2.5 py-1.5 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft flex-shrink-0'
+                              icon={<img src='/players/iina.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
+                              iconPosition='start'
                               title='IINA'
                             >
-                              <img src='/players/iina.png' alt='IINA' className='h-3.5 w-3.5 flex-shrink-0' />
-                              <span>IINA</span>
-                            </button>
+                              IINA
+                            </ApexButton>
                           </div>
                         </details>
                       </div>
@@ -978,15 +990,18 @@ export default function WebLivePage() {
                     <h2 className='text-sm font-semibold tracking-tight text-apex-text'>直播房间</h2>
                     <div className='flex items-center gap-1.5'>
                       {selectedPlatform && (
-                        <button
-                          type='button'
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
                           onClick={clearPlatformFilter}
-                          className='f1-tv-pill-btn inline-flex items-center gap-1 rounded-md border border-apex-line bg-apex-surface px-2 py-0.5 text-[11px] font-medium text-apex-muted transition-colors hover:border-apex-accent/40 hover:bg-apex-selected hover:text-apex-accent-on-soft'
+                          className='!h-7 !px-2.5 !text-[11px]'
+                          icon={<X className='h-3 w-3' aria-hidden='true' />}
+                          iconPosition='start'
                           title='清除平台筛选'
                         >
-                          <X className='h-3 w-3' />
-                          <span>重置</span>
-                        </button>
+                          重置
+                        </ApexButton>
                       )}
                       <span className='rounded-md bg-apex-selected px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-apex-accent-on-soft'>
                         {filteredSources.length}

@@ -38,7 +38,9 @@ const PageLayout = ({ children, activePath = '/', hideNavigation = false, naviga
       delete document.documentElement.dataset.sidebarCollapsed;
       window.__sidebarCollapsed = false;
     }
-    return () => { delete document.documentElement.dataset.navigationLayout; };
+    return () => {
+      document.documentElement.dataset.navigationLayout = 'top';
+    };
   }, [hasSidebar]);
 
   useEffect(() => {

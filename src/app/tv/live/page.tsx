@@ -252,7 +252,19 @@ export default function TVLivePage() {
         </div>
         <div data-tv-focus-row='horizontal' className='f1-tv-live-sources mt-8 flex gap-4 overflow-x-auto px-4 py-4 [scrollbar-width:none]'>
           {sources.map((item) => (
-            <button key={item.key} type='button' onClick={() => setSource(item.key)} data-selected={source === item.key} aria-pressed={source === item.key} className={`cursor-pointer rounded-2xl px-6 py-4 text-2xl font-bold outline-none transition tv-focusable ${source === item.key ? 'bg-apex-selected text-apex-accent' : 'bg-white/8 text-slate-200 hover:bg-white/12'}`}>{item.name}</button>
+            <ApexButton
+              key={item.key}
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => setSource(item.key)}
+              data-selected={source === item.key}
+              aria-pressed={source === item.key}
+              className={`tv-focusable !h-auto shrink-0 rounded-2xl px-6 py-4 text-2xl font-bold outline-none ${source === item.key ? 'bg-apex-selected text-apex-accent' : ''}`}
+            >
+              {item.name}
+            </ApexButton>
           ))}
         </div>
         <label className='f1-tv-live-search mt-5 flex h-20 items-center gap-4 rounded-3xl border border-white/10 bg-white/10 px-6 focus-within:border-rose-500'>
@@ -283,7 +295,16 @@ export default function TVLivePage() {
       {error ? (
         <section role='alert' className='mt-10 rounded-[34px] border border-red-500/40 bg-red-950/45 p-8 text-red-100'>
           <div className='flex items-center gap-4 text-3xl font-black'><AlertTriangle className='h-10 w-10 shrink-0' aria-hidden='true' />{error}</div>
-          <button type='button' onClick={() => window.location.reload()} className='tv-focusable mt-6 cursor-pointer rounded-2xl bg-rose-600 px-7 py-4 text-2xl font-black text-white outline-none'>重试</button>
+          <ApexButton
+            type='button'
+            tone='primary'
+            size='lg'
+            pull={false}
+            onClick={() => window.location.reload()}
+            className='tv-focusable mt-6 !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
+          >
+            重试
+          </ApexButton>
         </section>
       ) : loading ? <div className='mt-16 flex justify-center gap-4 text-2xl text-slate-300'><Loader2 className='h-8 w-8 animate-spin' />正在加载频道...</div> : (
         <div className='f1-tv-live-columns'>
@@ -314,9 +335,16 @@ export default function TVLivePage() {
             })}
             </div>
             {visibleCount < filteredChannels.length && (
-              <button type='button' onClick={() => setVisibleCount((v) => v + 120)} className='tv-focusable mx-auto mt-6 block cursor-pointer rounded-3xl bg-white/10 px-10 py-4 text-xl font-black text-white outline-none'>
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='lg'
+                pull={false}
+                onClick={() => setVisibleCount((v) => v + 120)}
+                className='tv-focusable mx-auto mt-6 flex !h-auto rounded-3xl px-10 py-4 text-xl font-black'
+              >
                 加载更多频道
-              </button>
+              </ApexButton>
             )}
           </section>
           <aside className='f1-tv-live-preview'>

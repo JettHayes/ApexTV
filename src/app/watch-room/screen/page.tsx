@@ -187,17 +187,25 @@ export default function WatchRoomScreenPage() {
               </div>
               <div className='f1-screen-heading-actions'>
                 {isOwner && (
-                  <Link
-                    href='/'
-                    target='_blank'
-                    rel='noreferrer'
-                    onClick={(event) => {
-                      event.preventDefault();
-                      openDetachedPage();
-                    }}
+                  <ApexButton
+                    asChild
+                    tone='surface'
+                    size='sm'
+                    pull={false}
+                    className='rounded-lg'
                   >
-                    新开主页
-                  </Link>
+                    <Link
+                      href='/'
+                      target='_blank'
+                      rel='noreferrer'
+                      onClick={(event) => {
+                        event.preventDefault();
+                        openDetachedPage();
+                      }}
+                    >
+                      新开主页
+                    </Link>
+                  </ApexButton>
                 )}
                 <ApexButton
                   type='button'
@@ -269,33 +277,38 @@ export default function WatchRoomScreenPage() {
                     <span className='f1-screen-chat-count'>{watchRoom.chatMessages.length}</span>
                   </h2>
                   <div className='f1-screen-chat-header-actions'>
-                    <button
+                    <ApexButton
                       type='button'
-                      className='f1-screen-chat-voice-btn'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
+                      className='f1-screen-chat-voice-btn rounded-lg'
+                      icon={<Mic size={14} aria-hidden='true' />}
+                      iconPosition='start'
                       onClick={() => window.dispatchEvent(new Event('apex-open-room-tools'))}
                     >
-                      <Mic size={14} aria-hidden='true' />
                       语音工具
-                    </button>
-                    <button
+                    </ApexButton>
+                    <ApexButton
                       type='button'
-                      className='f1-screen-chat-toggle'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
+                      className='f1-screen-chat-toggle rounded-lg'
                       aria-expanded={mobileChatOpen}
                       aria-controls='screen-chat-body'
+                      icon={
+                        mobileChatOpen ? (
+                          <ChevronUp size={15} aria-hidden='true' />
+                        ) : (
+                          <ChevronDown size={15} aria-hidden='true' />
+                        )
+                      }
+                      iconPosition='end'
                       onClick={() => setMobileChatOpen((prev) => !prev)}
                     >
-                      {mobileChatOpen ? (
-                        <>
-                          收起
-                          <ChevronUp size={15} aria-hidden='true' />
-                        </>
-                      ) : (
-                        <>
-                          展开聊天
-                          <ChevronDown size={15} aria-hidden='true' />
-                        </>
-                      )}
-                    </button>
+                      {mobileChatOpen ? '收起' : '展开聊天'}
+                    </ApexButton>
                   </div>
                 </header>
                 <div className='f1-screen-chat-body' id='screen-chat-body'>
@@ -335,13 +348,18 @@ export default function WatchRoomScreenPage() {
                       maxLength={500}
                       disabled={!watchRoom.isConnected}
                     />
-                    <button
+                    <ApexButton
                       type='submit'
+                      tone='primary'
+                      size='md'
+                      iconOnly
+                      pull={false}
                       aria-label='发送房间消息'
                       disabled={!chatDraft.trim() || !watchRoom.isConnected}
+                      className='h-11 w-11 rounded-full'
                     >
                       <Send size={17} aria-hidden='true' />
-                    </button>
+                    </ApexButton>
                   </form>
                 </div>
               </section>

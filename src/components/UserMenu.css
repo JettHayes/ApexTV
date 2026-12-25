@@ -31,7 +31,7 @@
 .ptv-tv-access section { background: var(--ptv-surface); }
 .ptv-tv-access :is(h3, h4, h5) { color: var(--ptv-text); }
 .ptv-tv-access section p { color: var(--ptv-muted); }
-.ptv-tv-access section a { background: var(--ptv-action); color: var(--ptv-action-ink); }
-.ptv-tv-access section a:hover { background: var(--ptv-action-hover); }
+.ptv-tv-access section a:not([data-glass-host], .apex-btn) { background: var(--ptv-action); color: var(--ptv-action-ink); }
+.ptv-tv-access section a:not([data-glass-host], .apex-btn):hover { background: var(--ptv-action-hover); }
 .ptv-tv-access .ptv-tv-open { min-height: 44px; }
 .ptv-tv-access :is(button, a, input):focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 2px; }

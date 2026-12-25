@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { usePresence } from '@/hooks/usePresence';
 import {
   EpisodeTitleCorrection,
@@ -248,12 +249,15 @@ export default function EpisodeTitleCorrectDialog({
                       <span className='text-sm text-gray-700 dark:text-gray-200'>
                         已指定：TMDB #{correction.tmdbId} · 第 {correction.season} 季
                       </span>
-                      <button
-                        className='text-xs text-red-500 hover:text-red-600'
+                      <ApexButton
+                        tone='surface'
+                        size='sm'
+                        pull={false}
+                        className='!text-red-600 dark:!text-red-400'
                         onClick={clearTmdb}
                       >
                         清除
-                      </button>
+                      </ApexButton>
                     </div>
                   ) : (
                     <TmdbSearchArea
@@ -377,12 +381,15 @@ function TmdbSearchArea({
   if (showSeasonSelection) {
     return (
       <div>
-        <button
+        <ApexButton
+          tone='surface'
+          size='sm'
+          pull={false}
           onClick={onBack}
-          className='mb-2 text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400'
+          className='mb-2'
         >
           ← 返回搜索结果
-        </button>
+        </ApexButton>
         {selectedResult && (
           <div className='mb-2 text-sm text-gray-600 dark:text-gray-400'>
             {selectedResult.title || selectedResult.name} · 请选择季度
@@ -423,13 +430,16 @@ function TmdbSearchArea({
           placeholder='搜索剧名'
           className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent"
         />
-        <button
+        <ApexButton
+          tone='primary'
+          size='md'
+          iconOnly
+          pull={false}
+          icon={<Search className='w-4 h-4' aria-hidden='true' />}
           onClick={onSearch}
           disabled={searching}
-          className='px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:bg-gray-400 flex items-center'
-        >
-          <Search className='w-4 h-4' />
-        </button>
+          aria-label='搜索剧名'
+        />
       </div>
       {error && (
         <p className='mt-2 text-sm text-red-600 dark:text-red-400'>{error}</p>

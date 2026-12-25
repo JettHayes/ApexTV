@@ -3411,9 +3411,12 @@ export default function MusicClient({ children: _children }: { children?: React.
                   </div>
                 ))}
               </div>
-              <button
+              <ApexButton
+                tone="primary"
+                size="md"
+                pull={false}
                 onClick={setCustomSleepTimer}
-                className="mt-4 w-full rounded-lg bg-music-theme dark:bg-music-night-theme p-3 text-sm font-medium text-music-action-ink transition-colors hover:bg-music-theme-hover dark:hover:bg-music-night-theme-hover disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-music-action-ink"
+                className="mt-4 w-full"
                 disabled={customSleepHours === 0 && customSleepMinutes === 0}
               >
                 {customSleepHours === 0 && customSleepMinutes === 0
@@ -3421,23 +3424,29 @@ export default function MusicClient({ children: _children }: { children?: React.
                   : `设置 ${customSleepHours > 0 ? `${customSleepHours} 小时` : ''}${
                       customSleepMinutes > 0 ? `${customSleepMinutes} 分钟` : ''
                     }后暂停`}
-              </button>
+              </ApexButton>
             </div>
 
             <div className="grid grid-cols-2 gap-2 px-4 pb-4">
-              <button
+              <ApexButton
+                tone="surface"
+                size="md"
+                pull={false}
                 onClick={() => setShowSleepTimerMenu(false)}
-                className="w-full rounded-lg border border-white/10 bg-music-card dark:bg-music-night-card p-3 text-sm font-medium text-music-ink-soft dark:text-music-night-ink-soft transition-colors hover:bg-music-card-2 dark:hover:bg-music-night-card-2 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full"
               >
                 返回
-              </button>
-              <button
+              </ApexButton>
+              <ApexButton
+                tone="surface"
+                size="md"
+                pull={false}
                 onClick={cancelSleepTimer}
-                className="w-full rounded-lg border border-white/10 bg-music-card dark:bg-music-night-card p-3 text-sm font-medium text-music-ink-soft dark:text-music-night-ink-soft transition-colors hover:bg-music-card-2 dark:hover:bg-music-night-card-2 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full"
                 disabled={!sleepTimerEndAt}
               >
                 关闭定时
-              </button>
+              </ApexButton>
             </div>
           </div>
         </div>
@@ -3468,7 +3477,7 @@ export default function MusicClient({ children: _children }: { children?: React.
                 <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between mb-3"><div><h4 className="text-sm font-bold text-white">环境混响音效</h4><p className="text-xs text-zinc-500 mt-1">模拟不同空间的回声效果</p></div><input type="checkbox" checked={reverbEnabled} onChange={(e) => setReverbEnabled(e.target.checked)} className="h-4 w-4 accent-music-accent dark:accent-music-night-accent" /></div><div className="flex flex-wrap gap-2">{Object.entries(REVERB_PRESETS).map(([id, preset]) => (<button key={id} onClick={() => { const selected = id as keyof typeof REVERB_PRESETS; const selectedPreset = REVERB_PRESETS[selected]; setReverbPreset(selected); setReverbEnabled(selected !== 'none'); setReverbMainGain(Math.round(selectedPreset.main * 100)); setReverbMix(Math.min(100, Math.round(selectedPreset.send * 30))); }} className={`rounded-lg border px-2.5 py-1 text-xs ${reverbPreset === id ? 'border-music-theme/50 dark:border-music-night-theme/50 bg-music-theme/20 dark:bg-music-night-theme/20 text-music-accent dark:text-music-night-accent' : 'border-white/10 bg-music-card dark:bg-music-night-card text-music-ink-soft dark:text-music-night-ink-soft hover:bg-music-card-2 dark:hover:bg-music-night-card-2'}`}>{preset.label}</button>))}</div><label className="mt-3 block text-xs text-zinc-400">原始音量 {reverbMainGain}%<input type="range" min="0" max="150" value={reverbMainGain} onChange={(e) => setReverbMainGain(Number(e.target.value))} disabled={!reverbEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label><label className="mt-3 block text-xs text-zinc-400">环境音效 {reverbMix}%<input type="range" min="0" max="100" value={reverbMix} onChange={(e) => setReverbMix(Number(e.target.value))} disabled={!reverbEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label></section>
                 <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between mb-3"><div><h4 className="text-sm font-bold text-white">音调升降调节</h4><p className="text-xs text-zinc-500 mt-1">当前 {pitchRate.toFixed(2)}x</p></div><button onClick={() => setPitchRate(1)} className="text-xs text-music-accent dark:text-music-night-accent">重置</button></div><input type="range" min="0.5" max="1.5" step="0.01" value={pitchRate} onChange={(e) => setPitchRate(Number(e.target.value))} className="w-full accent-music-accent dark:accent-music-night-accent" /><div className="mt-2 flex justify-between text-xs text-zinc-500"><span>低</span><span>原速</span><span>高</span></div></section>
                 <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between mb-3"><div><h4 className="text-sm font-bold text-white">3D 立体环绕</h4><p className="text-xs text-zinc-500 mt-1">需使用耳机，模拟声源环绕移动</p></div><input type="checkbox" checked={surroundEnabled} onChange={(e) => setSurroundEnabled(e.target.checked)} className="h-4 w-4 accent-music-accent dark:accent-music-night-accent" /></div><label className="block text-xs text-zinc-400">旋转速度 {surroundSpeed}<input type="range" min="5" max="60" value={surroundSpeed} onChange={(e) => setSurroundSpeed(Number(e.target.value))} disabled={!surroundEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label><label className="block mt-3 text-xs text-zinc-400">声场距离 {surroundDistance}<input type="range" min="1" max="10" value={surroundDistance} onChange={(e) => setSurroundDistance(Number(e.target.value))} disabled={!surroundEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label></section>
-                <button onClick={() => setShowAudioEffectsMenu(false)} className="w-full rounded-xl bg-music-theme dark:bg-music-night-theme p-3 text-sm font-medium text-music-action-ink hover:bg-music-theme-hover dark:hover:bg-music-night-theme-hover">完成</button>
+                <ApexButton tone="primary" size="md" pull={false} onClick={() => setShowAudioEffectsMenu(false)} className="w-full">完成</ApexButton>
               </aside></div></div>
           </div>
         </div>
@@ -3686,19 +3695,24 @@ export default function MusicClient({ children: _children }: { children?: React.
                   </p>
                 </div>
 
-                <div className="flex justify-end space-x-3">
-                  <button
+                <div className="flex justify-end gap-3">
+                  <ApexButton
+                    tone="surface"
+                    size="md"
+                    pull={false}
                     onClick={activeConfirmModal.onCancel}
-                    className="px-4 py-2 bg-zinc-700 hover:bg-zinc-600 text-white rounded-lg transition-colors"
                   >
                     取消
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    tone="primary"
+                    size="md"
+                    pull={false}
                     onClick={activeConfirmModal.onConfirm}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors flex items-center gap-2"
+                    className="!bg-red-600 hover:!bg-red-700 !text-white"
                   >
                     确定
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>

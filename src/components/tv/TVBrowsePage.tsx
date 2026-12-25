@@ -129,20 +129,21 @@ export default function TVBrowsePage({
           {categories.map((category) => {
             const selected = activeCategory === category;
             return (
-              <button
+              <ApexButton
                 key={category}
                 type='button'
+                tone='surface'
+                size='md'
+                pull={false}
                 onClick={() => setActiveCategory(category)}
                 data-selected={selected}
                 aria-pressed={selected}
-                className={`tv-focusable shrink-0 cursor-pointer rounded-xl px-5 py-3 text-lg font-bold outline-none transition ${
-                  selected
-                    ? 'bg-apex-selected text-apex-accent'
-                    : 'bg-white/8 text-slate-200 hover:bg-white/12'
+                className={`tv-focusable !h-auto shrink-0 rounded-xl px-5 py-3 text-lg font-bold outline-none ${
+                  selected ? 'bg-apex-selected text-apex-accent' : ''
                 }`}
               >
                 {category}
-              </button>
+              </ApexButton>
             );
           })}
         </div>
@@ -163,22 +164,29 @@ export default function TVBrowsePage({
           </p>
           <div className='flex flex-wrap justify-center gap-3'>
             {activeCategory !== '全部' && (
-              <button
+              <ApexButton
                 type='button'
+                tone='surface'
+                size='md'
+                pull={false}
                 onClick={() => setActiveCategory('全部')}
-                className='tv-focusable cursor-pointer rounded-xl bg-white/10 px-6 py-3 text-lg font-bold outline-none'
+                className='tv-focusable !h-auto rounded-xl px-6 py-3 text-lg font-bold'
               >
                 查看全部{title}
-              </button>
+              </ApexButton>
             )}
-            <button
+            <ApexButton
               type='button'
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={() => window.location.reload()}
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-xl bg-rose-600 px-6 py-3 text-lg font-bold text-white outline-none'
+              icon={<RotateCcw className='h-5 w-5' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-xl px-6 py-3 text-lg font-bold'
             >
-              <RotateCcw className='h-5 w-5' aria-hidden='true' />
               重新加载
-            </button>
+            </ApexButton>
           </div>
         </section>
       )}

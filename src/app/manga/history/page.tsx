@@ -1,6 +1,7 @@
 'use client';
 
 import { History } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
 import { formatAppError, reportAppError } from '@/lib/app-error';
@@ -21,6 +22,7 @@ import EmptyState from '@/components/media/EmptyState';
 import { LIBRARY_ACCENT_ICON, LIBRARY_MUTED } from '@/components/media/library';
 import MediaGrid from '@/components/media/MediaGrid';
 import MediaGridSkeleton from '@/components/media/MediaGridSkeleton';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 export default function MangaHistoryPage() {
   const [history, setHistory] = useState<Record<string, MangaReadRecord>>({});
@@ -131,6 +133,17 @@ export default function MangaHistoryPage() {
           icon={<History className='h-7 w-7' />}
           title='还没有阅读记录'
           description='读过的漫画会按时间排在这里，点击卡片继续阅读。'
+          action={
+            <ApexButton
+              tone='primary'
+              size='md'
+              pull={false}
+              touchExpand
+              asChild
+            >
+              <Link href='/manga'>去发现漫画</Link>
+            </ApexButton>
+          }
         />
       ) : (
         <MediaGrid>

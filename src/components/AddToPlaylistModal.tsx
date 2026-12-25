@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
+
 interface Song {
   id: string;
   name: string;
@@ -229,15 +231,21 @@ export default function AddToPlaylistModal({
         <div className="p-4 overflow-y-auto max-h-[calc(80vh-120px)]">
           {/* Create New Playlist Button */}
           {!showCreateForm && (
-            <button
+            <ApexButton
+              tone="primary"
+              size="md"
+              pull={false}
               onClick={() => setShowCreateForm(true)}
-              className="w-full mb-4 px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors flex items-center justify-center gap-2"
+              icon={
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              }
+              iconPosition="start"
+              className="w-full mb-4"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
               创建新歌单
-            </button>
+            </ApexButton>
           )}
 
           {/* Create Form */}
@@ -258,23 +266,29 @@ export default function AddToPlaylistModal({
                 rows={2}
               />
               <div className="flex gap-2 mt-2">
-                <button
+                <ApexButton
+                  tone="primary"
+                  size="md"
+                  pull={false}
                   onClick={handleCreatePlaylist}
                   disabled={creating}
-                  className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-zinc-700 text-white rounded-lg transition-colors flex items-center justify-center"
+                  className="flex-1"
                 >
                   {creating ? <MusicLoadingIndicator size="sm" className="gap-2 text-white" /> : '确定'}
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  tone="surface"
+                  size="md"
+                  pull={false}
                   onClick={() => {
                     setShowCreateForm(false);
                     setNewPlaylistName('');
                     setNewPlaylistDescription('');
                   }}
-                  className="flex-1 px-4 py-2 bg-zinc-700 hover:bg-zinc-600 text-white rounded-lg transition-colors"
+                  className="flex-1"
                 >
                   取消
-                </button>
+                </ApexButton>
               </div>
             </div>
           )}

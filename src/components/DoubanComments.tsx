@@ -3,8 +3,10 @@
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 
+import { Eye } from 'lucide-react';
 import { useCallback,useEffect, useState } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { useEnableComments } from '@/hooks/useEnableComments';
 
 interface DoubanComment {
@@ -143,16 +145,16 @@ export default function DoubanComments({ doubanId }: DoubanCommentsProps) {
           </svg>
           <p className='text-center'>点击查看豆瓣评论</p>
         </div>
-        <button
+        <ApexButton
+          tone='primary'
+          size='md'
+          pull={false}
+          icon={<Eye aria-hidden='true' />}
+          iconPosition='start'
           onClick={startLoading}
-          className='px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors flex items-center gap-2'
         >
-          <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' />
-            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' />
-          </svg>
           查看评论
-        </button>
+        </ApexButton>
       </div>
     );
   }
@@ -173,12 +175,15 @@ export default function DoubanComments({ doubanId }: DoubanCommentsProps) {
       <div className='text-center py-12'>
         <div className='text-red-500 mb-2'>❌</div>
         <p className='text-gray-600 dark:text-gray-400'>{error}</p>
-        <button
+        <ApexButton
+          tone='primary'
+          size='md'
+          pull={false}
+          className='mt-4'
           onClick={startLoading}
-          className='mt-4 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors'
         >
           重试
-        </button>
+        </ApexButton>
       </div>
     );
   }
@@ -271,13 +276,15 @@ export default function DoubanComments({ doubanId }: DoubanCommentsProps) {
       {/* 加载更多按钮 */}
       {hasMore && (
         <div className='flex justify-center pt-4'>
-          <button
+          <ApexButton
+            tone='primary'
+            size='md'
+            pull={false}
             onClick={loadMore}
             disabled={loading}
-            className='px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors'
           >
             {loading ? '加载中...' : '加载更多'}
-          </button>
+          </ApexButton>
         </div>
       )}
 

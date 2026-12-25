@@ -3066,6 +3066,7 @@ function PlayPageClient() {
       },
       default: currentSubtitleLabelRef.current,
     });
+    playerEnhancementsRef.current?.reorderSettings();
   };
 
   const loadNativeCustomSubtitle = async (file: File) => {
@@ -7690,6 +7691,8 @@ function PlayPageClient() {
         // 创建新的播放器实例
         Artplayer.PLAYBACK_RATE = PLAYBACK_RATE_OPTIONS;
         Artplayer.USE_RAF = true;
+        Artplayer.SETTING_ITEM_HEIGHT = 40;
+        Artplayer.SETTING_WIDTH = 264;
 
         // 获取当前集的字幕
         const currentSubtitles = (detailRef.current?.subtitles?.[currentEpisodeIndex] || []) as SourceSubtitleItem[];
@@ -8085,6 +8088,7 @@ function PlayPageClient() {
           },
           settings: [
             {
+              name: 'ad-block',
               html: '去广告',
               icon: "<text x=\"50%\" y=\"50%\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\" dominant-baseline=\"middle\" fill=\"var(--ptv-media-text)\">AD</text>",
               tooltip: blockAdEnabled ? '已开启' : '已关闭',
@@ -8111,6 +8115,7 @@ function PlayPageClient() {
               },
             },
             {
+              name: 'danmaku-filter',
               html: '弹幕过滤',
               icon: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z\" fill=\"var(--ptv-media-text)\"/><path d=\"M8 12h8\" stroke=\"var(--ptv-media-text)\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>",
               tooltip: '配置弹幕过滤规则',
@@ -9078,6 +9083,7 @@ function PlayPageClient() {
             const defaultOption = savedSubtitleSize === '1em' ? '小' : savedSubtitleSize === '3em' ? '大' : savedSubtitleSize === '4em' ? '超大' : '中';
 
             artPlayerRef.current.setting.add({
+              name: 'subtitle-size',
               html: '字幕大小',
               selector: [
                 { html: '小', size: '1em' },
@@ -9099,6 +9105,7 @@ function PlayPageClient() {
               },
               default: defaultOption,
             });
+            playerEnhancementsRef.current?.reorderSettings();
           }
 
           // 控制截图按钮在小屏幕竖屏时隐藏
@@ -10889,16 +10896,18 @@ function PlayPageClient() {
 
             {/* 底部操作栏 */}
             <div className='sticky bottom-0 z-10 bg-apex-elevated border-t border-apex-line px-6 py-3.5'>
-              <button
-                type='button'
+              <ApexButton
+                tone='surface'
+                size='md'
+                pull={false}
                 onClick={() => {
                   setShowDanmakuSourceSelector(false);
                   setDanmakuMatches([]);
                 }}
-                className='w-full min-h-[42px] px-4 py-2 bg-apex-soft hover:bg-apex-selected text-apex-text rounded-xl text-sm font-medium transition-colors duration-200'
+                className='w-full'
               >
                 取消
-              </button>
+              </ApexButton>
             </div>
           </div>
         </div>
@@ -11153,34 +11162,43 @@ function PlayPageClient() {
                           />
                         )}
                         {/* 下载按钮 */}
-                        <button
-                          type='button'
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={(e) => {
                             e.preventDefault();
                             setShowDownloadSelector(true);
                           }}
-                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
+                          icon={
+                            <svg
+                              className='w-4 h-4 flex-shrink-0'
+                              fill='none'
+                              stroke='currentColor'
+                              viewBox='0 0 24 24'
+                              aria-hidden='true'
+                            >
+                              <path
+                                strokeLinecap='round'
+                                strokeLinejoin='round'
+                                strokeWidth='2'
+                                d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'
+                              />
+                            </svg>
+                          }
+                          iconPosition='start'
                           title='下载视频'
                         >
-                          <svg
-                            className='w-4 h-4 flex-shrink-0'
-                            fill='none'
-                            stroke='currentColor'
-                            viewBox='0 0 24 24'
-                          >
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth='2'
-                              d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'
-                            />
-                          </svg>
-                          <span className='whitespace-nowrap'>下载</span>
-                        </button>
+                          下载
+                        </ApexButton>
 
                         {/* 复制视频链接按钮 */}
-                        <button
-                          type='button'
+                        <ApexButton
+                          tone={linkCopied ? 'primary' : 'surface'}
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           aria-pressed={linkCopied || undefined}
                           onClick={(e) => {
                             e.preventDefault();
@@ -11225,32 +11243,38 @@ function PlayPageClient() {
                               });
                             });
                           }}
-                          className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
+                          icon={
+                            linkCopied ? (
+                              <Check className='w-4 h-4 flex-shrink-0' aria-hidden='true' />
+                            ) : (
+                              <svg
+                                className='w-4 h-4 flex-shrink-0'
+                                fill='none'
+                                stroke='currentColor'
+                                viewBox='0 0 24 24'
+                                aria-hidden='true'
+                              >
+                                <path
+                                  strokeLinecap='round'
+                                  strokeLinejoin='round'
+                                  strokeWidth='2'
+                                  d='M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'
+                                />
+                              </svg>
+                            )
+                          }
+                          iconPosition='start'
                           title={linkCopied ? '已复制链接' : '复制视频链接'}
                         >
-                          {linkCopied ? (
-                            <Check className='w-4 h-4 flex-shrink-0' aria-hidden='true' />
-                          ) : (
-                            <svg
-                              className='w-4 h-4 flex-shrink-0'
-                              fill='none'
-                              stroke='currentColor'
-                              viewBox='0 0 24 24'
-                            >
-                              <path
-                                strokeLinecap='round'
-                                strokeLinejoin='round'
-                                strokeWidth='2'
-                                d='M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'
-                              />
-                            </svg>
-                          )}
-                          <span className='whitespace-nowrap'>{linkCopied ? '已复制' : '复制链接'}</span>
-                        </button>
+                          {linkCopied ? '已复制' : '复制链接'}
+                        </ApexButton>
 
                         {/* App打开 */}
-                        <button
-                          type='button'
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={(e) => {
                             e.preventDefault();
                             // 获取当前浏览器URL去除域名部分，并去除开头的/
@@ -11263,29 +11287,36 @@ function PlayPageClient() {
                             setToast({ message: '已交给 ApexTV App。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
                           }}
                           data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
-                          className={`f1-player-tool-btn ${showMoreMobileTools ? 'inline-flex' : 'hidden md:inline-flex'} items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0`}
+                          className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
+                          icon={
+                            <svg
+                              className='w-4 h-4 flex-shrink-0'
+                              fill='none'
+                              stroke='currentColor'
+                              viewBox='0 0 24 24'
+                              xmlns='http://www.w3.org/2000/svg'
+                              aria-hidden='true'
+                            >
+                              <path
+                                strokeLinecap='round'
+                                strokeLinejoin='round'
+                                strokeWidth={2}
+                                d='M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z'
+                              />
+                            </svg>
+                          }
+                          iconPosition='start'
                           title='App打开'
                         >
-                          <svg
-                            className='w-4 h-4 flex-shrink-0'
-                            fill='none'
-                            stroke='currentColor'
-                            viewBox='0 0 24 24'
-                            xmlns='http://www.w3.org/2000/svg'
-                          >
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth={2}
-                              d='M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z'
-                            />
-                          </svg>
-                          <span className='whitespace-nowrap'>App打开</span>
-                        </button>
+                          App打开
+                        </ApexButton>
 
                         {/* PC Client 打开 */}
-                        <button
-                          type='button'
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={(e) => {
                             e.preventDefault();
                             const currentPath = (window.location.pathname + window.location.search).replace(/^\//, '');
@@ -11297,69 +11328,81 @@ function PlayPageClient() {
                             setToast({ message: '已交给 ApexTV 电脑客户端。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
                           }}
                           data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
-                          className={`f1-player-tool-btn ${showMoreMobileTools ? 'inline-flex' : 'hidden md:inline-flex'} items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0`}
+                          className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
+                          icon={
+                            <svg
+                              className='w-4 h-4 flex-shrink-0'
+                              fill='none'
+                              stroke='currentColor'
+                              viewBox='0 0 24 24'
+                              xmlns='http://www.w3.org/2000/svg'
+                              aria-hidden='true'
+                            >
+                              <path
+                                strokeLinecap='round'
+                                strokeLinejoin='round'
+                                strokeWidth={2}
+                                d='M4 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm-2 15h20M8 20h8'
+                              />
+                            </svg>
+                          }
+                          iconPosition='start'
                           title='PC Client打开'
                         >
-                          <svg
-                            className='w-4 h-4 flex-shrink-0'
-                            fill='none'
-                            stroke='currentColor'
-                            viewBox='0 0 24 24'
-                            xmlns='http://www.w3.org/2000/svg'
-                          >
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth={2}
-                              d='M4 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm-2 15h20M8 20h8'
-                            />
-                          </svg>
-                          <span className='whitespace-nowrap'>PC客户端</span>
-                        </button>
+                          PC客户端
+                        </ApexButton>
 
                         {/* 创建观影室（观影室开启且未加入房间时显示） */}
                         {watchRoomContext?.isEnabled && watchRoomContext.isConnected && (
-                          <button
+                          <ApexButton
+                            tone='surface'
+                            size='sm'
+                            pull={false}
+                            touchExpand
                             onClick={(e) => {
                               e.preventDefault();
                               handleCreateWatchRoom();
                             }}
                             disabled={isCreatingRoom}
                             data-state={isCreatingRoom ? 'loading' : undefined}
-                            className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0 disabled:opacity-60 disabled:cursor-wait'
+                            icon={
+                              isCreatingRoom ? (
+                                <Loader2 className='w-4 h-4 flex-shrink-0 animate-spin' aria-hidden='true' />
+                              ) : (
+                                <Users className='w-4 h-4 flex-shrink-0' aria-hidden='true' />
+                              )
+                            }
+                            iconPosition='start'
                             title='创建观影室'
                           >
-                            {isCreatingRoom ? (
-                              <Loader2 className='w-4 h-4 flex-shrink-0 animate-spin' />
-                            ) : (
-                              <Users className='w-4 h-4 flex-shrink-0' />
-                            )}
-                            <span className='whitespace-nowrap'>
-                              {isCreatingRoom ? '创建中' : '创建观影室'}
-                            </span>
-                          </button>
+                            {isCreatingRoom ? '创建中' : '创建观影室'}
+                          </ApexButton>
                         )}
 
                         {showExternalTranscodeButton && (
-                          <button
+                          <ApexButton
+                            tone='surface'
+                            size='sm'
+                            pull={false}
+                            touchExpand
                             onClick={async (e) => {
                               e.preventDefault();
                               await handleCreateTranscodeSession();
                             }}
                             disabled={isTranscoding}
                             data-state={isTranscoding ? 'loading' : undefined}
-                            className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] flex-shrink-0'
+                            icon={
+                              isTranscoding ? (
+                                <Loader2 className='w-4 h-4 flex-shrink-0 animate-spin' aria-hidden='true' />
+                              ) : (
+                                <Router className='w-4 h-4 flex-shrink-0' aria-hidden='true' />
+                              )
+                            }
+                            iconPosition='start'
                             title='转码播放'
                           >
-                            {isTranscoding ? (
-                              <Loader2 className='w-4 h-4 flex-shrink-0 animate-spin' />
-                            ) : (
-                              <Router className='w-4 h-4 flex-shrink-0' />
-                            )}
-                            <span className='whitespace-nowrap'>
-                              {isTranscoding ? '转码中' : '转码'}
-                            </span>
-                          </button>
+                            {isTranscoding ? '转码中' : '转码'}
+                          </ApexButton>
                         )}
 
                         {/* 短剧模式：分类名命中短剧时，切到竖屏沉浸播放页
@@ -11369,7 +11412,11 @@ function PlayPageClient() {
                           !duanjuVerticalDisabled &&
                           !watchRoomContext?.currentRoom &&
                           isDuanjuTypeName(detail?.type_name || detail?.class || '') && (
-                            <button
+                            <ApexButton
+                              tone='surface'
+                              size='sm'
+                              pull={false}
+                              touchExpand
                               onClick={(e) => {
                                 e.preventDefault();
                                 saveCurrentPlayProgress();
@@ -11383,119 +11430,154 @@ function PlayPageClient() {
                                 if (fileName) params.set('fileName', fileName);
                                 router.push(`/duanju/play?${params.toString()}`);
                               }}
-                              className='f1-player-tool-btn inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
+                              icon={
+                                <svg
+                                  className='w-4 h-4 flex-shrink-0'
+                                  viewBox='0 0 24 24'
+                                  fill='none'
+                                  stroke='currentColor'
+                                  strokeWidth='2'
+                                  strokeLinecap='round'
+                                  strokeLinejoin='round'
+                                  aria-hidden='true'
+                                >
+                                  <rect x='7' y='2' width='10' height='20' rx='2' />
+                                  <path d='M12 18h.01' />
+                                </svg>
+                              }
+                              iconPosition='start'
                               title='切换到短剧竖屏模式'
                               aria-label='切换到短剧竖屏模式'
                             >
-                              <svg
-                                className='w-4 h-4 flex-shrink-0'
-                                viewBox='0 0 24 24'
-                                fill='none'
-                                stroke='currentColor'
-                                strokeWidth='2'
-                                strokeLinecap='round'
-                                strokeLinejoin='round'
-                              >
-                                <rect x='7' y='2' width='10' height='20' rx='2' />
-                                <path d='M12 18h.01' />
-                              </svg>
-                              <span className='whitespace-nowrap'>短剧模式</span>
-                            </button>
+                              短剧模式
+                            </ApexButton>
                           )}
 
                         {/* 快捷键说明 */}
-                        <button
-                          type='button'
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={(e) => {
                             e.preventDefault();
                             setShowShortcutDialog(true);
                           }}
                           data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
-                          className={`f1-player-tool-btn ${showMoreMobileTools ? 'inline-flex' : 'hidden md:inline-flex'} items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0`}
+                          className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
+                          icon={<Keyboard className='w-4 h-4 flex-shrink-0' aria-hidden='true' />}
+                          iconPosition='start'
                           title='快捷键说明'
                           aria-label='查看播放快捷键说明'
                         >
-                          <Keyboard className='w-4 h-4 flex-shrink-0' />
-                          <span className='whitespace-nowrap'>快捷键</span>
-                        </button>
+                          快捷键
+                        </ApexButton>
 
                         {/* 移动端展开/收起次级工具 */}
-                        <button
-                          type='button'
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={() => setShowMoreMobileTools((prev) => !prev)}
                           aria-expanded={showMoreMobileTools}
                           aria-label={showMoreMobileTools ? '收起更多工具' : '展开更多工具'}
-                          className='f1-player-tool-btn md:hidden inline-flex items-center justify-center gap-1 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer flex-shrink-0'
+                          className='md:!hidden'
+                          icon={
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 flex-shrink-0 transition-transform duration-200 ${showMoreMobileTools ? 'rotate-180' : ''}`}
+                              aria-hidden='true'
+                            />
+                          }
+                          iconPosition='end'
                         >
-                          <span className='whitespace-nowrap'>{showMoreMobileTools ? '收起' : '更多'}</span>
-                          <ChevronDown
-                            className={`w-3.5 h-3.5 flex-shrink-0 transition-transform duration-200 ${showMoreMobileTools ? 'rotate-180' : ''}`}
-                            aria-hidden='true'
-                          />
-                        </button>
+                          {showMoreMobileTools ? '收起' : '更多'}
+                        </ApexButton>
                       </div>
                       <div data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'} className={`ptv-tool-row ptv-tool-external ${showMoreMobileTools ? '' : 'hidden md:flex'}`}>
                         <span className='ptv-tool-label'>用其他软件打开</span>
 
                         {/* PotPlayer */}
-                        <button
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={(e) => {
                             e.preventDefault();
                             launchExternal((url) => `potplayer://${url}`, 'PotPlayer');
                           }}
-                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='!px-2.5 lg:!px-3.5'
+                          icon={
+                            <img
+                              src='/players/potplayer.png'
+                              alt=''
+                              className='w-4 h-4 flex-shrink-0'
+                            />
+                          }
+                          iconPosition='start'
                           title='PotPlayer'
+                          aria-label='使用 PotPlayer 打开'
                         >
-                          <img
-                            src='/players/potplayer.png'
-                            alt='PotPlayer'
-                            className='w-4 h-4 flex-shrink-0'
-                          />
-                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
-                            PotPlayer
-                          </span>
-                        </button>
+                          <span className='hidden lg:inline whitespace-nowrap'>PotPlayer</span>
+                        </ApexButton>
 
                         {/* VLC */}
-                        <button
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={(e) => {
                             e.preventDefault();
                             launchExternal((url) => `vlc://${url}`, 'VLC');
                           }}
-                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='!px-2.5 lg:!px-3.5'
+                          icon={
+                            <img
+                              src='/players/vlc.png'
+                              alt=''
+                              className='w-4 h-4 flex-shrink-0'
+                            />
+                          }
+                          iconPosition='start'
                           title='VLC'
+                          aria-label='使用 VLC 打开'
                         >
-                          <img
-                            src='/players/vlc.png'
-                            alt='VLC'
-                            className='w-4 h-4 flex-shrink-0'
-                          />
-                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
-                            VLC
-                          </span>
-                        </button>
+                          <span className='hidden lg:inline whitespace-nowrap'>VLC</span>
+                        </ApexButton>
 
                         {/* MPV */}
-                        <button
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={(e) => {
                             e.preventDefault();
                             launchExternal((url) => `mpv://${url}`, 'MPV');
                           }}
-                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='!px-2.5 lg:!px-3.5'
+                          icon={
+                            <img
+                              src='/players/mpv.png'
+                              alt=''
+                              className='w-4 h-4 flex-shrink-0'
+                            />
+                          }
+                          iconPosition='start'
                           title='MPV'
+                          aria-label='使用 MPV 打开'
                         >
-                          <img
-                            src='/players/mpv.png'
-                            alt='MPV'
-                            className='w-4 h-4 flex-shrink-0'
-                          />
-                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
-                            MPV
-                          </span>
-                        </button>
+                          <span className='hidden lg:inline whitespace-nowrap'>MPV</span>
+                        </ApexButton>
 
                         {/* MX Player */}
-                        <button
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={(e) => {
                             e.preventDefault();
                             launchExternal(
@@ -11503,125 +11585,91 @@ function PlayPageClient() {
                               'MX Player'
                             );
                           }}
-                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='!px-2.5 lg:!px-3.5'
+                          icon={
+                            <img
+                              src='/players/mxplayer.png'
+                              alt=''
+                              className='w-4 h-4 flex-shrink-0'
+                            />
+                          }
+                          iconPosition='start'
                           title='MX Player'
+                          aria-label='使用 MX Player 打开'
                         >
-                          <img
-                            src='/players/mxplayer.png'
-                            alt='MX Player'
-                            className='w-4 h-4 flex-shrink-0'
-                          />
-                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
-                            MX Player
-                          </span>
-                        </button>
+                          <span className='hidden lg:inline whitespace-nowrap'>MX Player</span>
+                        </ApexButton>
 
                         {/* nPlayer */}
-                        <button
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={(e) => {
                             e.preventDefault();
                             launchExternal((url) => `nplayer-${url}`, 'nPlayer');
                           }}
-                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='!px-2.5 lg:!px-3.5'
+                          icon={
+                            <img
+                              src='/players/nplayer.png'
+                              alt=''
+                              className='w-4 h-4 flex-shrink-0'
+                            />
+                          }
+                          iconPosition='start'
                           title='nPlayer'
+                          aria-label='使用 nPlayer 打开'
                         >
-                          <img
-                            src='/players/nplayer.png'
-                            alt='nPlayer'
-                            className='w-4 h-4 flex-shrink-0'
-                          />
-                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
-                            nPlayer
-                          </span>
-                        </button>
+                          <span className='hidden lg:inline whitespace-nowrap'>nPlayer</span>
+                        </ApexButton>
 
                         {/* IINA */}
-                        <button
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          touchExpand
                           onClick={(e) => {
                             e.preventDefault();
                             launchExternal((url) => `iina://weblink?url=${encodeURIComponent(url)}`, 'IINA');
                           }}
-                          className='group relative flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-xs font-medium rounded-lg transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border border-gray-300 dark:border-gray-600 flex-shrink-0'
+                          className='!px-2.5 lg:!px-3.5'
+                          icon={
+                            <img
+                              src='/players/iina.png'
+                              alt=''
+                              className='w-4 h-4 flex-shrink-0'
+                            />
+                          }
+                          iconPosition='start'
                           title='IINA'
+                          aria-label='使用 IINA 打开'
                         >
-                          <img
-                            src='/players/iina.png'
-                            alt='IINA'
-                            className='w-4 h-4 flex-shrink-0'
-                          />
-                          <span className='hidden lg:inline whitespace-nowrap text-gray-700 dark:text-gray-200'>
-                            IINA
-                          </span>
-                        </button>
+                          <span className='hidden lg:inline whitespace-nowrap'>IINA</span>
+                        </ApexButton>
                       </div>
 
                       {/* 去广告开关 */}
-                      <button
-                        type='button'
+                      <ApexButton
+                        tone={externalPlayerAdBlock ? 'primary' : 'surface'}
+                        size='sm'
+                        pull={false}
+                        touchExpand
                         onClick={toggleToolbarAdBlock}
                         aria-pressed={externalPlayerAdBlock}
-                        className={`${showMoreMobileTools ? 'flex' : 'hidden md:flex'} items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${externalPlayerAdBlock
-                          ? "bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-apex-action-ink border-blue-400"
-                          : 'bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600'
-                          }`}
-                        title={externalPlayerAdBlock ? '去广告已开启' : '去广告已关闭'}
-                      >
-                        <svg
-                          className='w-4 h-4 flex-shrink-0'
-                          fill='none'
-                          stroke='currentColor'
-                          viewBox='0 0 24 24'
-                        >
-                          {externalPlayerAdBlock ? (
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth='2'
-                              d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
-                            />
-                          ) : (
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth='2'
-                              d='M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636'
-                            />
-                          )}
-                        </svg>
-                        <span className='whitespace-nowrap'>
-                          {externalPlayerAdBlock ? '去广告' : '去广告'}
-                        </span>
-                      </button>
-
-                      {/* 鸿蒙 HLS.js 开关：关闭后使用原生 HLS，便于浏览器投屏 */}
-                      {isHarmonyOS && isHlsPlaybackUrl(videoUrl) && (
-                        <button
-                          type='button'
-                          onClick={() =>
-                            switchHarmonyHlsPlaybackMode(
-                              harmonyHlsPlaybackMode === 'hlsjs'
-                                ? 'native'
-                                : 'hlsjs'
-                            )
-                          }
-                          aria-pressed={harmonyHlsPlaybackMode === 'hlsjs'}
-                          className={`${showMoreMobileTools ? 'flex' : 'hidden md:flex'} items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${harmonyHlsPlaybackMode === 'hlsjs'
-                            ? "bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-apex-action-ink border-blue-400"
-                            : 'bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600'
-                            }`}
-                          title={
-                            harmonyHlsPlaybackMode === 'hlsjs'
-                              ? 'HLS.js 已开启，点击切换为原生 HLS'
-                              : 'HLS.js 已关闭，当前使用原生 HLS'
-                          }
-                        >
+                        data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
+                        className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
+                        icon={
                           <svg
                             className='w-4 h-4 flex-shrink-0'
                             fill='none'
                             stroke='currentColor'
                             viewBox='0 0 24 24'
+                            aria-hidden='true'
                           >
-                            {harmonyHlsPlaybackMode === 'hlsjs' ? (
+                            {externalPlayerAdBlock ? (
                               <path
                                 strokeLinecap='round'
                                 strokeLinejoin='round'
@@ -11637,46 +11685,44 @@ function PlayPageClient() {
                               />
                             )}
                           </svg>
-                          <span className='whitespace-nowrap'>HLS.js</span>
-                        </button>
-                      )}
+                        }
+                        iconPosition='start'
+                        title={externalPlayerAdBlock ? '去广告已开启' : '去广告已关闭'}
+                      >
+                        去广告
+                      </ApexButton>
 
-                      {/* 网盘挂载原生 HLS 开关：关闭 HLS.js 使用浏览器原生 HLS 直连，更快且无需代理/去广告 */}
-                      {isNetdiskMountSource(currentSource) &&
-                        supportsNativeHls &&
-                        isHlsPlaybackUrl(videoUrl) && (
-                          <button
-                            type='button'
-                            onClick={() =>
-                              switchNetdiskHlsPlaybackMode(
-                                netdiskHlsPlaybackMode === 'native'
-                                  ? 'hlsjs'
-                                  : 'native'
-                              )
-                            }
-                            aria-pressed={netdiskHlsPlaybackMode === 'native'}
-                            className={`${showMoreMobileTools ? 'flex' : 'hidden md:flex'} items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer border flex-shrink-0 ${netdiskHlsPlaybackMode === 'native'
-                              ? "bg-gradient-to-r from-apex-action to-apex-action hover:from-apex-action hover:to-apex-action text-apex-action-ink border-apex-accent"
-                              : 'bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600'
-                              }`}
-                            title={
-                              netdiskHlsPlaybackMode === 'native'
-                                ? '原生 HLS 已开启（直连网盘，最快），点击切换为 HLS.js'
-                                : '原生 HLS 已关闭（当前使用 HLS.js），点击切换为原生直连'
-                            }
-                          >
+                      {/* 鸿蒙 HLS.js 开关：关闭后使用原生 HLS，便于浏览器投屏 */}
+                      {isHarmonyOS && isHlsPlaybackUrl(videoUrl) && (
+                        <ApexButton
+                          tone={harmonyHlsPlaybackMode === 'hlsjs' ? 'primary' : 'surface'}
+                          size='sm'
+                          pull={false}
+                          touchExpand
+                          onClick={() =>
+                            switchHarmonyHlsPlaybackMode(
+                              harmonyHlsPlaybackMode === 'hlsjs'
+                                ? 'native'
+                                : 'hlsjs'
+                            )
+                          }
+                          aria-pressed={harmonyHlsPlaybackMode === 'hlsjs'}
+                          data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
+                          className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
+                          icon={
                             <svg
                               className='w-4 h-4 flex-shrink-0'
                               fill='none'
                               stroke='currentColor'
                               viewBox='0 0 24 24'
+                              aria-hidden='true'
                             >
-                              {netdiskHlsPlaybackMode === 'native' ? (
+                              {harmonyHlsPlaybackMode === 'hlsjs' ? (
                                 <path
                                   strokeLinecap='round'
                                   strokeLinejoin='round'
                                   strokeWidth='2'
-                                  d='M13 10V3L4 14h7v7l9-11h-7z'
+                                  d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
                                 />
                               ) : (
                                 <path
@@ -11687,8 +11733,71 @@ function PlayPageClient() {
                                 />
                               )}
                             </svg>
-                            <span className='whitespace-nowrap'>原生HLS</span>
-                          </button>
+                          }
+                          iconPosition='start'
+                          title={
+                            harmonyHlsPlaybackMode === 'hlsjs'
+                              ? 'HLS.js 已开启，点击切换为原生 HLS'
+                              : 'HLS.js 已关闭，当前使用原生 HLS'
+                          }
+                        >
+                          HLS.js
+                        </ApexButton>
+                      )}
+
+                      {/* 网盘挂载原生 HLS 开关：关闭 HLS.js 使用浏览器原生 HLS 直连，更快且无需代理/去广告 */}
+                      {isNetdiskMountSource(currentSource) &&
+                        supportsNativeHls &&
+                        isHlsPlaybackUrl(videoUrl) && (
+                          <ApexButton
+                            tone={netdiskHlsPlaybackMode === 'native' ? 'primary' : 'surface'}
+                            size='sm'
+                            pull={false}
+                            touchExpand
+                            onClick={() =>
+                              switchNetdiskHlsPlaybackMode(
+                                netdiskHlsPlaybackMode === 'native'
+                                  ? 'hlsjs'
+                                  : 'native'
+                              )
+                            }
+                            aria-pressed={netdiskHlsPlaybackMode === 'native'}
+                            data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
+                            className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
+                            icon={
+                              <svg
+                                className='w-4 h-4 flex-shrink-0'
+                                fill='none'
+                                stroke='currentColor'
+                                viewBox='0 0 24 24'
+                                aria-hidden='true'
+                              >
+                                {netdiskHlsPlaybackMode === 'native' ? (
+                                  <path
+                                    strokeLinecap='round'
+                                    strokeLinejoin='round'
+                                    strokeWidth='2'
+                                    d='M13 10V3L4 14h7v7l9-11h-7z'
+                                  />
+                                ) : (
+                                  <path
+                                    strokeLinecap='round'
+                                    strokeLinejoin='round'
+                                    strokeWidth='2'
+                                    d='M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636'
+                                  />
+                                )}
+                              </svg>
+                            }
+                            iconPosition='start'
+                            title={
+                              netdiskHlsPlaybackMode === 'native'
+                                ? '原生 HLS 已开启（直连网盘，最快），点击切换为 HLS.js'
+                                : '原生 HLS 已关闭（当前使用 HLS.js），点击切换为原生直连'
+                            }
+                          >
+                            原生HLS
+                          </ApexButton>
                         )}
                     </div>
                   </div>
@@ -11760,65 +11869,74 @@ function PlayPageClient() {
                     </ApexButton>
                     {/* 网盘搜索按钮 */}
                     {!isWideScreen && netdiskSearchEnabled && (
-                      <button
-                        type='button'
+                      <ApexButton
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={(e) => {
                           e.stopPropagation();
                           openDrawer('pansou');
                         }}
-                        className='flex-shrink-0 hover:opacity-80 transition-opacity'
+                        icon={<Cloud className='h-3.5 w-3.5' aria-hidden='true' />}
+                        iconPosition='start'
                         title='搜索网盘资源'
                         aria-label='搜索网盘资源'
                       >
-                        <Cloud className='h-3.5 w-3.5' aria-hidden='true' />
-                        <span>网盘</span>
-                      </button>
+                        网盘
+                      </ApexButton>
                     )}
                     {/* AI问片按钮 */}
                     {!isWideScreen && aiEnabled && detail && (
-                      <button
-                        type='button'
+                      <ApexButton
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={(e) => {
                           e.stopPropagation();
                           openDrawer('aiChat');
                         }}
-                        className='flex-shrink-0 hover:opacity-80 transition-opacity'
+                        icon={<Sparkles className='h-3.5 w-3.5' aria-hidden='true' />}
+                        iconPosition='start'
                         title='AI问片'
                         aria-label='AI问片'
                       >
-                        <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
-                        <span>AI问片</span>
-                      </button>
+                        AI问片
+                      </ApexButton>
                     )}
                     {/* 详情按钮 */}
                     {detail && (
-                      <button
-                        type='button'
+                      <ApexButton
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={(e) => {
                           e.stopPropagation();
                           openDrawer('detail');
                         }}
-                        className='flex-shrink-0 hover:opacity-80 transition-opacity'
+                        icon={<FileText className='h-3.5 w-3.5' aria-hidden='true' />}
+                        iconPosition='start'
                         title='影片资料'
                       >
                         影片资料
-                      </button>
+                      </ApexButton>
                     )}
                     {/* 纠错按钮 - 仅小雅源显示 */}
                     {detail && detail.source === 'xiaoya' && (
-                      <button
-                        type='button'
+                      <ApexButton
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={(e) => {
                           e.stopPropagation();
                           openDrawer('correct');
                         }}
-                        className='flex-shrink-0 hover:opacity-80 transition-opacity'
+                        icon={<AlertCircle className='h-3.5 w-3.5' aria-hidden='true' />}
+                        iconPosition='start'
                         title='纠错'
                         aria-label='纠错'
                       >
-                        <AlertCircle className='h-3.5 w-3.5' aria-hidden='true' />
-                        <span>纠错</span>
-                      </button>
+                        纠错
+                      </ApexButton>
                     )}
                     {/* 豆瓣评分显示 */}
                     {doubanRating && doubanRating.value > 0 && (
@@ -11942,7 +12060,17 @@ function PlayPageClient() {
               <div className='f1-film-detail-copy'>
                 <div className='p-6 flex flex-col min-h-0'>
                   {/* 标题 */}
-                  <div className='f1-film-detail-heading'><h2>剧情简介</h2><button type='button' onClick={() => openDrawer('detail')}>详细资料</button></div>
+                  <div className='f1-film-detail-heading'>
+                    <h2>剧情简介</h2>
+                    <ApexButton
+                      tone='surface'
+                      size='sm'
+                      pull={false}
+                      onClick={() => openDrawer('detail')}
+                    >
+                      详细资料
+                    </ApexButton>
+                  </div>
 
                   {/* 关键信息行 */}
                   <div className='flex flex-wrap items-center gap-3 text-base mb-4 flex-shrink-0 text-[color:var(--ptv-muted)]'>
@@ -12008,13 +12136,21 @@ function PlayPageClient() {
 
                         {/* 豆瓣链接按钮 */}
                         {videoDoubanId !== 0 && (
-                          <a
-                            href={`https://movie.douban.com/subject/${videoDoubanId.toString()}`}
-                            target='_blank'
-                            rel='noopener noreferrer'
+                          <ApexButton
+                            asChild
+                            tone='media'
+                            size='sm'
+                            iconOnly
+                            pull={false}
                             className='absolute top-3 left-3'
+                            title='在豆瓣查看'
+                            aria-label='在豆瓣查看'
                           >
-                            <div className='bg-green-500 text-white text-xs font-bold w-8 h-8 rounded-full flex items-center justify-center shadow-md hover:bg-green-600 hover:scale-[1.1] transition-all duration-300 ease-out'>
+                            <a
+                              href={`https://movie.douban.com/subject/${videoDoubanId.toString()}`}
+                              target='_blank'
+                              rel='noopener noreferrer'
+                            >
                               <svg
                                 width='16'
                                 height='16'
@@ -12024,12 +12160,13 @@ function PlayPageClient() {
                                 strokeWidth='2'
                                 strokeLinecap='round'
                                 strokeLinejoin='round'
+                                aria-hidden='true'
                               >
                                 <path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'></path>
                                 <path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'></path>
                               </svg>
-                            </div>
-                          </a>
+                            </a>
+                          </ApexButton>
                         )}
                       </>
                     ) : (
@@ -12181,13 +12318,15 @@ function PlayPageClient() {
                   </h2>
                 </div>
               </div>
-              <button
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
                 onClick={() => setShowShortcutDialog(false)}
-                className="rounded-lg p-2 text-gray-500 transition-colors duration-200 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent cursor-pointer dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
                 aria-label='关闭快捷键说明'
-              >
-                <X className='h-5 w-5' />
-              </button>
+                icon={<X className='h-4 w-4' aria-hidden='true' />}
+              />
             </div>
 
             <div className='relative max-h-[70vh] overflow-y-auto px-5 py-4'>
@@ -12266,13 +12405,15 @@ function PlayPageClient() {
                 <h2 className='text-xl font-bold text-gray-900 dark:text-gray-100'>
                   搜索网盘资源: {detail?.title || ''}
                 </h2>
-                <button
+                <ApexButton
+                  tone='surface'
+                  size='sm'
+                  iconOnly
+                  pull={false}
                   onClick={() => setShowPansouDialog(false)}
                   aria-label='关闭网盘搜索'
-                  className='p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors'
-                >
-                  <X className='h-5 w-5 text-gray-600 dark:text-gray-400' />
-                </button>
+                  icon={<X className='h-4 w-4' aria-hidden='true' />}
+                />
               </div>
 
               {/* 弹窗内容 */}

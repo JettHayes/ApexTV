@@ -1,6 +1,7 @@
 'use client';
 
 import { BookOpen, CircleMinus } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
 import { formatAppError, reportAppError } from '@/lib/app-error';
@@ -18,9 +19,11 @@ import {
 } from '@/components/media/adapters';
 import EmptyState from '@/components/media/EmptyState';
 import { LIBRARY_ACCENT_ICON, LIBRARY_MUTED } from '@/components/media/library';
+import MediaActionButton from '@/components/media/MediaActionButton';
 import MediaCard from '@/components/media/MediaCard';
 import MediaGrid from '@/components/media/MediaGrid';
 import MediaGridSkeleton from '@/components/media/MediaGridSkeleton';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 export default function MangaShelfPage() {
   const [shelf, setShelf] = useState<Record<string, MangaShelfItem>>({});
@@ -92,6 +95,17 @@ export default function MangaShelfPage() {
           icon={<BookOpen className='h-7 w-7' />}
           title='书架还是空的'
           description='在推荐或搜索页点封面右下角的书签，收藏的漫画会排到这里。'
+          action={
+            <ApexButton
+              tone='primary'
+              size='md'
+              pull={false}
+              touchExpand
+              asChild
+            >
+              <Link href='/manga'>去发现漫画</Link>
+            </ApexButton>
+          }
         />
       ) : (
         <MediaGrid>
@@ -112,10 +126,10 @@ export default function MangaShelfPage() {
                   }}
                   href={detailHref}
                 />
-                <button
-                  type='button'
-                  data-button='true'
-                  className='f1-manga-card-action f1-manga-card-action--danger touch-manipulation'
+                <MediaActionButton
+                  tone='danger'
+                  size='md'
+                  className='!rounded-[7px]'
                   disabled={removing !== null}
                   onTouchStart={(event) => event.stopPropagation()}
                   onTouchEnd={(event) => event.stopPropagation()}
@@ -128,7 +142,7 @@ export default function MangaShelfPage() {
                 >
                   <CircleMinus size={16} aria-hidden='true' />
                   {removing === key ? '正在移出…' : '移出书架'}
-                </button>
+                </MediaActionButton>
               </article>
             );
           })}

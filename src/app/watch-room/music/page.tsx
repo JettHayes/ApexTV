@@ -653,20 +653,20 @@ export default function WatchRoomMusicPage() {
                       </div>
                     </button>
                     <div className="relative shrink-0">
-                      <button
+                      <ApexButton
                         type="button"
+                        tone="surface"
+                        size="md"
+                        iconOnly
+                        pull={false}
                         onClick={() => setShowVolumeSlider((prev) => !prev)}
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
-                          isDark
-                            ? 'border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white'
-                            : 'border-zinc-200 bg-zinc-100/80 text-zinc-700 hover:bg-zinc-200/80 hover:text-zinc-900'
-                        }`}
+                        className="!h-11 !w-11 rounded-xl"
                         title="调节音量"
                         aria-label="调节音量"
                         aria-expanded={showVolumeSlider}
                       >
                         {volume === 0 ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
-                      </button>
+                      </ApexButton>
                       <div className={`absolute right-0 top-full mt-2 z-30 transition-opacity ${showVolumeSlider ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
                         <div className={`rounded-xl border p-3 shadow-xl ${isDark ? 'border-white/10 bg-zinc-900/95' : 'border-zinc-200 bg-white'}`}>
                           <div className="flex flex-col items-center gap-2">
@@ -687,36 +687,32 @@ export default function WatchRoomMusicPage() {
                     </div>
                   </div>
                   <div className="f1-shared-listening-mobile-switch mt-2.5 grid grid-cols-2 gap-2" role="group" aria-label="手机视图切换">
-                    <button
+                    <ApexButton
                       type="button"
+                      tone={showCoverPanel ? 'primary' : 'surface'}
+                      size="sm"
+                      pull={false}
                       aria-pressed={showCoverPanel}
                       onClick={() => setMobilePanel('cover')}
-                      className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors ${
-                        showCoverPanel
-                          ? 'border-apex-accent bg-apex-selected text-apex-accent'
-                          : isDark
-                            ? 'border-white/10 bg-white/5 text-zinc-400 hover:text-white'
-                            : 'border-zinc-200 bg-zinc-100/70 text-zinc-600 hover:text-zinc-900'
-                      }`}
+                      icon={<Disc3 className="h-3.5 w-3.5" aria-hidden="true" />}
+                      iconPosition="start"
+                      className="!h-10 w-full rounded-xl text-xs font-semibold"
                     >
-                      <Disc3 className="h-3.5 w-3.5" aria-hidden="true" />
                       封面
-                    </button>
-                    <button
+                    </ApexButton>
+                    <ApexButton
                       type="button"
+                      tone={showLyricsPanel ? 'primary' : 'surface'}
+                      size="sm"
+                      pull={false}
                       aria-pressed={showLyricsPanel}
                       onClick={() => setMobilePanel('lyrics')}
-                      className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors ${
-                        showLyricsPanel
-                          ? 'border-apex-accent bg-apex-selected text-apex-accent'
-                          : isDark
-                            ? 'border-white/10 bg-white/5 text-zinc-400 hover:text-white'
-                            : 'border-zinc-200 bg-zinc-100/70 text-zinc-600 hover:text-zinc-900'
-                      }`}
+                      icon={<FileText className="h-3.5 w-3.5" aria-hidden="true" />}
+                      iconPosition="start"
+                      className="!h-10 w-full rounded-xl text-xs font-semibold"
                     >
-                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                       歌词
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
 
@@ -782,20 +778,20 @@ export default function WatchRoomMusicPage() {
               <div className="min-w-0">
                 <div ref={desktopVolumeControlRef} className={`f1-shared-listening-record rounded-lg border p-4 md:p-6 ${isDark ? 'border-white/10 bg-black/20' : 'border-zinc-200 bg-white/80 shadow-sm'}`}>
                   <div className="relative flex justify-end">
-                    <button
+                    <ApexButton
                       type="button"
+                      tone="surface"
+                      size="md"
+                      iconOnly
+                      pull={false}
                       onClick={() => setShowVolumeSlider((prev) => !prev)}
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
-                        isDark
-                          ? 'border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white'
-                          : 'border-zinc-200 bg-zinc-100/80 text-zinc-700 hover:bg-zinc-200/80 hover:text-zinc-900'
-                      }`}
+                      className="rounded-xl"
                       title="调节音量"
                       aria-label="调节音量"
                       aria-expanded={showVolumeSlider}
                     >
                       {volume === 0 ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
-                    </button>
+                    </ApexButton>
                     <div className={`absolute right-0 top-full mt-2 z-20 transition-opacity ${showVolumeSlider ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
                       <div className={`rounded-xl border p-3 shadow-xl ${isDark ? 'border-white/10 bg-zinc-900/95' : 'border-zinc-200 bg-white'}`}>
                         <div className="flex flex-col items-center gap-2">

@@ -351,16 +351,16 @@ export default function MovieRequestPage() {
             {searchResults.map((item) => (
               <div
                 key={item.id}
-                className='flex flex-col rounded-xl border border-apex-line/80 bg-apex-surface overflow-hidden shadow-sm transition-shadow hover:shadow-md'
+                className='flex flex-col rounded-xl border border-apex-line/80 bg-apex-surface shadow-sm transition-shadow hover:shadow-md'
               >
                 {item.poster_path ? (
                   <img
                     src={processImageUrl(getTMDBImageUrl(item.poster_path, 'w500'))}
                     alt={item.title || item.name}
-                    className='w-full aspect-[2/3] object-cover'
+                    className='w-full aspect-[2/3] rounded-t-xl object-cover'
                   />
                 ) : (
-                  <div className='w-full aspect-[2/3] bg-gray-200 dark:bg-gray-700 flex items-center justify-center'>
+                  <div className='w-full aspect-[2/3] rounded-t-xl bg-gray-200 dark:bg-gray-700 flex items-center justify-center'>
                     <span className='text-xs text-gray-400'>无海报</span>
                   </div>
                 )}
@@ -372,14 +372,17 @@ export default function MovieRequestPage() {
                     {(item.release_date || item.first_air_date)?.split('-')[0] || '未知'}
                     {item.media_type === 'tv' ? ' · 剧集' : ' · 电影'}
                   </p>
-                  <button
+                  <ApexButton
                     type='button'
+                    tone='primary'
+                    size='sm'
+                    pull={false}
                     onClick={() => handleRequest(item)}
                     disabled={submitting || !isFeatureEnabled}
-                    className='mt-auto w-full min-h-[38px] px-3 py-1.5 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+                    className='mt-auto w-full'
                   >
                     {submitting ? '处理中...' : !isFeatureEnabled ? '功能已关闭' : '求片'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             ))}

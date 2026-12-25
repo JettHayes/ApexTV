@@ -2,6 +2,7 @@
 
 import { AlertCircle, ChevronDown, RefreshCw, X } from 'lucide-react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { normalizeAppError } from '@/lib/app-error';
 
 export default function ErrorNotice({
@@ -82,10 +83,16 @@ export default function ErrorNotice({
 
       {onRetry && (
         <div className='apex-error-actions'>
-          <button type='button' onClick={onRetry}>
-            <RefreshCw size={14} aria-hidden='true' />
+          <ApexButton
+            tone='surface'
+            size='md'
+            pull={false}
+            icon={<RefreshCw size={14} aria-hidden='true' />}
+            iconPosition='start'
+            onClick={onRetry}
+          >
             重试
-          </button>
+          </ApexButton>
         </div>
       )}
     </section>

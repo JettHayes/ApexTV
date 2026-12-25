@@ -17,6 +17,7 @@ import TVCard from '@/components/tv/TVCard';
 import TVLayout from '@/components/tv/TVLayout';
 import TVRow from '@/components/tv/TVRow';
 import { TVItem, TVSection } from '@/components/tv/types';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 const weekdayMap: Record<string, string> = {
   Mon: '周一',
@@ -127,17 +128,20 @@ export default function TVAnimePage() {
               day.slots.reduce((count, slot) => count + slot.items.length, 0) +
               (day.unknown?.length || 0);
             return (
-              <button
+              <ApexButton
                 key={day.en}
                 type='button'
+                tone='surface'
+                size='md'
+                pull={false}
                 onClick={() => setActiveDay(day.en)}
                 data-selected={selected}
                 data-today={isToday ? 'true' : undefined}
                 aria-pressed={selected}
-                className={`tv-focusable f1-tv-anime-day-btn flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3.5 text-xl font-black outline-none transition ${
+                className={`tv-focusable f1-tv-anime-day-btn !h-auto shrink-0 gap-2 rounded-2xl px-6 py-3.5 text-xl font-black outline-none ${
                   selected
                     ? 'bg-apex-selected text-apex-accent'
-                    : 'bg-white/8 text-slate-200 hover:bg-white/12'
+                    : ''
                 }`}
               >
                 <span>{weekdayMap[day.en] || day.en}</span>
@@ -147,7 +151,7 @@ export default function TVAnimePage() {
                   </span>
                 )}
                 <span className='f1-tv-day-count text-base opacity-80'>{totalCount}</span>
-              </button>
+              </ApexButton>
             );
           })}
         </div>

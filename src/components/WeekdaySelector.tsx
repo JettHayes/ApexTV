@@ -4,6 +4,8 @@
 
 import React, { useEffect, useState } from 'react';
 
+import { GlassTabs } from '@/components/liquid-glass';
+
 interface WeekdaySelectorProps {
   onWeekdayChange: (weekday: string) => void;
   className?: string;
@@ -41,35 +43,21 @@ const WeekdaySelector: React.FC<WeekdaySelectorProps> = ({
   }, []); // 只在组件挂载时执行一次
 
   return (
-    <div
-      className={`relative inline-flex rounded-full p-0.5 sm:p-1 ${className}`}
-    >
-      {weekdays.map((weekday) => {
-        const isActive = selectedWeekday === weekday.value;
-        return (
-          <button
-            key={weekday.value}
-            type='button'
-            aria-pressed={isActive}
-            onClick={() => {
-              setSelectedWeekday(weekday.value);
-              onWeekdayChange(weekday.value);
-            }}
-            className={`
-              relative z-10 px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap
-              ${
-                isActive
-                  ? 'text-green-600 dark:text-green-400 font-semibold'
-                  : 'text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 cursor-pointer'
-              }
-            `}
-            title={weekday.label}
-          >
-            {weekday.shortLabel}
-          </button>
-        );
-      })}
-    </div>
+    <GlassTabs
+      size='sm'
+      aria-label='星期选择'
+      value={selectedWeekday}
+      onValueChange={(value) => {
+        setSelectedWeekday(value);
+        onWeekdayChange(value);
+      }}
+      options={weekdays.map((weekday) => ({
+        value: weekday.value,
+        label: weekday.shortLabel,
+        'aria-label': weekday.label,
+      }))}
+      className={className ? `shrink-0 ${className}` : 'shrink-0'}
+    />
   );
 };
 

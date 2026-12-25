@@ -33,6 +33,7 @@ import {
 } from '@/lib/tv-preferences';
 
 import TVLayout from '@/components/tv/TVLayout';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 const LOCAL_REMOTE_URL_KEY = 'moontv_local_remote_url';
 
@@ -207,19 +208,56 @@ export default function TVMePage() {
         <div className='relative p-10 md:p-12'>
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,var(--ptv-media-bg-alpha-25),transparent_34%),radial-gradient(circle_at_85%_0%,var(--ptv-media-bg-alpha-28),transparent_30%)]" />
           <div className='mb-5 flex flex-wrap items-center justify-between gap-3'>
-            <button
+            <ApexButton
               type='button'
+              tone='surface'
+              size='md'
+              pull={false}
               onClick={() => router.back()}
-              className='tv-focusable f1-tv-me-back inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-4 py-2.5 text-lg font-bold outline-none'
+              icon={<ArrowLeft className='h-5 w-5' aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable f1-tv-me-back !h-auto rounded-2xl px-4 py-2.5 text-lg font-bold'
             >
-              <ArrowLeft className='h-5 w-5' aria-hidden='true' />
               返回
-            </button>
+            </ApexButton>
           </div>
           <div data-tv-focus-row='horizontal' className='f1-tv-me-shortcuts'>
-            <button type='button' className='tv-focusable' onClick={() => document.getElementById('tv-account')?.scrollIntoView({ behavior: 'smooth' })}><User aria-hidden='true' />我的账号</button>
-            <button type='button' className='tv-focusable' onClick={() => document.getElementById('tv-remote')?.scrollIntoView({ behavior: 'smooth' })}><QrCode aria-hidden='true' />手机遥控</button>
-            <button type='button' className='tv-focusable' onClick={() => document.getElementById('tv-preferences')?.scrollIntoView({ behavior: 'smooth' })}><SlidersHorizontal aria-hidden='true' />设置</button>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='lg'
+              pull={false}
+              icon={<User aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto w-full rounded-[10px]'
+              onClick={() => document.getElementById('tv-account')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              我的账号
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='lg'
+              pull={false}
+              icon={<QrCode aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto w-full rounded-[10px]'
+              onClick={() => document.getElementById('tv-remote')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              手机遥控
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='lg'
+              pull={false}
+              icon={<SlidersHorizontal aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto w-full rounded-[10px]'
+              onClick={() => document.getElementById('tv-preferences')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              设置
+            </ApexButton>
           </div>
           <div id='tv-account' className='relative grid gap-10 lg:grid-cols-[1fr_340px]'>
             <div>
@@ -289,9 +327,12 @@ export default function TVMePage() {
                       确认退出当前账号并返回扫码登录页？
                     </p>
                     <div className='grid grid-cols-2 gap-3'>
-                      <button
+                      <ApexButton
                         ref={cancelLogoutButtonRef}
                         type='button'
+                        tone='surface'
+                        size='md'
+                        pull={false}
                         disabled={loggingOut}
                         onClick={() => {
                           setConfirmingLogout(false);
@@ -299,29 +340,38 @@ export default function TVMePage() {
                             logoutButtonRef.current?.focus({ preventScroll: true })
                           );
                         }}
-                        className='tv-focusable flex cursor-pointer items-center justify-center rounded-2xl bg-white/10 px-4 py-3 text-lg font-bold outline-none disabled:opacity-60'
+                        className='tv-focusable !h-auto w-full rounded-2xl px-4 py-3 text-lg font-bold'
                       >
                         取消
-                      </button>
-                      <button
+                      </ApexButton>
+                      <ApexButton
                         type='button'
+                        tone='primary'
+                        size='md'
+                        pull={false}
                         disabled={loggingOut}
                         onClick={handleLogout}
-                        className='tv-focusable flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-rose-600 px-4 py-3 text-lg font-black text-white outline-none disabled:cursor-not-allowed disabled:opacity-70'
+                        icon={
+                          loggingOut ? (
+                            <Loader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
+                          ) : (
+                            <LogOut className='h-5 w-5' aria-hidden='true' />
+                          )
+                        }
+                        iconPosition='start'
+                        className='tv-focusable !h-auto w-full rounded-2xl px-4 py-3 text-lg font-black'
                       >
-                        {loggingOut ? (
-                          <Loader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
-                        ) : (
-                          <LogOut className='h-5 w-5' aria-hidden='true' />
-                        )}
                         {loggingOut ? '登出中' : '确认登出'}
-                      </button>
+                      </ApexButton>
                     </div>
                   </div>
                 ) : (
-                  <button
+                  <ApexButton
                     ref={logoutButtonRef}
                     type='button'
+                    tone='primary'
+                    size='lg'
+                    pull={false}
                     onClick={() => {
                       setConfirmingLogout(true);
                       window.requestAnimationFrame(() =>
@@ -329,11 +379,12 @@ export default function TVMePage() {
                       );
                     }}
                     disabled={loggingOut}
-                    className='tv-focusable flex w-full cursor-pointer items-center justify-center gap-3 rounded-3xl bg-rose-600 px-7 py-5 text-3xl font-black text-white outline-none transition duration-200 hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-70'
+                    icon={<LogOut className='h-8 w-8' aria-hidden='true' />}
+                    iconPosition='start'
+                    className='tv-focusable !h-auto w-full rounded-3xl px-7 py-5 text-3xl font-black'
                   >
-                    <LogOut className='h-8 w-8' aria-hidden='true' />
                     登出
-                  </button>
+                  </ApexButton>
                 )}
               </div>
             </aside>
@@ -422,16 +473,19 @@ export default function TVMePage() {
                   onKeyDownCapture={handleUpDownActionKeyDown}
                   className='mt-5 grid gap-3 sm:grid-cols-2'
                 >
-                  <button
+                  <ApexButton
                     ref={wakeMenuButtonRef}
                     type='button'
+                    tone='surface'
+                    size='lg'
+                    pull={false}
                     onClick={() => handleUpDownActionChange('wake-menu')}
                     data-selected={upDownAction === 'wake-menu'}
                     aria-pressed={upDownAction === 'wake-menu'}
-                    className={`tv-focusable flex cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-5 py-4 text-xl font-black outline-none transition ${
+                    className={`tv-focusable !h-auto w-full gap-2.5 rounded-2xl px-5 py-4 text-xl font-black outline-none ${
                       upDownAction === 'wake-menu'
                         ? 'bg-apex-selected text-apex-accent'
-                        : 'bg-white/10 text-slate-200 hover:bg-white/15'
+                        : ''
                     }`}
                   >
                     <Menu className='h-6 w-6 shrink-0' aria-hidden='true' />
@@ -439,17 +493,20 @@ export default function TVMePage() {
                     {upDownAction === 'wake-menu' && (
                       <Check className='h-5 w-5 shrink-0' aria-hidden='true' />
                     )}
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
                     ref={volumeButtonRef}
                     type='button'
+                    tone='surface'
+                    size='lg'
+                    pull={false}
                     onClick={() => handleUpDownActionChange('volume')}
                     data-selected={upDownAction === 'volume'}
                     aria-pressed={upDownAction === 'volume'}
-                    className={`tv-focusable flex cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-5 py-4 text-xl font-black outline-none transition ${
+                    className={`tv-focusable !h-auto w-full gap-2.5 rounded-2xl px-5 py-4 text-xl font-black outline-none ${
                       upDownAction === 'volume'
                         ? 'bg-apex-selected text-apex-accent'
-                        : 'bg-white/10 text-slate-200 hover:bg-white/15'
+                        : ''
                     }`}
                   >
                     <Volume2 className='h-6 w-6 shrink-0' aria-hidden='true' />
@@ -457,7 +514,7 @@ export default function TVMePage() {
                     {upDownAction === 'volume' && (
                       <Check className='h-5 w-5 shrink-0' aria-hidden='true' />
                     )}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>

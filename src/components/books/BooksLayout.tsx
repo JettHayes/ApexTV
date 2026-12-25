@@ -16,13 +16,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
 import {
-  LIBRARY_FOCUS,
-  LIBRARY_ICON_BUTTON_GHOST,
   LIBRARY_MENU_ITEM,
   LIBRARY_PANEL,
 } from '@/components/media/library';
 import MediaShell, { MediaShellTab } from '@/components/media/MediaShell';
 import { useSite } from '@/components/SiteProvider';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 const tabs: MediaShellTab[] = [
   { href: '/books', label: '发现', icon: Library },
@@ -135,32 +134,38 @@ export default function BooksLayout({
     return base;
   }, [pathname, searchParams, isRead, readHeader]);
 
-  const iconButtonClass = cn(LIBRARY_ICON_BUTTON_GHOST, LIBRARY_FOCUS);
-
   const readerActions = (
     <>
-      <button
-        type='button'
+      <ApexButton
+        tone='surface'
+        size='md'
+        iconOnly
+        pull={false}
+        touchExpand
         onClick={() =>
           window.dispatchEvent(new CustomEvent('books-read-toggle-chapters'))
         }
-        className={iconButtonClass}
         aria-label='目录'
+        className='h-10 w-10'
       >
-        <List className='h-5 w-5' />
-      </button>
+        <List className='h-5 w-5' aria-hidden='true' />
+      </ApexButton>
       <div className='relative' ref={readMenuRef}>
-        <button
+        <ApexButton
           ref={readMenuTriggerRef}
-          type='button'
+          tone='surface'
+          size='md'
+          iconOnly
+          pull={false}
+          touchExpand
           onClick={() => setReadMenuOpen((prev) => !prev)}
-          className={iconButtonClass}
           aria-label='更多'
           aria-expanded={readMenuOpen}
           aria-haspopup='menu'
+          className='h-10 w-10'
         >
-          <MoreVertical className='h-5 w-5' />
-        </button>
+          <MoreVertical className='h-5 w-5' aria-hidden='true' />
+        </ApexButton>
         {readMenuOpen ? (
           <div
             role='menu'

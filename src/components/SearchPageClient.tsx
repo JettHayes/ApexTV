@@ -1815,31 +1815,33 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
 
     return (
       <div className='ptv-content-in apex-search-options f1-search-mode-controls'>
-        <button
+        <ApexButton
           ref={pansouCloudFilterButtonRef}
           type='button'
+          tone={hasFilter || pansouCloudFilterOpen ? 'primary' : 'surface'}
+          size='sm'
+          pull={false}
           onClick={() => {
             if (!pansouCloudFilterOpen) {
               calculatePansouCloudFilterPosition();
             }
             setPansouCloudFilterOpen((prev) => !prev);
           }}
-          className={`f1-search-advanced-trigger relative z-10 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent ${
-            hasFilter || pansouCloudFilterOpen
-              ? 'bg-apex-selected text-apex-accent'
-              : 'text-apex-muted hover:bg-apex-soft hover:text-apex-text'
-          }`}
+          className='f1-search-advanced-trigger relative z-10'
           aria-expanded={pansouCloudFilterOpen}
           aria-haspopup='listbox'
+          icon={
+            <ChevronUp
+              className={`transition-transform duration-200 ${
+                pansouCloudFilterOpen ? '' : 'rotate-180'
+              }`}
+              aria-hidden='true'
+            />
+          }
+          iconPosition='end'
         >
-          <span>{displayText}</span>
-          <ChevronUp
-            className={`h-4 w-4 transition-transform duration-200 ${
-              pansouCloudFilterOpen ? '' : 'rotate-180'
-            }`}
-            aria-hidden='true'
-          />
-        </button>
+          {displayText}
+        </ApexButton>
       </div>
     );
   };
@@ -2103,14 +2105,18 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
               appendSpecialSourceParam 会在 SSR（无 window）与客户端首帧不一致 */}
           {isSpecialEntry && sourceSearchEnabled && (
             <div className='f1-search-entry-link'>
-              <Link
-                href='/source-search?special=1'
-                prefetch={false}
-                className='inline-flex items-center gap-2 rounded-full border border-apex-accent/35 bg-apex-selected px-4 py-2 text-sm font-semibold text-apex-accent transition-colors hover:border-apex-accent'
+              <ApexButton
+                asChild
+                tone='surface'
+                size='sm'
+                pull={false}
+                icon={<ListVideo aria-hidden='true' />}
+                iconPosition='start'
               >
-                <ListVideo size={16} />
-                源站寻片
-              </Link>
+                <Link href='/source-search?special=1' prefetch={false}>
+                  源站寻片
+                </Link>
+              </ApexButton>
             </div>
           )}
 
@@ -2127,29 +2133,31 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
           {activeTab === 'video' && !showResults && (
             <div className='ptv-content-in apex-search-options f1-search-mode-controls'>
               <div className='relative'>
-                <button
+                <ApexButton
                   ref={(el) => {
                     if (el) advancedButtonRefs.current[0] = el;
                   }}
                   type='button'
+                  tone={advancedOpen ? 'primary' : 'surface'}
+                  size='sm'
+                  pull={false}
                   onClick={() => setAdvancedOpen((prev) => !prev)}
-                  className={`f1-search-advanced-trigger flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
-                    advancedOpen
-                      ? 'bg-apex-selected text-apex-accent'
-                      : 'text-apex-muted hover:bg-apex-soft hover:text-apex-text'
-                  }`}
+                  className='f1-search-advanced-trigger'
                   aria-expanded={advancedOpen}
                   aria-haspopup='dialog'
                   aria-label='高级搜索选项'
+                  icon={
+                    <ChevronUp
+                      className={`transition-transform ${
+                        advancedOpen ? '' : 'rotate-180'
+                      }`}
+                      aria-hidden='true'
+                    />
+                  }
+                  iconPosition='end'
                 >
-                  <span>高级</span>
-                  <ChevronUp
-                    className={`h-4 w-4 transition-transform ${
-                      advancedOpen ? '' : 'rotate-180'
-                    }`}
-                    aria-hidden='true'
-                  />
-                </button>
+                  高级
+                </ApexButton>
                 {advancedPresence.mounted && (
                   <div
                     ref={(el) => {
@@ -2365,29 +2373,31 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                       )}
                     </div>
                     <div className='f1-search-advanced relative'>
-                      <button
+                      <ApexButton
                         ref={(el) => {
                           if (el) advancedButtonRefs.current[1] = el;
                         }}
                         type='button'
+                        tone={advancedOpen ? 'primary' : 'surface'}
+                        size='sm'
+                        pull={false}
                         onClick={() => setAdvancedOpen((prev) => !prev)}
-                        className={`f1-search-advanced-trigger flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
-                          advancedOpen
-                            ? 'bg-apex-selected text-apex-accent'
-                            : 'text-apex-muted hover:bg-apex-soft hover:text-apex-text'
-                        }`}
+                        className='f1-search-advanced-trigger'
                         aria-expanded={advancedOpen}
                         aria-haspopup='dialog'
                         aria-label='高级搜索选项'
+                        icon={
+                          <ChevronUp
+                            className={`transition-transform ${
+                              advancedOpen ? '' : 'rotate-180'
+                            }`}
+                            aria-hidden='true'
+                          />
+                        }
+                        iconPosition='end'
                       >
-                        <span>高级</span>
-                        <ChevronUp
-                          className={`h-4 w-4 transition-transform ${
-                            advancedOpen ? '' : 'rotate-180'
-                          }`}
-                          aria-hidden='true'
-                        />
-                      </button>
+                        高级
+                      </ApexButton>
                       {advancedPresence.mounted && (
                         <div
                           ref={(el) => {

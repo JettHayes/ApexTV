@@ -14,11 +14,10 @@ import type { MangaChapter, MangaDetail, MangaReadRecord, MangaShelfItem } from 
 import { smoothScrollBehavior } from '@/lib/motion';
 import { processImageUrl } from '@/lib/utils';
 
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import {
-  LIBRARY_BUTTON,
   LIBRARY_FIELD,
   LIBRARY_FOCUS,
-  LIBRARY_GHOST_BUTTON,
   LIBRARY_MUTED,
   LIBRARY_ROW,
   LIBRARY_ROW_ACTIVE,
@@ -26,15 +25,12 @@ import {
   LIBRARY_TEXT,
   READER_CANVAS,
   READER_CANVAS_SKELETON,
-  READER_HUD,
-  READER_SEGMENT,
-  READER_SEGMENT_ACTIVE,
-  READER_SEGMENT_IDLE,
   READER_SHEET,
   READER_SLIDER,
   READER_TOOLTIP,
 } from '@/components/media/library';
 import ProxyImage from '@/components/ProxyImage';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 type ReadMode = 'single' | 'double' | 'vertical' | 'horizontal';
 type ScaleMode = 'fit' | 'original';
@@ -114,21 +110,29 @@ function ChapterEndActions({
       onClick={(event) => event.stopPropagation()}
     >
       {nextHref ? (
-        <Link
-          href={nextHref}
-          className={cn('w-full max-w-sm px-4 py-3', LIBRARY_BUTTON)}
+        <ApexButton
+          tone='primary'
+          size='lg'
+          pull={false}
+          touchExpand
+          asChild
+          className='w-full max-w-sm'
         >
-          下一话：{nextName}
-        </Link>
+          <Link href={nextHref}>下一话：{nextName}</Link>
+        </ApexButton>
       ) : (
         <div className={cn('text-sm', LIBRARY_MUTED)}>已经是最后一话</div>
       )}
-      <Link
-        href={detailHref}
-        className={cn('w-full max-w-sm px-4 py-3', LIBRARY_GHOST_BUTTON)}
+      <ApexButton
+        tone='surface'
+        size='lg'
+        pull={false}
+        touchExpand
+        asChild
+        className='w-full max-w-sm'
       >
-        返回详情
-      </Link>
+        <Link href={detailHref}>返回详情</Link>
+      </ApexButton>
     </div>
   );
 }
@@ -1063,15 +1067,19 @@ export default function MangaReadPage() {
             )}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className='f1-reader-settings-header mb-4'>
-              <button
-                type='button'
-                className='f1-reader-settings-close'
+            <div className='f1-reader-settings-header mb-4 pr-12'>
+              <ApexButton
+                tone='surface'
+                size='md'
+                iconOnly
+                pull={false}
+                touchExpand
+                className='f1-reader-settings-close !h-11 !w-11'
                 onClick={() => setSettingsOpen(false)}
                 aria-label='关闭阅读设置'
               >
-                <X className='h-4 w-4' />
-              </button>
+                <X className='h-4 w-4' aria-hidden='true' />
+              </ApexButton>
               <div
                 className={cn(
                   'text-base font-semibold',
@@ -1090,20 +1098,18 @@ export default function MangaReadPage() {
                 </div>
                 <div className='grid grid-cols-2 gap-2'>
                   {READ_MODE_OPTIONS.map((option) => (
-                    <button
+                    <ApexButton
                       key={option.value}
-                      type='button'
+                      tone={readMode === option.value ? 'primary' : 'surface'}
+                      size='md'
+                      pull={false}
+                      touchExpand
                       aria-pressed={readMode === option.value}
-                      className={cn(
-                        READER_SEGMENT,
-                        readMode === option.value
-                          ? READER_SEGMENT_ACTIVE
-                          : READER_SEGMENT_IDLE
-                      )}
+                      className='w-full !rounded-md'
                       onClick={() => setReadMode(option.value)}
                     >
                       {option.label}
-                    </button>
+                    </ApexButton>
                   ))}
                 </div>
               </div>
@@ -1114,20 +1120,18 @@ export default function MangaReadPage() {
                 </div>
                 <div className='grid grid-cols-2 gap-2'>
                   {SCALE_MODE_OPTIONS.map((option) => (
-                    <button
+                    <ApexButton
                       key={option.value}
-                      type='button'
+                      tone={scaleMode === option.value ? 'primary' : 'surface'}
+                      size='md'
+                      pull={false}
+                      touchExpand
                       aria-pressed={scaleMode === option.value}
-                      className={cn(
-                        READER_SEGMENT,
-                        scaleMode === option.value
-                          ? READER_SEGMENT_ACTIVE
-                          : READER_SEGMENT_IDLE
-                      )}
+                      className='w-full !rounded-md'
                       onClick={() => setScaleMode(option.value)}
                     >
                       {option.label}
-                    </button>
+                    </ApexButton>
                   ))}
                 </div>
               </div>
@@ -1159,13 +1163,15 @@ export default function MangaReadPage() {
               </div>
 
               <div className='f1-reader-settings-footer flex justify-end'>
-                <button
-                  type='button'
-                  className={LIBRARY_BUTTON}
+                <ApexButton
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  touchExpand
                   onClick={() => setSettingsOpen(false)}
                 >
                   完成
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>
@@ -1199,22 +1205,37 @@ export default function MangaReadPage() {
             <div className='f1-reader-drawer-heading shrink-0 px-4 pt-3 pr-[max(1rem,env(safe-area-inset-right))]'>
               <h2>章节目录</h2>
               <div className='flex items-center gap-1.5'>
-                <button
-                  type='button'
+                <ApexButton
+                  tone='surface'
+                  size='sm'
+                  pull={false}
+                  touchExpand
                   aria-pressed={chapterListDesc}
-                  className={cn(LIBRARY_GHOST_BUTTON, 'min-h-10 px-3 py-1.5 text-xs')}
+                  icon={
+                    chapterListDesc ? (
+                      <ArrowDownWideNarrow aria-hidden='true' />
+                    ) : (
+                      <ArrowUpWideNarrow aria-hidden='true' />
+                    )
+                  }
+                  iconPosition='start'
+                  className='min-h-10 px-3 text-xs'
                   onClick={() => setChapterListDesc((prev) => !prev)}
                 >
-                  {chapterListDesc ? <ArrowDownWideNarrow className='h-4 w-4' /> : <ArrowUpWideNarrow className='h-4 w-4' />}
                   {chapterListDesc ? '倒序' : '正序'}
-                </button>
-                <button
-                  type='button'
+                </ApexButton>
+                <ApexButton
+                  tone='surface'
+                  size='md'
+                  iconOnly
+                  pull={false}
+                  touchExpand
                   onClick={() => setChapterListOpen(false)}
                   aria-label='关闭章节目录'
+                  className='h-10 w-10'
                 >
-                  <X className='h-4 w-4' />
-                </button>
+                  <X className='h-4 w-4' aria-hidden='true' />
+                </ApexButton>
               </div>
             </div>
             <div className='f1-reader-drawer-list min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]'>
@@ -1298,20 +1319,29 @@ export default function MangaReadPage() {
               </div>
               <div className='mt-6 flex flex-col gap-3'>
                 {nextChapter ? (
-                  <Link
-                    href={buildChapterHref(nextChapter)}
-                    className={cn('px-4 py-3', LIBRARY_BUTTON)}
+                  <ApexButton
+                    tone='primary'
+                    size='lg'
+                    pull={false}
+                    touchExpand
+                    asChild
+                    className='w-full'
                   >
-                    下一话：{nextChapter.name}
-                  </Link>
+                    <Link href={buildChapterHref(nextChapter)}>
+                      下一话：{nextChapter.name}
+                    </Link>
+                  </ApexButton>
                 ) : null}
-                <button
-                  type='button'
-                  className={cn('px-4 py-3', LIBRARY_GHOST_BUTTON)}
+                <ApexButton
+                  tone='surface'
+                  size='lg'
+                  pull={false}
+                  touchExpand
+                  className='w-full'
                   onClick={() => setShowChapterComplete(false)}
                 >
                   关闭
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>
@@ -1365,16 +1395,26 @@ export default function MangaReadPage() {
                 className={cn(LIBRARY_FIELD, 'mt-4 px-3 py-2')}
               />
               <div className='mt-5 flex gap-3'>
-                <button
-                  type='button'
-                  className={cn('flex-1 px-4 py-3', LIBRARY_GHOST_BUTTON)}
+                <ApexButton
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  touchExpand
+                  className='flex-1'
                   onClick={() => setJumpDialogOpen(false)}
                 >
                   取消
-                </button>
-                <button type='submit' className={cn('flex-1 px-4 py-3', LIBRARY_BUTTON)}>
+                </ApexButton>
+                <ApexButton
+                  type='submit'
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  touchExpand
+                  className='flex-1'
+                >
                   跳转
-                </button>
+                </ApexButton>
               </div>
             </form>
           </div>
@@ -1393,25 +1433,33 @@ export default function MangaReadPage() {
         </div>
 
         {pages.length > 0 && (
-          <button
-            ref={pageHudRef}
-            type='button'
-            aria-label={`当前第 ${Math.min(activePage + 1, pages.length)} 页，共 ${pages.length} 页，点击跳转`}
-            aria-hidden={controlsVisible}
-            tabIndex={controlsVisible || pages.length <= 1 ? -1 : undefined}
-            onClick={(event) => {
-              event.stopPropagation();
-              openJumpDialog();
-            }}
+          <div
             className={cn(
-              'fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full px-2.5 py-0.5 text-sm font-medium transition-opacity duration-200',
-              pages.length > 1 ? 'cursor-pointer' : 'pointer-events-none',
-              controlsVisible ? 'pointer-events-none opacity-0' : 'opacity-100',
-              READER_HUD
+              'fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 transition-opacity duration-200',
+              controlsVisible ? 'pointer-events-none opacity-0' : 'opacity-100'
             )}
           >
-            {Math.min(activePage + 1, pages.length)}/{pages.length}
-          </button>
+            <ApexButton
+              ref={pageHudRef}
+              tone='media'
+              size='sm'
+              pull={false}
+              touchExpand
+              aria-label={`当前第 ${Math.min(activePage + 1, pages.length)} 页，共 ${pages.length} 页，点击跳转`}
+              aria-hidden={controlsVisible}
+              tabIndex={controlsVisible || pages.length <= 1 ? -1 : undefined}
+              onClick={(event) => {
+                event.stopPropagation();
+                openJumpDialog();
+              }}
+              className={cn(
+                'h-8 px-3 text-xs font-medium tabular-nums',
+                pages.length > 1 ? 'cursor-pointer' : 'pointer-events-none'
+              )}
+            >
+              {Math.min(activePage + 1, pages.length)}/{pages.length}
+            </ApexButton>
+          </div>
         )}
 
         {error && <p role='alert'>{error}</p>}
@@ -1508,17 +1556,23 @@ export default function MangaReadPage() {
         data-visible={String(showModeBar)}
         aria-hidden={!showModeBar}
       >
-        {READ_MODE_OPTIONS.map((option) => (
-          <button
-            key={option.value}
-            type='button'
-            tabIndex={showModeBar ? undefined : -1}
-            aria-pressed={readMode === option.value}
-            onClick={() => setReadMode(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
+        {READ_MODE_OPTIONS.map((option) => {
+          const active = readMode === option.value;
+          return (
+            <button
+              key={option.value}
+              type='button'
+              data-glass-host={active ? '' : undefined}
+              tabIndex={showModeBar ? undefined : -1}
+              aria-pressed={active}
+              className='relative'
+              onClick={() => setReadMode(option.value)}
+            >
+              {active && <GlassLayer material='tinted' pull={false} />}
+              <span className='relative z-[1]'>{option.label}</span>
+            </button>
+          );
+        })}
       </nav>
       <nav
         ref={controlsBarRef}
@@ -1527,13 +1581,69 @@ export default function MangaReadPage() {
         data-visible={String(showControlsBar)}
         aria-hidden={!showControlsBar}
       >
-        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={() => { captureOverlayTrigger(); setChapterListOpen(true); setSettingsOpen(false); }} aria-label='打开章节目录'><List size={19} /><span>目录</span></button>
-        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={goPrev} aria-label='上一页'><ChevronLeft size={20} /><span>上一页</span></button>
+        <ApexButton
+          tone='surface'
+          size='sm'
+          pull={false}
+          tabIndex={showControlsBar ? undefined : -1}
+          onClick={() => {
+            captureOverlayTrigger();
+            setChapterListOpen(true);
+            setSettingsOpen(false);
+          }}
+          aria-label='打开章节目录'
+          icon={<List size={19} aria-hidden='true' />}
+          iconPosition='start'
+          className='!rounded-lg'
+        >
+          <span>目录</span>
+        </ApexButton>
+        <ApexButton
+          tone='surface'
+          size='sm'
+          pull={false}
+          tabIndex={showControlsBar ? undefined : -1}
+          onClick={goPrev}
+          aria-label='上一页'
+          icon={<ChevronLeft size={20} aria-hidden='true' />}
+          iconPosition='start'
+          className='!rounded-lg'
+        >
+          <span>上一页</span>
+        </ApexButton>
         <button type='button' tabIndex={showControlsBar ? undefined : -1} className='f1-comic-progress' onClick={openJumpDialog} aria-label={`跳转页面，当前第 ${activePage + 1} 页，共 ${pages.length} 页`}>
           <span className='f1-comic-progress-track'><span style={{ width: `${progress}%` }} /></span><span>{Math.min(activePage + 1, pages.length)} / {pages.length}</span>
         </button>
-        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={goNext} aria-label='下一页'><ChevronRight size={20} /><span>下一页</span></button>
-        <button type='button' tabIndex={showControlsBar ? undefined : -1} onClick={() => { captureOverlayTrigger(); setSettingsOpen(true); setChapterListOpen(false); }} aria-label='打开阅读设置'><Settings size={19} /><span>设置</span></button>
+        <ApexButton
+          tone='surface'
+          size='sm'
+          pull={false}
+          tabIndex={showControlsBar ? undefined : -1}
+          onClick={goNext}
+          aria-label='下一页'
+          icon={<ChevronRight size={20} aria-hidden='true' />}
+          iconPosition='start'
+          className='!rounded-lg'
+        >
+          <span>下一页</span>
+        </ApexButton>
+        <ApexButton
+          tone='surface'
+          size='sm'
+          pull={false}
+          tabIndex={showControlsBar ? undefined : -1}
+          onClick={() => {
+            captureOverlayTrigger();
+            setSettingsOpen(true);
+            setChapterListOpen(false);
+          }}
+          aria-label='打开阅读设置'
+          icon={<Settings size={19} aria-hidden='true' />}
+          iconPosition='start'
+          className='!rounded-lg'
+        >
+          <span>设置</span>
+        </ApexButton>
       </nav>
 
       <Link

@@ -15,9 +15,7 @@ import ContinueReadingCard from '@/components/media/ContinueReadingCard';
 import EmptyState from '@/components/media/EmptyState';
 import {
   BOOK_RAIL_ITEM,
-  LIBRARY_BUTTON,
   LIBRARY_FIELD,
-  LIBRARY_GHOST_BUTTON,
   LIBRARY_MUTED,
   LIBRARY_PANEL,
   LIBRARY_SERIF,
@@ -269,26 +267,40 @@ export default function BooksHomePage() {
 
               <div className='mt-5 flex flex-wrap gap-2'>
                 {source.capabilities?.catalogSupported && (
-                  <Link
-                    prefetch={false}
-                    href={`/books/catalog?sourceId=${encodeURIComponent(
-                      source.id
-                    )}`}
-                    className={cn(LIBRARY_BUTTON, 'min-h-[40px]')}
+                  <ApexButton
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    touchExpand
+                    asChild
                   >
-                    浏览目录
-                  </Link>
+                    <Link
+                      prefetch={false}
+                      href={`/books/catalog?sourceId=${encodeURIComponent(
+                        source.id
+                      )}`}
+                    >
+                      浏览目录
+                    </Link>
+                  </ApexButton>
                 )}
                 {source.capabilities?.searchSupported && (
-                  <Link
-                    prefetch={false}
-                    href={`/books/search?sourceId=${encodeURIComponent(
-                      source.id
-                    )}`}
-                    className={cn(LIBRARY_GHOST_BUTTON, 'min-h-[40px]')}
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    touchExpand
+                    asChild
                   >
-                    搜索书籍
-                  </Link>
+                    <Link
+                      prefetch={false}
+                      href={`/books/search?sourceId=${encodeURIComponent(
+                        source.id
+                      )}`}
+                    >
+                      搜索书籍
+                    </Link>
+                  </ApexButton>
                 )}
               </div>
             </article>
@@ -302,8 +314,27 @@ export default function BooksHomePage() {
           onChange={setPage}
           scrollTargetRef={sourceWorkspaceRef}
         />
-        {!loading && sources.length > 0 && filteredSources.length === 0 && <EmptyState
-          title='没有符合筛选条件的书源' description='试试其他名称，或将规则类型切回全部书源。' />}
+        {!loading && sources.length > 0 && filteredSources.length === 0 && (
+          <EmptyState
+            title='没有符合筛选条件的书源'
+            description='试试其他名称，或将规则类型切回全部书源。'
+            action={
+              <ApexButton
+                tone='surface'
+                size='md'
+                pull={false}
+                touchExpand
+                onClick={() => {
+                  setFilter('');
+                  setCapability('all');
+                  setPage(1);
+                }}
+              >
+                重置筛选
+              </ApexButton>
+            }
+          />
+        )}
         {!loading && sources.length > 0 && <p className={cn('text-xs leading-relaxed', LIBRARY_MUTED)}>
           已配置规则表示订阅提供了对应配置，不代表网站当前可访问；搜索时会跳过完全重复的规则。
         </p>}

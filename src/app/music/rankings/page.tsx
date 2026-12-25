@@ -119,7 +119,18 @@ export default function MusicRankingsPage() {
             </div>
           </section>
           <section className='f1-music-ranking-quick'>
-            <div className='f1-music-ranking-heading'><h2>热歌榜单</h2><Link href='/music/songlists'>推荐歌单 ›</Link></div>
+            <div className='f1-music-ranking-heading'>
+              <h2>热歌榜单</h2>
+              <ApexButton
+                asChild
+                tone='surface'
+                size='sm'
+                pull={false}
+                className='text-[13px]! text-[var(--ptv-text)]!'
+              >
+                <Link href='/music/songlists'>推荐歌单 ›</Link>
+              </ApexButton>
+            </div>
             <div>{playlists.slice(0, 5).map((playlist, index) => (
               <button key={playlist.id} type='button' onClick={() => router.push(
                 `/music/rankings/${playlist.source || currentSource}/${encodeURIComponent(playlist.id)}?name=${encodeURIComponent(playlist.name)}`

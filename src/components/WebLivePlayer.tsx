@@ -1,5 +1,6 @@
 'use client';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { formatAppError, reportAppError } from '@/lib/app-error';
 import { webLivePlatformName } from '@/lib/web-live';
 
@@ -303,8 +304,19 @@ export default function WebLivePlayer({
 
   return <div className='ptv-web-live-player relative h-full w-full'>
     <div ref={containerRef} className='h-full w-full bg-black' />
-    {blocked && <button type='button' className='ptv-live-resume' onClick={() => resumeRef.current()}>
-      点击播放<span>浏览器需要你确认后才能开始播放</span>
-    </button>}
+    {blocked && (
+      <div className='pointer-events-none absolute inset-0 z-[1000] flex items-center justify-center p-4'>
+        <ApexButton
+          tone='primary'
+          size='lg'
+          pull={false}
+          className='pointer-events-auto !h-auto max-w-full flex-col !gap-1 !rounded-2xl !px-6 !py-3 text-center whitespace-normal'
+          onClick={() => resumeRef.current()}
+        >
+          <span>点击播放</span>
+          <span className='block text-xs font-normal opacity-90'>浏览器需要你确认后才能开始播放</span>
+        </ApexButton>
+      </div>
+    )}
   </div>;
 }

@@ -3,6 +3,7 @@
 import { Bell, KeyRound, Monitor, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { usePresence } from '@/hooks/usePresence';
 
 interface PersonalCenterPanelProps {
@@ -77,14 +78,17 @@ export function PersonalCenterPanel({
           </div>
 
           <div className='space-y-3'>
-            <button
+            <ApexButton
+              tone='surface'
+              size='lg'
+              pull={false}
               onClick={onOpenEmailSettings}
-              className='flex w-full items-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-4 text-left transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-750'
+              className='!h-auto w-full !justify-start !gap-3 !rounded-2xl !px-4 !py-4 !font-normal !whitespace-normal text-left'
             >
-              <div className='flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300'>
-                <Bell className='w-6 h-6' />
+              <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300'>
+                <Bell className='w-6 h-6' aria-hidden='true' />
               </div>
-              <div>
+              <div className='min-w-0 flex-1'>
                 <div className='text-base font-semibold text-gray-900 dark:text-gray-100'>
                   通知设置
                 </div>
@@ -92,17 +96,20 @@ export function PersonalCenterPanel({
                   管理邮件通知和浏览器系统通知
                 </div>
               </div>
-            </button>
+            </ApexButton>
 
             {showDeviceManagement && (
-              <button
+              <ApexButton
+                tone='surface'
+                size='lg'
+                pull={false}
                 onClick={onOpenDeviceManagement}
-                className='flex w-full items-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-4 text-left transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-750'
+                className='!h-auto w-full !justify-start !gap-3 !rounded-2xl !px-4 !py-4 !font-normal !whitespace-normal text-left'
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-apex-selected text-apex-accent-on-soft dark:bg-apex-selected/30 dark:text-apex-accent-on-soft">
-                  <Monitor className='w-6 h-6' />
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-apex-selected text-apex-accent-on-soft dark:bg-apex-selected/30 dark:text-apex-accent-on-soft">
+                  <Monitor className='w-6 h-6' aria-hidden='true' />
                 </div>
-                <div>
+                <div className='min-w-0 flex-1'>
                   <div className='text-base font-semibold text-gray-900 dark:text-gray-100'>
                     设备管理
                   </div>
@@ -110,18 +117,21 @@ export function PersonalCenterPanel({
                     查看并管理当前账号的登录设备
                   </div>
                 </div>
-              </button>
+              </ApexButton>
             )}
 
             {showChangePassword && (
-              <button
+              <ApexButton
+                tone='surface'
+                size='lg'
+                pull={false}
                 onClick={onOpenChangePassword}
-                className='flex w-full items-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-4 text-left transition-colors hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-750'
+                className='!h-auto w-full !justify-start !gap-3 !rounded-2xl !px-4 !py-4 !font-normal !whitespace-normal text-left'
               >
-                <div className='flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300'>
-                  <KeyRound className='w-6 h-6' />
+                <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300'>
+                  <KeyRound className='w-6 h-6' aria-hidden='true' />
                 </div>
-                <div>
+                <div className='min-w-0 flex-1'>
                   <div className='text-base font-semibold text-gray-900 dark:text-gray-100'>
                     修改密码
                   </div>
@@ -129,7 +139,7 @@ export function PersonalCenterPanel({
                     修改当前账号密码
                   </div>
                 </div>
-              </button>
+              </ApexButton>
             )}
           </div>
         </div>

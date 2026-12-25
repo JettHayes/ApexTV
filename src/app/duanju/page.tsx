@@ -595,21 +595,18 @@ function DuanjuPageClient() {
                     sourceScrollContainerRef.current.scrollLeft = scrollLeftRef.current - walk;
                   }}
                 >
-                  <div className='flex gap-2 min-w-min'>
+                  <div className='flex gap-2 min-w-min px-0.5 py-0.5'>
                     {sources.map((source) => (
-                      <button
-                        type='button'
+                      <ApexButton
                         key={source.key}
+                        tone={selectedSource === source.key ? 'primary' : 'surface'}
+                        size='sm'
+                        pull={false}
                         aria-pressed={selectedSource === source.key}
                         onClick={() => handleSourceChange(source.key)}
-                        className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-colors whitespace-nowrap flex-shrink-0 ${
-                          selectedSource === source.key
-                            ? 'border-apex-accent/40 bg-apex-selected text-apex-accent font-semibold'
-                            : 'border-apex-line bg-apex-soft/75 text-apex-muted-on-soft hover:text-apex-text hover:border-apex-accent/25'
-                        }`}
                       >
                         {source.name}
-                      </button>
+                      </ApexButton>
                     ))}
                   </div>
                 </div>

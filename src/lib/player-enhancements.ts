@@ -29,6 +29,7 @@ export interface PlayerEnhancementController {
   syncTransform: (flipOverride?: string) => void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   attachHlsQualityLevels: (hls: any, hasExternalQualities: boolean) => void;
+  reorderSettings: () => void;
   destroy: () => void;
 }
 
@@ -67,6 +68,40 @@ const COLOR_PRESET_FILTERS: Record<VideoColorPreset, string> = {
   night: 'brightness(1.22) contrast(1.06) saturate(1.06)',
   vivid: 'contrast(1.1) saturate(1.24)',
   warm: 'brightness(0.96) contrast(0.95) sepia(0.14) saturate(0.92)',
+};
+
+// 播放器齿轮设置项逻辑分组排序（高频观影 → 画面画质 → 定时与跳过 → 弹幕 → 超分 → 过滤与步进）
+const SETTING_ORDER: Record<string, number> = {
+  'apex-hls-quality': 10,
+  '清晰度': 10,
+  'playback-rate': 20,
+  '播放速度': 20,
+  'subtitle-selector': 30,
+  '字幕': 30,
+  'subtitle-size': 35,
+  '字幕大小': 35,
+  'apex-video-fit': 40,
+  '画面比例': 40,
+  'apex-video-color': 45,
+  '画面观感': 45,
+  'apex-video-rotation': 50,
+  '画面旋转': 50,
+  'flip': 55,
+  '画面翻转': 55,
+  'apex-sleep-timer': 60,
+  '睡眠定时': 60,
+  '跳过片头片尾': 70,
+  '跳过配置': 75,
+  '弹幕热力': 80,
+  'danmaku-filter': 85,
+  '弹幕过滤': 85,
+  'Anime4K超分': 90,
+  '超分模式': 95,
+  '超分倍数': 100,
+  'ad-block': 110,
+  '去广告': 110,
+  '快进/倒退时间': 120,
+  '快捷快进配置': 125,
 };
 
 const ICON_UNLOCKED = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
@@ -548,6 +583,47 @@ export function createPlayerEnhancements(
       } else {
         art.setting.add(settingConfig);
       }
+      reorderSettings();
+    } catch {
+      // ignore
+    }
+  };
+
+  const reorderSettings = () => {
+    if (destroyed) return;
+    try {
+      const setting = art?.setting;
+      const rootOption = setting?.option;
+      if (!Array.isArray(rootOption) || rootOption.length <= 1) return;
+
+      const getRank = (item: { name?: string; html?: string }, fallbackIdx: number) => {
+        if (item?.name && item.name in SETTING_ORDER) return SETTING_ORDER[item.name];
+        const htmlKey = typeof item?.html === 'string' ? item.html.trim() : '';
+        if (htmlKey && htmlKey in SETTING_ORDER) return SETTING_ORDER[htmlKey];
+        return 500 + fallbackIdx;
+      };
+
+      const decorated = rootOption.map((item, idx) => ({
+        item,
+        rank: getRank(item, idx),
+        idx,
+      }));
+      decorated.sort((a, b) => a.rank - b.rank || a.idx - b.idx);
+
+      rootOption.splice(
+        0,
+        rootOption.length,
+        ...decorated.map((entry) => entry.item)
+      );
+
+      const $rootPanel = setting.cache?.get?.(rootOption) as HTMLElement | undefined;
+      if ($rootPanel) {
+        decorated.forEach(({ item }) => {
+          if (item?.$item instanceof HTMLElement) {
+            $rootPanel.appendChild(item.$item);
+          }
+        });
+      }
     } catch {
       // ignore
     }
@@ -724,6 +800,7 @@ export function createPlayerEnhancements(
         return item.html;
       },
     });
+    reorderSettings();
   } catch {
     // ignore if setting panel disabled
   }
@@ -942,6 +1019,7 @@ export function createPlayerEnhancements(
     consumeEpisodeEndStop,
     syncTransform,
     attachHlsQualityLevels,
+    reorderSettings,
     destroy,
   };
 }

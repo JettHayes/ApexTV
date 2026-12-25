@@ -456,12 +456,13 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 
 .ptv-notification-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .ptv-notification-toolbar > .ptv-notification-config { flex: 1; min-width: 0; margin: 0; background: var(--glass-focus-row); border-color: var(--glass-border); }
-.ptv-notification-toolbar > .ptv-notification-clear { min-height: 44px; flex-shrink: 0; padding: 8px; }
+.ptv-notification-toolbar > .ptv-notification-clear { flex-shrink: 0; }
+.ptv-notification-toolbar > .ptv-notification-clear:not([data-glass-host], .apex-btn) { min-height: 44px; padding: 8px; }
 .ptv-notification-list { display: grid; gap: 8px; }
 .ptv-notification-panel .ptv-notification-icon, .ptv-device-panel .ptv-device-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: var(--f1-radius-sm); background: var(--glass-focus-row); color: var(--ptv-accent); }
 .ptv-notification-row { align-items: flex-start; }
 .ptv-notification-row p { overflow-wrap: anywhere; line-height: 1.55; }
-.ptv-notification-row > .absolute:last-child button { min-width: 32px; min-height: 32px; display: grid; place-items: center; }
+.ptv-notification-row > .absolute:last-child button:not([data-glass-host], .apex-btn) { min-width: 32px; min-height: 32px; display: grid; place-items: center; }
 .ptv-notification-empty { min-height: 180px; }
 .ptv-device-row { padding: 12px; }
 .ptv-device-row button { min-height: 44px; flex-shrink: 0; }
@@ -472,8 +473,8 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .f1-task-dialog .ptv-download-task { background: var(--glass-inner-bg); transition: background-color var(--f1-fast) var(--f1-ease-standard); }
 .f1-task-dialog .ptv-download-task:hover { background: var(--glass-hover-row); }
 .ptv-offline-panel .ptv-offline-tabs { padding: 3px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-sm); background: var(--glass-inner-bg); }
-.ptv-offline-tabs button { padding-inline: 12px; }
-.ptv-offline-tabs .bg-blue-500 { background: var(--ptv-action); color: var(--ptv-action-ink); }
+.ptv-offline-tabs button:not([data-glass-host], .apex-btn) { padding-inline: 12px; }
+.ptv-offline-tabs .bg-blue-500:not([data-glass-host], .apex-btn) { background: var(--ptv-action); color: var(--ptv-action-ink); }
 .ptv-offline-task { display: grid; gap: 10px; }
 .ptv-offline-task > div { margin-bottom: 0; }
 .ptv-offline-task .bg-gradient-to-r { background: var(--ptv-accent); }

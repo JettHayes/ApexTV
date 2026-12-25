@@ -1,6 +1,6 @@
 'use client';
 
-import { Compass, Flame, Sparkles } from 'lucide-react';
+import { ChevronRight, Compass, Flame, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -19,6 +19,7 @@ import {
   MangaSource,
 } from '@/lib/manga.types';
 
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { mangaCardItem } from '@/components/media/adapters';
 import EmptyState from '@/components/media/EmptyState';
 import MediaCard from '@/components/media/MediaCard';
@@ -276,19 +277,27 @@ export default function MangaRecommendPage() {
               </select>
             </label>
             <div className='f1-manga-sort-control' aria-label='推荐排序'>
-              {recommendOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type='button'
-                  aria-pressed={recommendType === option.value}
-                  onClick={() =>
-                    setRecommendType(option.value as MangaRecommendType)
-                  }
-                >
-                  {option.icon}
-                  {option.label}
-                </button>
-              ))}
+              {recommendOptions.map((option) => {
+                const active = recommendType === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type='button'
+                    data-glass-host={active ? '' : undefined}
+                    aria-pressed={active}
+                    className='relative'
+                    onClick={() =>
+                      setRecommendType(option.value as MangaRecommendType)
+                    }
+                  >
+                    {active && <GlassLayer material='tinted' pull={false} />}
+                    <span className='relative z-[1] inline-flex items-center gap-1.5'>
+                      {option.icon}
+                      {option.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </section>
         ) : null}
@@ -326,19 +335,24 @@ export default function MangaRecommendPage() {
                 </div>
                 {result.mangas.length > 1 && (
                   <>
-                    <button
-                      type='button'
-                      className='f1-manga-hero-next'
-                      aria-label='下一本主推漫画'
-                      onClick={() =>
-                        setFeaturedIndex(
-                          (index) =>
-                            (index + 1) % Math.min(result.mangas.length, 5)
-                        )
-                      }
-                    >
-                      ›
-                    </button>
+                    <div className='absolute right-4 top-1/2 z-[2] -translate-y-1/2'>
+                      <ApexButton
+                        tone='media'
+                        size='md'
+                        iconOnly
+                        pull={false}
+                        touchExpand
+                        aria-label='下一本主推漫画'
+                        onClick={() =>
+                          setFeaturedIndex(
+                            (index) =>
+                              (index + 1) % Math.min(result.mangas.length, 5)
+                          )
+                        }
+                      >
+                        <ChevronRight className='h-5 w-5' aria-hidden='true' />
+                      </ApexButton>
+                    </div>
                     <div className='f1-manga-hero-dots'>
                       {result.mangas.slice(0, 5).map((manga, index) => (
                         <button

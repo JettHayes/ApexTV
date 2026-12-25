@@ -19,6 +19,7 @@ import { PansouLink, PansouSearchResult } from '@/lib/pansou.client';
 
 import OpenListSourceSelect from '@/components/OpenListSourceSelect';
 import Toast, { ToastProps } from '@/components/Toast';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface PansouSearchProps {
   keyword: string;
@@ -726,13 +727,18 @@ export default function PansouSearch({
             <p className='mt-4 text-sm text-red-600 dark:text-red-400'>
               {error}
             </p>
-            <button
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={searchPansou}
-              className='mt-4 inline-flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors'
+              icon={<RefreshCw aria-hidden='true' />}
+              iconPosition='start'
+              className='mt-4'
             >
-              <RefreshCw className='h-4 w-4' />
               重试
-            </button>
+            </ApexButton>
           </div>
         </div>
       );
@@ -784,38 +790,38 @@ export default function PansouSearch({
           <div className='relative'>
             <div
               ref={typeScrollContainerRef}
-              className='overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing'
+              className='overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing py-1.5 -my-1.5 px-1 -mx-1'
               onMouseDown={handleTypeMouseDown}
               onMouseLeave={handleTypeMouseLeave}
               onMouseUp={handleTypeMouseUp}
               onMouseMove={handleTypeMouseMove}
             >
               <div className='flex gap-2 min-w-min'>
-                <button
+                <ApexButton
+                  type='button'
+                  tone={selectedType === 'all' ? 'primary' : 'surface'}
+                  size='sm'
+                  pull={false}
                   onClick={() => setSelectedType('all')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                    selectedType === 'all'
-                      ? 'bg-green-600 text-white dark:bg-green-600'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
-                  }`}
+                  aria-pressed={selectedType === 'all'}
                 >
                   全部 ({results.total})
-                </button>
+                </ApexButton>
                 {typeStats.map(({ type, count }) => {
                   const typeName = CLOUD_TYPE_NAMES[type] || type;
 
                   return (
-                    <button
+                    <ApexButton
                       key={type}
+                      type='button'
+                      tone={selectedType === type ? 'primary' : 'surface'}
+                      size='sm'
+                      pull={false}
                       onClick={() => setSelectedType(type)}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                        selectedType === type
-                          ? 'bg-green-600 text-white dark:bg-green-600'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
-                      }`}
+                      aria-pressed={selectedType === type}
                     >
                       {typeName} ({count})
-                    </button>
+                    </ApexButton>
                   );
                 })}
               </div>
@@ -858,24 +864,30 @@ export default function PansouSearch({
                 )}
                 {checkable && (
                   <>
-                    <button
+                    <ApexButton
+                      type='button'
+                      tone='primary'
+                      size='sm'
+                      pull={false}
                       onClick={() => handleStartCheck(cloudType, links)}
                       disabled={isCheckingThisType}
-                      className='px-3 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs transition-colors disabled:opacity-60'
                     >
                       {cloudCheckTask
                         ? cloudCheckTask.status === 'running'
                           ? '检测中...'
                           : '重新检测'
                         : '有效性检测'}
-                    </button>
+                    </ApexButton>
                     {isCheckingThisType && (
-                      <button
+                      <ApexButton
+                        type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={() => handleCancelCheck(cloudType)}
-                        className='px-3 py-1 rounded-md bg-gray-600 hover:bg-gray-700 text-white text-xs transition-colors'
                       >
                         停止检测
-                      </button>
+                      </ApexButton>
                     )}
                   </>
                 )}
@@ -917,7 +929,7 @@ export default function PansouSearch({
                       </div>
 
                       {/* 操作按钮 */}
-                      <div className='flex items-center gap-1 flex-shrink-0'>
+                      <div className='flex items-center gap-1.5 flex-shrink-0'>
                         {(() => {
                           const checkResult = getCheckResultForUrl(
                             cloudType,
@@ -946,84 +958,101 @@ export default function PansouSearch({
                           cloudType === 'uc' ||
                           cloudType === '115') && (
                           <>
-                            <button
+                            <ApexButton
+                              type='button'
+                              tone='primary'
+                              size='sm'
+                              pull={false}
                               onClick={() =>
                                 handleNetdiskInstantPlay(cloudType, link)
                               }
                               disabled={playingUrl === link.url}
-                              className='px-2 py-1 rounded-md bg-green-600 hover:bg-green-700 text-white text-xs transition-colors disabled:opacity-60'
                               title='播放'
                             >
                               {playingUrl === link.url ? '处理中...' : '播放'}
-                            </button>
+                            </ApexButton>
                             {cloudType === 'quark' && (
-                              <button
+                              <ApexButton
+                                type='button'
+                                tone='surface'
+                                size='sm'
+                                pull={false}
                                 onClick={() => handleQuarkTransfer(link)}
                                 disabled={transferingUrl === link.url}
-                                className="px-2 py-1 rounded-md bg-apex-action hover:bg-apex-action text-apex-action-ink text-xs transition-colors disabled:opacity-60"
                                 title='转存到配置目录'
                               >
                                 {transferingUrl === link.url
                                   ? '转存中...'
                                   : '转存'}
-                              </button>
+                              </ApexButton>
                             )}
                           </>
                         )}
                         {cloudType === 'magnet' && (
                           <>
-                            <button
+                            <ApexButton
+                              type='button'
+                              tone='primary'
+                              size='sm'
+                              pull={false}
                               onClick={() => handleOpenDownloadDialog(link)}
                               disabled={downloadingUrl === link.url}
-                              className='flex items-center gap-1.5 px-2 py-1 rounded-md bg-green-600 hover:bg-green-700 text-white text-xs transition-colors disabled:opacity-60'
                               title='存到私人影库'
+                              aria-label='存到私人影库'
+                              icon={
+                                downloadingUrl === link.url ? (
+                                  <Loader2 aria-hidden='true' className='animate-spin' />
+                                ) : (
+                                  <Download aria-hidden='true' />
+                                )
+                              }
+                              iconPosition='start'
+                              className='w-8 !px-0 sm:w-auto sm:!px-4'
                             >
-                              {downloadingUrl === link.url ? (
-                                <>
-                                  <Loader2 className='h-3.5 w-3.5 animate-spin' />
-                                  <span className='hidden sm:inline'>
-                                    下载中...
-                                  </span>
-                                </>
-                              ) : (
-                                <>
-                                  <Download className='h-3.5 w-3.5' />
-                                  <span className='hidden sm:inline'>
-                                    存到私人影库
-                                  </span>
-                                </>
-                              )}
-                            </button>
-                            <button
+                              <span className='hidden sm:inline'>
+                                {downloadingUrl === link.url
+                                  ? '下载中...'
+                                  : '存到私人影库'}
+                              </span>
+                            </ApexButton>
+                            <ApexButton
+                              type='button'
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={() => handleMagnetHealthCheck(link)}
                               disabled={
                                 !link.url ||
                                 Boolean(magnetHealthCheckingIds[link.url])
                               }
-                              className='flex items-center gap-1.5 px-2 py-1 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs transition-colors disabled:opacity-60'
                               title='Tracker 测活（全站并发上限可由 MAGNET_HEALTH_MAX_CONCURRENT 配置）'
+                              aria-label={magnetHealthMap[link.url] ? '重新测活' : '测活'}
+                              icon={
+                                magnetHealthCheckingIds[link.url] ? (
+                                  <Loader2 aria-hidden='true' className='animate-spin' />
+                                ) : (
+                                  <Activity aria-hidden='true' />
+                                )
+                              }
+                              iconPosition='start'
+                              className='w-8 !px-0 sm:w-auto sm:!px-4'
                             >
-                              {magnetHealthCheckingIds[link.url] ? (
-                                <>
-                                  <Loader2 className='h-3.5 w-3.5 animate-spin' />
-                                  <span className='hidden sm:inline'>
-                                    测活中...
-                                  </span>
-                                </>
-                              ) : (
-                                <>
-                                  <Activity className='h-3.5 w-3.5' />
-                                  <span className='hidden sm:inline'>
-                                    {magnetHealthMap[link.url]
-                                      ? '重新测活'
-                                      : '测活'}
-                                  </span>
-                                </>
-                              )}
-                            </button>
+                              <span className='hidden sm:inline'>
+                                {magnetHealthCheckingIds[link.url]
+                                  ? '测活中...'
+                                  : magnetHealthMap[link.url]
+                                  ? '重新测活'
+                                  : '测活'}
+                              </span>
+                            </ApexButton>
                           </>
                         )}
-                        <button
+                        <ApexButton
+                          type='button'
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          iconOnly={copiedUrl !== link.url}
                           onClick={() =>
                             handleCopy(
                               link.password
@@ -1032,24 +1061,31 @@ export default function PansouSearch({
                               link.url
                             )
                           }
-                          className='flex min-w-[3.5rem] items-center justify-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors'
                           title='复制链接'
+                          aria-label='复制链接'
+                          icon={
+                            copiedUrl === link.url ? undefined : (
+                              <Copy aria-hidden='true' />
+                            )
+                          }
                         >
                           {copiedUrl === link.url ? (
                             <span className='text-xs text-green-600 dark:text-green-400'>
                               已复制
                             </span>
-                          ) : (
-                            <Copy className='h-4 w-4 text-gray-600 dark:text-gray-400' />
-                          )}
-                        </button>
-                        <button
+                          ) : null}
+                        </ApexButton>
+                        <ApexButton
+                          type='button'
+                          tone='surface'
+                          size='sm'
+                          iconOnly
+                          pull={false}
                           onClick={() => handleOpenLink(link.url)}
-                          className='p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors'
                           title='打开链接'
-                        >
-                          <ExternalLink className='h-4 w-4 text-gray-600 dark:text-gray-400' />
-                        </button>
+                          aria-label='打开链接'
+                          icon={<ExternalLink aria-hidden='true' />}
+                        />
                       </div>
                     </div>
 
@@ -1179,19 +1215,25 @@ export default function PansouSearch({
               可选；最终保存到「该目录/资源名称」
             </p>
             <div className='mt-4 flex gap-2 justify-end'>
-              <button
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='md'
+                pull={false}
                 onClick={handleCloseDownloadDialog}
-                className='px-4 py-2 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors'
               >
                 取消
-              </button>
-              <button
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='md'
+                pull={false}
                 onClick={handleConfirmDownload}
                 disabled={!customName.trim()}
-                className='px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
               >
                 确定
-              </button>
+              </ApexButton>
             </div>
           </div>
         </div>

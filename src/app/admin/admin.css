@@ -48,6 +48,7 @@
 .apex-admin-maintenance { display: flex; align-items: center; min-width: 0; }
 .apex-admin-maintenance-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .apex-admin-header-btn { min-height: 38px; padding-inline: 14px; font-size: 13px; }
+html[data-moontvplus] .apex-btn-surface.apex-admin-header-btn--danger,
 .apex-admin-header-btn--danger { color: var(--ptv-error); border-color: var(--ptv-danger-line); }
 .apex-admin-danger-cta { background-color: var(--ptv-error); color: #ffffff; }
 .apex-admin-maintain {

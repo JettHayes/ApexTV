@@ -4,6 +4,7 @@ import { ArrowDownUp, Check, Download, Film, Server, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import ProxyImage from '@/components/ProxyImage';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { usePresence } from '@/hooks/usePresence';
 
 interface DownloadEpisodeSelectorProps {
@@ -145,8 +146,20 @@ export default function DownloadEpisodeSelector({
         </div>
         <footer className='f1-download-footer'>
           <div><strong><Download size={15} aria-hidden />已选择 {selectedEpisodes.size} 集</strong><small>{offlineMode && enableOfflineDownload && hasOfflinePermission ? '保存到服务器离线下载' : '使用当前片源下载'}</small></div>
-          <button type='button' className='f1-download-cancel' onClick={onClose}>取消</button>
-          <button type='button' className='f1-download-confirm' onClick={handleDownload} disabled={selectedEpisodes.size === 0}><Download size={16} />确认{offlineMode && enableOfflineDownload && hasOfflinePermission ? '离线' : ''}下载</button>
+          <ApexButton tone='surface' size='md' pull={false} onClick={onClose}>
+            取消
+          </ApexButton>
+          <ApexButton
+            tone='primary'
+            size='md'
+            pull={false}
+            icon={<Download size={16} aria-hidden='true' />}
+            iconPosition='start'
+            onClick={handleDownload}
+            disabled={selectedEpisodes.size === 0}
+          >
+            确认{offlineMode && enableOfflineDownload && hasOfflinePermission ? '离线' : ''}下载
+          </ApexButton>
         </footer>
       </section>
     </div>

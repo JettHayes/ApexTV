@@ -1,9 +1,10 @@
 'use client';
 
-import { ExternalLink, Film, Loader2, PlayCircle, Youtube, X } from 'lucide-react';
+import { ExternalLink, Film, PlayCircle, RefreshCw, Youtube, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import type { TMDBVideoItem } from '@/lib/tmdb.client';
 
 interface TrailerPickerDialogProps {
@@ -101,13 +102,17 @@ export default function TrailerPickerDialog({
             <div className='rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300'>
               <div className='mb-3 font-medium'>{error}</div>
               {onRetry && (
-                <button
+                <ApexButton
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  icon={<RefreshCw size={16} aria-hidden='true' />}
+                  iconPosition='start'
                   onClick={onRetry}
-                  className='inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-white transition-colors hover:bg-red-700'
+                  className='!bg-red-600 !text-white !border-red-600/30'
                 >
-                  <Loader2 size={16} className='animate-spin' />
                   重试
-                </button>
+                </ApexButton>
               )}
             </div>
           ) : sortedVideos.length === 0 ? (

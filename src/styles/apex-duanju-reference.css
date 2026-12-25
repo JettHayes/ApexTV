@@ -20,9 +20,9 @@ html #djplayer .reference-summary { display:none; }
   html #djplayer .reference-description { display:-webkit-box; overflow:hidden; width:100%; margin-top:12px; color:var(--ptv-muted); font-size:12px; line-height:1.7; text-align:left; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
   html #djplayer .reference-description.expanded { -webkit-line-clamp:8; }
   html #djplayer .reference-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; }
-  html #djplayer .reference-actions button { min-height:34px; padding:6px 12px; border:1px solid var(--ptv-line); border-radius:7px; background:var(--ptv-panel); color:var(--ptv-text); font-size:12px; font-weight:650; }
-  html #djplayer .reference-actions button:first-child { border-color:var(--ptv-accent); color:var(--ptv-accent); }
-  html #djplayer .reference-actions button[aria-pressed='true'] { background:var(--ptv-selected); --ptv-muted:var(--ptv-muted-on-soft); --apex-muted-rgb:var(--apex-muted-on-soft-rgb); --ptv-accent:var(--ptv-accent-on-soft); --apex-accent-rgb:var(--apex-accent-on-soft-rgb); }
+  html #djplayer .reference-actions button:not([data-glass-host], .apex-btn) { min-height:34px; padding:6px 12px; border:1px solid var(--ptv-line); border-radius:7px; background:var(--ptv-panel); color:var(--ptv-text); font-size:12px; font-weight:650; }
+  html #djplayer .reference-actions button:not([data-glass-host], .apex-btn):first-child { border-color:var(--ptv-accent); color:var(--ptv-accent); }
+  html #djplayer .reference-actions button:not([data-glass-host], .apex-btn)[aria-pressed='true'] { background:var(--ptv-selected); --ptv-muted:var(--ptv-muted-on-soft); --apex-muted-rgb:var(--apex-muted-on-soft-rgb); --ptv-accent:var(--ptv-accent-on-soft); --apex-accent-rgb:var(--apex-accent-on-soft-rgb); }
   html #djplayer .reference-sidebar .drawer-episodes { position:relative; inset:auto; z-index:1; display:flex; flex:1; width:auto; min-height:0; max-height:none; overflow:hidden; border-radius:0; background:transparent; box-shadow:none; transform:none; }
   html #djplayer .drawer-episodes .dhead { flex:none; padding:14px 20px 8px; border-top:1px solid var(--ptv-line); border-bottom:0; }
   html #djplayer .drawer-episodes .dsub { margin-left:0; }

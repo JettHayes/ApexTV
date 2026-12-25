@@ -5,6 +5,7 @@ import { Bell, Check, Settings, Trash2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
@@ -245,12 +246,15 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
               </button>
             )}
             {notifications.length > 0 && (
-              <button
+              <ApexButton
+                tone='surface'
+                size='sm'
+                pull={false}
                 onClick={clearAll}
-                className='ptv-notification-clear text-xs text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition-colors'
+                className='ptv-notification-clear !text-red-600 dark:!text-red-400'
               >
                 清空全部
-              </button>
+              </ApexButton>
             )}
           </div>
 
@@ -300,31 +304,35 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                   {/* 操作按钮 */}
                   <div className='absolute top-2 right-2 flex items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'>
                     {!notification.read && (
-                      <button
-                        type='button'
+                      <ApexButton
+                        tone='surface'
+                        size='sm'
+                        iconOnly
+                        pull={false}
                         onClick={(e) => {
                           e.stopPropagation();
                           markAsRead(notification.id);
                         }}
-                        className='flex h-8 w-8 items-center justify-center rounded-full bg-white dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors'
+                        icon={<Check className='w-3.5 h-3.5 text-green-600 dark:text-green-400' aria-hidden='true' />}
+                        className='!inline-flex'
                         aria-label='标记为已读'
                         title='标记为已读'
-                      >
-                        <Check className='w-3.5 h-3.5 text-green-600 dark:text-green-400' aria-hidden='true' />
-                      </button>
+                      />
                     )}
-                    <button
-                      type='button'
+                    <ApexButton
+                      tone='surface'
+                      size='sm'
+                      iconOnly
+                      pull={false}
                       onClick={(e) => {
                         e.stopPropagation();
                         deleteNotification(notification.id);
                       }}
-                      className='flex h-8 w-8 items-center justify-center rounded-full bg-white dark:bg-gray-700 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors'
+                      icon={<Trash2 className='w-3.5 h-3.5 text-red-600 dark:text-red-400' aria-hidden='true' />}
+                      className='!inline-flex'
                       aria-label='删除通知'
                       title='删除'
-                    >
-                      <Trash2 className='w-3.5 h-3.5 text-red-600 dark:text-red-400' aria-hidden='true' />
-                    </button>
+                    />
                   </div>
                 </div>
               ))}

@@ -7,6 +7,8 @@ import ReactDOM from 'react-dom/client';
 import { smoothScrollBehavior } from '@/lib/motion';
 import { readThemeColor } from '@/lib/theme-colors';
 
+import { ApexButton } from '@/components/ui/ApexButton';
+
 interface Song {
   id: string;
   name: string;
@@ -128,28 +130,20 @@ const PiPLyricsContent = ({
             title={`透明度: ${Math.round(opacity * 100)}%`}
           />
           {/* 最小化按钮 */}
-          <button
+          <ApexButton
+            tone="media"
+            size="sm"
+            pull={false}
             onClick={() => onMinimizedChange(!minimized)}
             style={{
-              background: "var(--ptv-media-text-alpha-10)",
-              border: 'none',
-              borderRadius: '4px',
-              padding: '4px 8px',
-              color: "var(--ptv-media-text)",
-              cursor: 'pointer',
+              height: '26px',
+              paddingInline: '10px',
               fontSize: '11px',
-              transition: 'background 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "var(--ptv-media-text-alpha-20)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "var(--ptv-media-text-alpha-10)";
             }}
             title={minimized ? '展开' : '最小化'}
           >
             {minimized ? '展开' : '最小化'}
-          </button>
+          </ApexButton>
           {/* 关闭按钮 */}
           <button
             onClick={onClose}

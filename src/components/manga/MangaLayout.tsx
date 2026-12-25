@@ -10,15 +10,10 @@ import {
 } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
-import { cn } from '@/lib/cn';
-
-import {
-  LIBRARY_FOCUS,
-  LIBRARY_ICON_BUTTON_GHOST,
-} from '@/components/media/library';
 import MangaReadingDock from '@/components/manga/MangaReadingDock';
 import MediaShell, { MediaShellTab } from '@/components/media/MediaShell';
 import { useSite } from '@/components/SiteProvider';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 const tabs: MediaShellTab[] = [
   { href: '/manga', label: '推荐', icon: Compass },
@@ -86,26 +81,34 @@ export default function MangaLayout({
 
   const readerActions = (
     <>
-      <button
-        type='button'
-        className={cn(LIBRARY_ICON_BUTTON_GHOST, LIBRARY_FOCUS)}
+      <ApexButton
+        tone='surface'
+        size='md'
+        iconOnly
+        pull={false}
+        touchExpand
         onClick={() => {
           window.dispatchEvent(new CustomEvent('manga-read-toggle-chapters'));
         }}
         aria-label='章节列表'
+        className='h-10 w-10'
       >
-        <List className='h-5 w-5' />
-      </button>
-      <button
-        type='button'
-        className={cn(LIBRARY_ICON_BUTTON_GHOST, LIBRARY_FOCUS)}
+        <List className='h-5 w-5' aria-hidden='true' />
+      </ApexButton>
+      <ApexButton
+        tone='surface'
+        size='md'
+        iconOnly
+        pull={false}
+        touchExpand
         onClick={() => {
           window.dispatchEvent(new CustomEvent('manga-read-toggle-settings'));
         }}
         aria-label='阅读设置'
+        className='h-10 w-10'
       >
-        <Settings2 className='h-5 w-5' />
-      </button>
+        <Settings2 className='h-5 w-5' aria-hidden='true' />
+      </ApexButton>
     </>
   );
 

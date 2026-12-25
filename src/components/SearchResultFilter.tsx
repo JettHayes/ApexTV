@@ -4,6 +4,7 @@ import { ArrowDownWideNarrow, ArrowUpDown, ArrowUpNarrowWide, SlidersHorizontal,
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { usePresence } from '@/hooks/usePresence';
 import { getFilterPopoverStyle } from '@/lib/filterPopover';
 
@@ -178,39 +179,89 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const hasActiveFilter = Object.keys(DEFAULTS).some(
+    (key) => mergedValues[key as SearchFilterKey] !== DEFAULTS[key as SearchFilterKey]
+  );
+
   return (
     <>
-      <button ref={mobileTriggerRef} type='button' className='f1-filter-mobile-trigger' onClick={() => { const next = categories[0]?.key || 'yearOrder'; setRenderedCategory(next); setActiveCategory((current) => current ? null : next); }} aria-label='筛选与排序' aria-expanded={isOpen} aria-haspopup='dialog'><SlidersHorizontal size={16} aria-hidden />筛选{Object.keys(DEFAULTS).some((key) => mergedValues[key as SearchFilterKey] !== DEFAULTS[key as SearchFilterKey]) && <span className='f1-filter-active-dot' aria-label='已应用筛选' />}</button>
+      <ApexButton
+        ref={mobileTriggerRef}
+        type='button'
+        tone={hasActiveFilter ? 'primary' : 'surface'}
+        size='sm'
+        pull={false}
+        className='f1-filter-mobile-trigger'
+        onClick={() => {
+          const next = categories[0]?.key || 'yearOrder';
+          setRenderedCategory(next);
+          setActiveCategory((current) => (current ? null : next));
+        }}
+        aria-label='筛选与排序'
+        aria-expanded={isOpen}
+        aria-haspopup='dialog'
+        icon={<SlidersHorizontal aria-hidden='true' />}
+        iconPosition='start'
+      >
+        筛选
+        {hasActiveFilter && (
+          <span className='f1-filter-active-dot' aria-label='已应用筛选' />
+        )}
+      </ApexButton>
       <div className='f1-search-filter-buttons'>
-        {categories.map((category) => (
-          <div key={category.key} ref={(el) => { categoryRefs.current[category.key] = el; }} className='relative'>
-            <button
-              type='button'
-              data-selected={!isDefaultValue(category.key)}
-              aria-expanded={activeCategory === category.key}
-              aria-haspopup='dialog'
-              onClick={() => handleCategoryClick(category.key)}
-              className={`relative z-10 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-4 md:py-2 text-xs sm:text-sm font-medium rounded-full transition-colors duration-150 whitespace-nowrap ${activeCategory === category.key
-                ? isDefaultValue(category.key)
-                  ? 'text-gray-900 dark:text-gray-100 cursor-default'
-                  : 'text-green-600 dark:text-green-400 cursor-default'
-                : isDefaultValue(category.key)
-                  ? 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
-                  : 'text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 cursor-pointer'
-                }`}
+        {categories.map((category) => {
+          const isSelected = !isDefaultValue(category.key);
+          const isCategoryOpen = activeCategory === category.key;
+          return (
+            <div
+              key={category.key}
+              ref={(el) => {
+                categoryRefs.current[category.key] = el;
+              }}
+              className='relative'
             >
-              <span>{getDisplayText(category.key)}</span>
-              <svg className={`inline-block w-2.5 h-2.5 sm:w-3 sm:h-3 ml-0.5 sm:ml-1 transition-transform duration-150 ${activeCategory === category.key ? 'rotate-180' : ''}`} fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 9l-7 7-7-7' />
-              </svg>
-            </button>
-          </div>
-        ))}
+              <ApexButton
+                type='button'
+                tone={isSelected || isCategoryOpen ? 'primary' : 'surface'}
+                size='sm'
+                pull={false}
+                aria-expanded={isCategoryOpen}
+                aria-haspopup='dialog'
+                onClick={() => handleCategoryClick(category.key)}
+                className='relative z-10 max-w-[180px]'
+                icon={
+                  <svg
+                    className={`transition-transform duration-150 ${
+                      isCategoryOpen ? 'rotate-180' : ''
+                    }`}
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
+                    aria-hidden='true'
+                  >
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M19 9l-7 7-7-7'
+                    />
+                  </svg>
+                }
+                iconPosition='end'
+              >
+                <span className='truncate'>{getDisplayText(category.key)}</span>
+              </ApexButton>
+            </div>
+          );
+        })}
         {/* 通用年份排序切换按钮 */}
         <div className='relative'>
-          <button
+          <ApexButton
             type='button'
-            data-selected={mergedValues.yearOrder !== 'none'}
+            tone={mergedValues.yearOrder !== 'none' ? 'primary' : 'surface'}
+            size='sm'
+            pull={false}
+            aria-pressed={mergedValues.yearOrder !== 'none'}
             onClick={() => {
               let next;
               switch (mergedValues.yearOrder) {
@@ -228,21 +279,21 @@ const SearchResultFilter: React.FC<SearchResultFilterProps> = ({ categories, val
               }
               onChange({ ...mergedValues, yearOrder: next });
             }}
-            className={`relative z-10 px-1.5 py-0.5 sm:px-2 sm:py-1 md:px-4 md:py-2 text-xs sm:text-sm font-medium rounded-full transition-colors duration-150 whitespace-nowrap ${mergedValues.yearOrder === 'none'
-              ? 'text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 cursor-pointer'
-              : 'text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 cursor-pointer'
-              }`}
+            className='relative z-10'
             aria-label={`按年份${mergedValues.yearOrder === 'none' ? '' : mergedValues.yearOrder === 'desc' ? '降序' : '升序'}排序`}
+            icon={
+              mergedValues.yearOrder === 'none' ? (
+                <ArrowUpDown aria-hidden='true' />
+              ) : mergedValues.yearOrder === 'desc' ? (
+                <ArrowDownWideNarrow aria-hidden='true' />
+              ) : (
+                <ArrowUpNarrowWide aria-hidden='true' />
+              )
+            }
+            iconPosition='end'
           >
-            <span>年份</span>
-            {mergedValues.yearOrder === 'none' ? (
-              <ArrowUpDown className='inline-block ml-1 w-4 h-4 sm:w-4 sm:h-4' />
-            ) : mergedValues.yearOrder === 'desc' ? (
-              <ArrowDownWideNarrow className='inline-block ml-1 w-4 h-4 sm:w-4 sm:h-4' />
-            ) : (
-              <ArrowUpNarrowWide className='inline-block ml-1 w-4 h-4 sm:w-4 sm:h-4' />
-            )}
-          </button>
+            年份
+          </ApexButton>
         </div>
       </div>
 

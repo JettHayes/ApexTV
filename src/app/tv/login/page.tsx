@@ -130,14 +130,18 @@ export default function TVLoginPage() {
       <section className='f1-tv-login-panel'>
         <div className='flex flex-wrap items-center justify-between gap-4'>
           <div className='f1-tv-login-title'><Smartphone aria-hidden='true' /><div><h1>扫码登录</h1><p>使用手机扫描二维码，在手机上完成登录</p></div></div>
-          <button
+          <ApexButton
             type='button'
+            tone='surface'
+            size='md'
+            pull={false}
             onClick={() => router.back()}
-            className='tv-focusable f1-tv-login-back inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/10 px-4 py-2.5 text-lg font-bold outline-none'
+            icon={<ArrowLeft className='h-5 w-5' aria-hidden='true' />}
+            iconPosition='start'
+            className='tv-focusable f1-tv-login-back !h-auto rounded-xl px-4 py-2.5 text-lg font-bold'
           >
-            <ArrowLeft className='h-5 w-5' aria-hidden='true' />
             返回
-          </button>
+          </ApexButton>
         </div>
         <div className='f1-tv-login-content'>
           <div className='f1-tv-login-qr'>

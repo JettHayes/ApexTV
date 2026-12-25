@@ -433,7 +433,7 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 .ptv-player-more summary::-webkit-details-marker { display: none; }
 .ptv-player-more-options { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; margin-top: 8px; border: 1px solid var(--ptv-line); border-radius: 12px; background: var(--ptv-panel); }
 .ptv-player-more:not([open]) .ptv-player-more-options { display: none; }
-.ptv-player-more-options :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 8px 12px; color: var(--ptv-text); border-radius: 8px; }
+.ptv-player-more-options :is(button, a):not([data-glass-host], .apex-btn) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 8px 12px; color: var(--ptv-text); border-radius: 8px; }
 .ptv-player-more-options button span { max-width: none !important; display: inline !important; }
 
 @keyframes ptv-reveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
@@ -504,7 +504,7 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
   .ptv-sidebar[data-collapsed='true'] .ptv-nav-label { display: block; max-width: 100%; font-size: 11px; line-height: 1.4; }
   .ptv-sidebar[data-collapsed='true'] .ptv-nav-group { margin-top: 16px; padding-top: 8px; }
 }
-@media (min-width: 768px) and (max-width: 1199px) { .ptv-page .mtv-load-overlay { left: var(--ptv-sidebar-width, 240px); } html[data-sidebar-collapsed] .ptv-page .mtv-load-overlay { left: var(--ptv-sidebar-collapsed-width, 80px); } }
+@media (min-width: 768px) and (max-width: 1199px) { .ptv-page[data-layout='sidebar'] .mtv-load-overlay { left: var(--ptv-sidebar-width, 240px); } html[data-sidebar-collapsed] .ptv-page[data-layout='sidebar'] .mtv-load-overlay { left: var(--ptv-sidebar-collapsed-width, 80px); } }
 @media (min-width: 1024px) {
   .ptv-player-grid-collapsed > .ptv-player-panel { display: none; }
   .ptv-player-grid:not(.ptv-player-grid-collapsed) > .ptv-player-panel { animation: ptv-panel-in 200ms var(--f1-ease-enter, var(--ptv-ease)) backwards; }

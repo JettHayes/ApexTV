@@ -149,7 +149,7 @@
   flex-wrap: wrap;
 }
 
-.f1-screen-heading-actions > a {
+.f1-screen-heading-actions > a:not([data-glass-host], .apex-btn) {
   display: inline-flex;
   gap: 6px;
   align-items: center;
@@ -164,7 +164,7 @@
   transition: border-color 150ms, background-color 150ms;
 }
 
-.f1-screen-heading-actions > a:hover {
+.f1-screen-heading-actions > a:not([data-glass-host], .apex-btn):hover {
   border-color: var(--ptv-accent);
   background: var(--ptv-selected);
   color: var(--ptv-accent);
@@ -575,8 +575,8 @@
   gap: 6px;
 }
 
-.f1-screen-chat-voice-btn,
-.f1-screen-chat-toggle {
+.f1-screen-chat-voice-btn:not([data-glass-host], .apex-btn),
+.f1-screen-chat-toggle:not([data-glass-host], .apex-btn) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -590,14 +590,17 @@
   transition: background-color 150ms, color 150ms, border-color 150ms;
 }
 
-.f1-screen-chat-voice-btn:hover,
-.f1-screen-chat-toggle:hover {
+.f1-screen-chat-voice-btn:not([data-glass-host], .apex-btn):hover,
+.f1-screen-chat-toggle:not([data-glass-host], .apex-btn):hover {
   background: var(--screen-soft);
   color: var(--screen-ink);
 }
 
 .f1-screen-chat-toggle {
   display: none;
+}
+
+.f1-screen-chat-toggle:not([data-glass-host], .apex-btn) {
   border-color: var(--screen-line);
   background: var(--ptv-panel);
   color: var(--screen-ink);
@@ -688,7 +691,7 @@
   font-size: 14px;
 }
 
-.f1-screen-chat form > button {
+.f1-screen-chat form > button:not([data-glass-host], .apex-btn) {
   display: grid;
   flex: none;
   place-items: center;

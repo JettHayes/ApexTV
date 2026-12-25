@@ -300,10 +300,10 @@ export default function DanmakuPanel({
   }, [displayEpisodeGroupIndex]);
 
   return (
-    <div className='flex h-full min-h-0 flex-col overflow-hidden'>
-      {/* 搜索区域 - 固定在顶部 */}
+    <div className='flex h-full min-h-0 flex-col overflow-visible'>
+      {/* 搜索区域 - 固定在顶部；不在此层裁剪溢出，为液态搜索按钮 hover 放大与光晕留出外层内边距余量 */}
       <div className='mb-3 flex-shrink-0'>
-        <div className='flex items-center gap-2'>
+        <div className='flex items-center gap-2.5'>
           <input
             type='text'
             value={searchKeyword}
@@ -383,13 +383,15 @@ export default function DanmakuPanel({
         {selectedAnime && (
           <div key={selectedAnime.animeId} className='ptv-content-in space-y-2'>
             {/* 返回按钮 */}
-            <button
-              type='button'
+            <ApexButton
+              tone='surface'
+              size='sm'
+              pull={false}
               onClick={handleBackToResults}
-              className='mb-1 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-apex-accent hover:bg-apex-soft transition-colors'
+              className='mb-1 !px-3 !text-xs'
             >
               ← 返回搜索结果
-            </button>
+            </ApexButton>
 
             {/* 动漫标题 */}
             <h3 className='mb-2 text-sm font-semibold text-apex-text break-words'>
@@ -440,52 +442,53 @@ export default function DanmakuPanel({
                       );
                     })}
                   </div>
-                  <div className='flex flex-shrink-0 items-center gap-1'>
-                    <button
-                      type='button'
+                  <div className='flex flex-shrink-0 items-center gap-1.5'>
+                    <ApexButton
+                      tone={episodeDescending ? 'primary' : 'surface'}
+                      size='sm'
+                      iconOnly
+                      pull={false}
                       onClick={() => setEpisodeDescending((prev) => !prev)}
                       aria-label={episodeDescending ? '切换正序' : '切换倒序'}
                       aria-pressed={episodeDescending}
-                      className='flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-apex-line/70 bg-apex-panel text-apex-muted hover:border-apex-accent/40 hover:bg-apex-soft hover:text-apex-accent transition-colors'
                       title={episodeDescending ? '切换正序' : '切换倒序'}
-                    >
-                      <svg className={`h-3.5 w-3.5 transition-transform duration-200 ${episodeDescending ? 'rotate-180' : ''}`} fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
-                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4' />
-                      </svg>
-                    </button>
-                    <div className='flex items-center gap-0.5 rounded-lg border border-apex-line/70 bg-apex-soft p-0.5'>
-                      <button
-                        type='button'
+                      icon={
+                        <svg className={`h-3.5 w-3.5 transition-transform duration-200 ${episodeDescending ? 'rotate-180' : ''}`} fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4' />
+                        </svg>
+                      }
+                    />
+                    <div className='flex items-center gap-1'>
+                      <ApexButton
+                        tone={episodeViewMode === 'list' ? 'primary' : 'surface'}
+                        size='sm'
+                        iconOnly
+                        pull={false}
                         onClick={() => setEpisodeViewMode('list')}
                         title='列表视图'
                         aria-label='列表视图'
                         aria-pressed={episodeViewMode === 'list'}
-                        className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                          episodeViewMode === 'list'
-                            ? 'bg-apex-surface text-apex-accent shadow-sm'
-                            : 'text-apex-muted hover:text-apex-text'
-                        }`}
-                      >
-                        <svg className='h-3.5 w-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' />
-                        </svg>
-                      </button>
-                      <button
-                        type='button'
+                        icon={
+                          <svg className='h-3.5 w-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' />
+                          </svg>
+                        }
+                      />
+                      <ApexButton
+                        tone={episodeViewMode === 'grid' ? 'primary' : 'surface'}
+                        size='sm'
+                        iconOnly
+                        pull={false}
                         onClick={() => setEpisodeViewMode('grid')}
                         title='格子视图'
                         aria-label='格子视图'
                         aria-pressed={episodeViewMode === 'grid'}
-                        className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                          episodeViewMode === 'grid'
-                            ? 'bg-apex-surface text-apex-accent shadow-sm'
-                            : 'text-apex-muted hover:text-apex-text'
-                        }`}
-                      >
-                        <svg className='h-3.5 w-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z' />
-                        </svg>
-                      </button>
+                        icon={
+                          <svg className='h-3.5 w-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z' />
+                          </svg>
+                        }
+                      />
                     </div>
                   </div>
                 </div>
@@ -647,13 +650,15 @@ export default function DanmakuPanel({
               onChange={handleFileUpload}
               className='hidden'
             />
-            <button
-              type='button'
+            <ApexButton
+              tone='surface'
+              size='sm'
+              pull={false}
               onClick={() => fileInputRef.current?.click()}
-              className='w-full text-center text-xs text-apex-muted hover:text-apex-accent transition-colors py-2'
+              className='w-full !text-xs'
             >
               搜不到想要的弹幕？自行上传
-            </button>
+            </ApexButton>
           </div>
         )}
       </div>
@@ -661,13 +666,15 @@ export default function DanmakuPanel({
       {/* 上传弹幕区域 - PC端：固定在底部 */}
       {onUploadDanmaku && (
         <div className='mt-2 flex-shrink-0 border-t border-apex-line pt-2.5 hidden md:block'>
-          <button
-            type='button'
+          <ApexButton
+            tone='surface'
+            size='sm'
+            pull={false}
             onClick={() => fileInputRef.current?.click()}
-            className='w-full text-center text-xs text-apex-muted hover:text-apex-accent transition-colors py-1.5'
+            className='w-full !text-xs'
           >
             搜不到想要的弹幕？自行上传
-          </button>
+          </ApexButton>
         </div>
       )}
     </div>

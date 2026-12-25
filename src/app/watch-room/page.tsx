@@ -1101,7 +1101,16 @@ function WatchRoomPageContent() {
                       )}
                       <footer className="f1-room-card-footer">
                         <span>房间号 <strong>{room.id}</strong></span>
-                        <button type="button" onClick={() => handleJoinFromList(room)}>加入房间</button>
+                        <ApexButton
+                          type="button"
+                          tone="surface"
+                          size="sm"
+                          pull={false}
+                          onClick={() => handleJoinFromList(room)}
+                          className="rounded-xl"
+                        >
+                          加入房间
+                        </ApexButton>
                       </footer>
                     </article>
                   ))}

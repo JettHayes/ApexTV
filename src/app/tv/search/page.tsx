@@ -188,17 +188,21 @@ export default function TVSearchPage() {
             className='tv-focusable'
           />
           {keyword && (
-            <button
+            <ApexButton
               type='button'
+              tone='surface'
+              size='md'
+              iconOnly
+              pull={false}
               aria-label='清空搜索关键词'
               onClick={() => {
                 setKeyword('');
                 inputRef.current?.focus({ preventScroll: true });
               }}
-              className='tv-focusable f1-tv-search-clear flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none'
+              className='tv-focusable f1-tv-search-clear !h-11 !w-11 shrink-0 rounded-full'
             >
               <X className='h-5 w-5' aria-hidden='true' />
-            </button>
+            </ApexButton>
           )}
           <ApexButton
             type='submit'

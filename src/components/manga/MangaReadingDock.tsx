@@ -14,6 +14,7 @@ import { MangaReadRecord } from '@/lib/manga.types';
 
 import { mangaRecordReadHref } from '@/components/media/adapters';
 import ProxyImage from '@/components/ProxyImage';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 export default function MangaReadingDock() {
   const pathname = usePathname();
@@ -121,16 +122,24 @@ export default function MangaReadingDock() {
             继续阅读 <ArrowRight size={16} aria-hidden='true' />
           </span>
         </Link>
-        <button
-          type='button'
-          className='f1-manga-dock-toggle'
+        <ApexButton
+          tone='surface'
+          size='md'
+          iconOnly
+          pull={false}
+          touchExpand
           aria-label={collapsed ? '展开续读栏' : '收起续读栏'}
           aria-expanded={!collapsed}
           aria-controls='manga-resume-content'
           onClick={() => setCollapsed((value) => !value)}
+          className='mr-2 h-9 w-9 shrink-0 sm:mr-3'
         >
-          <ChevronDown size={18} className='f1-manga-dock-chevron' aria-hidden='true' />
-        </button>
+          <ChevronDown
+            size={18}
+            className='f1-manga-dock-chevron'
+            aria-hidden='true'
+          />
+        </ApexButton>
         {progress !== undefined && (
           <div
             className='f1-manga-dock-progress'

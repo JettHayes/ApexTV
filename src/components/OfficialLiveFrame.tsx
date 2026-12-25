@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { ApexButton } from '@/components/ui/ApexButton';
 import { reportAppError } from '@/lib/app-error';
 
 /** iframe 的 load 仅表示页面载入，不据此宣称直播已经播放。 */
@@ -28,6 +29,6 @@ export default function OfficialLiveFrame({ url, title }: { url: string; title: 
         reportAppError({ code: 'EMBED_LOAD_FAILED', message: 'YouTube 官方播放器页面加载失败' }, '加载 YouTube 播放器');
       }} />
     {!loaded && !notice && <span className='ptv-embed-loading' role='status'>正在加载官方播放器…</span>}
-    {notice && <div className='ptv-embed-notice' role='status'><p>{notice}</p><button type='button' onClick={() => setAttempt(value => value + 1)}>重试加载</button></div>}
+    {notice && <div className='ptv-embed-notice' role='status'><p>{notice}</p><ApexButton tone='media' size='sm' pull={false} onClick={() => setAttempt(value => value + 1)}>重试加载</ApexButton></div>}
   </div>;
 }

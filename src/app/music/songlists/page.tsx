@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, Disc3, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Disc3, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -15,17 +15,11 @@ import MusicPage from '@/components/music/MusicPage';
 import MusicSwitch from '@/components/music/MusicSwitch';
 import {
   MUSIC_COVER_GRID,
-  MUSIC_GHOST_BUTTON,
   MUSIC_ICON_BUTTON,
   MUSIC_LABEL,
   MUSIC_MUTED,
   MUSIC_PAGER,
   MUSIC_PAGER_TEXT,
-  MUSIC_SEG,
-  MUSIC_SEG_ITEM,
-  MUSIC_SEG_ITEM_ACTIVE,
-  MUSIC_SEG_ITEM_IDLE,
-  MUSIC_SWITCH,
   MUSIC_SWITCH_CARET,
   MUSIC_SWITCH_KEY,
   MUSIC_SWITCH_VALUE,
@@ -36,6 +30,7 @@ import {
   MUSIC_TAG_IDLE,
   MUSIC_TAG_WRAP,
 } from '@/components/music/tokens';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface SongListItem {
   id: string;
@@ -273,50 +268,62 @@ export default function MusicSongListsPage() {
       <div className='f1-music-filterbar mb-5 flex flex-wrap items-center justify-between gap-3'>
         <div className='flex min-w-0 max-w-full flex-wrap items-center gap-2.5'>
           {/* 两个选项：摊开比收进下拉少一次点击，也不用记"现在选的是哪个"。 */}
-          <div className={MUSIC_SEG} role='group' aria-label='排序'>
-            {sortOptions.map((item) => (
-              <button
-                key={item.id}
-                type='button'
-                aria-pressed={activeSortId === item.id}
-                onClick={() => {
-                  setActiveSortId(item.id);
-                  updateQuery({ sortId: item.id, page: 1 });
-                }}
-                className={cn(
-                  MUSIC_SEG_ITEM,
-                  activeSortId === item.id ? MUSIC_SEG_ITEM_ACTIVE : MUSIC_SEG_ITEM_IDLE
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
+          <div className='inline-flex items-center gap-1.5' role='group' aria-label='排序'>
+            {sortOptions.map((item) => {
+              const active = activeSortId === item.id;
+              return (
+                <ApexButton
+                  key={item.id}
+                  tone={active ? 'primary' : 'surface'}
+                  size='md'
+                  pull={false}
+                  touchExpand
+                  aria-pressed={active}
+                  onClick={() => {
+                    setActiveSortId(item.id);
+                    updateQuery({ sortId: item.id, page: 1 });
+                  }}
+                >
+                  {item.label}
+                </ApexButton>
+              );
+            })}
           </div>
 
           <div className='relative max-w-full min-w-0'>
-            <button
-              ref={tagTriggerRef}
-              type='button'
-              onClick={() => setShowTagMenu((open) => !open)}
-              title={`分类：${selectedTagLabel}`}
-              aria-label={`分类：${selectedTagLabel}`}
-              aria-haspopup='dialog'
-              aria-expanded={showTagMenu}
-              className={cn(MUSIC_SWITCH, 'max-w-full min-w-0')}
+            <ApexButton
+              asChild
+              tone='surface'
+              size='md'
+              pull={false}
+              touchExpand
+              className='max-w-full min-w-0 gap-0! rounded-[10px] px-0! text-[13px]! font-normal'
             >
-              <span className={cn(MUSIC_SWITCH_KEY, 'shrink-0')}>分类</span>
-              <span className={cn(MUSIC_SWITCH_VALUE, 'min-w-0 flex-1 overflow-hidden')}>
-                <span className='min-w-0 truncate'>{selectedTagLabel}</span>
-                <ChevronDown
-                  className={cn(
-                    MUSIC_SWITCH_CARET,
-                    'transition-transform duration-200',
-                    showTagMenu && 'rotate-180'
-                  )}
-                  strokeWidth={2.5}
-                />
-              </span>
-            </button>
+              <button
+                ref={tagTriggerRef}
+                type='button'
+                onClick={() => setShowTagMenu((open) => !open)}
+                title={`分类：${selectedTagLabel}`}
+                aria-label={`分类：${selectedTagLabel}`}
+                aria-haspopup='dialog'
+                aria-expanded={showTagMenu}
+              >
+                <span className={cn(MUSIC_SWITCH_KEY, 'inline-flex h-full shrink-0 items-center')}>
+                  分类
+                </span>
+                <span className={cn(MUSIC_SWITCH_VALUE, 'min-w-0 flex-1 overflow-hidden')}>
+                  <span className='min-w-0 truncate'>{selectedTagLabel}</span>
+                  <ChevronDown
+                    className={cn(
+                      MUSIC_SWITCH_CARET,
+                      'size-3! transition-transform duration-200',
+                      showTagMenu && 'rotate-180'
+                    )}
+                    strokeWidth={2.5}
+                  />
+                </span>
+              </button>
+            </ApexButton>
 
             {showTagMenu ? (
               <>
@@ -340,13 +347,14 @@ export default function MusicSongListsPage() {
                     <span className={MUSIC_LABEL}>歌单分类</span>
                     <div className='flex items-center gap-2'>
                       {tagId ? (
-                        <button
-                          type='button'
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          pull={false}
                           onClick={() => selectTag('', true)}
-                          className={cn(MUSIC_TAG, MUSIC_TAG_IDLE)}
                         >
                           清除分类
-                        </button>
+                        </ApexButton>
                       ) : null}
                       <button
                         type='button'
@@ -449,13 +457,14 @@ export default function MusicSongListsPage() {
           hint={tagId ? '换个分类，或点上面的分类再选一次。' : '换一个音源试试。'}
           action={
             tagId ? (
-              <button
-                type='button'
+              <ApexButton
+                tone='primary'
+                size='md'
+                pull={false}
                 onClick={() => selectTag('')}
-                className={MUSIC_GHOST_BUTTON}
               >
                 清除分类
-              </button>
+              </ApexButton>
             ) : null
           }
         />
@@ -463,23 +472,31 @@ export default function MusicSongListsPage() {
 
       {total > 0 ? (
         <nav aria-label='歌单分页' className={MUSIC_PAGER}>
-          <button
-            type='button'
+          <ApexButton
+            tone='surface'
+            size='md'
+            pull={false}
+            touchExpand
             disabled={page <= 1}
+            icon={<ChevronLeft aria-hidden='true' />}
+            iconPosition='start'
             onClick={() => updateQuery({ page: page - 1 })}
-            className={MUSIC_GHOST_BUTTON}
           >
             上一页
-          </button>
+          </ApexButton>
           <span className={MUSIC_PAGER_TEXT}>第 {page} 页</span>
-          <button
-            type='button'
+          <ApexButton
+            tone='surface'
+            size='md'
+            pull={false}
+            touchExpand
             disabled={songLists.length === 0}
+            icon={<ChevronRight aria-hidden='true' />}
+            iconPosition='end'
             onClick={() => updateQuery({ page: page + 1 })}
-            className={MUSIC_GHOST_BUTTON}
           >
             下一页
-          </button>
+          </ApexButton>
         </nav>
       ) : null}
     </MusicPage>

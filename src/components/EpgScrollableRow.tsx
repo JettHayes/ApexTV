@@ -3,6 +3,7 @@
 import { BarChart3,Clock, List, Target, Tv } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { smoothScrollBehavior } from '@/lib/motion';
 import { formatTimeToHHMM, parseCustomTimeFormat } from '@/lib/time';
 
@@ -289,47 +290,50 @@ export default function EpgScrollableRow({
         </h4>
         <div className='flex items-center gap-2'>
           {/* 视图切换按钮 */}
-          <div className='flex items-center gap-0.5 rounded-lg border border-apex-line/70 bg-apex-soft p-0.5'>
-            <button
-              type='button'
+          <div className='flex items-center gap-1.5' role='group' aria-label='节目单视图切换'>
+            <ApexButton
+              tone={viewMode === 'list' ? 'primary' : 'surface'}
+              size='sm'
+              pull={false}
               onClick={() => setViewMode('list')}
-              className={`f1-epg-action-btn flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
-                viewMode === 'list'
-                  ? 'bg-apex-surface text-apex-text shadow-sm'
-                  : 'text-apex-muted hover:text-apex-text'
-              }`}
+              aria-pressed={viewMode === 'list'}
+              className='!px-3'
+              icon={<List className='h-3.5 w-3.5' aria-hidden='true' />}
+              iconPosition='start'
               title='列表视图'
             >
-              <List className='h-3.5 w-3.5' />
               <span className='hidden sm:inline'>列表</span>
-            </button>
-            <button
-              type='button'
+            </ApexButton>
+            <ApexButton
+              tone={viewMode === 'timeline' ? 'primary' : 'surface'}
+              size='sm'
+              pull={false}
               onClick={() => setViewMode('timeline')}
-              className={`f1-epg-action-btn flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
-                viewMode === 'timeline'
-                  ? 'bg-apex-surface text-apex-text shadow-sm'
-                  : 'text-apex-muted hover:text-apex-text'
-              }`}
+              aria-pressed={viewMode === 'timeline'}
+              className='!px-3'
+              icon={<BarChart3 className='h-3.5 w-3.5' aria-hidden='true' />}
+              iconPosition='start'
               title='时间线视图'
             >
-              <BarChart3 className='h-3.5 w-3.5' />
               <span className='hidden sm:inline'>时间线</span>
-            </button>
+            </ApexButton>
           </div>
 
           {/* 当前播放按钮 */}
           {currentPlayingIndex !== -1 && (
-            <button
-              type='button'
+            <ApexButton
+              tone='surface'
+              size='sm'
+              pull={false}
               onClick={viewMode === 'list' ? scrollToCurrentProgram : scrollToCurrentProgramTimeline}
-              className='f1-epg-action-btn flex items-center gap-1.5 rounded-lg border border-apex-line bg-apex-panel px-2.5 py-1 text-xs font-medium text-apex-text transition-colors duration-150 hover:border-apex-accent/50 hover:bg-apex-selected hover:text-apex-accent-on-soft'
+              className='!px-3'
+              icon={<Target className='h-3.5 w-3.5 text-apex-accent' aria-hidden='true' />}
+              iconPosition='start'
               title='滚动到当前播放位置'
             >
-              <Target className='h-3.5 w-3.5 text-apex-accent' />
               <span className='hidden sm:inline'>定位当前</span>
               <span className='sm:hidden'>当前</span>
-            </button>
+            </ApexButton>
           )}
         </div>
       </div>

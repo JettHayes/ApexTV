@@ -5,6 +5,7 @@ import { Plus, ToggleLeft, ToggleRight,Trash2, X } from 'lucide-react';
 import { useEffect, useRef,useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ApexButton } from '@/components/ui/ApexButton';
 import { getEpisodeFilterConfig, saveEpisodeFilterConfig } from '@/lib/db.client';
 import { normalizeEpisodeFilterConfig } from '@/lib/episode-filter';
 import { motionDuration } from '@/lib/motion';
@@ -383,13 +384,17 @@ export default function EpisodeFilterSettings({
                   <option value="normal">普通模式</option>
                   <option value="regex">正则模式</option>
                 </select>
-                <button
+                <ApexButton
+                  tone="primary"
+                  size="lg"
+                  pull={false}
+                  icon={<Plus size={18} aria-hidden="true" />}
+                  iconPosition="start"
                   onClick={handleAddRule}
-                  className="px-6 py-3 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white rounded-lg transition-[background-color,transform] duration-150 flex items-center gap-2 active:scale-[0.98]"
+                  className="!rounded-xl"
                 >
-                  <Plus size={18} />
-                  <span className="font-medium">添加</span>
-                </button>
+                  添加
+                </ApexButton>
               </div>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
@@ -477,12 +482,16 @@ export default function EpisodeFilterSettings({
                     </div>
 
                     {/* 删除按钮 */}
-                    <button
+                    <ApexButton
+                      tone="surface"
+                      size="sm"
+                      iconOnly
+                      pull={false}
+                      icon={<Trash2 size={16} aria-hidden="true" />}
                       onClick={() => handleDeleteRule(rule.id)}
-                      className="flex-shrink-0 p-2 text-red-500 hover:text-red-600 active:text-red-700 active:scale-90 transition-[color,transform] duration-150"
-                    >
-                      <Trash2 size={18} />
-                    </button>
+                      className="flex-shrink-0 !text-red-500 dark:!text-red-400"
+                      aria-label="删除规则"
+                    />
                   </div>
                 ))}
               </div>
@@ -493,26 +502,32 @@ export default function EpisodeFilterSettings({
         {/* 底部按钮 */}
         <div className="sticky bottom-0 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 px-4 py-4">
           <div className="flex gap-3">
-            <button
+            <ApexButton
+              tone="surface"
+              size="lg"
+              pull={false}
               onClick={onClose}
-              className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 dark:active:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-medium transition-[background-color,transform] duration-150 active:scale-[0.98]"
+              className="flex-1 !rounded-xl"
             >
               取消
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
+              tone="primary"
+              size="lg"
+              pull={false}
               onClick={handleSave}
               disabled={saving}
-              className="flex-1 px-4 py-3 bg-green-600 hover:bg-green-700 active:bg-green-800 disabled:bg-gray-300 disabled:cursor-not-allowed dark:disabled:bg-gray-700 text-white rounded-xl font-medium transition-[background-color,transform] duration-150 active:scale-[0.98]"
+              className="flex-1 !rounded-xl"
             >
               {saving ? (
                 <span className="inline-flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  保存中...
+                  <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                  <span>保存中...</span>
                 </span>
               ) : (
                 '保存'
               )}
-            </button>
+            </ApexButton>
           </div>
         </div>
       </div>

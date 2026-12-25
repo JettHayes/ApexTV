@@ -108,6 +108,7 @@ import DataMigration from '@/components/DataMigration';
 import OpenListPathInput from '@/components/OpenListPathInput';
 import PageLayout from '@/components/PageLayout';
 import { RacingLoadingGraphic } from '@/components/RacingLoading';
+import { GlassTabs } from '@/components/liquid-glass';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 import './admin.css';
@@ -173,6 +174,13 @@ const buttonStyles = {
   // 快速操作按钮样式
   quickAction:
     'apex-admin-button apex-admin-button--neutral apex-admin-button--compact',
+};
+
+const adminBtnTone = {
+  danger: '!text-red-600 dark:!text-red-400 !border-red-500/40',
+  warning: '!text-amber-600 dark:!text-amber-400 !border-amber-500/40',
+  success: '!text-emerald-600 dark:!text-emerald-400 !border-emerald-500/40',
+  compact: '!px-3 !text-xs',
 };
 
 const DEFAULT_GROUP_PERMISSIONS = [...ALL_FEATURE_PERMISSION_KEYS];
@@ -319,18 +327,23 @@ const AlertModal = ({
             onConfirm ? (
               // 确认操作：显示取消和确定按钮
               <div className='apex-admin-feedback-actions'>
-                <button
+                <ApexButton
                   type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
                   disabled={confirming}
                   onClick={() => {
                     onClose();
                   }}
-                  className={buttonStyles.secondary}
                 >
                   取消
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
                   type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
                   disabled={confirming}
                   onClick={async () => {
                     if (confirmInFlight.current) return;
@@ -340,23 +353,23 @@ const AlertModal = ({
                     catch (error) { reportAppError(error, "确认操作失败"); }
                     finally { confirmInFlight.current = false; setConfirming(false); }
                   }}
-                  className={buttonStyles.danger}
+                  className={adminBtnTone.danger}
                 >
                   {confirming ? '处理中…' : title.includes('删除') ? '确认删除' : '确定'}
-                </button>
+                </ApexButton>
               </div>
             ) : (
               // 普通提示：只显示确定按钮
-              <button onClick={onClose} className={buttonStyles.primary}>
+              <ApexButton type='button' tone='primary' size='md' pull={false} onClick={onClose}>
                 确定
-              </button>
+              </ApexButton>
             )
           ) : timer ? null : (
             // 既没有确认框、也没有自动关闭定时器时兜底一个关闭按钮，
             // 否则这类提示弹窗没有任何关闭途径（点背景也不关）。
-            <button onClick={onClose} className={buttonStyles.primary}>
+            <ApexButton type='button' tone='primary' size='md' pull={false} onClick={onClose}>
               确定
-            </button>
+            </ApexButton>
           )}
         </div>
       </div>
@@ -1297,7 +1310,11 @@ const UserConfig = ({
                     建议迁移到新的用户存储结构，以获得更好的性能和安全性。迁移后用户密码将使用SHA256加密。
                   </p>
                 </div>
-                <button
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
                   onClick={() => {
                     showAlert({
                       type: 'warning',
@@ -1345,14 +1362,10 @@ const UserConfig = ({
                     });
                   }}
                   disabled={isLoading('migrateUsers')}
-                  className={`ml-4 ${buttonStyles.warning} ${
-                    isLoading('migrateUsers')
-                      ? 'opacity-50 cursor-not-allowed'
-                      : ''
-                  }`}
+                  className={`ml-4 ${adminBtnTone.warning}`}
                 >
                   {isLoading('migrateUsers') ? '迁移中...' : '立即迁移'}
-                </button>
+                </ApexButton>
               </div>
             </div>
           )}
@@ -1364,7 +1377,11 @@ const UserConfig = ({
           <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
             用户组管理
           </h4>
-          <button
+          <ApexButton
+            type='button'
+            tone={showAddUserGroupForm ? 'surface' : 'primary'}
+            size='sm'
+            pull={false}
             onClick={() => {
               setShowAddUserGroupForm(!showAddUserGroupForm);
               if (showEditUserGroupForm) {
@@ -1372,14 +1389,9 @@ const UserConfig = ({
                 setEditingUserGroup(null);
               }
             }}
-            className={
-              showAddUserGroupForm
-                ? buttonStyles.secondary
-                : buttonStyles.primary
-            }
           >
             {showAddUserGroupForm ? '取消' : '添加用户组'}
-          </button>
+          </ApexButton>
         </div>
 
         {/* 用户组列表 */}
@@ -1427,23 +1439,27 @@ const UserConfig = ({
                     </span>
                   </td>
                   <td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2'>
-                    <button
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
                       onClick={() => handleStartEditUserGroup(group)}
                       disabled={isLoading(`userGroup_edit_${group.name}`)}
-                      className={`${buttonStyles.roundedPrimary} ${
-                        isLoading(`userGroup_edit_${group.name}`)
-                          ? 'opacity-50 cursor-not-allowed'
-                          : ''
-                      }`}
+                      className={adminBtnTone.compact}
                     >
                       编辑
-                    </button>
-                    <button
+                    </ApexButton>
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
                       onClick={() => handleDeleteUserGroup(group.name)}
-                      className={buttonStyles.roundedDanger}
+                      className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                     >
                       删除
-                    </button>
+                    </ApexButton>
                   </td>
                 </tr>
               ))}
@@ -1469,7 +1485,11 @@ const UserConfig = ({
             <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
               用户列表
             </h4>
-            <button
+            <ApexButton
+              type='button'
+              tone={showAddUserForm ? 'surface' : 'primary'}
+              size='sm'
+              pull={false}
               onClick={() => {
                 setShowAddUserForm(!showAddUserForm);
                 if (showChangePasswordForm) {
@@ -1477,12 +1497,9 @@ const UserConfig = ({
                   setChangePasswordUser({ username: '', password: '' });
                 }
               }}
-              className={
-                showAddUserForm ? buttonStyles.secondary : buttonStyles.success
-              }
             >
               {showAddUserForm ? '取消' : '添加用户'}
-            </button>
+            </ApexButton>
           </div>
           <div className='flex w-full flex-wrap items-center justify-end gap-2'>
             {!hasOldUserData && usersV2 && (
@@ -1505,8 +1522,12 @@ const UserConfig = ({
                   />
                 </div>
                 {trimmedUserSearch && (
-                  <button
+                  <ApexButton
                     type='button'
+                    tone='surface'
+                    size='sm'
+                    iconOnly
+                    pull={false}
                     onClick={() => {
                       setUserSearch('');
                       setSelectedUsers(new Set());
@@ -1515,28 +1536,20 @@ const UserConfig = ({
                     disabled={userListLoading}
                     aria-label='清空搜索'
                     title='清空'
-                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                      userListLoading
-                        ? 'bg-gray-400 dark:bg-gray-600 cursor-not-allowed text-white'
-                        : 'bg-gray-600 hover:bg-gray-700 dark:bg-gray-600 dark:hover:bg-gray-700 text-white'
-                    }`}
-                  >
-                    <X className='h-4 w-4' />
-                  </button>
+                    icon={<X className='h-4 w-4' aria-hidden='true' />}
+                  />
                 )}
-                <button
+                <ApexButton
                   type='submit'
+                  tone='primary'
+                  size='sm'
+                  iconOnly
+                  pull={false}
                   disabled={userListLoading}
                   aria-label='搜索用户'
                   title='搜索'
-                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                    userListLoading
-                      ? 'bg-gray-400 dark:bg-gray-600 cursor-not-allowed text-white'
-                      : 'bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white'
-                  }`}
-                >
-                  <Search className='h-4 w-4' />
-                </button>
+                  icon={<Search className='h-4 w-4' aria-hidden='true' />}
+                />
               </form>
             )}
             {/* 批量操作按钮 */}
@@ -1546,12 +1559,15 @@ const UserConfig = ({
                   <span className='text-sm text-gray-600 dark:text-gray-400'>
                     已选择 {selectedUsers.size} 个用户
                   </span>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => setShowBatchUserGroupModal(true)}
-                    className={buttonStyles.primary}
                   >
                     批量设置用户组
-                  </button>
+                  </ApexButton>
                 </div>
                 <div className='hidden sm:block w-px h-6 bg-gray-300 dark:bg-gray-600'></div>
               </>
@@ -1616,23 +1632,22 @@ const UserConfig = ({
                 </select>
               </div>
               <div className='flex justify-end'>
-                <button
-                  onClick={handleAddUser}
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    void Promise.resolve(handleAddUser()).catch(() => {});
+                  }}
                   disabled={
                     !newUser.username ||
                     !newUser.password ||
                     isLoading('addUser')
                   }
-                  className={
-                    !newUser.username ||
-                    !newUser.password ||
-                    isLoading('addUser')
-                      ? buttonStyles.disabled
-                      : buttonStyles.success
-                  }
                 >
                   {isLoading('addUser') ? '添加中...' : '添加'}
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>
@@ -1664,32 +1679,37 @@ const UserConfig = ({
                 }
                 className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent"
               />
-              <button
-                onClick={handleChangePassword}
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='md'
+                pull={false}
+                onClick={() => {
+                  void Promise.resolve(handleChangePassword()).catch(() => {});
+                }}
                 disabled={
                   !changePasswordUser.password ||
                   isLoading(`changePassword_${changePasswordUser.username}`)
                 }
-                className={`w-full sm:w-auto ${
-                  !changePasswordUser.password ||
-                  isLoading(`changePassword_${changePasswordUser.username}`)
-                    ? buttonStyles.disabled
-                    : buttonStyles.primary
-                }`}
+                className='w-full sm:w-auto'
               >
                 {isLoading(`changePassword_${changePasswordUser.username}`)
                   ? '修改中...'
                   : '修改密码'}
-              </button>
-              <button
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='md'
+                pull={false}
                 onClick={() => {
                   setShowChangePasswordForm(false);
                   setChangePasswordUser({ username: '', password: '' });
                 }}
-                className={`w-full sm:w-auto ${buttonStyles.secondary}`}
+                className='w-full sm:w-auto'
               >
                 取消
-              </button>
+              </ApexButton>
             </div>
           </div>
         )}
@@ -1938,12 +1958,16 @@ const UserConfig = ({
                                 (role === 'admin' &&
                                   (user.role === 'user' ||
                                     user.username === currentUsername))) && (
-                                <button
+                                <ApexButton
+                                  type='button'
+                                  tone='surface'
+                                  size='sm'
+                                  pull={false}
                                   onClick={() => handleConfigureUserGroup(user)}
-                                  className={buttonStyles.roundedPrimary}
+                                  className={adminBtnTone.compact}
                                 >
                                   配置
-                                </button>
+                                </ApexButton>
                               )}
                             </div>
                           </td>
@@ -1959,125 +1983,135 @@ const UserConfig = ({
                                 (role === 'admin' &&
                                   (user.role === 'user' ||
                                     user.username === currentUsername))) && (
-                                <button
+                                <ApexButton
+                                  type='button'
+                                  tone='surface'
+                                  size='sm'
+                                  pull={false}
                                   onClick={() => handleConfigureUserApis(user)}
-                                  className={buttonStyles.roundedPrimary}
+                                  className={adminBtnTone.compact}
                                 >
                                   配置
-                                </button>
+                                </ApexButton>
                               )}
                             </div>
                           </td>
                           <td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2'>
                             {/* 查看设备按钮 */}
                             {canViewDevices && (
-                              <button
+                              <ApexButton
+                                type='button'
+                                tone='surface'
+                                size='sm'
+                                pull={false}
                                 onClick={() =>
                                   handleViewUserDevices(user.username)
                                 }
-                                className={buttonStyles.roundedSecondary}
+                                className={adminBtnTone.compact}
                               >
                                 查看设备
-                              </button>
+                              </ApexButton>
                             )}
                             {/* 修改密码按钮 */}
                             {canChangePassword && (
-                              <button
+                              <ApexButton
+                                type='button'
+                                tone='surface'
+                                size='sm'
+                                pull={false}
                                 onClick={() =>
                                   handleShowChangePasswordForm(user.username)
                                 }
-                                className={buttonStyles.roundedPrimary}
+                                className={adminBtnTone.compact}
                               >
                                 修改密码
-                              </button>
+                              </ApexButton>
                             )}
                             {canOperate && (
                               <>
                                 {/* 其他操作按钮 */}
                                 {user.role === 'user' && (
-                                  <button
+                                  <ApexButton
+                                    type='button'
+                                    tone='surface'
+                                    size='sm'
+                                    pull={false}
                                     onClick={() =>
                                       handleSetAdmin(user.username)
                                     }
                                     disabled={isLoading(
                                       `setAdmin_${user.username}`
                                     )}
-                                    className={`${buttonStyles.roundedPurple} ${
-                                      isLoading(`setAdmin_${user.username}`)
-                                        ? 'opacity-50 cursor-not-allowed'
-                                        : ''
-                                    }`}
+                                    className={adminBtnTone.compact}
                                   >
                                     设为管理
-                                  </button>
+                                  </ApexButton>
                                 )}
                                 {user.role === 'admin' && (
-                                  <button
+                                  <ApexButton
+                                    type='button'
+                                    tone='surface'
+                                    size='sm'
+                                    pull={false}
                                     onClick={() =>
                                       handleRemoveAdmin(user.username)
                                     }
                                     disabled={isLoading(
                                       `removeAdmin_${user.username}`
                                     )}
-                                    className={`${
-                                      buttonStyles.roundedSecondary
-                                    } ${
-                                      isLoading(`removeAdmin_${user.username}`)
-                                        ? 'opacity-50 cursor-not-allowed'
-                                        : ''
-                                    }`}
+                                    className={adminBtnTone.compact}
                                   >
                                     取消管理
-                                  </button>
+                                  </ApexButton>
                                 )}
                                 {user.role !== 'owner' &&
                                   (!user.banned ? (
-                                    <button
+                                    <ApexButton
+                                      type='button'
+                                      tone='surface'
+                                      size='sm'
+                                      pull={false}
                                       onClick={() =>
                                         handleBanUser(user.username)
                                       }
                                       disabled={isLoading(
                                         `banUser_${user.username}`
                                       )}
-                                      className={`${
-                                        buttonStyles.roundedDanger
-                                      } ${
-                                        isLoading(`banUser_${user.username}`)
-                                          ? 'opacity-50 cursor-not-allowed'
-                                          : ''
-                                      }`}
+                                      className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                                     >
                                       封禁
-                                    </button>
+                                    </ApexButton>
                                   ) : (
-                                    <button
+                                    <ApexButton
+                                      type='button'
+                                      tone='surface'
+                                      size='sm'
+                                      pull={false}
                                       onClick={() =>
                                         handleUnbanUser(user.username)
                                       }
                                       disabled={isLoading(
                                         `unbanUser_${user.username}`
                                       )}
-                                      className={`${
-                                        buttonStyles.roundedSuccess
-                                      } ${
-                                        isLoading(`unbanUser_${user.username}`)
-                                          ? 'opacity-50 cursor-not-allowed'
-                                          : ''
-                                      }`}
+                                      className={`${adminBtnTone.compact} ${adminBtnTone.success}`}
                                     >
                                       解封
-                                    </button>
+                                    </ApexButton>
                                   ))}
                               </>
                             )}
                             {/* 删除用户按钮 - 放在最后，使用更明显的红色样式 */}
                             {canDeleteUser && (
-                              <button
+                              <ApexButton
+                                type='button'
+                                tone='surface'
+                                size='sm'
+                                pull={false}
                                 onClick={() => handleDeleteUser(user.username)}
-                                className={buttonStyles.roundedDanger}
+                                className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                               >
                                 删除用户
-                              </button>
+                              </ApexButton>
                             )}
                           </td>
                         </tr>
@@ -2099,52 +2133,52 @@ const UserConfig = ({
                 ，第 {userPage} / {userTotalPages} 页
               </div>
               <div className='flex items-center space-x-2'>
-                <button
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() => fetchUsersV2(1, trimmedUserSearch)}
                   disabled={userPage === 1}
-                  className={`px-3 py-1 text-sm rounded ${
-                    userPage === 1
-                      ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 cursor-not-allowed'
-                      : 'bg-blue-500 hover:bg-blue-600 text-white'
-                  }`}
+                  className={adminBtnTone.compact}
                 >
                   首页
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() => fetchUsersV2(userPage - 1, trimmedUserSearch)}
                   disabled={userPage === 1}
-                  className={`px-3 py-1 text-sm rounded ${
-                    userPage === 1
-                      ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 cursor-not-allowed'
-                      : 'bg-blue-500 hover:bg-blue-600 text-white'
-                  }`}
+                  className={adminBtnTone.compact}
                 >
                   上一页
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() => fetchUsersV2(userPage + 1, trimmedUserSearch)}
                   disabled={userPage === userTotalPages}
-                  className={`px-3 py-1 text-sm rounded ${
-                    userPage === userTotalPages
-                      ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 cursor-not-allowed'
-                      : 'bg-blue-500 hover:bg-blue-600 text-white'
-                  }`}
+                  className={adminBtnTone.compact}
                 >
                   下一页
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() =>
                     fetchUsersV2(userTotalPages, trimmedUserSearch)
                   }
                   disabled={userPage === userTotalPages}
-                  className={`px-3 py-1 text-sm rounded ${
-                    userPage === userTotalPages
-                      ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 cursor-not-allowed'
-                      : 'bg-blue-500 hover:bg-blue-600 text-white'
-                  }`}
+                  className={adminBtnTone.compact}
                 >
                   末页
-                </button>
+                </ApexButton>
               </div>
             </div>
           )}
@@ -2265,19 +2299,23 @@ const UserConfig = ({
                                 </div>
                               </div>
                               {!device.isCurrent && (
-                                <button
+                                <ApexButton
+                                  type='button'
+                                  tone='surface'
+                                  size='sm'
+                                  pull={false}
                                   onClick={() =>
                                     handleRevokeUserDevice(device.tokenId)
                                   }
                                   disabled={
                                     revokingUserDevice === device.tokenId
                                   }
-                                  className='ml-2 px-3 py-1.5 text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 border border-red-200 hover:border-red-300 dark:border-red-800 dark:hover:border-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap'
+                                  className={`ml-2 ${adminBtnTone.compact} ${adminBtnTone.danger}`}
                                 >
                                   {revokingUserDevice === device.tokenId
                                     ? '登出中...'
                                     : '登出'}
-                                </button>
+                                </ApexButton>
                               )}
                             </div>
                           </div>
@@ -2288,16 +2326,19 @@ const UserConfig = ({
               </div>
 
               <div className='p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end'>
-                <button
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
                   onClick={() => {
                     setShowUserDevicesModal(false);
                     setSelectedDeviceUsername(null);
                     setUserDevices([]);
                   }}
-                  className={buttonStyles.secondary}
                 >
                   关闭
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>,
@@ -2418,13 +2459,21 @@ const UserConfig = ({
                 {/* 快速操作按钮 */}
                 <div className='flex flex-wrap items-center justify-between mb-6 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg'>
                   <div className='flex space-x-2'>
-                    <button
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
                       onClick={() => setSelectedApis([])}
-                      className={buttonStyles.quickAction}
+                      className={adminBtnTone.compact}
                     >
                       全不选（无限制）
-                    </button>
-                    <button
+                    </ApexButton>
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
                       onClick={() => {
                         const allApis =
                           config?.SourceConfig?.filter(
@@ -2432,10 +2481,10 @@ const UserConfig = ({
                           ).map((s) => s.key) || [];
                         setSelectedApis(allApis);
                       }}
-                      className={buttonStyles.quickAction}
+                      className={adminBtnTone.compact}
                     >
                       全选
-                    </button>
+                    </ApexButton>
                   </div>
                   <div className='text-sm text-gray-600 dark:text-gray-400'>
                     已选择：
@@ -2449,31 +2498,35 @@ const UserConfig = ({
 
                 {/* 操作按钮 */}
                 <div className='flex justify-end space-x-3'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       setShowConfigureApisModal(false);
                       setSelectedUser(null);
                       setSelectedApis([]);
                     }}
-                    className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.secondary}`}
                   >
                     取消
-                  </button>
-                  <button
-                    onClick={handleSaveUserApis}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleSaveUserApis()).catch(() => {});
+                    }}
                     disabled={isLoading(
                       `saveUserApis_${selectedUser?.username}`
                     )}
-                    className={`px-6 py-2.5 text-sm font-medium ${
-                      isLoading(`saveUserApis_${selectedUser?.username}`)
-                        ? buttonStyles.disabled
-                        : buttonStyles.success
-                    }`}
                   >
                     {isLoading(`saveUserApis_${selectedUser?.username}`)
                       ? '配置中...'
                       : '确认配置'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -2598,30 +2651,36 @@ const UserConfig = ({
                       ))}
                     </div>
                     <div className='mt-4 flex space-x-2'>
-                      <button
+                      <ApexButton
                         type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={() =>
                           setNewUserGroup((prev) => ({
                             ...prev,
                             permissions: [],
                           }))
                         }
-                        className={buttonStyles.quickAction}
+                        className={adminBtnTone.compact}
                       >
                         全不选
-                      </button>
-                      <button
+                      </ApexButton>
+                      <ApexButton
                         type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={() =>
                           setNewUserGroup((prev) => ({
                             ...prev,
                             permissions: [...DEFAULT_GROUP_PERMISSIONS],
                           }))
                         }
-                        className={buttonStyles.quickAction}
+                        className={adminBtnTone.compact}
                       >
                         全选
-                      </button>
+                      </ApexButton>
                     </div>
                   </div>
 
@@ -2677,18 +2736,26 @@ const UserConfig = ({
 
                     {/* 快速操作按钮 */}
                     <div className='mt-4 flex space-x-2'>
-                      <button
+                      <ApexButton
+                        type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={() =>
                           setNewUserGroup((prev) => ({
                             ...prev,
                             enabledApis: [],
                           }))
                         }
-                        className={buttonStyles.quickAction}
+                        className={adminBtnTone.compact}
                       >
                         全不选（无限制）
-                      </button>
-                      <button
+                      </ApexButton>
+                      <ApexButton
+                        type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={() => {
                           const allApis =
                             config?.SourceConfig?.filter(
@@ -2699,16 +2766,20 @@ const UserConfig = ({
                             enabledApis: allApis,
                           }));
                         }}
-                        className={buttonStyles.quickAction}
+                        className={adminBtnTone.compact}
                       >
                         全选
-                      </button>
+                      </ApexButton>
                     </div>
                   </div>
 
                   {/* 操作按钮 */}
                   <div className='flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-700'>
-                    <button
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='md'
+                      pull={false}
                       onClick={() => {
                         setShowAddUserGroupForm(false);
                         setNewUserGroup({
@@ -2717,27 +2788,26 @@ const UserConfig = ({
                           permissions: [...DEFAULT_GROUP_PERMISSIONS],
                         });
                       }}
-                      className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.secondary}`}
                     >
                       取消
-                    </button>
-                    <button
-                      onClick={handleAddUserGroup}
+                    </ApexButton>
+                    <ApexButton
+                      type='button'
+                      tone='primary'
+                      size='md'
+                      pull={false}
+                      onClick={() => {
+                        void Promise.resolve(handleAddUserGroup()).catch(() => {});
+                      }}
                       disabled={
                         !newUserGroup.name.trim() ||
                         isLoading('userGroup_add_new')
                       }
-                      className={`px-6 py-2.5 text-sm font-medium ${
-                        !newUserGroup.name.trim() ||
-                        isLoading('userGroup_add_new')
-                          ? buttonStyles.disabled
-                          : buttonStyles.primary
-                      }`}
                     >
                       {isLoading('userGroup_add_new')
                         ? '添加中...'
                         : '添加用户组'}
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
               </div>
@@ -2850,17 +2920,25 @@ const UserConfig = ({
 
                     {/* 快速操作按钮 */}
                     <div className='mt-4 flex space-x-2'>
-                      <button
+                      <ApexButton
+                        type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={() =>
                           setEditingUserGroup((prev) =>
                             prev ? { ...prev, enabledApis: [] } : null
                           )
                         }
-                        className={buttonStyles.quickAction}
+                        className={adminBtnTone.compact}
                       >
                         全不选（无限制）
-                      </button>
-                      <button
+                      </ApexButton>
+                      <ApexButton
+                        type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={() => {
                           const allApis =
                             config?.SourceConfig?.filter(
@@ -2870,10 +2948,10 @@ const UserConfig = ({
                             prev ? { ...prev, enabledApis: allApis } : null
                           );
                         }}
-                        className={buttonStyles.quickAction}
+                        className={adminBtnTone.compact}
                       >
                         全选
-                      </button>
+                      </ApexButton>
                     </div>
                   </div>
 
@@ -2932,19 +3010,25 @@ const UserConfig = ({
                       ))}
                     </div>
                     <div className='mt-4 flex space-x-2'>
-                      <button
+                      <ApexButton
                         type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={() =>
                           setEditingUserGroup((prev) =>
                             prev ? { ...prev, permissions: [] } : null
                           )
                         }
-                        className={buttonStyles.quickAction}
+                        className={adminBtnTone.compact}
                       >
                         全不选
-                      </button>
-                      <button
+                      </ApexButton>
+                      <ApexButton
                         type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
                         onClick={() =>
                           setEditingUserGroup((prev) =>
                             prev
@@ -2955,39 +3039,49 @@ const UserConfig = ({
                               : null
                           )
                         }
-                        className={buttonStyles.quickAction}
+                        className={adminBtnTone.compact}
                       >
                         全选
-                      </button>
+                      </ApexButton>
                     </div>
                   </div>
 
                   {/* 操作按钮 */}
                   <div className='flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-700'>
-                    <button
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='md'
+                      pull={false}
                       onClick={() => {
                         setShowEditUserGroupForm(false);
                         setEditingUserGroup(null);
                       }}
-                      className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.secondary}`}
                     >
                       取消
-                    </button>
-                    <button
-                      onClick={handleEditUserGroup}
+                    </ApexButton>
+                    <ApexButton
+                      type='button'
+                      tone='primary'
+                      size='md'
+                      pull={false}
+                      icon={
+                        isLoading(`userGroup_edit_${editingUserGroup?.name}`) ? (
+                          <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                        ) : undefined
+                      }
+                      iconPosition='start'
+                      onClick={() => {
+                        void Promise.resolve(handleEditUserGroup()).catch(() => {});
+                      }}
                       disabled={isLoading(
                         `userGroup_edit_${editingUserGroup?.name}`
                       )}
-                      className={`px-6 py-2.5 text-sm font-medium ${
-                        isLoading(`userGroup_edit_${editingUserGroup?.name}`)
-                          ? buttonStyles.disabled
-                          : buttonStyles.primary
-                      }`}
                     >
                       {isLoading(`userGroup_edit_${editingUserGroup?.name}`)
-                        ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>)
+                        ? '保存中...'
                         : '保存修改'}
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
               </div>
@@ -3099,35 +3193,37 @@ const UserConfig = ({
 
                 {/* 操作按钮 */}
                 <div className='flex justify-end space-x-3'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       setShowConfigureUserGroupModal(false);
                       setSelectedUserForGroup(null);
                       setSelectedUserGroups([]);
                     }}
-                    className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.secondary}`}
                   >
                     取消
-                  </button>
-                  <button
-                    onClick={handleSaveUserGroups}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleSaveUserGroups()).catch(() => {});
+                    }}
                     disabled={isLoading(
                       `saveUserGroups_${selectedUserForGroup?.username}`
                     )}
-                    className={`px-6 py-2.5 text-sm font-medium ${
-                      isLoading(
-                        `saveUserGroups_${selectedUserForGroup?.username}`
-                      )
-                        ? buttonStyles.disabled
-                        : buttonStyles.success
-                    }`}
                   >
                     {isLoading(
                       `saveUserGroups_${selectedUserForGroup?.username}`
                     )
                       ? '配置中...'
                       : '确认配置'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -3265,30 +3361,35 @@ const UserConfig = ({
 
                 {/* 操作按钮 */}
                 <div className='flex justify-end space-x-3'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       setShowDeleteUserGroupModal(false);
                       setDeletingUserGroup(null);
                     }}
-                    className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.secondary}`}
                   >
                     取消
-                  </button>
-                  <button
-                    onClick={handleConfirmDeleteUserGroup}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleConfirmDeleteUserGroup()).catch(() => {});
+                    }}
                     disabled={isLoading(
                       `userGroup_delete_${deletingUserGroup?.name}`
                     )}
-                    className={`px-6 py-2.5 text-sm font-medium ${
-                      isLoading(`userGroup_delete_${deletingUserGroup?.name}`)
-                        ? buttonStyles.disabled
-                        : buttonStyles.danger
-                    }`}
+                    className={adminBtnTone.danger}
                   >
                     {isLoading(`userGroup_delete_${deletingUserGroup?.name}`)
                       ? '删除中...'
                       : '确认删除'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -3367,21 +3468,30 @@ const UserConfig = ({
 
                   {/* 操作按钮 */}
                   <div className='flex justify-end space-x-3'>
-                    <button
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='md'
+                      pull={false}
                       onClick={() => {
                         setShowDeleteUserModal(false);
                         setDeletingUser(null);
                       }}
-                      className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.secondary}`}
                     >
                       取消
-                    </button>
-                    <button
-                      onClick={handleConfirmDeleteUser}
-                      className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.danger}`}
+                    </ApexButton>
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='md'
+                      pull={false}
+                      onClick={() => {
+                        void Promise.resolve(handleConfirmDeleteUser()).catch(() => {});
+                      }}
+                      className={adminBtnTone.danger}
                     >
                       确认删除
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
               </div>
@@ -3485,26 +3595,30 @@ const UserConfig = ({
 
                 {/* 操作按钮 */}
                 <div className='flex justify-end space-x-3'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       setShowBatchUserGroupModal(false);
                       setSelectedUserGroup('');
                     }}
-                    className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.secondary}`}
                   >
                     取消
-                  </button>
-                  <button
-                    onClick={() => handleBatchSetUserGroup(selectedUserGroup)}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleBatchSetUserGroup(selectedUserGroup)).catch(() => {});
+                    }}
                     disabled={isLoading('batchSetUserGroup')}
-                    className={`px-6 py-2.5 text-sm font-medium ${
-                      isLoading('batchSetUserGroup')
-                        ? buttonStyles.disabled
-                        : buttonStyles.success
-                    }`}
                   >
                     {isLoading('batchSetUserGroup') ? '设置中...' : '确认设置'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -4120,16 +4234,16 @@ const OpenListConfigComponent = ({
                 : ''}
             </p>
           </div>
-          <button
+          <ApexButton
             type='button'
+            tone='surface'
+            size='sm'
+            pull={false}
             onClick={() => setExtraSourcesDialogOpen(true)}
             disabled={!enabled}
-            className={`${buttonStyles.primary} text-sm ${
-              !enabled ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
           >
             设置
-          </button>
+          </ApexButton>
         </div>
 
         {extraSourcesDialogOpen &&
@@ -4168,8 +4282,13 @@ const OpenListConfigComponent = ({
                 </div>
 
                 <div className='flex justify-end px-5 pt-3'>
-                  <button
+                  <ApexButton
                     type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
+                    icon={<Plus className='h-4 w-4' aria-hidden='true' />}
+                    iconPosition='start'
                     onClick={() => {
                       setExtraSources([
                         ...extraSources,
@@ -4182,11 +4301,9 @@ const OpenListConfigComponent = ({
                         return next;
                       });
                     }}
-                    className='inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800'
                   >
-                    <Plus className='h-4 w-4' />
                     添加
-                  </button>
+                  </ApexButton>
                 </div>
 
                 <div className='flex-1 overflow-y-auto px-5 py-4 space-y-2.5'>
@@ -4239,20 +4356,29 @@ const OpenListConfigComponent = ({
                       };
                       const checking = extraSourceChecking.has(index);
                       const checkButton = (
-                        <button
+                        <ApexButton
                           type='button'
-                          onClick={() => handleCheckExtraSource(index, source)}
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          onClick={() => {
+                            void Promise.resolve(handleCheckExtraSource(index, source)).catch(() => {});
+                          }}
                           disabled={checking}
                           title={`检查「${source.name || '备用源'}」连通性`}
-                          className='inline-flex flex-shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-900/20'
+                          icon={
+                            <Wifi
+                              className={`h-3.5 w-3.5 ${checking ? 'animate-pulse' : ''}`}
+                              aria-hidden='true'
+                            />
+                          }
+                          iconPosition='start'
+                          className={adminBtnTone.compact}
                         >
-                          <Wifi
-                            className={`h-4 w-4 ${checking ? 'animate-pulse' : ''}`}
-                          />
                           <span className='hidden md:inline'>
                             {checking ? '检查中' : '检测'}
                           </span>
-                        </button>
+                        </ApexButton>
                       );
 
                       const incomplete = (
@@ -4280,24 +4406,32 @@ const OpenListConfigComponent = ({
                                   className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 focus:border-transparent focus:ring-2 focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                                 />
                                 {checkButton}
-                                <button
+                                <ApexButton
                                   type='button'
+                                  tone='surface'
+                                  size='sm'
+                                  pull={false}
                                   onClick={collapseSource}
                                   title='完成'
-                                  className='inline-flex flex-shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-green-600 transition-colors hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20'
+                                  icon={<Check className='h-3.5 w-3.5' aria-hidden='true' />}
+                                  iconPosition='start'
+                                  className={`${adminBtnTone.compact} ${adminBtnTone.success}`}
                                 >
-                                  <Check className='h-4 w-4' />
                                   <span className='hidden md:inline'>完成</span>
-                                </button>
-                                <button
+                                </ApexButton>
+                                <ApexButton
                                   type='button'
+                                  tone='surface'
+                                  size='sm'
+                                  pull={false}
                                   onClick={removeSource}
                                   title='删除'
-                                  className='inline-flex flex-shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20'
+                                  icon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                                  iconPosition='start'
+                                  className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                                 >
-                                  <Trash2 className='h-4 w-4' />
                                   <span className='hidden md:inline'>删除</span>
-                                </button>
+                                </ApexButton>
                               </div>
                               <div className='space-y-3 px-3 py-3'>
                                 <div>
@@ -4371,10 +4505,13 @@ const OpenListConfigComponent = ({
                                   {source.password ? '••••••' : incomplete}
                                 </p>
                               </div>
-                              <div className='flex flex-shrink-0 items-center gap-1'>
+                              <div className='flex flex-shrink-0 items-center gap-1.5'>
                                 {checkButton}
-                                <button
+                                <ApexButton
                                   type='button'
+                                  tone='surface'
+                                  size='sm'
+                                  pull={false}
                                   onClick={() =>
                                     setExtraSourceExpanded((prev) => {
                                       const next = new Set(prev);
@@ -4383,20 +4520,25 @@ const OpenListConfigComponent = ({
                                     })
                                   }
                                   title='编辑'
-                                  className='inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200 hover:text-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-gray-100'
+                                  icon={<Pencil className='h-3.5 w-3.5' aria-hidden='true' />}
+                                  iconPosition='start'
+                                  className={adminBtnTone.compact}
                                 >
-                                  <Pencil className='h-4 w-4' />
                                   <span className='hidden md:inline'>编辑</span>
-                                </button>
-                                <button
+                                </ApexButton>
+                                <ApexButton
                                   type='button'
+                                  tone='surface'
+                                  size='sm'
+                                  pull={false}
                                   onClick={removeSource}
                                   title='删除'
-                                  className='inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20'
+                                  icon={<Trash2 className='h-3.5 w-3.5' aria-hidden='true' />}
+                                  iconPosition='start'
+                                  className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                                 >
-                                  <Trash2 className='h-4 w-4' />
                                   <span className='hidden md:inline'>删除</span>
-                                </button>
+                                </ApexButton>
                               </div>
                             </div>
                           )}
@@ -4407,8 +4549,11 @@ const OpenListConfigComponent = ({
                 </div>
 
                 <div className='flex items-center justify-end gap-3 px-5 py-4 border-t border-gray-200 dark:border-gray-700'>
-                  <button
+                  <ApexButton
                     type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       if (
                         extraSources.some((source) => !(source.name || '').trim())
@@ -4418,10 +4563,9 @@ const OpenListConfigComponent = ({
                       }
                       setExtraSourcesDialogOpen(false);
                     }}
-                    className={buttonStyles.success}
                   >
                     完成
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>,
@@ -4448,27 +4592,35 @@ const OpenListConfigComponent = ({
                   />
                 </div>
                 {rootPaths.length > 1 && (
-                  <button
+                  <ApexButton
                     type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => {
                       confirmAdminDelete(showAlert, hideAlert, { target: rootPaths[index] || '扫描根目录', description: '仅移除此扫描目录设置，保存配置后生效。', onConfirm: () => setRootPaths((paths) => paths.filter((_, i) => i !== index)) });
                     }}
                     disabled={!enabled}
-                    className='px-3 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed'
+                    className={`self-center ${adminBtnTone.danger}`}
                   >
                     删除
-                  </button>
+                  </ApexButton>
                 )}
               </div>
             ))}
-            <button
+            <ApexButton
               type='button'
+              tone='surface'
+              size='sm'
+              pull={false}
+              icon={<Plus className='h-4 w-4' aria-hidden='true' />}
+              iconPosition='start'
               onClick={() => setRootPaths([...rootPaths, '/'])}
               disabled={!enabled}
-              className='w-full px-3 py-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-gray-600 dark:text-gray-400 hover:border-blue-500 hover:text-blue-500 disabled:opacity-50 disabled:cursor-not-allowed'
+              className='w-full'
             >
-              + 添加根目录
-            </button>
+              添加根目录
+            </ApexButton>
           </div>
           <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
             OpenList 中的视频文件夹路径，可以配置多个根目录；可分别为每个根目录选择所在源
@@ -4567,16 +4719,16 @@ const OpenListConfigComponent = ({
                 : ''}
             </p>
           </div>
-          <button
+          <ApexButton
             type='button'
+            tone='surface'
+            size='sm'
+            pull={false}
             onClick={() => setPathMetaDialogOpen(true)}
             disabled={!enabled}
-            className={`${buttonStyles.primary} text-sm ${
-              !enabled ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
           >
             设置
-          </button>
+          </ApexButton>
         </div>
 
         {pathMetaDialogOpen &&
@@ -4624,8 +4776,13 @@ const OpenListConfigComponent = ({
                 </div>
 
                 <div className='flex justify-end px-5 pt-3'>
-                  <button
+                  <ApexButton
                     type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
+                    icon={<Plus className='h-4 w-4' aria-hidden='true' />}
+                    iconPosition='start'
                     onClick={() => {
                       setPathMetaRows((rows) => [
                         ...rows,
@@ -4644,11 +4801,9 @@ const OpenListConfigComponent = ({
                         return next;
                       });
                     }}
-                    className='inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800'
                   >
-                    <Plus className='h-4 w-4' />
                     添加
-                  </button>
+                  </ApexButton>
                 </div>
 
                 <div className='flex-1 overflow-y-auto px-5 py-4 space-y-2.5'>
@@ -4662,10 +4817,10 @@ const OpenListConfigComponent = ({
                       return (
                         <div
                           key={index}
-                          className='overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900'
+                          className='rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900'
                         >
                           {/* 折叠头部：展开箭头 + 路径 + 删除 */}
-                          <div className='flex items-center gap-2 bg-gray-50 px-2 py-2 dark:bg-gray-800/60 sm:px-3'>
+                          <div className={`flex items-center gap-2 bg-gray-50 px-2 py-2 dark:bg-gray-800/60 sm:px-3 ${expanded ? 'rounded-t-xl' : 'rounded-xl'}`}>
                             <button
                               type='button'
                               onClick={() =>
@@ -4702,17 +4857,21 @@ const OpenListConfigComponent = ({
                               placeholder='路径，如 /videos 或 115@/videos'
                               className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 focus:border-transparent focus:ring-2 focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                             />
-                            <button
+                            <ApexButton
                               type='button'
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={() =>
                                 confirmAdminDelete(showAlert, hideAlert, { target: '路径元信息设置', description: '仅移除此设置项，保存配置后生效。', onConfirm: () => setPathMetaRows((rows) => rows.filter((_, i) => i !== index)) })
                               }
-                              className='inline-flex flex-shrink-0 items-center justify-center rounded-lg p-1.5 text-sm text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-900/20'
+                              icon={<Trash2 className='h-3.5 w-3.5 md:hidden' aria-hidden='true' />}
+                              iconPosition='start'
+                              className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                               aria-label='删除'
                             >
-                              <Trash2 className='h-4 w-4 md:hidden' />
                               <span className='hidden md:inline'>删除</span>
-                            </button>
+                            </ApexButton>
                           </div>
 
                           {/* 展开配置区：分类、自动刷新、代理播放、代理缓存时长 */}
@@ -4858,8 +5017,11 @@ const OpenListConfigComponent = ({
                 </div>
 
                 <div className='flex items-center justify-end gap-3 px-5 py-4 border-t border-gray-200 dark:border-gray-700'>
-                  <button
+                  <ApexButton
                     type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       if (pathMetaRows.some((row) => !(row.path || '').trim())) {
                         showError('路径不能为空', showAlert);
@@ -4867,10 +5029,9 @@ const OpenListConfigComponent = ({
                       }
                       setPathMetaDialogOpen(false);
                     }}
-                    className={buttonStyles.success}
                   >
                     完成
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>,
@@ -4878,9 +5039,20 @@ const OpenListConfigComponent = ({
           )}
 
         <div className='apex-admin-action-bar'>
-          <button
+          <ApexButton
             type='button'
-            onClick={handleCheckConnectivity}
+            tone='surface'
+            size='md'
+            pull={false}
+            icon={
+              isLoading('checkOpenList') ? (
+                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              ) : undefined
+            }
+            iconPosition='start'
+            onClick={() => {
+              void Promise.resolve(handleCheckConnectivity()).catch(() => {});
+            }}
             disabled={
               !enabled ||
               !url ||
@@ -4888,10 +5060,9 @@ const OpenListConfigComponent = ({
               !password ||
               isLoading('checkOpenList')
             }
-            className={buttonStyles.primary}
           >
-            {isLoading('checkOpenList') ? (<><Loader2 className='h-4 w-4 animate-spin' />检查中...</>) : '检查主源连通性'}
-          </button>
+            {isLoading('checkOpenList') ? '检查中...' : '检查主源连通性'}
+          </ApexButton>
           <ApexButton
             type='button'
             tone='primary'
@@ -4930,20 +5101,31 @@ const OpenListConfigComponent = ({
                 </div>
               </div>
               <div className='flex flex-wrap gap-3'>
-                <button
-                  onClick={() => handleRefresh(true)}
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    void Promise.resolve(handleRefresh(true)).catch(() => {});
+                  }}
                   disabled={refreshing || videosLoading}
-                  className={buttonStyles.warning}
+                  className={adminBtnTone.warning}
                 >
                   {refreshing ? '扫描中...' : '重新扫描'}
-                </button>
-                <button
-                  onClick={() => handleRefresh(false)}
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    void Promise.resolve(handleRefresh(false)).catch(() => {});
+                  }}
                   disabled={refreshing || videosLoading}
-                  className={buttonStyles.primary}
                 >
                   {refreshing ? '扫描中...' : '立即扫描'}
-                </button>
+                </ApexButton>
               </div>
             </div>
 
@@ -5068,14 +5250,22 @@ const OpenListConfigComponent = ({
                         <td className='px-6 py-4 whitespace-nowrap text-right text-sm'>
                           <div className='flex gap-2 justify-end'>
                             {!video.failed && (
-                              <button
+                              <ApexButton
+                                type='button'
+                                tone='surface'
+                                size='sm'
+                                pull={false}
                                 onClick={() => handleRefreshVideo(video.folder)}
-                                className={buttonStyles.primarySmall}
+                                className={adminBtnTone.compact}
                               >
                                 刷新
-                              </button>
+                              </ApexButton>
                             )}
-                            <button
+                            <ApexButton
+                              type='button'
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={() => {
                                 console.log('Video object:', video);
                                 console.log(
@@ -5085,22 +5275,26 @@ const OpenListConfigComponent = ({
                                 setSelectedVideo(video);
                                 setCorrectDialogOpen(true);
                               }}
-                              className={
+                              className={`${adminBtnTone.compact} ${
                                 video.failed
-                                  ? buttonStyles.warningSmall
-                                  : buttonStyles.successSmall
-                              }
+                                  ? adminBtnTone.warning
+                                  : adminBtnTone.success
+                              }`}
                             >
                               {video.failed ? '立即纠错' : '纠错'}
-                            </button>
-                            <button
+                            </ApexButton>
+                            <ApexButton
+                              type='button'
+                              tone='surface'
+                              size='sm'
+                              pull={false}
                               onClick={() =>
                                 handleDeleteVideo(video.id, video.title)
                               }
-                              className={buttonStyles.dangerSmall}
+                              className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                             >
                               删除
-                            </button>
+                            </ApexButton>
                           </div>
                         </td>
                       </tr>
@@ -5120,24 +5314,30 @@ const OpenListConfigComponent = ({
                   {videoTotalPages} 页
                 </span>
                 <div className='flex gap-2'>
-                  <button
+                  <ApexButton
                     type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => fetchVideos(false, videoPage - 1)}
                     disabled={refreshing || videosLoading || videoPage <= 1}
-                    className={`${buttonStyles.secondarySmall} disabled:opacity-50 disabled:cursor-not-allowed`}
+                    className={adminBtnTone.compact}
                   >
                     上一页
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
                     type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => fetchVideos(false, videoPage + 1)}
                     disabled={
                       refreshing || videosLoading || videoPage >= videoTotalPages
                     }
-                    className={`${buttonStyles.secondarySmall} disabled:opacity-50 disabled:cursor-not-allowed`}
+                    className={adminBtnTone.compact}
                   >
                     下一页
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             )}
@@ -5619,20 +5819,32 @@ const NetDiskConfigComponent = ({
           </div>
 
           <div className='flex flex-wrap gap-3'>
-            <button
-              onClick={handleValidate}
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleValidate()).catch(() => {});
+              }}
               disabled={!enabled || !cookie || isLoading('validateNetDisk')}
-              className={buttonStyles.primary}
             >
               {isLoading('validateNetDisk') ? '校验中...' : '校验夸克配置'}
-            </button>
-            <button
-              onClick={handleSave}
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              icon={isLoading('saveNetDisk') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleSave()).catch(() => {});
+              }}
               disabled={isLoading('saveNetDisk')}
-              className={buttonStyles.success}
             >
-              {isLoading('saveNetDisk') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存配置'}
-            </button>
+              {isLoading('saveNetDisk') ? '保存中...' : '保存配置'}
+            </ApexButton>
           </div>
         </div>
       </details>
@@ -5677,26 +5889,38 @@ const NetDiskConfigComponent = ({
           </div>
 
           <div className='flex flex-wrap gap-3'>
-            <button
-              onClick={handleValidateMobile}
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleValidateMobile()).catch(() => {});
+              }}
               disabled={
                 !mobileEnabled ||
                 !mobileAuthorization ||
                 isLoading('validateMobileNetDisk')
               }
-              className={buttonStyles.primary}
             >
               {isLoading('validateMobileNetDisk')
                 ? '校验中...'
                 : '校验移动云盘验证头'}
-            </button>
-            <button
-              onClick={handleSave}
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              icon={isLoading('saveNetDisk') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleSave()).catch(() => {});
+              }}
               disabled={isLoading('saveNetDisk')}
-              className={buttonStyles.success}
             >
-              {isLoading('saveNetDisk') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存配置'}
-            </button>
+              {isLoading('saveNetDisk') ? '保存中...' : '保存配置'}
+            </ApexButton>
           </div>
         </div>
       </details>
@@ -5741,26 +5965,38 @@ const NetDiskConfigComponent = ({
           </div>
 
           <div className='flex flex-wrap gap-3'>
-            <button
-              onClick={handleValidateBaidu}
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleValidateBaidu()).catch(() => {});
+              }}
               disabled={
                 !baiduEnabled ||
                 !baiduCookie ||
                 isLoading('validateBaiduNetDisk')
               }
-              className={buttonStyles.primary}
             >
               {isLoading('validateBaiduNetDisk')
                 ? '校验中...'
                 : '校验百度网盘 Cookie'}
-            </button>
-            <button
-              onClick={handleSave}
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              icon={isLoading('saveNetDisk') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleSave()).catch(() => {});
+              }}
               disabled={isLoading('saveNetDisk')}
-              className={buttonStyles.success}
             >
-              {isLoading('saveNetDisk') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存配置'}
-            </button>
+              {isLoading('saveNetDisk') ? '保存中...' : '保存配置'}
+            </ApexButton>
           </div>
         </div>
       </details>
@@ -5823,27 +6059,39 @@ const NetDiskConfigComponent = ({
           </div>
 
           <div className='flex flex-wrap gap-3'>
-            <button
-              onClick={handleValidateTianyi}
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleValidateTianyi()).catch(() => {});
+              }}
               disabled={
                 !tianyiEnabled ||
                 !tianyiAccount ||
                 !tianyiPassword ||
                 isLoading('validateTianyiNetDisk')
               }
-              className={buttonStyles.primary}
             >
               {isLoading('validateTianyiNetDisk')
                 ? '校验中...'
                 : '校验天翼云盘账号密码'}
-            </button>
-            <button
-              onClick={handleSave}
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              icon={isLoading('saveNetDisk') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleSave()).catch(() => {});
+              }}
               disabled={isLoading('saveNetDisk')}
-              className={buttonStyles.success}
             >
-              {isLoading('saveNetDisk') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存配置'}
-            </button>
+              {isLoading('saveNetDisk') ? '保存中...' : '保存配置'}
+            </ApexButton>
           </div>
         </div>
       </details>
@@ -5902,27 +6150,39 @@ const NetDiskConfigComponent = ({
           </div>
 
           <div className='flex flex-wrap gap-3'>
-            <button
-              onClick={handleValidatePan123}
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleValidatePan123()).catch(() => {});
+              }}
               disabled={
                 !pan123Enabled ||
                 !pan123Account ||
                 !pan123Password ||
                 isLoading('validatePan123NetDisk')
               }
-              className={buttonStyles.primary}
             >
               {isLoading('validatePan123NetDisk')
                 ? '校验中...'
                 : '校验123网盘账号密码'}
-            </button>
-            <button
-              onClick={handleSave}
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              icon={isLoading('saveNetDisk') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleSave()).catch(() => {});
+              }}
               disabled={isLoading('saveNetDisk')}
-              className={buttonStyles.success}
             >
-              {isLoading('saveNetDisk') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存配置'}
-            </button>
+              {isLoading('saveNetDisk') ? '保存中...' : '保存配置'}
+            </ApexButton>
           </div>
         </div>
       </details>
@@ -5995,22 +6255,34 @@ const NetDiskConfigComponent = ({
           </div>
 
           <div className='flex flex-wrap gap-3'>
-            <button
-              onClick={handleValidateUC}
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleValidateUC()).catch(() => {});
+              }}
               disabled={
                 !ucEnabled || !ucCookie || isLoading('validateUCNetDisk')
               }
-              className={buttonStyles.primary}
             >
               {isLoading('validateUCNetDisk') ? '校验中...' : '校验UC配置'}
-            </button>
-            <button
-              onClick={handleSave}
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              icon={isLoading('saveNetDisk') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleSave()).catch(() => {});
+              }}
               disabled={isLoading('saveNetDisk')}
-              className={buttonStyles.success}
             >
-              {isLoading('saveNetDisk') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存配置'}
-            </button>
+              {isLoading('saveNetDisk') ? '保存中...' : '保存配置'}
+            </ApexButton>
           </div>
         </div>
       </details>
@@ -6055,26 +6327,38 @@ const NetDiskConfigComponent = ({
           </div>
 
           <div className='flex flex-wrap gap-3'>
-            <button
-              onClick={handleValidatePan115}
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleValidatePan115()).catch(() => {});
+              }}
               disabled={
                 !pan115Enabled ||
                 !pan115Cookie ||
                 isLoading('validatePan115NetDisk')
               }
-              className={buttonStyles.primary}
             >
               {isLoading('validatePan115NetDisk')
                 ? '校验中...'
                 : '校验115 Cookie'}
-            </button>
-            <button
-              onClick={handleSave}
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              icon={isLoading('saveNetDisk') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleSave()).catch(() => {});
+              }}
               disabled={isLoading('saveNetDisk')}
-              className={buttonStyles.success}
             >
-              {isLoading('saveNetDisk') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存配置'}
-            </button>
+              {isLoading('saveNetDisk') ? '保存中...' : '保存配置'}
+            </ApexButton>
           </div>
         </div>
       </details>
@@ -6587,44 +6871,72 @@ const EmbyConfigComponent = ({
             Emby 源列表 ({sources.length})
           </h3>
           <div className='flex gap-2'>
-            <button onClick={handleAdd} className={buttonStyles.success}>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='sm'
+              pull={false}
+              onClick={handleAdd}
+            >
               添加新源
-            </button>
+            </ApexButton>
           </div>
         </div>
 
         {selectedSources.size > 0 && (
-          <div className='flex items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg'>
+          <div className='flex flex-wrap items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg'>
             <span className='text-sm text-gray-700 dark:text-gray-300'>
               已选择 {selectedSources.size} 项
             </span>
-            <button
-              onClick={handleBatchEnable}
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleBatchEnable()).catch(() => {});
+              }}
               disabled={isLoading('batchEnableEmby')}
-              className={buttonStyles.successSmall}
+              className={`${adminBtnTone.compact} ${adminBtnTone.success}`}
             >
               批量启用
-            </button>
-            <button
-              onClick={handleBatchDisable}
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleBatchDisable()).catch(() => {});
+              }}
               disabled={isLoading('batchDisableEmby')}
-              className={buttonStyles.warningSmall}
+              className={`${adminBtnTone.compact} ${adminBtnTone.warning}`}
             >
               批量禁用
-            </button>
-            <button
-              onClick={handleBatchDelete}
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleBatchDelete()).catch(() => {});
+              }}
               disabled={isLoading('batchDeleteEmby')}
-              className={buttonStyles.dangerSmall}
+              className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
             >
               批量删除
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              pull={false}
               onClick={() => setSelectedSources(new Set())}
-              className={buttonStyles.secondarySmall}
+              className={adminBtnTone.compact}
             >
               取消选择
-            </button>
+            </ApexButton>
           </div>
         )}
 
@@ -6688,37 +7000,57 @@ const EmbyConfigComponent = ({
                   </div>
                 </div>
                 <div className='flex gap-2 flex-wrap sm:flex-nowrap'>
-                  <button
-                    onClick={() => handleToggleEnabled(source)}
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleToggleEnabled(source)).catch(() => {});
+                    }}
                     disabled={isLoading('toggleEmbySource')}
-                    className={
+                    className={`${adminBtnTone.compact} ${
                       source.enabled
-                        ? buttonStyles.warningSmall
-                        : buttonStyles.successSmall
-                    }
+                        ? adminBtnTone.warning
+                        : adminBtnTone.success
+                    }`}
                   >
                     {source.enabled ? '禁用' : '启用'}
-                  </button>
-                  <button
-                    onClick={() => handleTest(source)}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleTest(source)).catch(() => {});
+                    }}
                     disabled={isLoading('testEmbySource')}
-                    className={buttonStyles.primarySmall}
+                    className={adminBtnTone.compact}
                   >
                     测试
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => handleEdit(source)}
-                    className={buttonStyles.primarySmall}
+                    className={adminBtnTone.compact}
                   >
                     编辑
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => handleDelete(source)}
                     disabled={isLoading('deleteEmbySource')}
-                    className={buttonStyles.dangerSmall}
+                    className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                   >
                     删除
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -6792,36 +7124,34 @@ const EmbyConfigComponent = ({
                 认证方式 *
               </label>
               <div className='flex gap-2 mb-4'>
-                <button
+                <ApexButton
                   type='button'
+                  tone={authMode === 'apikey' ? 'primary' : 'surface'}
+                  size='sm'
+                  pull={false}
                   onClick={() => {
                     setAuthMode('apikey');
                     // 切换到密钥认证时，清空用户名密码
                     setFormData({ ...formData, Username: '', Password: '' });
                   }}
-                  className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${
-                    authMode === 'apikey'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                  }`}
+                  className='flex-1'
                 >
                   密钥认证
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
                   type='button'
+                  tone={authMode === 'password' ? 'primary' : 'surface'}
+                  size='sm'
+                  pull={false}
                   onClick={() => {
                     setAuthMode('password');
                     // 切换到账号认证时，清空 API Key 和 UserId
                     setFormData({ ...formData, ApiKey: '', UserId: '' });
                   }}
-                  className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${
-                    authMode === 'password'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                  }`}
+                  className='flex-1'
                 >
                   账号认证
-                </button>
+                </ApexButton>
               </div>
             </div>
 
@@ -7111,45 +7441,77 @@ const EmbyConfigComponent = ({
 
             {/* 操作按钮 */}
             <div className='apex-admin-action-bar pt-4'>
-              <button type='button' onClick={resetForm} className={buttonStyles.secondary}>
-                取消
-              </button>
-              <button
+              <ApexButton
                 type='button'
-                onClick={handleSave}
-                disabled={isLoading('saveEmbySource')}
-                className={buttonStyles.success}
+                tone='surface'
+                size='md'
+                pull={false}
+                onClick={resetForm}
               >
-                {isLoading('saveEmbySource') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存'}
-              </button>
+                取消
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='md'
+                pull={false}
+                icon={
+                  isLoading('saveEmbySource') ? (
+                    <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                  ) : undefined
+                }
+                iconPosition='start'
+                onClick={() => {
+                  void Promise.resolve(handleSave()).catch(() => {});
+                }}
+                disabled={isLoading('saveEmbySource')}
+              >
+                {isLoading('saveEmbySource') ? '保存中...' : '保存'}
+              </ApexButton>
             </div>
           </div>
         </div>
       )}
 
       {/* 全局操作 */}
-      <div className='flex gap-3 pt-4 border-t border-gray-200 dark:border-gray-700'>
-        <button
-          onClick={handleClearCache}
+      <div className='flex flex-wrap gap-3 pt-4 border-t border-gray-200 dark:border-gray-700'>
+        <ApexButton
+          type='button'
+          tone='surface'
+          size='md'
+          pull={false}
+          onClick={() => {
+            void Promise.resolve(handleClearCache()).catch(() => {});
+          }}
           disabled={isLoading('clearEmbyCache')}
-          className={buttonStyles.warning}
+          className={adminBtnTone.warning}
         >
           {isLoading('clearEmbyCache') ? '清除中...' : '清除所有缓存'}
-        </button>
-        <button
-          onClick={handleExport}
+        </ApexButton>
+        <ApexButton
+          type='button'
+          tone='surface'
+          size='md'
+          pull={false}
+          onClick={() => {
+            void Promise.resolve(handleExport()).catch(() => {});
+          }}
           disabled={isLoading('exportEmby')}
-          className={buttonStyles.secondary}
         >
           {isLoading('exportEmby') ? '导出中...' : '导出配置'}
-        </button>
-        <button
-          onClick={handleImport}
+        </ApexButton>
+        <ApexButton
+          type='button'
+          tone='surface'
+          size='md'
+          pull={false}
+          onClick={() => {
+            void Promise.resolve(handleImport()).catch(() => {});
+          }}
           disabled={isLoading('importEmby')}
-          className={buttonStyles.secondary}
         >
           {isLoading('importEmby') ? '导入中...' : '导入配置'}
-        </button>
+        </ApexButton>
       </div>
     </div>
   );
@@ -8068,40 +8430,44 @@ const VideoSourceConfig = ({
           })()}
         </td>
         <td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2'>
-          <button
+          <ApexButton
+            type='button'
+            tone='surface'
+            size='sm'
+            pull={false}
             onClick={() => handleToggleEnable(source.key)}
             disabled={isLoading(`toggleSource_${source.key}`)}
-            className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium ${
+            className={`${adminBtnTone.compact} ${
               !source.disabled
-                ? buttonStyles.roundedWarning
-                : buttonStyles.roundedSuccess
-            } transition-colors ${
-              isLoading(`toggleSource_${source.key}`)
-                ? 'opacity-50 cursor-not-allowed'
-                : ''
+                ? adminBtnTone.warning
+                : adminBtnTone.success
             }`}
           >
             {!source.disabled ? '禁用' : '启用'}
-          </button>
+          </ApexButton>
           {source.from !== 'config' && (
             <>
-              <button
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='sm'
+                pull={false}
                 onClick={() => handleEditSource(source)}
-                className={buttonStyles.roundedPrimary}
+                className={adminBtnTone.compact}
               >
                 编辑
-              </button>
-              <button
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='sm'
+                pull={false}
                 onClick={() => handleDelete(source.key)}
                 disabled={isLoading(`deleteSource_${source.key}`)}
-                className={`${buttonStyles.roundedDanger} ${
-                  isLoading(`deleteSource_${source.key}`)
-                    ? 'opacity-50 cursor-not-allowed'
-                    : ''
-                }`}
+                className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
               >
                 删除
-              </button>
+              </ApexButton>
             </>
           )}
         </td>
@@ -8327,45 +8693,45 @@ const VideoSourceConfig = ({
                     已选择 {selectedSources.size} 个视频源
                   </span>
                 </span>
-                <button
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() => handleBatchOperation('batch_enable')}
                   disabled={isLoading('batchSource_batch_enable')}
-                  className={`px-3 py-1 text-sm ${
-                    isLoading('batchSource_batch_enable')
-                      ? buttonStyles.disabled
-                      : buttonStyles.success
-                  }`}
+                  className={adminBtnTone.success}
                 >
                   {isLoading('batchSource_batch_enable')
                     ? '启用中...'
                     : '批量启用'}
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() => handleBatchOperation('batch_disable')}
                   disabled={isLoading('batchSource_batch_disable')}
-                  className={`px-3 py-1 text-sm ${
-                    isLoading('batchSource_batch_disable')
-                      ? buttonStyles.disabled
-                      : buttonStyles.warning
-                  }`}
+                  className={adminBtnTone.warning}
                 >
                   {isLoading('batchSource_batch_disable')
                     ? '禁用中...'
                     : '批量禁用'}
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() => handleBatchOperation('batch_delete')}
                   disabled={isLoading('batchSource_batch_delete')}
-                  className={`px-3 py-1 text-sm ${
-                    isLoading('batchSource_batch_delete')
-                      ? buttonStyles.disabled
-                      : buttonStyles.danger
-                  }`}
+                  className={adminBtnTone.danger}
                 >
                   {isLoading('batchSource_batch_delete')
                     ? '删除中...'
                     : '批量删除'}
-                </button>
+                </ApexButton>
               </div>
               <div className='hidden sm:block w-px h-6 bg-gray-300 dark:bg-gray-600 order-2'></div>
             </>
@@ -8373,61 +8739,81 @@ const VideoSourceConfig = ({
           <div className='flex w-full min-w-0 flex-col gap-2 order-1 sm:order-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-2'>
             <div className='w-full min-w-0 sm:w-auto'>
               <div className='flex flex-wrap items-center justify-end gap-2'>
-                <button
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
+                  icon={<Settings size={14} aria-hidden='true' />}
+                  iconPosition='start'
                   onClick={openSpecialSourcesModal}
-                  className={`${buttonStyles.secondary} flex shrink-0 items-center gap-1.5 whitespace-nowrap`}
                   title='批量选择哪些视频源属于特殊源'
                 >
-                  <Settings size={14} />
-                  <span>特殊源设置</span>
-                  {(config?.SpecialSourceApis?.length || 0) > 0 && (
-                    <span className='rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'>
-                      {config?.SpecialSourceApis?.length}
-                    </span>
-                  )}
-                </button>
-                <button
+                  <span className='inline-flex items-center gap-1.5'>
+                    <span>特殊源设置</span>
+                    {(config?.SpecialSourceApis?.length || 0) > 0 && (
+                      <span className='rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'>
+                        {config?.SpecialSourceApis?.length}
+                      </span>
+                    )}
+                  </span>
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
+                  icon={<Settings size={14} aria-hidden='true' />}
+                  iconPosition='start'
                   onClick={openWeightModal}
-                  className={`${buttonStyles.secondary} flex shrink-0 items-center gap-1.5 whitespace-nowrap`}
                   title='拖动排序并批量生成推荐权重'
                 >
-                  <Settings size={14} />
-                  <span>权重设置</span>
-                </button>
-                <button
+                  权重设置
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
+                  icon={<Settings size={14} aria-hidden='true' />}
+                  iconPosition='start'
                   onClick={openClientAdSourcesModal}
-                  className={`${buttonStyles.secondary} flex shrink-0 items-center gap-1.5 whitespace-nowrap`}
                   title='选择在手机/电视客户端播放时自动去广告的视频源'
                 >
-                  <Settings size={14} />
-                  <span>客户端广告配置</span>
-                  {(config?.ClientAdSourceApis?.length || 0) > 0 && (
-                    <span className='rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'>
-                      {config?.ClientAdSourceApis?.length}
-                    </span>
-                  )}
-                </button>
+                  <span className='inline-flex items-center gap-1.5'>
+                    <span>客户端广告配置</span>
+                    {(config?.ClientAdSourceApis?.length || 0) > 0 && (
+                      <span className='rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'>
+                        {config?.ClientAdSourceApis?.length}
+                      </span>
+                    )}
+                  </span>
+                </ApexButton>
               </div>
             </div>
             <div className='w-full min-w-0 sm:w-auto'>
               <div className='flex flex-wrap items-center justify-end gap-2'>
-                <button
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
+                  icon={
+                    isValidating ? (
+                      <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                    ) : undefined
+                  }
+                  iconPosition='start'
                   onClick={() => setShowValidationModal(true)}
                   disabled={isValidating}
-                  className={`px-3 py-1 text-sm rounded-lg transition-colors flex shrink-0 items-center space-x-1 whitespace-nowrap ${
-                    isValidating ? buttonStyles.disabled : buttonStyles.primary
-                  }`}
                 >
-                  {isValidating ? (
-                    <>
-                      <div className='w-3 h-3 border border-white border-t-transparent rounded-full animate-spin'></div>
-                      <span>检测中...</span>
-                    </>
-                  ) : (
-                    '有效性检测'
-                  )}
-                </button>
-                <button
+                  {isValidating ? '检测中...' : '有效性检测'}
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() =>
                     handleQuickBatch(
                       'batch_enable',
@@ -8437,25 +8823,27 @@ const VideoSourceConfig = ({
                     )
                   }
                   disabled={isLoading('batchSource_batch_enable')}
-                  className={`${
-                    isLoading('batchSource_batch_enable')
-                      ? buttonStyles.disabled
-                      : buttonStyles.success
-                  } flex shrink-0 items-center gap-1.5 whitespace-nowrap`}
+                  className={adminBtnTone.success}
                   title='把所有已禁用的视频源一键启用'
                 >
-                  <span>
-                    {isLoading('batchSource_batch_enable')
-                      ? '启用中...'
-                      : '启用全部源'}
-                  </span>
-                  {disabledSourceKeys.length > 0 && (
-                    <span className='rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold'>
-                      {disabledSourceKeys.length}
+                  <span className='inline-flex items-center gap-1.5'>
+                    <span>
+                      {isLoading('batchSource_batch_enable')
+                        ? '启用中...'
+                        : '启用全部源'}
                     </span>
-                  )}
-                </button>
-                <button
+                    {disabledSourceKeys.length > 0 && (
+                      <span className='rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold'>
+                        {disabledSourceKeys.length}
+                      </span>
+                    )}
+                  </span>
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() =>
                     handleQuickBatch(
                       'batch_disable',
@@ -8467,21 +8855,23 @@ const VideoSourceConfig = ({
                   disabled={
                     isValidating || isLoading('batchSource_batch_disable')
                   }
-                  className={`${
-                    isValidating || isLoading('batchSource_batch_disable')
-                      ? buttonStyles.disabled
-                      : buttonStyles.danger
-                  } flex shrink-0 items-center gap-1.5 whitespace-nowrap`}
+                  className={adminBtnTone.danger}
                   title='禁用有效性检测中连接失败（无效）的视频源'
                 >
-                  <span>禁用无效源</span>
-                  {invalidSourceKeys.length > 0 && (
-                    <span className='rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold'>
-                      {invalidSourceKeys.length}
-                    </span>
-                  )}
-                </button>
-                <button
+                  <span className='inline-flex items-center gap-1.5'>
+                    <span>禁用无效源</span>
+                    {invalidSourceKeys.length > 0 && (
+                      <span className='rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold'>
+                        {invalidSourceKeys.length}
+                      </span>
+                    )}
+                  </span>
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='sm'
+                  pull={false}
                   onClick={() =>
                     handleQuickBatch(
                       'batch_disable',
@@ -8493,28 +8883,27 @@ const VideoSourceConfig = ({
                   disabled={
                     isValidating || isLoading('batchSource_batch_disable')
                   }
-                  className={`${
-                    isValidating || isLoading('batchSource_batch_disable')
-                      ? buttonStyles.disabled
-                      : buttonStyles.warning
-                  } flex shrink-0 items-center gap-1.5 whitespace-nowrap`}
+                  className={adminBtnTone.warning}
                   title='禁用有效性检测中能连通但搜不到结果的视频源'
                 >
-                  <span>禁用无法搜索源</span>
-                  {noResultSourceKeys.length > 0 && (
-                    <span className='rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold'>
-                      {noResultSourceKeys.length}
-                    </span>
-                  )}
-                </button>
-                <button
+                  <span className='inline-flex items-center gap-1.5'>
+                    <span>禁用无法搜索源</span>
+                    {noResultSourceKeys.length > 0 && (
+                      <span className='rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold'>
+                        {noResultSourceKeys.length}
+                      </span>
+                    )}
+                  </span>
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone={showAddForm ? 'surface' : 'primary'}
+                  size='sm'
+                  pull={false}
                   onClick={() => setShowAddForm(!showAddForm)}
-                  className={`${
-                    showAddForm ? buttonStyles.secondary : buttonStyles.success
-                  } shrink-0 whitespace-nowrap`}
                 >
                   {showAddForm ? '取消' : '添加视频源'}
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>
@@ -8562,7 +8951,11 @@ const VideoSourceConfig = ({
             />
           </div>
           <div className='flex justify-end'>
-            <button
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={handleAddSource}
               disabled={
                 !newSource.name ||
@@ -8570,17 +8963,10 @@ const VideoSourceConfig = ({
                 !newSource.api ||
                 isLoading('addSource')
               }
-              className={`w-full sm:w-auto px-4 py-2 ${
-                !newSource.name ||
-                !newSource.key ||
-                !newSource.api ||
-                isLoading('addSource')
-                  ? buttonStyles.disabled
-                  : buttonStyles.success
-              }`}
+              className='w-full sm:w-auto'
             >
               {isLoading('addSource') ? '添加中...' : '添加'}
-            </button>
+            </ApexButton>
           </div>
         </div>
       )}
@@ -8659,29 +9045,35 @@ const VideoSourceConfig = ({
             </div>
           </div>
           <div className='flex justify-end gap-2'>
-            <button
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
               onClick={() => setEditingSource(null)}
-              className={buttonStyles.secondary}
             >
               取消
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              icon={
+                isLoading('updateSource') ? (
+                  <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                ) : undefined
+              }
+              iconPosition='start'
               onClick={handleUpdateSource}
               disabled={
                 !editingSource.name ||
                 !editingSource.api ||
                 isLoading('updateSource')
               }
-              className={`px-4 py-2 ${
-                !editingSource.name ||
-                !editingSource.api ||
-                isLoading('updateSource')
-                  ? buttonStyles.disabled
-                  : buttonStyles.success
-              }`}
             >
-              {isLoading('updateSource') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存'}
-            </button>
+              {isLoading('updateSource') ? '保存中...' : '保存'}
+            </ApexButton>
           </div>
         </div>
       )}
@@ -8812,13 +9204,21 @@ const VideoSourceConfig = ({
 
               <div className='flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-900/30'>
                 <div className='flex flex-wrap gap-2'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => setSpecialSourceDraftApis([])}
-                    className={buttonStyles.quickAction}
+                    className={adminBtnTone.compact}
                   >
                     全不选
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => {
                       const allApis =
                         config?.SourceConfig?.filter((source) => !source.disabled).map(
@@ -8826,10 +9226,10 @@ const VideoSourceConfig = ({
                         ) || [];
                       setSpecialSourceDraftApis(allApis);
                     }}
-                    className={buttonStyles.quickAction}
+                    className={adminBtnTone.compact}
                   >
                     全选启用源
-                  </button>
+                  </ApexButton>
                 </div>
                 <div className='flex items-center gap-3'>
                   <span className='text-sm text-gray-600 dark:text-gray-400'>
@@ -8838,20 +9238,33 @@ const VideoSourceConfig = ({
                       {specialSourceDraftApis.length} 个源
                     </span>
                   </span>
-                  <button onClick={closeSpecialSourcesModal} className={buttonStyles.secondary}>
-                    取消
-                  </button>
-                  <button
-                    onClick={handleSaveSpecialSources}
-                    disabled={isLoading('saveSpecialSources')}
-                    className={`px-4 py-2 ${
-                      isLoading('saveSpecialSources')
-                        ? buttonStyles.disabled
-                        : buttonStyles.success
-                    }`}
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    onClick={closeSpecialSourcesModal}
                   >
-                    {isLoading('saveSpecialSources') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存'}
-                  </button>
+                    取消
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    icon={
+                      isLoading('saveSpecialSources') ? (
+                        <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                      ) : undefined
+                    }
+                    iconPosition='start'
+                    onClick={() => {
+                      void Promise.resolve(handleSaveSpecialSources()).catch(() => {});
+                    }}
+                    disabled={isLoading('saveSpecialSources')}
+                  >
+                    {isLoading('saveSpecialSources') ? '保存中...' : '保存'}
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -8925,13 +9338,21 @@ const VideoSourceConfig = ({
 
               <div className='flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-900/30'>
                 <div className='flex flex-wrap gap-2'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => setClientAdSourceDraftApis([])}
-                    className={buttonStyles.quickAction}
+                    className={adminBtnTone.compact}
                   >
                     全不选
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
                     onClick={() => {
                       const allApis =
                         config?.SourceConfig?.filter((source) => !source.disabled).map(
@@ -8939,10 +9360,10 @@ const VideoSourceConfig = ({
                         ) || [];
                       setClientAdSourceDraftApis(allApis);
                     }}
-                    className={buttonStyles.quickAction}
+                    className={adminBtnTone.compact}
                   >
                     全选启用源
-                  </button>
+                  </ApexButton>
                 </div>
                 <div className='flex items-center gap-3'>
                   <span className='text-sm text-gray-600 dark:text-gray-400'>
@@ -8951,20 +9372,33 @@ const VideoSourceConfig = ({
                       {clientAdSourceDraftApis.length} 个源
                     </span>
                   </span>
-                  <button onClick={closeClientAdSourcesModal} className={buttonStyles.secondary}>
-                    取消
-                  </button>
-                  <button
-                    onClick={handleSaveClientAdSources}
-                    disabled={isLoading('saveClientAdSources')}
-                    className={`px-4 py-2 ${
-                      isLoading('saveClientAdSources')
-                        ? buttonStyles.disabled
-                        : buttonStyles.success
-                    }`}
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    onClick={closeClientAdSourcesModal}
                   >
-                    {isLoading('saveClientAdSources') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存'}
-                  </button>
+                    取消
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    icon={
+                      isLoading('saveClientAdSources') ? (
+                        <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                      ) : undefined
+                    }
+                    iconPosition='start'
+                    onClick={() => {
+                      void Promise.resolve(handleSaveClientAdSources()).catch(() => {});
+                    }}
+                    disabled={isLoading('saveClientAdSources')}
+                  >
+                    {isLoading('saveClientAdSources') ? '保存中...' : '保存'}
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -9028,18 +9462,24 @@ const VideoSourceConfig = ({
                     0~40。
                   </div>
                   <div className='flex flex-wrap items-center gap-2'>
-                    <button
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
                       onClick={handleApplyRecommendedWeights}
-                      className={buttonStyles.primarySmall}
                     >
                       按当前顺序生成推荐权重
-                    </button>
-                    <button
+                    </ApexButton>
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
                       onClick={handleResetWeightDraft}
-                      className={buttonStyles.secondarySmall}
                     >
                       恢复当前配置
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
 
@@ -9091,25 +9531,35 @@ const VideoSourceConfig = ({
 
               <div className='flex items-center justify-end gap-3 border-t border-gray-200 dark:border-gray-700 px-6 py-4'>
                 <div className='flex items-center gap-3'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={handleCloseWeightModal}
-                    className={buttonStyles.secondary}
                   >
                     取消
-                  </button>
-                  <button
-                    onClick={handleSaveWeightConfig}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    icon={
+                      isLoading('saveWeightConfig') ? (
+                        <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                      ) : undefined
+                    }
+                    iconPosition='start'
+                    onClick={() => {
+                      void Promise.resolve(handleSaveWeightConfig()).catch(() => {});
+                    }}
                     disabled={
                       !weightModalChanged || isLoading('saveWeightConfig')
                     }
-                    className={`px-4 py-2 ${
-                      !weightModalChanged || isLoading('saveWeightConfig')
-                        ? buttonStyles.disabled
-                        : buttonStyles.success
-                    }`}
                   >
-                    {isLoading('saveWeightConfig') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存'}
-                  </button>
+                    {isLoading('saveWeightConfig') ? '保存中...' : '保存'}
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -9146,23 +9596,27 @@ const VideoSourceConfig = ({
                   }
                 />
                 <div className='flex justify-end space-x-3'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => setShowValidationModal(false)}
-                    className='px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors'
                   >
                     取消
-                  </button>
-                  <button
-                    onClick={handleValidateSources}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleValidateSources()).catch(() => {});
+                    }}
                     disabled={!searchKeyword.trim()}
-                    className={`px-4 py-2 ${
-                      !searchKeyword.trim()
-                        ? buttonStyles.disabled
-                        : buttonStyles.success
-                    }`}
                   >
                     开始检测
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -9226,33 +9680,40 @@ const VideoSourceConfig = ({
 
                 {/* 操作按钮 */}
                 <div className='flex justify-end space-x-3'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={confirmModal.onCancel}
-                    className={`px-4 py-2 text-sm font-medium ${buttonStyles.secondary}`}
                   >
                     取消
-                  </button>
-                  <button
-                    onClick={confirmModal.onConfirm}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone={confirmModal.message.includes('删除') ? 'surface' : 'primary'}
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(confirmModal.onConfirm()).catch(() => {});
+                    }}
                     disabled={
                       isLoading('batchSource_batch_enable') ||
                       isLoading('batchSource_batch_disable') ||
                       isLoading('batchSource_batch_delete')
                     }
-                    className={`px-4 py-2 text-sm font-medium ${
-                      isLoading('batchSource_batch_enable') ||
-                      isLoading('batchSource_batch_disable') ||
-                      isLoading('batchSource_batch_delete')
-                        ? buttonStyles.disabled
-                        : buttonStyles.success
-                    }`}
+                    className={
+                      confirmModal.message.includes('删除')
+                        ? adminBtnTone.danger
+                        : undefined
+                    }
                   >
                     {isLoading('batchSource_batch_enable') ||
                     isLoading('batchSource_batch_disable') ||
                     isLoading('batchSource_batch_delete')
                       ? '操作中...'
                       : '确认'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -9336,37 +9797,37 @@ const CategoryDraggableRow = ({
         </span>
       </td>
       <td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2'>
-        <button
+        <ApexButton
+          type='button'
+          tone='surface'
+          size='sm'
+          pull={false}
           onClick={() => onToggleEnable(category.query, category.type)}
           disabled={isLoading(
             `toggleCategory_${category.query}_${category.type}`
           )}
-          className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium ${
+          className={`${adminBtnTone.compact} ${
             !category.disabled
-              ? buttonStyles.roundedWarning
-              : buttonStyles.roundedSuccess
-          } transition-colors ${
-            isLoading(`toggleCategory_${category.query}_${category.type}`)
-              ? 'opacity-50 cursor-not-allowed'
-              : ''
+              ? adminBtnTone.warning
+              : adminBtnTone.success
           }`}
         >
           {!category.disabled ? '禁用' : '启用'}
-        </button>
+        </ApexButton>
         {category.from !== 'config' && (
-          <button
+          <ApexButton
+            type='button'
+            tone='surface'
+            size='sm'
+            pull={false}
             onClick={() => onDelete(category.query, category.type)}
             disabled={isLoading(
               `deleteCategory_${category.query}_${category.type}`
             )}
-            className={`${buttonStyles.roundedDanger} ${
-              isLoading(`deleteCategory_${category.query}_${category.type}`)
-                ? 'opacity-50 cursor-not-allowed'
-                : ''
-            }`}
+            className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
           >
             删除
-          </button>
+          </ApexButton>
         )}
       </td>
     </tr>
@@ -9522,14 +9983,15 @@ const CategoryConfig = ({
           <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
           自定义分类列表
         </h4>
-        <button
+        <ApexButton
+          type='button'
+          tone={showAddForm ? 'surface' : 'primary'}
+          size='sm'
+          pull={false}
           onClick={() => setShowAddForm(!showAddForm)}
-          className={`px-3 py-1 text-sm rounded-lg transition-colors ${
-            showAddForm ? buttonStyles.secondary : buttonStyles.success
-          }`}
         >
           {showAddForm ? '取消' : '添加分类'}
-        </button>
+        </ApexButton>
       </div>
 
       {showAddForm && (
@@ -9568,23 +10030,21 @@ const CategoryConfig = ({
             />
           </div>
           <div className='flex justify-end'>
-            <button
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={handleAddCategory}
               disabled={
                 !newCategory.name ||
                 !newCategory.query ||
                 isLoading('addCategory')
               }
-              className={`w-full sm:w-auto px-4 py-2 ${
-                !newCategory.name ||
-                !newCategory.query ||
-                isLoading('addCategory')
-                  ? buttonStyles.disabled
-                  : buttonStyles.success
-              }`}
+              className='w-full sm:w-auto'
             >
               {isLoading('addCategory') ? '添加中...' : '添加'}
-            </button>
+            </ApexButton>
           </div>
         </div>
       )}
@@ -9645,17 +10105,22 @@ const CategoryConfig = ({
       {/* 保存排序按钮 */}
       {orderChanged && (
         <div className='flex justify-end'>
-          <button
+          <ApexButton
+            type='button'
+            tone='primary'
+            size='sm'
+            pull={false}
+            icon={
+              isLoading('saveCategoryOrder') ? (
+                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              ) : undefined
+            }
+            iconPosition='start'
             onClick={handleSaveOrder}
             disabled={isLoading('saveCategoryOrder')}
-            className={`px-3 py-1.5 text-sm ${
-              isLoading('saveCategoryOrder')
-                ? buttonStyles.disabled
-                : buttonStyles.primary
-            }`}
           >
-            {isLoading('saveCategoryOrder') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存排序'}
-          </button>
+            {isLoading('saveCategoryOrder') ? '保存中...' : '保存排序'}
+          </ApexButton>
         </div>
       )}
 
@@ -10015,34 +10480,40 @@ const VideoSourceScriptLab = () => {
                 onChange={handleImportFile}
                 className='hidden'
               />
-              <button
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='sm'
+                pull={false}
                 onClick={() => importInputRef.current?.click()}
                 disabled={isLoading('importSourceScript')}
-                className={
-                  isLoading('importSourceScript')
-                    ? buttonStyles.disabledSmall
-                    : buttonStyles.primarySmall
-                }
+                className={adminBtnTone.compact}
               >
                 导入
-              </button>
-              <button
-                onClick={() => loadScripts(selectedScriptId)}
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='sm'
+                pull={false}
+                onClick={() => {
+                  void Promise.resolve(loadScripts(selectedScriptId)).catch(() => {});
+                }}
                 disabled={loadingScripts}
-                className={
-                  loadingScripts
-                    ? buttonStyles.disabledSmall
-                    : buttonStyles.secondarySmall
-                }
+                className={adminBtnTone.compact}
               >
                 刷新
-              </button>
-              <button
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='sm'
+                pull={false}
                 onClick={handleCreateNew}
-                className={buttonStyles.successSmall}
+                className={adminBtnTone.compact}
               >
                 新建
-              </button>
+              </ApexButton>
             </div>
           </div>
 
@@ -10057,13 +10528,22 @@ const VideoSourceScriptLab = () => {
               </div>
             ) : (
               scripts.map((script) => (
-                <button
+                <div
                   key={script.id}
+                  role='button'
+                  tabIndex={0}
                   onClick={() => {
                     applyEditorFromScript(script);
                     setTestOutput('');
                   }}
-                  className={`w-full text-left p-4 rounded-xl border transition-colors ${
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      applyEditorFromScript(script);
+                      setTestOutput('');
+                    }
+                  }}
+                  className={`w-full cursor-pointer text-left p-4 rounded-xl border transition-colors ${
                     selectedScriptId === script.id
                       ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
                       : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900'
@@ -10092,22 +10572,26 @@ const VideoSourceScriptLab = () => {
                     <span>
                       {new Date(script.updatedAt).toLocaleString('zh-CN')}
                     </span>
-                    <button
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleToggleEnabled(script.id);
+                        void Promise.resolve(handleToggleEnabled(script.id)).catch(() => {});
                       }}
                       disabled={isLoading(`toggleSourceScript_${script.id}`)}
-                      className={
+                      className={`${adminBtnTone.compact} ${
                         script.enabled
-                          ? buttonStyles.warningSmall
-                          : buttonStyles.successSmall
-                      }
+                          ? adminBtnTone.warning
+                          : adminBtnTone.success
+                      }`}
                     >
                       {script.enabled ? '停用' : '启用'}
-                    </button>
+                    </ApexButton>
                   </div>
-                </button>
+                </div>
               ))
             )}
           </div>
@@ -10166,18 +10650,24 @@ const VideoSourceScriptLab = () => {
           </div>
 
           <div className='flex flex-wrap items-center gap-3'>
-            <button
+            <ApexButton
               type='button'
-              onClick={handleTest}
-              disabled={isLoading('testSourceScript')}
-              className={
-                isLoading('testSourceScript')
-                  ? buttonStyles.disabled
-                  : buttonStyles.primary
+              tone='surface'
+              size='md'
+              pull={false}
+              icon={
+                isLoading('testSourceScript') ? (
+                  <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                ) : undefined
               }
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleTest()).catch(() => {});
+              }}
+              disabled={isLoading('testSourceScript')}
             >
-              {isLoading('testSourceScript') ? (<><Loader2 className='h-4 w-4 animate-spin' />测试中...</>) : '运行测试'}
-            </button>
+              {isLoading('testSourceScript') ? '测试中...' : '运行测试'}
+            </ApexButton>
             <ApexButton
               type='button'
               tone='primary'
@@ -10190,16 +10680,25 @@ const VideoSourceScriptLab = () => {
             >
               {isLoading('saveSourceScript') ? '保存中...' : '保存脚本'}
             </ApexButton>
-            <button
+            <ApexButton
               type='button'
+              tone='surface'
+              size='md'
+              pull={false}
               onClick={handleExportCurrent}
-              className={buttonStyles.secondary}
             >
               导出当前脚本
-            </button>
-            <button type='button' onClick={handleDelete} className={buttonStyles.danger}>
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={handleDelete}
+              className={adminBtnTone.danger}
+            >
               {editor.id ? '删除脚本' : '清空编辑器'}
-            </button>
+            </ApexButton>
           </div>
 
           <div className='apex-admin-script-io'>
@@ -10510,24 +11009,25 @@ const ConfigFileComponent = ({
 
           {/* 拉取配置按钮 */}
           <div className='pt-2'>
-            <button
-              onClick={handleFetchConfig}
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              icon={
+                isLoading('fetchConfig') ? (
+                  <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                ) : undefined
+              }
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleFetchConfig()).catch(() => {});
+              }}
               disabled={isLoading('fetchConfig') || !subscriptionUrl.trim()}
-              className={`w-full px-6 py-3 rounded-lg font-medium transition-all duration-200 ${
-                isLoading('fetchConfig') || !subscriptionUrl.trim()
-                  ? buttonStyles.disabled
-                  : buttonStyles.success
-              }`}
+              className='w-full'
             >
-              {isLoading('fetchConfig') ? (
-                <div className='flex items-center justify-center gap-2'>
-                  <div className='w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin'></div>
-                  拉取中…
-                </div>
-              ) : (
-                '拉取配置'
-              )}
-            </button>
+              {isLoading('fetchConfig') ? '拉取中…' : '拉取配置'}
+            </ApexButton>
           </div>
 
           {/* 自动更新开关 */}
@@ -10976,13 +11476,15 @@ const ThemeConfigComponent = ({
               <label htmlFor='apex-custom-css' className='text-sm font-medium text-gray-900 dark:text-gray-100'>
                 自定义 CSS
               </label>
-              <button
+              <ApexButton
                 type='button'
+                tone='surface'
+                size='sm'
+                pull={false}
                 onClick={handleInsertThemeCssTemplate}
-                className='inline-flex items-center rounded-lg border border-apex-line bg-apex-surface px-3 py-1.5 text-xs font-medium text-apex-text transition-colors hover:border-apex-accent hover:text-apex-accent'
               >
                 插入当前主题变量模板
-              </button>
+              </ApexButton>
             </div>
             <textarea
               id='apex-custom-css'
@@ -11082,53 +11584,36 @@ const ThemeConfigComponent = ({
                     className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent font-mono text-sm"
                   />
                   {loginBackgroundImages.length > 1 && (
-                    <button
+                    <ApexButton
                       type='button'
+                      tone='surface'
+                      size='sm'
+                      iconOnly
+                      pull={false}
                       onClick={() => {
                         confirmAdminDelete(showAlert, hideAlert, { target: '登录页背景图', description: '仅移除此背景图设置，保存配置后生效。', onConfirm: () => setLoginBackgroundImages((images) => images.filter((_, i) => i !== index)) });
                       }}
-                      className='px-3 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
+                      className={`self-center ${adminBtnTone.danger}`}
                       title='删除'
-                    >
-                      <svg
-                        className='w-5 h-5'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                      >
-                        <path
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                          strokeWidth={2}
-                          d='M6 18L18 6M6 6l12 12'
-                        />
-                      </svg>
-                    </button>
+                      aria-label='删除'
+                      icon={<Trash2 className='h-4 w-4' aria-hidden='true' />}
+                    />
                   )}
                 </div>
               ))}
-              <button
+              <ApexButton
                 type='button'
+                tone='surface'
+                size='sm'
+                pull={false}
+                icon={<Plus className='h-4 w-4' aria-hidden='true' />}
+                iconPosition='start'
                 onClick={() =>
                   setLoginBackgroundImages([...loginBackgroundImages, ''])
                 }
-                className='flex items-center gap-2 px-4 py-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors'
               >
-                <svg
-                  className='w-5 h-5'
-                  fill='none'
-                  stroke='currentColor'
-                  viewBox='0 0 24 24'
-                >
-                  <path
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth={2}
-                    d='M12 4v16m8-8H4'
-                  />
-                </svg>
-                <span>添加URL</span>
-              </button>
+                添加URL
+              </ApexButton>
             </div>
           </div>
 
@@ -11152,53 +11637,36 @@ const ThemeConfigComponent = ({
                     className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent font-mono text-sm"
                   />
                   {registerBackgroundImages.length > 1 && (
-                    <button
+                    <ApexButton
                       type='button'
+                      tone='surface'
+                      size='sm'
+                      iconOnly
+                      pull={false}
                       onClick={() => {
                         confirmAdminDelete(showAlert, hideAlert, { target: '注册页背景图', description: '仅移除此背景图设置，保存配置后生效。', onConfirm: () => setRegisterBackgroundImages((images) => images.filter((_, i) => i !== index)) });
                       }}
-                      className='px-3 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
+                      className={`self-center ${adminBtnTone.danger}`}
                       title='删除'
-                    >
-                      <svg
-                        className='w-5 h-5'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                      >
-                        <path
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                          strokeWidth={2}
-                          d='M6 18L18 6M6 6l12 12'
-                        />
-                      </svg>
-                    </button>
+                      aria-label='删除'
+                      icon={<Trash2 className='h-4 w-4' aria-hidden='true' />}
+                    />
                   )}
                 </div>
               ))}
-              <button
+              <ApexButton
                 type='button'
+                tone='surface'
+                size='sm'
+                pull={false}
+                icon={<Plus className='h-4 w-4' aria-hidden='true' />}
+                iconPosition='start'
                 onClick={() =>
                   setRegisterBackgroundImages([...registerBackgroundImages, ''])
                 }
-                className='flex items-center gap-2 px-4 py-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors'
               >
-                <svg
-                  className='w-5 h-5'
-                  fill='none'
-                  stroke='currentColor'
-                  viewBox='0 0 24 24'
-                >
-                  <path
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth={2}
-                    d='M12 4v16m8-8H4'
-                  />
-                </svg>
-                <span>添加URL</span>
-              </button>
+                添加URL
+              </ApexButton>
             </div>
           </div>
 
@@ -11222,53 +11690,36 @@ const ThemeConfigComponent = ({
                     className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent font-mono text-sm"
                   />
                   {homeBackgroundImages.length > 1 && (
-                    <button
+                    <ApexButton
                       type='button'
+                      tone='surface'
+                      size='sm'
+                      iconOnly
+                      pull={false}
                       onClick={() => {
                         confirmAdminDelete(showAlert, hideAlert, { target: '首页背景图', description: '仅移除此背景图设置，保存配置后生效。', onConfirm: () => setHomeBackgroundImages((images) => images.filter((_, i) => i !== index)) });
                       }}
-                      className='px-3 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors'
+                      className={`self-center ${adminBtnTone.danger}`}
                       title='删除'
-                    >
-                      <svg
-                        className='w-5 h-5'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                      >
-                        <path
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                          strokeWidth={2}
-                          d='M6 18L18 6M6 6l12 12'
-                        />
-                      </svg>
-                    </button>
+                      aria-label='删除'
+                      icon={<Trash2 className='h-4 w-4' aria-hidden='true' />}
+                    />
                   )}
                 </div>
               ))}
-              <button
+              <ApexButton
                 type='button'
+                tone='surface'
+                size='sm'
+                pull={false}
+                icon={<Plus className='h-4 w-4' aria-hidden='true' />}
+                iconPosition='start'
                 onClick={() =>
                   setHomeBackgroundImages([...homeBackgroundImages, ''])
                 }
-                className='flex items-center gap-2 px-4 py-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors'
               >
-                <svg
-                  className='w-5 h-5'
-                  fill='none'
-                  stroke='currentColor'
-                  viewBox='0 0 24 24'
-                >
-                  <path
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth={2}
-                    d='M12 4v16m8-8H4'
-                  />
-                </svg>
-                <span>添加URL</span>
-              </button>
+                添加URL
+              </ApexButton>
             </div>
           </div>
         </div>
@@ -12492,40 +12943,21 @@ const SiteConfigComponent = ({
           弹幕配置
         </summary>
         <div className='mt-4 space-y-4'>
-          <div className='inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800'>
-            <button
-              type='button'
-              onClick={() =>
-                setSiteSettings((prev) => ({
-                  ...prev,
-                  DanmakuSourceType: 'builtin',
-                }))
-              }
-              className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-                siteSettings.DanmakuSourceType !== 'custom'
-                  ? 'bg-white text-green-600 shadow-sm dark:bg-gray-700 dark:text-green-400'
-                  : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'
-              }`}
-            >
-              内置源
-            </button>
-            <button
-              type='button'
-              onClick={() =>
-                setSiteSettings((prev) => ({
-                  ...prev,
-                  DanmakuSourceType: 'custom',
-                }))
-              }
-              className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-                siteSettings.DanmakuSourceType === 'custom'
-                  ? 'bg-white text-green-600 shadow-sm dark:bg-gray-700 dark:text-green-400'
-                  : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'
-              }`}
-            >
-              自定义源
-            </button>
-          </div>
+          <GlassTabs<'builtin' | 'custom'>
+            aria-label='弹幕源类型'
+            size='md'
+            value={siteSettings.DanmakuSourceType === 'custom' ? 'custom' : 'builtin'}
+            onValueChange={(next) =>
+              setSiteSettings((prev) => ({
+                ...prev,
+                DanmakuSourceType: next,
+              }))
+            }
+            options={[
+              { value: 'builtin', label: '内置源' },
+              { value: 'custom', label: '自定义源' },
+            ]}
+          />
 
           {siteSettings.DanmakuSourceType !== 'custom' && (
             <p className='text-xs text-amber-600 dark:text-amber-400'>
@@ -12745,16 +13177,24 @@ const SiteConfigComponent = ({
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               默认动漫数据源
             </label>
-            <div className='inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800'>
+            <div className='flex flex-wrap gap-2'>
               {[
                 { value: 'direct', label: '直连' },
                 { value: 'server-proxy', label: '服务器代理' },
                 { value: 'sakura', label: '桜色镜像站' },
                 { value: 'custom-baseurl', label: '自定义 Base URL' },
               ].map((option) => (
-                <button
+                <ApexButton
                   key={option.value}
                   type='button'
+                  tone={
+                    (siteSettings.BangumiDataSource || 'direct') ===
+                    option.value
+                      ? 'primary'
+                      : 'surface'
+                  }
+                  size='sm'
+                  pull={false}
                   onClick={() =>
                     setSiteSettings((prev) => ({
                       ...prev,
@@ -12762,15 +13202,9 @@ const SiteConfigComponent = ({
                         option.value as SiteConfig['BangumiDataSource'],
                     }))
                   }
-                  className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-                    (siteSettings.BangumiDataSource || 'direct') ===
-                    option.value
-                      ? 'bg-white text-green-600 shadow-sm dark:bg-gray-700 dark:text-green-400'
-                      : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'
-                  }`}
                 >
                   {option.label}
-                </button>
+                </ApexButton>
               ))}
             </div>
             <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
@@ -12911,18 +13345,21 @@ const SiteConfigComponent = ({
                 </p>
               </div>
               <div className='flex shrink-0 items-center gap-2'>
-                <button
+                <ApexButton
                   type='button'
+                  tone='primary'
+                  size='sm'
+                  pull={false}
+                  icon={<Copy className='h-3.5 w-3.5' aria-hidden='true' />}
+                  iconPosition='start'
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     handleCopyBangumiProxyScript();
                   }}
-                  className='inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50'
                 >
-                  <Copy className='h-3.5 w-3.5' />
                   {bangumiProxyScriptCopyLabel}
-                </button>
+                </ApexButton>
                 <ChevronDown className='h-4 w-4 text-green-600 transition-transform group-open:rotate-180 dark:text-green-400' />
               </div>
             </summary>
@@ -13471,18 +13908,24 @@ const SiteConfigComponent = ({
 
                 {/* 操作按钮 */}
                 <div className='flex justify-end space-x-3'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => setShowEnableCommentsModal(false)}
-                    className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.secondary}`}
                   >
                     取消
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
                     onClick={handleConfirmEnableComments}
-                    className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.primary}`}
                   >
                     我已知晓，确认开启
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -14036,15 +14479,18 @@ const RegistrationConfigComponent = ({
                 }
                 className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent"
               />
-              <button
+              <ApexButton
                 type='button'
-                onClick={async () => {
+                tone='surface'
+                size='md'
+                pull={false}
+                onClick={() => {
                   if (!registrationSettings.OIDCIssuer) {
                     showError('请先输入Issuer URL', showAlert);
                     return;
                   }
 
-                  await withLoading('oidcDiscover', async () => {
+                  void withLoading('oidcDiscover', async () => {
                     try {
                       const res = await fetch('/api/admin/oidc-discover', {
                         method: 'POST',
@@ -14074,19 +14520,14 @@ const RegistrationConfigComponent = ({
                           ? error.message
                           : '自动发现失败，请手动配置端点';
                       showError(errorMessage, showAlert);
-                      throw error;
                     }
                   });
                 }}
                 disabled={isLoading('oidcDiscover')}
-                className={`px-4 py-2 ${
-                  isLoading('oidcDiscover')
-                    ? buttonStyles.disabled
-                    : buttonStyles.primary
-                } rounded-lg whitespace-nowrap sm:w-auto w-full`}
+                className='w-full sm:w-auto'
               >
                 {isLoading('oidcDiscover') ? '发现中...' : '自动发现'}
-              </button>
+              </ApexButton>
             </div>
             <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
               OIDC提供商的Issuer URL，填写后可点击"自动发现"按钮自动获取端点配置
@@ -14208,7 +14649,7 @@ const RegistrationConfigComponent = ({
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               OIDC Redirect URI（回调地址）
             </label>
-            <div className='relative'>
+            <div className='flex items-center gap-2'>
               <input
                 type='text'
                 readOnly
@@ -14220,10 +14661,15 @@ const RegistrationConfigComponent = ({
                       }/api/auth/oidc/callback`
                     : ''
                 }
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-300 cursor-default'
+                className='flex-1 min-w-0 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-300 cursor-default'
               />
-              <button
+              <ApexButton
                 type='button'
+                tone='surface'
+                size='sm'
+                pull={false}
+                icon={<Copy className='h-3.5 w-3.5' aria-hidden='true' />}
+                iconPosition='start'
                 onClick={() => {
                   const uri = `${
                     (window as any).RUNTIME_CONFIG?.SITE_BASE ||
@@ -14232,10 +14678,9 @@ const RegistrationConfigComponent = ({
                   navigator.clipboard.writeText(uri);
                   showSuccess('已复制到剪贴板', showAlert);
                 }}
-                className='absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 transition-colors'
               >
                 复制
-              </button>
+              </ApexButton>
             </div>
             <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
               这是系统自动生成的回调地址，基于环境变量SITE_BASE。请在OIDC提供商（如Keycloak、Auth0等）的应用配置中添加此地址作为允许的重定向URI
@@ -14375,18 +14820,24 @@ const RegistrationConfigComponent = ({
 
                 {/* 操作按钮 */}
                 <div className='flex justify-end space-x-3'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => setShowEnableRegistrationModal(false)}
-                    className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.secondary}`}
                   >
                     取消
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
                     onClick={handleConfirmEnableRegistration}
-                    className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.primary}`}
                   >
                     我已知晓，确认开启
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -14617,12 +15068,15 @@ const CustomAdFilterConfig = ({
           <label className='text-sm font-medium text-gray-700 dark:text-gray-300'>
             自定义去广告代码
           </label>
-          <button
+          <ApexButton
+            type='button'
+            tone='surface'
+            size='sm'
+            pull={false}
             onClick={handleReset}
-            className={`${buttonStyles.secondarySmall}`}
           >
             重置为默认
-          </button>
+          </ApexButton>
         </div>
         <div className='relative'>
           <textarea
@@ -14869,32 +15323,35 @@ const SuwayomiConfigComponent = ({
                   </div>
 
                   <div className='flex gap-3 justify-center'>
-                    <button
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='md'
+                      pull={false}
                       onClick={() => {
                         setShowMangaDisclaimer(false);
                         setMangaCountdown(10);
                       }}
-                      className={buttonStyles.secondary}
                     >
                       取消
-                    </button>
-                    <button
+                    </ApexButton>
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='md'
+                      pull={false}
                       onClick={() => {
                         setEnabled(true);
                         setShowMangaDisclaimer(false);
                         setMangaCountdown(10);
                       }}
                       disabled={mangaCountdown > 0}
-                      className={
-                        mangaCountdown > 0
-                          ? buttonStyles.disabled
-                          : buttonStyles.danger
-                      }
+                      className={adminBtnTone.danger}
                     >
                       {mangaCountdown > 0
                         ? `确认 (${mangaCountdown}s)`
                         : '确认启用'}
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
               </div>
@@ -14928,22 +15385,21 @@ const SuwayomiConfigComponent = ({
               { value: 'basic_auth', label: 'basic_auth' },
               { value: 'simple_login', label: 'simple_login' },
             ].map((item) => (
-              <button
+              <ApexButton
                 key={item.value}
                 type='button'
+                tone={authMode === item.value ? 'primary' : 'surface'}
+                size='sm'
+                pull={false}
                 onClick={() =>
                   setAuthMode(
                     item.value as 'none' | 'basic_auth' | 'simple_login'
                   )
                 }
-                className={`rounded-lg border px-3 py-2 text-sm transition-colors ${
-                  authMode === item.value
-                    ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-200'
-                    : 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800'
-                }`}
+                className='w-full'
               >
                 {item.label}
-              </button>
+              </ApexButton>
             ))}
           </div>
           <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
@@ -15022,14 +15478,20 @@ const SuwayomiConfigComponent = ({
         </div>
 
         <div className='apex-admin-action-bar'>
-          <button
+          <ApexButton
             type='button'
-            onClick={handleTest}
+            tone='surface'
+            size='md'
+            pull={false}
+            icon={isLoading('testSuwayomi') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+            iconPosition='start'
+            onClick={() => {
+              void Promise.resolve(handleTest()).catch(() => {});
+            }}
             disabled={!serverURL || isLoading('testSuwayomi')}
-            className={buttonStyles.primary}
           >
-            {isLoading('testSuwayomi') ? (<><Loader2 className='h-4 w-4 animate-spin' />测试中...</>) : '测试连接'}
-          </button>
+            {isLoading('testSuwayomi') ? '测试中...' : '测试连接'}
+          </ApexButton>
           <ApexButton
             type='button'
             tone='primary'
@@ -15391,32 +15853,35 @@ const OPDSConfigComponent = ({
                 </div>
 
                 <div className='flex gap-3 justify-center'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       setShowBooksDisclaimer(false);
                       setBooksCountdown(10);
                     }}
-                    className={buttonStyles.secondary}
                   >
                     取消
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       setEnabled(true);
                       setShowBooksDisclaimer(false);
                       setBooksCountdown(10);
                     }}
                     disabled={booksCountdown > 0}
-                    className={
-                      booksCountdown > 0
-                        ? buttonStyles.disabled
-                        : buttonStyles.danger
-                    }
+                    className={adminBtnTone.danger}
                   >
                     {booksCountdown > 0
                       ? `确认 (${booksCountdown}s)`
                       : '确认启用'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -15449,17 +15914,21 @@ const OPDSConfigComponent = ({
               目前处于实验性阶段，仅支持部分简单订阅。
             </p>
           </div>
-          <button
+          <ApexButton
             type='button'
-            onClick={importLegadoSubscription}
+            tone='primary'
+            size='sm'
+            pull={false}
+            onClick={() => {
+              void Promise.resolve(importLegadoSubscription()).catch(() => {});
+            }}
             disabled={
               !legadoSubscriptionUrl.trim() ||
               isLoading('importLegadoSubscription')
             }
-            className={buttonStyles.primarySmall}
           >
             {isLoading('importLegadoSubscription') ? '导入中...' : '导入订阅'}
-          </button>
+          </ApexButton>
         </div>
         <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
           <input
@@ -15534,26 +16003,36 @@ const OPDSConfigComponent = ({
                         }`}
                       />
                     </button>
-                    <button
+                    <ApexButton
                       type='button'
-                      onClick={() => refreshLegadoSubscription(sub.id)}
+                      tone='surface'
+                      size='sm'
+                      pull={false}
+                      onClick={() => {
+                        void Promise.resolve(refreshLegadoSubscription(sub.id)).catch(() => {});
+                      }}
                       disabled={isLoading(
                         `refreshLegadoSubscription-${sub.id}`
                       )}
-                      className={buttonStyles.secondarySmall}
+                      className={adminBtnTone.compact}
                     >
                       {isLoading(`refreshLegadoSubscription-${sub.id}`)
                         ? '同步中...'
                         : '同步'}
-                    </button>
-                    <button
+                    </ApexButton>
+                    <ApexButton
                       type='button'
-                      onClick={() => deleteLegadoSubscription(sub.id)}
+                      tone='surface'
+                      size='sm'
+                      pull={false}
+                      onClick={() => {
+                        void Promise.resolve(deleteLegadoSubscription(sub.id)).catch(() => {});
+                      }}
                       disabled={isLoading(`deleteLegadoSubscription-${sub.id}`)}
-                      className={buttonStyles.dangerSmall}
+                      className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                     >
                       删除
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
               </div>
@@ -15567,14 +16046,17 @@ const OPDSConfigComponent = ({
           <h3 className='text-sm font-medium text-gray-900 dark:text-white'>
             OPDS 书源列表
           </h3>
-          <button
+          <ApexButton
             type='button'
+            tone='primary'
+            size='sm'
+            pull={false}
+            icon={<Plus size={15} aria-hidden='true' />}
+            iconPosition='start'
             onClick={addSource}
-            className={buttonStyles.primary}
           >
-            <Plus size={16} className='mr-1 inline' />
             添加 OPDS
-          </button>
+          </ApexButton>
         </div>
         {sources.length === 0 ? (
           <div className='rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 dark:border-gray-600 dark:text-gray-400'>
@@ -15620,35 +16102,47 @@ const OPDSConfigComponent = ({
                         }`}
                       />
                     </button>
-                    <button
+                    <ApexButton
                       type='button'
-                      onClick={() => handleTest(index)}
+                      tone='surface'
+                      size='sm'
+                      pull={false}
+                      icon={
+                        isLoading(`testOPDSConfig-${index}`) ? (
+                          <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                        ) : undefined
+                      }
+                      iconPosition='start'
+                      onClick={() => {
+                        void Promise.resolve(handleTest(index)).catch(() => {});
+                      }}
                       disabled={isLoading(`testOPDSConfig-${index}`)}
-                      className={buttonStyles.primarySmall}
+                      className={adminBtnTone.compact}
                     >
-                      {isLoading(`testOPDSConfig-${index}`) ? (
-                        <>
-                          <Loader2 className='h-3.5 w-3.5 animate-spin' />
-                          测试中...
-                        </>
-                      ) : (
-                        '测试'
-                      )}
-                    </button>
-                    <button
+                      {isLoading(`testOPDSConfig-${index}`)
+                        ? '测试中...'
+                        : '测试'}
+                    </ApexButton>
+                    <ApexButton
                       type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
                       onClick={() => setEditingIndex(isEditing ? null : index)}
-                      className={buttonStyles.secondarySmall}
+                      className={adminBtnTone.compact}
                     >
                       {isEditing ? '收起' : '编辑'}
-                    </button>
-                    <button
+                    </ApexButton>
+                    <ApexButton
                       type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
                       onClick={() => removeSource(index)}
-                      className={buttonStyles.dangerSmall}
+                      className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                     >
                       删除
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
                 {isEditing ? (
@@ -16006,14 +16500,20 @@ const XiaoyaConfigComponent = ({
         </div>
 
         <div className='apex-admin-action-bar'>
-          <button
+          <ApexButton
             type='button'
-            onClick={handleTest}
+            tone='surface'
+            size='md'
+            pull={false}
+            icon={isLoading('testXiaoya') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+            iconPosition='start'
+            onClick={() => {
+              void Promise.resolve(handleTest()).catch(() => {});
+            }}
             disabled={!serverURL || isLoading('testXiaoya')}
-            className={buttonStyles.primary}
           >
-            {isLoading('testXiaoya') ? (<><Loader2 className='h-4 w-4 animate-spin' />测试中...</>) : '测试连接'}
-          </button>
+            {isLoading('testXiaoya') ? '测试中...' : '测试连接'}
+          </ApexButton>
           <ApexButton
             type='button'
             tone='primary'
@@ -16226,7 +16726,21 @@ const TelegramConfigComponent = ({
           <input type='password' value={webhookSecret} onChange={(e) => setWebhookSecret(e.target.value)} placeholder='建议填写随机长字符串' className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white' />
           {webhookUrl && <p className='mt-2 break-all text-xs text-gray-500 dark:text-gray-400'>Webhook URL：{webhookUrl}</p>}
           <div className='mt-3 flex flex-col gap-2 sm:flex-row'>
-            <button type='button' onClick={handleSetWebhook} disabled={isLoading('setTelegramWebhook')} className={`w-full sm:w-auto ${buttonStyles.primary}`}>{isLoading('setTelegramWebhook') ? (<><Loader2 className='h-4 w-4 animate-spin' />设置中...</>) : '一键设置 Webhook'}</button>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              icon={isLoading('setTelegramWebhook') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleSetWebhook()).catch(() => {});
+              }}
+              disabled={isLoading('setTelegramWebhook')}
+              className='w-full sm:w-auto'
+            >
+              {isLoading('setTelegramWebhook') ? '设置中...' : '一键设置 Webhook'}
+            </ApexButton>
           </div>
         </div>
 
@@ -16262,7 +16776,21 @@ const TelegramConfigComponent = ({
           <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>测试 Chat ID</label>
           <div className='flex flex-col gap-2 sm:flex-row'>
             <input type='text' value={testChatId} onChange={(e) => setTestChatId(e.target.value)} placeholder='用户或群组 chat_id' className='min-w-0 flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white' />
-            <button type='button' onClick={handleTest} disabled={isLoading('testTelegram')} className={`w-full shrink-0 sm:w-auto ${buttonStyles.primary}`}>{isLoading('testTelegram') ? (<><Loader2 className='h-4 w-4 animate-spin' />发送中...</>) : '发送测试'}</button>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              icon={isLoading('testTelegram') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleTest()).catch(() => {});
+              }}
+              disabled={isLoading('testTelegram')}
+              className='w-full shrink-0 sm:w-auto'
+            >
+              {isLoading('testTelegram') ? '发送中...' : '发送测试'}
+            </ApexButton>
           </div>
         </div>
 
@@ -16676,14 +17204,21 @@ const EmailConfigComponent = ({
               placeholder='输入测试邮箱地址'
               className='flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm'
             />
-            <button
+            <ApexButton
               type='button'
-              onClick={handleTest}
+              tone='surface'
+              size='md'
+              pull={false}
+              icon={isLoading('testEmail') ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleTest()).catch(() => {});
+              }}
               disabled={isLoading('testEmail') || !testEmail}
-              className={`${buttonStyles.primary} whitespace-nowrap`}
+              className='whitespace-nowrap'
             >
-              {isLoading('testEmail') ? (<><Loader2 className='h-4 w-4 animate-spin' />发送中...</>) : '发送测试'}
-            </button>
+              {isLoading('testEmail') ? '发送中...' : '发送测试'}
+            </ApexButton>
           </div>
         </div>
 
@@ -16936,27 +17471,17 @@ const MovieRequestsComponent = ({
         <h3 className='text-lg font-medium text-gray-900 dark:text-gray-100 mb-4'>
           求片列表
         </h3>
-        <div className='flex flex-wrap gap-2 mb-4'>
-          <button
-            onClick={() => setFilter('pending')}
-            className={`px-4 py-2 rounded-lg ${
-              filter === 'pending'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
-            }`}
-          >
-            待处理 ({pendingCount})
-          </button>
-          <button
-            onClick={() => setFilter('fulfilled')}
-            className={`px-4 py-2 rounded-lg ${
-              filter === 'fulfilled'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
-            }`}
-          >
-            已上架 ({fulfilledCount})
-          </button>
+        <div className='mb-4'>
+          <GlassTabs<'pending' | 'fulfilled'>
+            aria-label='求片状态筛选'
+            size='md'
+            value={filter}
+            onValueChange={setFilter}
+            options={[
+              { value: 'pending', label: `待处理 (${pendingCount})` },
+              { value: 'fulfilled', label: `已上架 (${fulfilledCount})` },
+            ]}
+          />
         </div>
 
         {loading ? (
@@ -17000,23 +17525,35 @@ const MovieRequestsComponent = ({
                   </div>
                   <div className='flex sm:flex-col gap-2 shrink-0'>
                     {filter === 'pending' && (
-                      <button
-                        onClick={() => handleFulfill(req.id)}
+                      <ApexButton
+                        type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
+                        onClick={() => {
+                          void Promise.resolve(handleFulfill(req.id)).catch(() => {});
+                        }}
                         disabled={isLoading(`fulfill_${req.id}`)}
-                        className={buttonStyles.successSmall}
+                        className={`${adminBtnTone.compact} ${adminBtnTone.success}`}
                       >
                         {isLoading(`fulfill_${req.id}`)
                           ? '处理中...'
                           : '标记已上架'}
-                      </button>
+                      </ApexButton>
                     )}
-                    <button
-                      onClick={() => handleDelete(req.id)}
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
+                      onClick={() => {
+                        void Promise.resolve(handleDelete(req.id)).catch(() => {});
+                      }}
                       disabled={isLoading(`delete_${req.id}`)}
-                      className={buttonStyles.dangerSmall}
+                      className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
                     >
                       {isLoading(`delete_${req.id}`) ? '删除中...' : '删除'}
-                    </button>
+                    </ApexButton>
                   </div>
                 </div>
               </div>
@@ -18069,32 +18606,35 @@ const MusicConfigComponent = ({
                 </div>
 
                 <div className='flex gap-3 justify-center'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       setShowMusicDisclaimer(false);
                       setMusicCountdown(10);
                     }}
-                    className={buttonStyles.secondary}
                   >
                     取消
-                  </button>
-                  <button
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       setEnabled(true);
                       setShowMusicDisclaimer(false);
                       setMusicCountdown(10);
                     }}
                     disabled={musicCountdown > 0}
-                    className={
-                      musicCountdown > 0
-                        ? buttonStyles.disabled
-                        : buttonStyles.danger
-                    }
+                    className={adminBtnTone.danger}
                   >
                     {musicCountdown > 0
                       ? `确认 (${musicCountdown}s)`
                       : '确认启用'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -18293,45 +18833,45 @@ const LiveSourceDraggableRow = ({
         </span>
       </td>
       <td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2'>
-        <button
+        <ApexButton
+          type='button'
+          tone='surface'
+          size='sm'
+          pull={false}
           onClick={() => onToggleEnable(liveSource.key)}
           disabled={isLoading(`toggleLiveSource_${liveSource.key}`)}
-          className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium ${
+          className={`${adminBtnTone.compact} ${
             !liveSource.disabled
-              ? buttonStyles.roundedWarning
-              : buttonStyles.roundedSuccess
-          } transition-colors ${
-            isLoading(`toggleLiveSource_${liveSource.key}`)
-              ? 'opacity-50 cursor-not-allowed'
-              : ''
+              ? adminBtnTone.warning
+              : adminBtnTone.success
           }`}
         >
           {!liveSource.disabled ? '禁用' : '启用'}
-        </button>
+        </ApexButton>
         {liveSource.from !== 'config' && (
           <>
-            <button
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              pull={false}
               onClick={() => onEdit(liveSource)}
               disabled={isLoading(`editLiveSource_${liveSource.key}`)}
-              className={`${buttonStyles.roundedPrimary} ${
-                isLoading(`editLiveSource_${liveSource.key}`)
-                  ? 'opacity-50 cursor-not-allowed'
-                  : ''
-              }`}
+              className={adminBtnTone.compact}
             >
               编辑
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              pull={false}
               onClick={() => onDelete(liveSource.key)}
               disabled={isLoading(`deleteLiveSource_${liveSource.key}`)}
-              className={`${buttonStyles.roundedDanger} ${
-                isLoading(`deleteLiveSource_${liveSource.key}`)
-                  ? 'opacity-50 cursor-not-allowed'
-                  : ''
-              }`}
+              className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}
             >
               删除
-            </button>
+            </ApexButton>
           </>
         )}
       </td>
@@ -18641,17 +19181,22 @@ const LiveSourceConfig = ({
                 className='px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 w-28 sm:w-40'
               />
             </div>
-            <button
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='sm'
+              pull={false}
+              icon={
+                isLoading('saveLiveRefreshInterval') ? (
+                  <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                ) : undefined
+              }
+              iconPosition='start'
               onClick={handleSaveRefreshInterval}
               disabled={isLoading('saveLiveRefreshInterval')}
-              className={`px-3 py-1.5 text-sm whitespace-nowrap shrink-0 ${
-                isLoading('saveLiveRefreshInterval')
-                  ? buttonStyles.disabled
-                  : buttonStyles.success
-              }`}
             >
-              {isLoading('saveLiveRefreshInterval') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存间隔'}
-            </button>
+              {isLoading('saveLiveRefreshInterval') ? '保存中...' : '保存间隔'}
+            </ApexButton>
           </div>
         </div>
         <div className='apex-admin-toolbar flex flex-wrap items-center justify-between gap-3'>
@@ -18659,29 +19204,35 @@ const LiveSourceConfig = ({
             直播源列表
           </h4>
           <div className='flex items-center space-x-2'>
-            <button
-              onClick={handleRefreshLiveSources}
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              pull={false}
+              icon={
+                isRefreshing || isLoading('refreshLiveSources') ? (
+                  <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden='true' />
+                ) : undefined
+              }
+              iconPosition='start'
+              onClick={() => {
+                void Promise.resolve(handleRefreshLiveSources()).catch(() => {});
+              }}
               disabled={isRefreshing || isLoading('refreshLiveSources')}
-              className={`px-3 py-1.5 text-sm font-medium flex items-center space-x-2 ${
-                isRefreshing || isLoading('refreshLiveSources')
-                  ? 'bg-gray-400 dark:bg-gray-600 cursor-not-allowed text-white rounded-lg'
-                  : 'bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white rounded-lg transition-colors'
-              }`}
             >
-              <span>
-                {isRefreshing || isLoading('refreshLiveSources')
-                  ? '刷新中...'
-                  : '刷新直播源'}
-              </span>
-            </button>
-            <button
+              {isRefreshing || isLoading('refreshLiveSources')
+                ? '刷新中...'
+                : '刷新直播源'}
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone={showAddForm ? 'surface' : 'primary'}
+              size='sm'
+              pull={false}
               onClick={() => setShowAddForm(!showAddForm)}
-              className={`${
-                showAddForm ? buttonStyles.secondary : buttonStyles.success
-              } shrink-0 whitespace-nowrap`}
             >
               {showAddForm ? '取消' : '添加直播源'}
-            </button>
+            </ApexButton>
           </div>
         </div>
       </div>
@@ -18736,7 +19287,11 @@ const LiveSourceConfig = ({
             />
           </div>
           <div className='flex justify-end'>
-            <button
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
               onClick={handleAddLiveSource}
               disabled={
                 !newLiveSource.name ||
@@ -18744,17 +19299,10 @@ const LiveSourceConfig = ({
                 !newLiveSource.url ||
                 isLoading('addLiveSource')
               }
-              className={`w-full sm:w-auto px-4 py-2 ${
-                !newLiveSource.name ||
-                !newLiveSource.key ||
-                !newLiveSource.url ||
-                isLoading('addLiveSource')
-                  ? buttonStyles.disabled
-                  : buttonStyles.success
-              }`}
+              className='w-full sm:w-auto'
             >
               {isLoading('addLiveSource') ? '添加中...' : '添加'}
-            </button>
+            </ApexButton>
           </div>
         </div>
       )}
@@ -18847,29 +19395,35 @@ const LiveSourceConfig = ({
             </div>
           </div>
           <div className='flex justify-end space-x-2'>
-            <button
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
               onClick={handleCancelEdit}
-              className={buttonStyles.secondary}
             >
               取消
-            </button>
-            <button
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              icon={
+                isLoading('editLiveSource') ? (
+                  <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                ) : undefined
+              }
+              iconPosition='start'
               onClick={handleEditLiveSource}
               disabled={
                 !editingLiveSource.name ||
                 !editingLiveSource.url ||
                 isLoading('editLiveSource')
               }
-              className={`${
-                !editingLiveSource.name ||
-                !editingLiveSource.url ||
-                isLoading('editLiveSource')
-                  ? buttonStyles.disabled
-                  : buttonStyles.success
-              }`}
             >
-              {isLoading('editLiveSource') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存'}
-            </button>
+              {isLoading('editLiveSource') ? '保存中...' : '保存'}
+            </ApexButton>
           </div>
         </div>
       )}
@@ -18947,17 +19501,22 @@ const LiveSourceConfig = ({
       {/* 保存排序按钮 */}
       {orderChanged && (
         <div className='flex justify-end'>
-          <button
+          <ApexButton
+            type='button'
+            tone='primary'
+            size='sm'
+            pull={false}
+            icon={
+              isLoading('saveLiveSourceOrder') ? (
+                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              ) : undefined
+            }
+            iconPosition='start'
             onClick={handleSaveOrder}
             disabled={isLoading('saveLiveSourceOrder')}
-            className={`px-3 py-1.5 text-sm ${
-              isLoading('saveLiveSourceOrder')
-                ? buttonStyles.disabled
-                : buttonStyles.primary
-            }`}
           >
-            {isLoading('saveLiveSourceOrder') ? (<><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin align-[-3px]' />保存中...</>) : '保存排序'}
-          </button>
+            {isLoading('saveLiveSourceOrder') ? '保存中...' : '保存排序'}
+          </ApexButton>
         </div>
       )}
 
@@ -19005,7 +19564,14 @@ const WebLiveForm = ({ value, onChange, onSubmit, onCancel, busy, editing }: { v
       <label className='space-y-1 text-sm text-gray-700 dark:text-gray-300'><span>封面网址（可选，默认自动获取）</span><input className={inputClass} value={value.cover || ''} onChange={(e) => onChange({ ...value, cover: e.target.value })} placeholder='https://…' /></label>
     </div>
     {error && <p role='alert' className='text-sm text-red-600 dark:text-red-400'>{error}</p>}
-    <div className='flex justify-end gap-2'><button onClick={onCancel} className={buttonStyles.secondary}>取消</button><button onClick={submit} disabled={busy} className={busy ? buttonStyles.disabled : buttonStyles.success}>{busy ? '保存中…' : editing ? '保存' : '添加'}</button></div>
+    <div className='flex justify-end gap-2'>
+      <ApexButton type='button' tone='surface' size='md' pull={false} onClick={onCancel}>
+        取消
+      </ApexButton>
+      <ApexButton type='button' tone='primary' size='md' pull={false} onClick={submit} disabled={busy}>
+        {busy ? '保存中…' : editing ? '保存' : '添加'}
+      </ApexButton>
+    </div>
   </div>;
 };
 
@@ -19014,7 +19580,23 @@ const WebLiveRow = ({ source, busy, sortMode, position, onToggle, onEdit, onDele
   return <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.65 : 1 }} className='flex items-center gap-2 border-b border-gray-200 px-2 py-3 last:border-0 dark:border-gray-700 sm:px-4'>
     {sortMode && <button ref={setActivatorNodeRef} {...attributes} {...listeners} disabled={busy} aria-label={`拖动排序 ${source.name}`} className='apex-live-drag-handle touch-none rounded p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'><GripVertical className='h-5 w-5' /></button>}
     <div className='min-w-0 flex-1'><div className='flex flex-wrap items-center gap-2'><span className='truncate text-sm font-medium text-gray-900 dark:text-gray-100'>{source.name}</span><span className='text-xs text-gray-500'>{source.disabled ? '已禁用' : '启用中'}</span></div><p className='truncate text-xs text-gray-500 dark:text-gray-400'>{webLivePlatformName(source.platform)}{!isWebLivePlatformEnabled(source.platform) ? '（暂不支持）' : ''} · {source.roomId}</p></div>
-    {sortMode ? <span className='apex-live-sort-position' aria-label={`第 ${position} 项`}>{String(position).padStart(2, '0')}</span> : <div className='flex flex-wrap justify-end gap-1'><button onClick={onToggle} disabled={busy} className={source.disabled ? buttonStyles.roundedSuccess : buttonStyles.roundedWarning}>{source.disabled ? '启用' : '禁用'}</button>{source.from !== 'config' && <><button onClick={onEdit} disabled={busy} className={buttonStyles.roundedPrimary}>编辑</button><button onClick={onDelete} disabled={busy} className={buttonStyles.roundedDanger}>删除</button></>}</div>}
+    {sortMode ? <span className='apex-live-sort-position' aria-label={`第 ${position} 项`}>{String(position).padStart(2, '0')}</span> : (
+      <div className='flex flex-wrap justify-end gap-1.5'>
+        <ApexButton type='button' tone='surface' size='sm' pull={false} onClick={onToggle} disabled={busy} className={`${adminBtnTone.compact} ${source.disabled ? adminBtnTone.success : adminBtnTone.warning}`}>
+          {source.disabled ? '启用' : '禁用'}
+        </ApexButton>
+        {source.from !== 'config' && (
+          <>
+            <ApexButton type='button' tone='surface' size='sm' pull={false} onClick={onEdit} disabled={busy} className={adminBtnTone.compact}>
+              编辑
+            </ApexButton>
+            <ApexButton type='button' tone='surface' size='sm' pull={false} onClick={onDelete} disabled={busy} className={`${adminBtnTone.compact} ${adminBtnTone.danger}`}>
+              删除
+            </ApexButton>
+          </>
+        )}
+      </div>
+    )}
   </li>;
 };
 
@@ -19253,31 +19835,36 @@ const WebLiveConfig = ({
                 </div>
 
                 <div className='flex gap-3 justify-center'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => {
                       setShowDisclaimerModal(false);
                       setCountdown(10);
                     }}
-                    className={buttonStyles.secondary}
                     disabled={isEnabling}
                   >
                     取消
-                  </button>
-                  <button
-                    onClick={handleConfirmEnable}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleConfirmEnable()).catch(() => {});
+                    }}
                     disabled={countdown > 0 || isEnabling}
-                    className={
-                      countdown > 0 || isEnabling
-                        ? buttonStyles.disabled
-                        : buttonStyles.danger
-                    }
+                    className={adminBtnTone.danger}
                   >
                     {isEnabling
                       ? '启用中...'
                       : countdown > 0
                       ? `确认 (${countdown}s)`
                       : '确认启用'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
@@ -19289,15 +19876,16 @@ const WebLiveConfig = ({
           <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
           网络直播列表
         </h4>
-        <button
+        <ApexButton
+          type='button'
+          tone={showAddForm ? 'surface' : 'primary'}
+          size='sm'
+          pull={false}
           onClick={() => setShowAddForm(!showAddForm)}
           disabled={sortMode || savingOrder}
-          className={
-            sortMode || savingOrder ? buttonStyles.disabled : showAddForm ? buttonStyles.secondary : buttonStyles.success
-          }
         >
           {showAddForm ? '取消' : '添加网络直播'}
-        </button>
+        </ApexButton>
       </div>
 
       {showAddForm && <WebLiveForm value={newSource} onChange={setNewSource} onSubmit={handleAdd} onCancel={() => setShowAddForm(false)} busy={isLoading('addWebLive')} editing={false} />}
@@ -19313,8 +19901,21 @@ const WebLiveConfig = ({
         </div>
         {sortMode && <div className='apex-live-sort-actions'>
           <span role='status' className='apex-live-sort-status'>{savingOrder ? '正在保存…' : orderChanged ? '顺序未保存' : '尚未调整顺序'}</span>
-          <button type='button' onClick={handleCancelOrder} disabled={savingOrder} className={buttonStyles.secondary}>取消</button>
-          <button type='button' onClick={handleSaveOrder} disabled={savingOrder || !orderChanged} className={savingOrder || !orderChanged ? buttonStyles.disabled : buttonStyles.success}>{savingOrder ? <><Loader2 className='mr-1.5 inline h-4 w-4 animate-spin' />保存中…</> : '保存排序'}</button>
+          <ApexButton type='button' tone='surface' size='sm' pull={false} onClick={handleCancelOrder} disabled={savingOrder}>
+            取消
+          </ApexButton>
+          <ApexButton
+            type='button'
+            tone='primary'
+            size='sm'
+            pull={false}
+            icon={savingOrder ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : undefined}
+            iconPosition='start'
+            onClick={handleSaveOrder}
+            disabled={savingOrder || !orderChanged}
+          >
+            {savingOrder ? '保存中…' : '保存排序'}
+          </ApexButton>
         </div>}
       </div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={handleSort}>
@@ -19639,18 +20240,26 @@ function AdminPageClient() {
               </h2>
               <p className='text-gray-600 dark:text-gray-400 mb-6'>{error}</p>
               <div className='space-y-3'>
-                <button
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
                   onClick={() => (window.location.href = '/')}
-                  className='w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white rounded-lg font-medium transition-colors'
+                  className='w-full'
                 >
                   返回首页
-                </button>
-                <button
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
                   onClick={() => (window.location.href = '/login')}
-                  className='w-full px-6 py-3 bg-gray-600 hover:bg-gray-700 dark:bg-gray-600 dark:hover:bg-gray-700 text-white rounded-lg font-medium transition-colors'
+                  className='w-full'
                 >
                   重新登录
-                </button>
+                </ApexButton>
               </div>
             </div>
           </div>
@@ -20365,23 +20974,28 @@ function AdminPageClient() {
 
                 {/* 操作按钮 */}
                 <div className='flex justify-end space-x-3'>
-                  <button
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
                     onClick={() => setShowResetConfigModal(false)}
-                    className={`px-6 py-2.5 text-sm font-medium ${buttonStyles.secondary}`}
                   >
                     取消
-                  </button>
-                  <button
-                    onClick={handleConfirmResetConfig}
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleConfirmResetConfig()).catch(() => {});
+                    }}
                     disabled={isLoading('resetConfig')}
-                    className={`px-6 py-2.5 text-sm font-medium ${
-                      isLoading('resetConfig')
-                        ? buttonStyles.disabled
-                        : buttonStyles.danger
-                    }`}
+                    className={adminBtnTone.danger}
                   >
                     {isLoading('resetConfig') ? '重置中...' : '确认重置'}
-                  </button>
+                  </ApexButton>
                 </div>
               </div>
             </div>
