@@ -20225,6 +20225,24 @@ function AdminPageClient() {
     });
   };
 
+  useEffect(() => {
+    if (!mobileActionsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!mobileActionsRef.current?.contains(event.target as Node)) {
+        setMobileActionsOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileActionsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileActionsOpen]);
+
   if (loading) {
     return (
       <PageLayout activePath='/admin' navigationMode='workspace'>
@@ -20606,24 +20624,6 @@ function AdminPageClient() {
     selectSection(hit.key, hit.label);
     closeFinder();
   };
-
-  useEffect(() => {
-    if (!mobileActionsOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!mobileActionsRef.current?.contains(event.target as Node)) {
-        setMobileActionsOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileActionsOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [mobileActionsOpen]);
 
   return (
     <PageLayout activePath='/admin' navigationMode='workspace'>
