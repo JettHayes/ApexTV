@@ -27,6 +27,7 @@ import { getSuwayomiConfig, loginWithSimpleAuth, SuwayomiClient } from '@/lib/su
 import { SearchResult } from '@/lib/types';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 const MAX_INLINE_MANGA_COVERS = 3;
 const MAX_INLINE_MANGA_COVER_BYTES = 350 * 1024;
 const TARGET_INLINE_MANGA_COVER_WIDTH = 480;
@@ -160,7 +161,25 @@ export async function GET(
   console.log(request.url);
 
   const cronPassword = process.env.CRON_PASSWORD || 'mtvpls';
-  if (params.password !== cronPassword) {
+  const vercelCronSecret = process.env.CRON_SECRET?.trim();
+  const authHeader = request.headers.get('authorization');
+  const authorizedByVercelSecret =
+    Boolean(vercelCronSecret) && authHeader === `Bearer ${vercelCronSecret}`;
+
+  if (vercelCronSecret) {
+    if (!authorizedByVercelSecret && params.password !== cronPassword) {
+      return NextResponse.json(
+        { success: false, message: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+    if (params.password === 'mtvpls' && !process.env.CRON_PASSWORD && !authorizedByVercelSecret) {
+      return NextResponse.json(
+        { success: false, message: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+  } else if (params.password !== cronPassword) {
     return NextResponse.json(
       { success: false, message: 'Unauthorized' },
       { status: 401 }
