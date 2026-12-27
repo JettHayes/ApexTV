@@ -669,7 +669,9 @@ function HomeClient() {
                     iconPosition='end'
                   >
                     <Link href='/douban?type=anime'>
-                      <span className='hidden sm:inline'>查看</span>更多
+                      <span>
+                        <span className='hidden sm:inline'>查看</span>更多
+                      </span>
                     </Link>
                   </ApexButton>
                 </div>
@@ -1063,22 +1065,33 @@ function HomeClient() {
                       prefetch={false}
                       className='f1-editorial-mini'
                     >
-                      <div className='f1-editorial-mini-thumb'>
-                        <ProxyImage
-                          originalSrc={item.poster}
-                          alt={item.title}
-                          loading='lazy'
-                        />
+                      <ProxyImage
+                        originalSrc={item.poster}
+                        alt={item.title}
+                        className='f1-editorial-mini-bg'
+                        loading='lazy'
+                      />
+                      <div className='f1-editorial-mini-scrim' aria-hidden='true' />
+                      <div className='f1-editorial-mini-top'>
+                        <span className='f1-editorial-mini-tag'>{badge}</span>
+                        {Number(item.rate) > 0 && (
+                          <span className='f1-editorial-mini-rate'>
+                            <Star size={11} className='fill-current' aria-hidden='true' />
+                            <span>{item.rate}</span>
+                          </span>
+                        )}
                       </div>
                       <div className='f1-editorial-mini-copy'>
-                        <span className='f1-editorial-mini-tag'>
-                          {badge}
-                          {Number(item.rate) > 0 ? ` · ★ ${item.rate}` : ''}
-                        </span>
-                        <h4>{item.title}</h4>
-                        <span className='f1-editorial-mini-meta'>
-                          {item.year || (kind === 'movie' ? '热门电影' : '热门剧集')}
-                        </span>
+                        <h4 title={item.title}>{item.title}</h4>
+                        <div className='f1-editorial-mini-foot'>
+                          <span className='f1-editorial-mini-meta'>
+                            {item.year || (kind === 'movie' ? '热门电影' : '热门剧集')}
+                          </span>
+                          <span className='f1-editorial-mini-go' aria-hidden='true'>
+                            <Play size={10} className='fill-current' />
+                            <span>播放</span>
+                          </span>
+                        </div>
                       </div>
                     </Link>
                   ))}

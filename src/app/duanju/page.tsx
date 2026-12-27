@@ -790,22 +790,25 @@ function DuanjuPageClient() {
 
       {/* 置顶（返回顶部）悬浮按钮 */}
       <div
-        className={`f1-duanju-back-top fixed bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+16px)] md:bottom-6 right-4 md:right-6 z-[500] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
+        className={`f1-duanju-back-top fixed bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+28px)] md:bottom-6 right-3.5 md:right-6 z-[75] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
           showBackToTop
             ? 'opacity-100 translate-y-0 pointer-events-auto'
-            : 'opacity-0 translate-y-3 pointer-events-none'
+            : 'opacity-0 translate-y-2.5 pointer-events-none'
         }`}
       >
         <ApexButton
           type='button'
-          tone='primary'
+          tone='surface'
           iconOnly
-          size='lg'
+          size='md'
+          pull={false}
+          touchExpand
           onClick={scrollToTop}
           tabIndex={showBackToTop ? 0 : -1}
           aria-hidden={!showBackToTop}
           className='group'
           aria-label='返回顶部'
+          title='返回顶部'
           icon={
             <ChevronUp
               aria-hidden='true'

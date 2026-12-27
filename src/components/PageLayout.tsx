@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { useScrolledPast } from '@/hooks/useScrolledPast';
 
 import { recordNavigation } from './BackButton';
+import BackToTopButton from './BackToTopButton';
 import ChannelToolbar from './ChannelToolbar';
 import MobileBottomNav from './MobileBottomNav';
 import MobileHeader from './MobileHeader';
@@ -136,6 +137,9 @@ const PageLayout = ({ children, activePath = '/', hideNavigation = false, naviga
             </main>
           </div>
         </div>
+
+        {/* 全站右下角液态返回顶部按钮 */}
+        {!hideNavigation && <BackToTopButton />}
 
         {/* 移动端底部导航 */}
         {!hideNavigation && navigationMode === 'default' && (
