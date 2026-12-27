@@ -1083,7 +1083,7 @@
   box-shadow: 0 0 0 3px rgb(var(--apex-accent-rgb) / 0.14);
 }
 
-html[data-moontvplus] .f1-ai-input-shell textarea,
+html[data-apextv] .f1-ai-input-shell textarea,
 .f1-ai-input-shell textarea {
   width: 100%;
   min-height: 44px;
@@ -1105,7 +1105,7 @@ html[data-moontvplus] .f1-ai-input-shell textarea,
   color: var(--ptv-muted);
 }
 
-html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
+html[data-apextv] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
 .f1-ai-input-shell textarea:is(:focus, :focus-visible) {
   outline: none;
   box-shadow: none;
@@ -1328,7 +1328,7 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
     touch-action: manipulation;
   }
   .f1-ai-history-delete { opacity: 1; }
-  html[data-moontvplus] .f1-ai-reference .f1-ai-input-shell textarea { font-size: 16px; }
+  html[data-apextv] .f1-ai-reference .f1-ai-input-shell textarea { font-size: 16px; }
 }
 @container ai-panel (max-width: 460px) {
   .f1-ai-brand-badge, .f1-ai-header p, .f1-ai-shortcut-hint { display: none; }
@@ -1351,7 +1351,7 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
   }
   .f1-ai-suggestions-body { max-height: 22cqh; overflow-y: auto; }
   .f1-ai-input-bar { padding-block: 2px; }
-  html[data-moontvplus] .f1-ai-input-shell textarea { max-height: max(44px, 18cqh); }
+  html[data-apextv] .f1-ai-input-shell textarea { max-height: max(44px, 18cqh); }
   .f1-ai-conversation { padding-block: 8px; }
 }
 @container ai-panel (max-height: 380px) {
@@ -1363,7 +1363,7 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
   .f1-ai-input-shell .f1-ai-suggest-toggle { flex: none; padding-inline: 6px; justify-content: center; }
   .f1-ai-suggest-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .f1-ai-input-shell .f1-ai-input-bar { padding: 2px; }
-  html[data-moontvplus] .f1-ai-input-shell textarea { min-width: 0; }
+  html[data-apextv] .f1-ai-input-shell textarea { min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

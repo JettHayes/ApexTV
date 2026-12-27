@@ -14,7 +14,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <html lang='zh-CN' data-moontvplus='' data-global-error='true'>
+    <html lang='zh-CN' data-apextv='' data-global-error='true'>
       <body>
         <ErrorRecoveryView
           error={error}

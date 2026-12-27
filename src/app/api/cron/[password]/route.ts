@@ -160,7 +160,7 @@ export async function GET(
   const params = await context.params;
   console.log(request.url);
 
-  const cronPassword = process.env.CRON_PASSWORD || 'mtvpls';
+  const cronPassword = process.env.CRON_PASSWORD || 'apextv';
   const vercelCronSecret = process.env.CRON_SECRET?.trim();
   const authHeader = request.headers.get('authorization');
   const authorizedByVercelSecret =
@@ -173,7 +173,7 @@ export async function GET(
         { status: 401 }
       );
     }
-    if (params.password === 'mtvpls' && !process.env.CRON_PASSWORD && !authorizedByVercelSecret) {
+    if (params.password === 'apextv' && !process.env.CRON_PASSWORD && !authorizedByVercelSecret) {
       return NextResponse.json(
         { success: false, message: 'Unauthorized' },
         { status: 401 }

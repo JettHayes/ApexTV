@@ -21,11 +21,11 @@ type QrLoginStorageAdapter = {
 };
 type QrLoginStorage = { adapter?: QrLoginStorageAdapter };
 
-type GlobalWithQr = typeof globalThis & { __moonTvQrLoginStore?: Map<string, QrLoginSession> };
+type GlobalWithQr = typeof globalThis & { __apexTvQrLoginStore?: Map<string, QrLoginSession> };
 
 const g = globalThis as GlobalWithQr;
-export const qrLoginStore = g.__moonTvQrLoginStore || new Map<string, QrLoginSession>();
-g.__moonTvQrLoginStore = qrLoginStore;
+export const qrLoginStore = g.__apexTvQrLoginStore || new Map<string, QrLoginSession>();
+g.__apexTvQrLoginStore = qrLoginStore;
 
 const QR_LOGIN_HASH_KEY = 'qr_login_sessions';
 const VALID_STORE_MODES = new Set<QrLoginStoreMode>(['auto', 'memory', 'hybrid', 'shared']);

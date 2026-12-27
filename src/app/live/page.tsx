@@ -1501,7 +1501,7 @@ function LivePageClient() {
 
     // 和实际播放链路保持一致：full 测代理后的分片，m3u8-only 测直连分片。
     if (isM3u || !isProgressive) {
-      return `/api/proxy/m3u8?url=${encodeURIComponent(rawUrl)}&moontv-source=${encodeURIComponent(source?.key || '')}${proxyMode === 'm3u8-only' ? '&allowCORS=true' : ''}`;
+      return `/api/proxy/m3u8?url=${encodeURIComponent(rawUrl)}&apextv-source=${encodeURIComponent(source?.key || '')}${proxyMode === 'm3u8-only' ? '&allowCORS=true' : ''}`;
     }
 
     return rawUrl;
@@ -2033,7 +2033,7 @@ function LivePageClient() {
                 // 全量代理：添加 source 参数
                 try {
                   const url = new URL(context.url);
-                  url.searchParams.set('moontv-source', currentSourceRef.current?.key || '');
+                  url.searchParams.set('apextv-source', currentSourceRef.current?.key || '');
                   context.url = url.toString();
                 } catch (error) {
                   // ignore
@@ -2042,7 +2042,7 @@ function LivePageClient() {
                 // 仅代理m3u8模式：添加 source 参数和 allowCORS 参数
                 try {
                   const url = new URL(context.url);
-                  url.searchParams.set('moontv-source', currentSourceRef.current?.key || '');
+                  url.searchParams.set('apextv-source', currentSourceRef.current?.key || '');
                   url.searchParams.set('allowCORS', 'true');
                   context.url = url.toString();
                 } catch (error) {
@@ -2058,7 +2058,7 @@ function LivePageClient() {
                 // 全量代理：添加 source 参数
                 try {
                   const url = new URL(context.url);
-                  url.searchParams.set('moontv-source', currentSourceRef.current?.key || '');
+                  url.searchParams.set('apextv-source', currentSourceRef.current?.key || '');
                   context.url = url.toString();
                 } catch (error) {
                   // ignore
@@ -2179,7 +2179,7 @@ function LivePageClient() {
       } else {
         // 全量代理或仅代理m3u8：通过服务器预检查
         try {
-          const precheckUrl = `/api/live/precheck?url=${encodeURIComponent(videoUrl)}&moontv-source=${currentSourceRef.current?.key || ''}`;
+          const precheckUrl = `/api/live/precheck?url=${encodeURIComponent(videoUrl)}&apextv-source=${currentSourceRef.current?.key || ''}`;
           const precheckResponse = await fetch(precheckUrl);
           const precheckResult = await readJsonResponse<any>(precheckResponse, '检查直播线路');
           if (precheckResult?.success && precheckResult?.type) {
@@ -2215,7 +2215,7 @@ function LivePageClient() {
           targetUrl = videoUrl;
         } else {
           // 全量代理或仅代理m3u8：使用代理 URL
-          targetUrl = `/api/proxy/m3u8?url=${encodeURIComponent(videoUrl)}&moontv-source=${currentSourceRef.current?.key || ''}`;
+          targetUrl = `/api/proxy/m3u8?url=${encodeURIComponent(videoUrl)}&apextv-source=${currentSourceRef.current?.key || ''}`;
         }
       }
 

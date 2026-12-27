@@ -175,7 +175,7 @@
   .apex-segmented button:not([aria-pressed='true']):hover { background-color: var(--glass-hover-row); color: var(--ptv-text); }
 }
 @media (min-width: 768px) {
-  html[data-moontvplus] { --ptv-page-top: 28px; }
+  html[data-apextv] { --ptv-page-top: 28px; }
   .ptv-page .ptv-search-page { padding-top: var(--ptv-page-top); }
   .ptv-page :is(.ptv-library-page,.ptv-more,.ptv-more-page) { padding-top: var(--ptv-page-top); }
   .ptv-page .ptv-live-page { max-width: var(--ptv-max); padding-top: var(--ptv-page-top); }
@@ -200,7 +200,7 @@
   }
 }
 @media (max-width: 767px) {
-  html[data-moontvplus] { --ptv-page-top: 24px; --ptv-gutter: 16px; }
+  html[data-apextv] { --ptv-page-top: 24px; --ptv-gutter: 16px; }
   .apex-segmented button { min-height: 44px; }
   .apex-reading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
   .apex-page-heading { margin-bottom: 22px; }

@@ -1,5 +1,5 @@
 /* Shared interface primitives; palette and materials live in theme-palette.css. */
-html[data-moontvplus] {
+html[data-apextv] {
   --f1-header-height: 64px;
   --f1-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
   --f1-display: var(--f1-sans);
@@ -10,7 +10,7 @@ html[data-moontvplus] {
   --f1-enter: var(--f1-dur-enter, 220ms);
 }
 
-html[data-moontvplus] body {
+html[data-apextv] body {
   font-family: var(--f1-sans);
   font-feature-settings: 'ss01', 'cv01';
   -webkit-font-smoothing: antialiased;
@@ -22,7 +22,7 @@ html[data-moontvplus] body {
 }
 
 /* Real DOM ambient light field (not ::before) so Liquid Glass WebGL2 backdrop painter can refract it. */
-html[data-moontvplus] .f1-ambient-canvas {
+html[data-apextv] .f1-ambient-canvas {
   position: fixed;
   inset: 0;
   z-index: -2;
@@ -31,7 +31,7 @@ html[data-moontvplus] .f1-ambient-canvas {
 }
 
 /* Subtle static anti-banding micro-grain over the fixed light field (single cached 128px tile) */
-html[data-moontvplus] body::after {
+html[data-apextv] body::after {
   content: '';
   position: fixed;
   inset: 0;
@@ -43,16 +43,16 @@ html[data-moontvplus] body::after {
   background-size: 128px 128px;
 }
 
-html[data-moontvplus] :where(button, a, input, select, textarea) {
+html[data-apextv] :where(button, a, input, select, textarea) {
   -webkit-tap-highlight-color: transparent;
 }
 
-html[data-moontvplus] :where(button, a, [tabindex]):focus-visible {
+html[data-apextv] :where(button, a, [tabindex]):focus-visible {
   outline: 2px solid var(--ptv-accent);
   outline-offset: 3px;
 }
 
-html[data-moontvplus] :where(button):disabled {
+html[data-apextv] :where(button):disabled {
   cursor: not-allowed;
 }
 
@@ -90,11 +90,11 @@ html[data-moontvplus] :where(button):disabled {
 }
 
 /* 遮罩只负责变暗。自带布局的面板可单独使用材质，不继承对话框的尺寸和文本样式。 */
-html[data-moontvplus] .ptv-modal-scrim {
+html[data-apextv] .ptv-modal-scrim {
   background-color: var(--glass-modal-scrim);
 }
 
-html[data-moontvplus] :is(.ptv-dialog, .ptv-modal-surface) {
+html[data-apextv] :is(.ptv-dialog, .ptv-modal-surface) {
   background-color: var(--glass-modal-bg);
   background-image: var(--glass-local-glow);
   border-color: var(--glass-border-strong);
@@ -119,7 +119,7 @@ html[data-moontvplus] :is(.ptv-dialog, .ptv-modal-surface) {
 }
 
 /* 悬浮菜单和底栏保留较高透光度。本地设置在组件内定义模态材质。 */
-html[data-moontvplus] :is(
+html[data-apextv] :is(
   .ptv-popover,
   .ptv-menu,
   .f1-site-menu,
@@ -135,17 +135,17 @@ html[data-moontvplus] :is(
   box-shadow: var(--glass-shadow-l1);
 }
 
-html[data-moontvplus] .ptv-brand-mark {
+html[data-apextv] .ptv-brand-mark {
   background: var(--ptv-accent);
   -webkit-mask: url('/logo.svg') center / contain no-repeat;
   mask: url('/logo.svg') center / contain no-repeat;
 }
-html[data-moontvplus] .ptv-brand-mark > img { opacity: 0; }
-html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='false'] .ptv-brand-mark { background: var(--ptv-media-accent); }
+html[data-apextv] .ptv-brand-mark > img { opacity: 0; }
+html[data-apextv] .f1-site-header[data-over-hero='true'][data-scrolled='false'] .ptv-brand-mark { background: var(--ptv-media-accent); }
 .f1-auth-signature { display: none; }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html[data-moontvplus] :is(
+  html[data-apextv] :is(
     .ptv-dialog,
     .ptv-modal-surface,
     .ptv-popover,
@@ -644,7 +644,7 @@ html.dark .ptv-mobile-nav .ptv-mobile-nav-link--active {
 }
 
 @media (max-width: 767px) and (orientation: landscape) and (max-height: 500px) {
-  html[data-moontvplus] {
+  html[data-apextv] {
     --apex-nav-mobile: 48px;
   }
 
@@ -750,7 +750,7 @@ html.dark .ptv-mobile-nav .ptv-mobile-nav-link--active {
     box-shadow: var(--f1-shadow-xs);
   }
 
-  html[data-moontvplus].dark .apex-btn-surface {
+  html[data-apextv].dark .apex-btn-surface {
     background-color: var(--ptv-surface);
     color: var(--ptv-text);
     border-color: var(--glass-border-strong);
@@ -945,7 +945,7 @@ html.dark .ptv-mobile-nav .ptv-mobile-nav-link--active {
 }
 
 @media (min-width: 768px) {
-  html[data-moontvplus] {
+  html[data-apextv] {
     --ptv-page-top: 24px;
   }
 
@@ -995,7 +995,7 @@ html.dark .ptv-mobile-nav .ptv-mobile-nav-link--active {
 }
 
 @media (max-width: 767px) {
-  html[data-moontvplus] {
+  html[data-apextv] {
     --ptv-page-top: 20px;
     --ptv-gutter: 16px;
     --f1-radius-lg: 14px;
@@ -1050,7 +1050,7 @@ html.dark .ptv-mobile-nav .ptv-mobile-nav-link--active {
   pointer-events: none;
 }
 
-html[data-moontvplus] .apex-admin-navigation-mobile select {
+html[data-apextv] .apex-admin-navigation-mobile select {
   appearance: none;
   -webkit-appearance: none;
   padding-inline: 38px 36px;
@@ -1058,17 +1058,17 @@ html[data-moontvplus] .apex-admin-navigation-mobile select {
 }
 
 @media (max-width: 767px) {
-  html[data-moontvplus] .apex-admin-page {
+  html[data-apextv] .apex-admin-page {
     padding-top: 12px;
     padding-bottom: calc(28px + env(safe-area-inset-bottom));
     --admin-action-size: 36px;
   }
 
-  html[data-moontvplus] .apex-admin-overlay {
+  html[data-apextv] .apex-admin-overlay {
     --admin-action-size: 36px;
   }
 
-  html[data-moontvplus] .apex-admin-header {
+  html[data-apextv] .apex-admin-header {
     flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
@@ -1077,37 +1077,37 @@ html[data-moontvplus] .apex-admin-navigation-mobile select {
     padding-bottom: 12px;
   }
 
-  html[data-moontvplus] .apex-admin-title-row {
+  html[data-apextv] .apex-admin-title-row {
     gap: 8px;
   }
 
-  html[data-moontvplus] .apex-admin-title {
+  html[data-apextv] .apex-admin-title {
     font-size: 19px;
   }
 
-  html[data-moontvplus] .apex-admin-role {
+  html[data-apextv] .apex-admin-role {
     padding: 2px 8px;
     font-size: 11px;
   }
 
-  html[data-moontvplus] .apex-admin-maintenance {
+  html[data-apextv] .apex-admin-maintenance {
     width: auto;
     flex: none;
     justify-content: flex-end;
   }
 
-  html[data-moontvplus] .apex-admin-maintenance-desktop {
+  html[data-apextv] .apex-admin-maintenance-desktop {
     display: none;
   }
 
-  html[data-moontvplus] .apex-admin-maintenance-mobile {
+  html[data-apextv] .apex-admin-maintenance-mobile {
     display: flex;
     position: relative;
     align-items: center;
     gap: 8px;
   }
 
-  html[data-moontvplus] .apex-admin-maintenance-mobile .apex-btn {
+  html[data-apextv] .apex-admin-maintenance-mobile .apex-btn {
     min-width: 36px;
     min-height: 36px;
   }
@@ -1156,21 +1156,21 @@ html[data-moontvplus] .apex-admin-navigation-mobile select {
     opacity: 0.5;
   }
 
-  html[data-moontvplus] .apex-admin-workspace {
+  html[data-apextv] .apex-admin-workspace {
     gap: 14px;
     margin-top: 14px;
   }
 
-  html[data-moontvplus] .apex-admin-navigation {
+  html[data-apextv] .apex-admin-navigation {
     padding: 6px 8px;
     border-radius: 12px;
   }
 
-  html[data-moontvplus] .apex-admin-navigation-mobile {
+  html[data-apextv] .apex-admin-navigation-mobile {
     display: block;
   }
 
-  html[data-moontvplus] .apex-admin-mobile-select-label {
+  html[data-apextv] .apex-admin-mobile-select-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1182,7 +1182,7 @@ html[data-moontvplus] .apex-admin-navigation-mobile select {
     border: 0;
   }
 
-  html[data-moontvplus] .apex-admin-navigation-mobile select {
+  html[data-apextv] .apex-admin-navigation-mobile select {
     min-height: 40px;
     height: 40px;
     padding-block: 6px;
@@ -1192,86 +1192,86 @@ html[data-moontvplus] .apex-admin-navigation-mobile select {
     line-height: 1.25;
   }
 
-  html[data-moontvplus] .apex-admin-section {
+  html[data-apextv] .apex-admin-section {
     border-radius: 14px;
   }
 
-  html[data-moontvplus] .apex-admin-section-heading {
+  html[data-apextv] .apex-admin-section-heading {
     gap: 10px;
     padding: 14px 16px;
   }
 
-  html[data-moontvplus] .apex-admin-section-icon {
+  html[data-apextv] .apex-admin-section-icon {
     width: 34px;
     height: 34px;
     border-radius: 9px;
   }
 
-  html[data-moontvplus] .apex-admin-section-icon > svg {
+  html[data-apextv] .apex-admin-section-icon > svg {
     width: 16px;
     height: 16px;
   }
 
-  html[data-moontvplus] .apex-admin-section-category {
+  html[data-apextv] .apex-admin-section-category {
     margin-bottom: 2px;
     font-size: 11px;
   }
 
-  html[data-moontvplus] .apex-admin-section-heading h2 {
+  html[data-apextv] .apex-admin-section-heading h2 {
     font-size: 17px;
     line-height: 1.3;
   }
 
-  html[data-moontvplus] .apex-admin-content {
+  html[data-apextv] .apex-admin-content {
     padding: 16px 14px;
   }
 
-  html[data-moontvplus] .apex-admin-config-group {
+  html[data-apextv] .apex-admin-config-group {
     padding: 15px 14px;
     border-radius: 12px;
   }
 
-  html[data-moontvplus] .apex-admin-config-group + .apex-admin-config-group {
+  html[data-apextv] .apex-admin-config-group + .apex-admin-config-group {
     margin-top: 16px;
   }
 
-  html[data-moontvplus] .apex-admin-group-title {
+  html[data-apextv] .apex-admin-group-title {
     padding-bottom: 10px;
     margin-bottom: 14px;
     font-size: 13.5px;
   }
 
-  html[data-moontvplus] .apex-admin-field-row + .apex-admin-field-row {
+  html[data-apextv] .apex-admin-field-row + .apex-admin-field-row {
     margin-top: 16px;
   }
 
-  html[data-moontvplus] .apex-admin-field-row > label.block {
+  html[data-apextv] .apex-admin-field-row > label.block {
     margin-bottom: 6px;
     font-size: 13px;
     font-weight: 550;
   }
 
-  html[data-moontvplus] .apex-admin-content .flex.items-center.justify-between {
+  html[data-apextv] .apex-admin-content .flex.items-center.justify-between {
     gap: 14px;
   }
 
-  html[data-moontvplus] .apex-admin-content .flex.items-center.justify-between p {
+  html[data-apextv] .apex-admin-content .flex.items-center.justify-between p {
     margin-top: 3px;
     font-size: 12px;
     line-height: 1.5;
   }
 
-  html[data-moontvplus] .apex-admin-content :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select),
-  html[data-moontvplus] .apex-admin-content .apex-admin-proxy-select select {
+  html[data-apextv] .apex-admin-content :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select),
+  html[data-apextv] .apex-admin-content .apex-admin-proxy-select select {
     min-height: 40px;
     padding-block: 8px;
     border-radius: 9px;
   }
 
-  html[data-moontvplus] :is(.apex-admin-content, .apex-admin-overlay) button.apex-admin-button,
-  html[data-moontvplus] :is(.apex-admin-content, .apex-admin-overlay) button:not([data-glass-host], .apex-btn):is(.px-2, .px-3, .px-4, .px-6):not([role='switch']),
-  html[data-moontvplus] .apex-admin-page .apex-btn:not(table .apex-btn):not(.apex-btn-icon),
-  html[data-moontvplus] .apex-admin-overlay .apex-btn:not(table .apex-btn):not(.apex-btn-icon) {
+  html[data-apextv] :is(.apex-admin-content, .apex-admin-overlay) button.apex-admin-button,
+  html[data-apextv] :is(.apex-admin-content, .apex-admin-overlay) button:not([data-glass-host], .apex-btn):is(.px-2, .px-3, .px-4, .px-6):not([role='switch']),
+  html[data-apextv] .apex-admin-page .apex-btn:not(table .apex-btn):not(.apex-btn-icon),
+  html[data-apextv] .apex-admin-overlay .apex-btn:not(table .apex-btn):not(.apex-btn-icon) {
     position: relative;
     min-height: 36px;
     padding-block: 6px;
@@ -1280,124 +1280,124 @@ html[data-moontvplus] .apex-admin-navigation-mobile select {
     font-size: 13px;
   }
 
-  html[data-moontvplus] :is(.apex-admin-content, .apex-admin-overlay) button.apex-admin-button--compact {
+  html[data-apextv] :is(.apex-admin-content, .apex-admin-overlay) button.apex-admin-button--compact {
     min-height: 34px;
     padding: 5px 10px;
     font-size: 12px;
     border-radius: 8px;
   }
 
-  html[data-moontvplus] :is(.apex-admin-content, .apex-admin-overlay) button.apex-admin-button::after,
-  html[data-moontvplus] .apex-admin-page .apex-btn:not(table .apex-btn)::after,
-  html[data-moontvplus] .apex-admin-overlay .apex-btn:not(table .apex-btn)::after {
+  html[data-apextv] :is(.apex-admin-content, .apex-admin-overlay) button.apex-admin-button::after,
+  html[data-apextv] .apex-admin-page .apex-btn:not(table .apex-btn)::after,
+  html[data-apextv] .apex-admin-overlay .apex-btn:not(table .apex-btn)::after {
     content: '';
     position: absolute;
     inset: -4px -2px;
     border-radius: inherit;
   }
 
-  html[data-moontvplus] .apex-admin-content button:not([data-glass-host], .apex-btn):is([title='删除'], [aria-label='删除']) {
+  html[data-apextv] .apex-admin-content button:not([data-glass-host], .apex-btn):is([title='删除'], [aria-label='删除']) {
     position: relative;
     min-width: 36px;
     min-height: 36px;
   }
 
-  html[data-moontvplus] .apex-admin-content button:not([data-glass-host], .apex-btn):is([title='删除'], [aria-label='删除'])::after {
+  html[data-apextv] .apex-admin-content button:not([data-glass-host], .apex-btn):is([title='删除'], [aria-label='删除'])::after {
     content: '';
     position: absolute;
     inset: -4px;
     border-radius: inherit;
   }
 
-  html[data-moontvplus] .apex-admin-action-bar {
+  html[data-apextv] .apex-admin-action-bar {
     gap: 8px 10px;
   }
 
-  html[data-moontvplus] .apex-admin-toolbar {
+  html[data-apextv] .apex-admin-toolbar {
     gap: 10px;
   }
 
-  html[data-moontvplus] .apex-admin-advisory {
+  html[data-apextv] .apex-admin-advisory {
     padding: 10px 12px;
     margin-bottom: 12px;
     border-radius: 10px;
   }
 
-  html[data-moontvplus] .apex-admin-feedback .apex-admin-feedback-actions {
+  html[data-apextv] .apex-admin-feedback .apex-admin-feedback-actions {
     gap: 10px;
     margin-top: 20px;
   }
 }
 
 @media (max-width: 390px) {
-  html[data-moontvplus] .apex-admin-version-badge {
+  html[data-apextv] .apex-admin-version-badge {
     display: none;
   }
 
   /* Ensure 300px Turnstile and auth fields fit comfortably on 360px phones */
-  html[data-moontvplus] .ptv-auth.f1-auth-split {
+  html[data-apextv] .ptv-auth.f1-auth-split {
     padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
   }
 
-  html[data-moontvplus] .ptv-auth.f1-auth-split .ptv-auth-panel {
+  html[data-apextv] .ptv-auth.f1-auth-split .ptv-auth-panel {
     padding: 18px 16px;
   }
 }
 
 /* Tablet & touch devices: ensure proxy selects and admin inputs never trigger iOS <16px zoom */
 @media (max-width: 1199px), (pointer: coarse), (hover: none) {
-  html[data-moontvplus] .apex-admin-content .apex-admin-proxy-select {
+  html[data-apextv] .apex-admin-content .apex-admin-proxy-select {
     max-width: 100%;
   }
 
-  html[data-moontvplus] .apex-admin-content .apex-admin-proxy-select select {
+  html[data-apextv] .apex-admin-content .apex-admin-proxy-select select {
     min-height: 44px;
     font-size: 16px;
   }
 }
 
 @media (max-width: 767px) {
-  html[data-moontvplus] .apex-admin-content .apex-admin-proxy-select select {
+  html[data-apextv] .apex-admin-content .apex-admin-proxy-select select {
     min-height: 40px;
   }
 }
 
 /* Short-landscape resilience for admin overlays, auth cards, and QR login (desktop tall screens untouched) */
 @media (max-width: 1023px), (max-height: 560px) {
-  html[data-moontvplus] .f1-qr-login {
+  html[data-apextv] .f1-qr-login {
     padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
 }
 
 @media (max-width: 1023px) and (max-height: 540px) {
-  html[data-moontvplus] .ptv-auth.f1-auth-split .f1-auth-tabs {
+  html[data-apextv] .ptv-auth.f1-auth-split .f1-auth-tabs {
     margin-bottom: 14px;
   }
 
-  html[data-moontvplus] .ptv-auth.f1-auth-split .f1-auth-mobile-lockup {
+  html[data-apextv] .ptv-auth.f1-auth-split .f1-auth-mobile-lockup {
     margin-bottom: 8px;
   }
 
-  html[data-moontvplus] .ptv-auth.f1-auth-split .ptv-login-brand {
+  html[data-apextv] .ptv-auth.f1-auth-split .ptv-login-brand {
     margin-bottom: 14px;
   }
 
-  html[data-moontvplus] .ptv-auth.f1-auth-split .ptv-login-version {
+  html[data-apextv] .ptv-auth.f1-auth-split .ptv-login-version {
     margin-top: 14px;
     padding-top: 12px;
   }
 }
 
 @media (max-height: 560px) {
-  html[data-moontvplus] .apex-admin-overlay {
+  html[data-apextv] .apex-admin-overlay {
     padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
 
-  html[data-moontvplus] .apex-admin-overlay :is(.apex-admin-dialog-shell, .apex-admin-feedback) {
+  html[data-apextv] .apex-admin-overlay :is(.apex-admin-dialog-shell, .apex-admin-feedback) {
     max-height: calc(100dvh - max(16px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 12px));
   }
 
-  html[data-moontvplus] .apex-admin-overlay .apex-admin-dialog-shell > .shrink-0 {
+  html[data-apextv] .apex-admin-overlay .apex-admin-dialog-shell > .shrink-0 {
     padding-block: 10px;
   }
 }

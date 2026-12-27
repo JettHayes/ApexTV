@@ -235,7 +235,7 @@ function TVLivePlayClient() {
   const precheckChannel = async (next: LiveChannel) => {
     if (!source) return;
     try {
-      await fetch(`/api/live/precheck?url=${encodeURIComponent(next.url)}&moontv-source=${encodeURIComponent(source.key)}`, { cache: 'no-store' });
+      await fetch(`/api/live/precheck?url=${encodeURIComponent(next.url)}&apextv-source=${encodeURIComponent(source.key)}`, { cache: 'no-store' });
     } catch {
       // 预检查失败不阻止切台，播放器错误层会给出重试/换台。
     }

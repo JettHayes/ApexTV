@@ -274,7 +274,7 @@ const PiPLyricsContent = ({
 
 // 复制样式表到 PiP 窗口
 const copyStylesToPiPWindow = (pipWin: Window) => {
-  pipWin.document.documentElement.setAttribute('data-moontvplus', '');
+  pipWin.document.documentElement.setAttribute('data-apextv', '');
   pipWin.document.documentElement.className = document.documentElement.className;
   const styleSheets = Array.from(document.styleSheets);
   styleSheets.forEach((styleSheet) => {

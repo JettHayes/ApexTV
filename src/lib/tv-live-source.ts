@@ -20,7 +20,7 @@ export async function resolveLiveUrl(rawUrl: string, source?: LiveSource | null,
       type: 'm3u8',
       url: proxyMode === 'direct'
         ? rawUrl
-        : `/api/proxy/m3u8?url=${encodeURIComponent(rawUrl)}&moontv-source=${encodeURIComponent(source?.key || '')}${proxyMode === 'm3u8-only' ? '&allowCORS=true' : ''}`,
+        : `/api/proxy/m3u8?url=${encodeURIComponent(rawUrl)}&apextv-source=${encodeURIComponent(source?.key || '')}${proxyMode === 'm3u8-only' ? '&allowCORS=true' : ''}`,
     };
   }
   if (sourceType === 'flv') return { type: 'flv', url: rawUrl };
@@ -29,7 +29,7 @@ export async function resolveLiveUrl(rawUrl: string, source?: LiveSource | null,
   if (!source?.key) throw new Error('未知直播流格式');
 
   const precheckRes = await fetch(
-    `/api/live/precheck?url=${encodeURIComponent(rawUrl)}&moontv-source=${encodeURIComponent(source.key)}`,
+    `/api/live/precheck?url=${encodeURIComponent(rawUrl)}&apextv-source=${encodeURIComponent(source.key)}`,
     { cache: 'no-store', signal }
   );
   if (!precheckRes.ok) throw new Error('不支持的直播流格式');
@@ -42,7 +42,7 @@ export async function resolveLiveUrl(rawUrl: string, source?: LiveSource | null,
       type: 'm3u8',
       url: proxyMode === 'direct'
         ? rawUrl
-        : `/api/proxy/m3u8?url=${encodeURIComponent(rawUrl)}&moontv-source=${encodeURIComponent(source.key)}${proxyMode === 'm3u8-only' ? '&allowCORS=true' : ''}`,
+        : `/api/proxy/m3u8?url=${encodeURIComponent(rawUrl)}&apextv-source=${encodeURIComponent(source.key)}${proxyMode === 'm3u8-only' ? '&allowCORS=true' : ''}`,
     };
   }
 

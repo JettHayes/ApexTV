@@ -7440,11 +7440,11 @@ const EmbyConfigComponent = ({
                       embyAuthorizationHeader: e.target.value,
                     })
                   }
-                  placeholder='留空使用默认 moontvplus 认证头'
+                  placeholder='留空使用默认 apextv 认证头'
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-apex-accent focus:border-apex-accent dark:bg-gray-700 dark:text-white text-sm"
                 />
                 <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-                  仅用于账号认证登录请求，示例：MediaBrowser Client=&quot;moontvplus&quot;, Device=&quot;Web&quot;, DeviceId=&quot;moontvplus-web&quot;, Version=&quot;1.0.0&quot;
+                  仅用于账号认证登录请求，示例：MediaBrowser Client=&quot;apextv&quot;, Device=&quot;Web&quot;, DeviceId=&quot;apextv-web&quot;, Version=&quot;1.0.0&quot;
                 </p>
               </div>
             </div>
@@ -11200,7 +11200,7 @@ const ConfigFileComponent = ({
 const APEX_THEME_CSS_TEMPLATE = `/* Apex TV 主题变量模板（默认全部注释，取消需要修改的行即可生效） */
 
 /* 浅色模式（Apple 光感留白） */
-html[data-moontvplus] {
+html[data-apextv] {
   /* 底色与文字（RGB 数值格式：R G B） */
   /* --apex-page-rgb: 245 245 247; */
   /* --apex-panel-rgb: 255 255 255; */
@@ -11234,7 +11234,7 @@ html[data-moontvplus] {
 }
 
 /* 深色模式（Raycast 暗毛玻璃） */
-html[data-moontvplus].dark {
+html[data-apextv].dark {
   /* 底色与文字（RGB 数值格式：R G B） */
   /* --apex-page-rgb: 17 17 19; */
   /* --apex-panel-rgb: 28 28 34; */
@@ -18561,7 +18561,7 @@ const MusicConfigComponent = ({
             • 音乐功能基于 lxserver 提供搜索、热搜、榜单、歌词与播放解析能力
           </p>
           <p>
-            • 建议填写服务端 Base URL 与持久 Token，由 MoonTV 服务端代为访问
+            • 建议填写服务端 Base URL 与持久 Token，由 Apex TV 服务端代为访问
             lxserver
           </p>
           <p>

@@ -1,5 +1,5 @@
 /* Apex TV — Soft Light / Dark Glass. Shared colors, materials and interaction tokens. */
-html[data-moontvplus] {
+html[data-apextv] {
   /* Brand & Action */
 
   --ptv-accent: rgb(var(--apex-accent-rgb));
@@ -91,7 +91,7 @@ html[data-moontvplus] {
   color-scheme: light;
 }
 
-html[data-moontvplus].dark {
+html[data-apextv].dark {
   /* Coral accents share the same roles as blue in the light theme. */
 
   --ptv-accent: rgb(var(--apex-accent-rgb));
@@ -127,7 +127,7 @@ html[data-moontvplus].dark {
   color-scheme: dark;
 }
 
-html[data-moontvplus] {
+html[data-apextv] {
   /* On-soft text is slightly darker in light mode to exceed 4.5:1 on #E9EFF0. */
 
   --ptv-muted-on-soft: rgb(var(--apex-muted-on-soft-rgb));
@@ -198,7 +198,7 @@ html[data-moontvplus] {
   --f1-elevation: var(--f1-shadow-md);
   --f1-scrim: rgb(var(--apex-media-bg-rgb) / 0.66);
 }
-html[data-moontvplus].dark {
+html[data-apextv].dark {
 
 
   --ptv-rating: var(--ptv-media-rating);
@@ -207,7 +207,7 @@ html[data-moontvplus].dark {
 }
 
 /* Approved signal/rating colors and shared opacity/interaction derivatives. */
-html[data-moontvplus] {
+html[data-apextv] {
 
 
   --ptv-rating-low-a: var(--ptv-soft);
@@ -650,7 +650,7 @@ html[data-moontvplus] {
 }
 
 /* Explicit reader paper choices and official service identities do not replace the app palette. */
-html[data-moontvplus] {
+html[data-apextv] {
 
 
   --ptv-reader-link: var(--ptv-accent);
@@ -668,7 +668,7 @@ html[data-moontvplus] {
 }
 
 /* Shared derivatives used by embedded player styles and overlays. */
-html[data-moontvplus] {
+html[data-apextv] {
   --ptv-media-bg-alpha-62: color-mix(
     in srgb,
     var(--ptv-media-bg) 62%,
@@ -742,7 +742,7 @@ html[data-moontvplus] {
 }
 
 /* Shared derivatives used by embedded player styles and overlays. */
-html[data-moontvplus] {
+html[data-apextv] {
   --ptv-media-text-alpha-4_5: color-mix(
     in srgb,
     var(--ptv-media-text) 4.5%,
@@ -770,7 +770,7 @@ html[data-moontvplus] {
   );
 }
 
-html[data-moontvplus] {
+html[data-apextv] {
 
   --ptv-danger-fill: rgb(var(--apex-danger-fill-rgb));
   --ptv-loading-glow: drop-shadow(0 0 1px var(--ptv-media-rating))
@@ -791,12 +791,12 @@ html[data-moontvplus] {
 }
 
 /* Accessible interaction variants: base colors remain unchanged. */
-html[data-moontvplus] {
+html[data-apextv] {
 
   --ptv-accent-on-soft: rgb(var(--apex-accent-on-soft-rgb));
   --ptv-field-line: rgb(var(--apex-field-line-rgb));
 }
-html[data-moontvplus].dark {
+html[data-apextv].dark {
 
 
   --ptv-field-line: rgb(var(--apex-field-line-rgb));
@@ -814,7 +814,7 @@ html[data-moontvplus].dark {
   --apex-accent-rgb: var(--apex-accent-on-soft-rgb);
 }
 
-html[data-moontvplus] {
+html[data-apextv] {
   --ptv-cover-control-bg: color-mix(
     in srgb,
     var(--ptv-media-bg) 80%,

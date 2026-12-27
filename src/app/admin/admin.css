@@ -48,20 +48,20 @@
 .apex-admin-maintenance { display: flex; align-items: center; min-width: 0; }
 .apex-admin-maintenance-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .apex-admin-header-btn { min-height: 38px; padding-inline: 14px; font-size: 13px; }
-html[data-moontvplus] .apex-btn-surface.apex-admin-header-btn--danger,
+html[data-apextv] .apex-btn-surface.apex-admin-header-btn--danger,
 .apex-admin-header-btn--danger { color: var(--ptv-error); border-color: var(--ptv-danger-line); }
-html[data-moontvplus] .apex-btn-surface.apex-admin-tone--danger,
-html[data-moontvplus].dark .apex-btn-surface.apex-admin-tone--danger {
+html[data-apextv] .apex-btn-surface.apex-admin-tone--danger,
+html[data-apextv].dark .apex-btn-surface.apex-admin-tone--danger {
   color: var(--ptv-error);
   border-color: var(--ptv-danger-line);
 }
-html[data-moontvplus] .apex-btn-surface.apex-admin-tone--warning,
-html[data-moontvplus].dark .apex-btn-surface.apex-admin-tone--warning {
+html[data-apextv] .apex-btn-surface.apex-admin-tone--warning,
+html[data-apextv].dark .apex-btn-surface.apex-admin-tone--warning {
   color: var(--ptv-warning);
   border-color: var(--ptv-warning-on-line-28);
 }
-html[data-moontvplus] .apex-btn-surface.apex-admin-tone--success,
-html[data-moontvplus].dark .apex-btn-surface.apex-admin-tone--success {
+html[data-apextv] .apex-btn-surface.apex-admin-tone--success,
+html[data-apextv].dark .apex-btn-surface.apex-admin-tone--success {
   color: var(--ptv-success);
   border-color: var(--ptv-success-on-line-26);
 }
@@ -115,7 +115,7 @@ html[data-moontvplus].dark .apex-btn-surface.apex-admin-tone--success {
 .apex-admin-finder-bar:focus-within > svg { color: var(--ptv-accent); }
 .apex-admin-finder-bar input { flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; box-shadow: none; color: var(--ptv-text); font-size: 16px; }
 .apex-admin-finder-bar input::placeholder { color: var(--ptv-muted); opacity: .75; }
-html[data-moontvplus] .apex-admin-finder-bar input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+html[data-apextv] .apex-admin-finder-bar input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
 .apex-admin-finder-results { display: grid; align-content: start; min-height: 0; margin-top: 14px; max-height: min(480px, calc(100dvh - 180px)); overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--glass-border); scrollbar-width: thin; }
 .apex-admin-finder-hit { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 16px; border: 0; border-bottom: 1px solid var(--glass-border); background: transparent; color: var(--ptv-text); text-align: left; cursor: pointer; transition: background-color 140ms; }
 .apex-admin-finder-hit:last-child { border-bottom: 0; }
@@ -296,7 +296,7 @@ html[data-moontvplus] .apex-admin-finder-bar input:is(:focus, :focus-visible) { 
 }
 .apex-admin-section[data-section='netDiskConfig'] .apex-admin-fields > details > summary { font-size: 15px; }
 
-html[data-moontvplus] .apex-admin-content :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select) {
+html[data-apextv] .apex-admin-content :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select) {
   min-width: 0;
   min-height: 44px;
   border-color: var(--glass-border);
@@ -306,7 +306,7 @@ html[data-moontvplus] .apex-admin-content :is(input:not([type='checkbox']):not([
   box-shadow: none;
   line-height: 1.5;
 }
-html[data-moontvplus] .apex-admin-content textarea { min-width: 0; max-width: 100%; border-color: var(--glass-border); border-radius: var(--f1-radius-sm, 8px); background-color: var(--glass-inner-bg); color: var(--ptv-text); line-height: 1.75; box-shadow: none; }
+html[data-apextv] .apex-admin-content textarea { min-width: 0; max-width: 100%; border-color: var(--glass-border); border-radius: var(--f1-radius-sm, 8px); background-color: var(--glass-inner-bg); color: var(--ptv-text); line-height: 1.75; box-shadow: none; }
 .apex-admin-content :is(input, select, textarea):focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 3px; }
 .apex-admin-content :is(input, textarea)::placeholder { color: var(--ptv-muted); opacity: .85; }
 .apex-admin-content :is(input, select, textarea):disabled { cursor: not-allowed; }
@@ -316,8 +316,8 @@ html[data-moontvplus] .apex-admin-content textarea { min-width: 0; max-width: 10
   line-height: 1.4;
 }
 .apex-admin-content button:disabled { cursor: not-allowed; }
-html[data-moontvplus] { --apex-admin-warning: var(--ptv-warning); }
-html[data-moontvplus].dark { --apex-admin-warning: var(--ptv-warning); }
+html[data-apextv] { --apex-admin-warning: var(--ptv-warning); }
+html[data-apextv].dark { --apex-admin-warning: var(--ptv-warning); }
 
 /* Shared actions also cover dialogs rendered outside the admin content. */
 :is(.apex-admin-content, .apex-admin-overlay) button.apex-admin-button {
@@ -384,7 +384,7 @@ html[data-moontvplus].dark { --apex-admin-warning: var(--ptv-warning); }
 .apex-migration-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .apex-admin-section[data-section='dataMigration'] .apex-admin-content > .max-w-6xl { max-width: none; }
 
-html[data-moontvplus] .apex-admin-table-scroll {
+html[data-apextv] .apex-admin-table-scroll {
   position: relative;
   width: 100%;
   max-width: 100%;
@@ -406,7 +406,7 @@ html[data-moontvplus] .apex-admin-table-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--ptv-field-line) transparent;
 }
-html[data-moontvplus].dark .apex-admin-table-scroll {
+html[data-apextv].dark .apex-admin-table-scroll {
   background-image:
     linear-gradient(to right, var(--ptv-panel), var(--ptv-panel)),
     linear-gradient(to left, var(--ptv-panel), var(--ptv-panel)),
@@ -432,10 +432,10 @@ html[data-moontvplus].dark .apex-admin-table-scroll {
 .apex-admin-script-io > * { min-width: 0; }
 .apex-admin-script-list, .apex-admin-script-editor { min-width: 0; }
 .apex-admin-script-list { padding-bottom: 20px; border-bottom: 1px solid var(--glass-border); }
-html[data-moontvplus] .apex-admin-content .apex-admin-code,
-html[data-moontvplus] .apex-admin-section[data-section='configFile'] textarea,
-html[data-moontvplus] .apex-admin-section[data-section='customAdFilter'] textarea,
-html[data-moontvplus] .apex-admin-section[data-section='themeConfig'] textarea.font-mono {
+html[data-apextv] .apex-admin-content .apex-admin-code,
+html[data-apextv] .apex-admin-section[data-section='configFile'] textarea,
+html[data-apextv] .apex-admin-section[data-section='customAdFilter'] textarea,
+html[data-apextv] .apex-admin-section[data-section='themeConfig'] textarea.font-mono {
   border-color: var(--ptv-media-line);
   background: var(--ptv-code-bg);
   color: var(--ptv-code-text);

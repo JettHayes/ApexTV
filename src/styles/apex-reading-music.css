@@ -1,5 +1,5 @@
 /* Music and reading surfaces share the F1 shell; reader content keeps its own palette. */
-html[data-moontvplus] .f1-music-root { background: transparent; color: var(--ptv-text); }
+html[data-apextv] .f1-music-root { background: transparent; color: var(--ptv-text); }
 .f1-music-module { --font-music-display: var(--f1-display); --font-music-body: inherit; --font-music-mono: var(--f1-display); }
 .f1-music-toolbar { align-items: end; }
 .f1-music-content { min-width: 0; }
@@ -41,7 +41,7 @@ html[data-moontvplus] .f1-music-root { background: transparent; color: var(--ptv
 .f1-song-row:last-child { border-bottom: 0; }
 .f1-music-search-form { display: flex; align-items: center; gap: 10px; border-radius: var(--f1-radius-sm); }
 .f1-music-search-submit { align-self: stretch; padding: 0 20px; border-radius: var(--f1-cta-radius); background: var(--ptv-action); color: var(--ptv-action-ink); font-weight: 650; }
-html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
+html[data-apextv] .f1-music-root .f1-music-dock-surface {
   background-color: var(--glass-floating-bg) !important;
   background-image: var(--glass-local-glow);
   color: var(--ptv-text);
@@ -276,7 +276,7 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
 .f1-music-detail-actions { gap:10px; }
 .f1-music-detail-actions button:not([data-glass-host], .apex-btn) { min-height:38px; border-radius:var(--f1-cta-radius); }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html[data-moontvplus] .f1-music-root .f1-music-dock-surface,
+  html[data-apextv] .f1-music-root .f1-music-dock-surface,
   .f1-reader-tts-bar > div,
   .f1-reader-tts-panel > div,
   .f1-comic-controls {

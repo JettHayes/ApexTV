@@ -80,7 +80,7 @@ interface EmbyView {
   CollectionType?: string;
 }
 
-const DEFAULT_EMBY_AUTHORIZATION_HEADER = 'MediaBrowser Client="moontvplus", Device="Web", DeviceId="moontvplus-web", Version="1.0.0"';
+const DEFAULT_EMBY_AUTHORIZATION_HEADER = 'MediaBrowser Client="apextv", Device="Web", DeviceId="apextv-web", Version="1.0.0"';
 
 // 文本字幕优先于位图字幕（PGS 等），自动加载的默认字幕优先取文本格式
 const TEXT_SUBTITLE_FORMATS = new Set(['ass', 'ssa', 'srt', 'vtt']);

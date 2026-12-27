@@ -1,7 +1,7 @@
-html[data-moontvplus] body { background: var(--ptv-page); color: var(--ptv-text); }
-html[data-moontvplus].dark body { background: var(--ptv-page); }
-html[data-moontvplus] ::selection { background: var(--ptv-action); color: var(--ptv-action-ink); }
-html[data-moontvplus] :where(.ptv-page, .ptv-auth, .ptv-dialog, .ptv-modal-surface, .ptv-popover, .ptv-menu) :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+html[data-apextv] body { background: var(--ptv-page); color: var(--ptv-text); }
+html[data-apextv].dark body { background: var(--ptv-page); }
+html[data-apextv] ::selection { background: var(--ptv-action); color: var(--ptv-action-ink); }
+html[data-apextv] :where(.ptv-page, .ptv-auth, .ptv-dialog, .ptv-modal-surface, .ptv-popover, .ptv-menu) :is(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--ptv-accent);
   outline-offset: 3px;
 }
@@ -186,8 +186,8 @@ html[data-theme-switching]::view-transition-new(ptv-theme-player) { animation: n
 .ptv-auth[data-has-bg]::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--ptv-page-on-clear-58); }
 .ptv-auth-panel { position: relative; overflow: hidden; background: var(--ptv-surface); border: 1px solid var(--ptv-line); box-shadow: inset 0 1px 0 var(--ptv-media-text-alpha-70), var(--ptv-shadow); border-radius: 20px; padding: clamp(24px, 5vw, 40px); }
 .ptv-auth-panel::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: var(--f1-glass-border); }
-html[data-moontvplus].dark .ptv-auth-panel { box-shadow: inset 0 1px 0 var(--ptv-media-text-alpha-5), var(--ptv-shadow); }
-html[data-moontvplus].dark .ptv-auth-panel::before { background: var(--f1-glass-border); }
+html[data-apextv].dark .ptv-auth-panel { box-shadow: inset 0 1px 0 var(--ptv-media-text-alpha-5), var(--ptv-shadow); }
+html[data-apextv].dark .ptv-auth-panel::before { background: var(--f1-glass-border); }
 .ptv-auth-panel h1 { color: var(--ptv-accent); }
 .ptv-auth-panel :where(input:not([type='checkbox']):not([type='radio']), button[type='submit']) { min-height: 48px; border-radius: 10px; }
 .ptv-auth-panel :where(input:not([type='checkbox']):not([type='radio'])) { color: var(--ptv-text); background: var(--ptv-panel); border-color: var(--ptv-field-line); }
@@ -210,7 +210,7 @@ html[data-moontvplus].dark .ptv-auth-panel::before { background: var(--f1-glass-
 .ptv-field-control:focus-within > svg { color: var(--ptv-accent); }
 .ptv-auth-panel .ptv-field-control input { flex: 1; min-width: 0; min-height: 52px; padding: 0 16px 0 46px; border: 0; border-radius: 12px; background: transparent; box-shadow: none; color: var(--ptv-text); font-size: 16px; }
 /* 复合输入框由外层统一绘制焦点，覆盖旧自定义 CSS 的输入框独立光圈。 */
-html[data-moontvplus] :is(.ptv-auth-panel, .ptv-library-tools) .ptv-field-control > input:is(:focus, :focus-visible) {
+html[data-apextv] :is(.ptv-auth-panel, .ptv-library-tools) .ptv-field-control > input:is(:focus, :focus-visible) {
   outline: none !important;
   box-shadow: none !important;
 }
@@ -228,7 +228,7 @@ html[data-moontvplus] :is(.ptv-auth-panel, .ptv-library-tools) .ptv-field-contro
 .ptv-switch input:focus-visible + .ptv-switch-track { outline: 2px solid var(--ptv-accent); outline-offset: 3px; }
 
 .ptv-login-error { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--ptv-media-bg-alpha-28); border-radius: 12px; background: var(--ptv-media-bg-alpha-7); color: var(--ptv-error); font-size: 14px; line-height: 1.5; }
-html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); background: var(--ptv-media-bg-alpha-10); }
+html[data-apextv].dark .ptv-login-error { color: var(--ptv-error); background: var(--ptv-media-bg-alpha-10); }
 
 .ptv-auth-panel button.ptv-login-submit { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; overflow: hidden; border-radius: 12px; background: var(--ptv-action); color: var(--ptv-action-ink); font-size: 16px; font-weight: 700; letter-spacing: .04em; box-shadow: 0 12px 24px -14px var(--ptv-action-alpha-90); transition: background-color 160ms, box-shadow 160ms, transform 160ms var(--ptv-ease); }
 .ptv-login-submit::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, transparent 0 14px, var(--ptv-media-text-alpha-16) 14px 16px); opacity: 0; transition: opacity 200ms; }
@@ -499,7 +499,7 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
   .ptv-search-page { padding-top: 32px; }
 }
 @media (min-width: 768px) and (max-width: 1199px), (min-width: 768px) and (pointer: coarse) {
-  html[data-moontvplus] { --ptv-sidebar-collapsed-width: 80px; }
+  html[data-apextv] { --ptv-sidebar-collapsed-width: 80px; }
   .ptv-sidebar[data-collapsed='true'] .ptv-nav-link { flex-direction: column; justify-content: center; gap: 5px; min-height: 60px; padding: 7px 2px; }
   .ptv-sidebar[data-collapsed='true'] .ptv-nav-label { display: block; max-width: 100%; font-size: 11px; line-height: 1.4; }
   .ptv-sidebar[data-collapsed='true'] .ptv-nav-group { margin-top: 16px; padding-top: 8px; }
@@ -540,10 +540,10 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 }
 @media (prefers-reduced-motion: reduce) {
   /* 全站统一兜底（含挂载到 document.body 的所有 Portal 弹层、Toast、抽屉与观影室浮窗） */
-  html[data-moontvplus],
-  html[data-moontvplus] *,
-  html[data-moontvplus] *::before,
-  html[data-moontvplus] *::after {
+  html[data-apextv],
+  html[data-apextv] *,
+  html[data-apextv] *::before,
+  html[data-apextv] *::after {
     scroll-behavior: auto !important;
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
@@ -555,4 +555,4 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 }
 
 /* Semantic action surfaces keep readable foregrounds even with legacy utility variants. */
-html[data-moontvplus] :is(.bg-apex-action,.from-apex-action) { color:var(--ptv-action-ink); }
+html[data-apextv] :is(.bg-apex-action,.from-apex-action) { color:var(--ptv-action-ink); }

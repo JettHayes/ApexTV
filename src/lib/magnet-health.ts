@@ -41,7 +41,7 @@ export interface MagnetHealthResult {
   message: string;
 }
 
-const GLOBAL_KEY = Symbol.for('__MOONTV_MAGNET_HEALTH__');
+const GLOBAL_KEY = Symbol.for('__APEXTV_MAGNET_HEALTH__');
 
 interface HealthGlobalState {
   active: number;

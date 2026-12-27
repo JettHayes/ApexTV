@@ -426,7 +426,7 @@ export default async function RootLayout({
   return (
     <html
       lang='zh-CN'
-      data-moontvplus='1'
+      data-apextv='1'
       data-loading-style={loadingStyle}
       data-navigation-layout='top'
       suppressHydrationWarning

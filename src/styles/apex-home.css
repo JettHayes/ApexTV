@@ -717,7 +717,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
   cursor: pointer;
 }
 
-html[data-moontvplus].dark .f1-home-mobile-select select {
+html[data-apextv].dark .f1-home-mobile-select select {
   background-color: var(--ptv-surface);
 }
 

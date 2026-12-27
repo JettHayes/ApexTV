@@ -328,7 +328,7 @@ html[data-global-error='true'] .apex-error-home:not([data-glass-host], .apex-btn
 }
 
 @media (prefers-color-scheme: dark) {
-  html[data-moontvplus][data-global-error='true']:not(.light) {
+  html[data-apextv][data-global-error='true']:not(.light) {
     --apex-accent-rgb: 255 117 117;
     --apex-text-rgb: 245 245 247;
     --apex-muted-rgb: 170 170 180;

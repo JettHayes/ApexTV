@@ -193,7 +193,7 @@
 .f1-listening-room .f1-listening-lyrics button[data-current='true'] { color:var(--ptv-accent); }
 .f1-listening-room .f1-listening-close svg { color:var(--ptv-text); }
 .f1-listening-room .f1-listening-controls button.bg-music-theme { background:var(--ptv-action); color:var(--ptv-action-ink); }
-html[data-moontvplus] .f1-music-effects { border-radius: var(--f1-card-radius); color: var(--ptv-text); }
+html[data-apextv] .f1-music-effects { border-radius: var(--f1-card-radius); color: var(--ptv-text); }
 .f1-music-effects :is(h3,h4,.text-white,.text-zinc-300) { color:var(--ptv-text); }
 .f1-music-effects :is(.text-zinc-400,.text-zinc-500) { color:var(--ptv-muted); }
 .f1-music-effects :is(section,[class*='border-white/']) { border-color:var(--glass-border); }

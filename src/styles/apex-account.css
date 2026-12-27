@@ -213,7 +213,7 @@
   font-weight: 550;
 }
 .f1-auth-highlights li > svg { color: var(--ptv-accent); flex: none; }
-html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); box-shadow: var(--glass-shadow-l1); padding: clamp(20px, 3vw, 40px); overflow: visible; }
+html[data-apextv] .f1-auth-split .ptv-auth-panel { background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); box-shadow: var(--glass-shadow-l1); padding: clamp(20px, 3vw, 40px); overflow: visible; }
 .f1-auth-split .ptv-auth-panel::before { display: none; }
 .f1-auth-split .ptv-login-brand h1 { font-family: var(--f1-display); color: var(--ptv-text); letter-spacing: -.035em; }
 .f1-auth-split .ptv-login-brand h1.f1-oidc-title { color: var(--ptv-accent); }
@@ -322,7 +322,7 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
   .f1-auth-split .f1-auth-mobile-lockup {
     display: flex;
   }
-  html[data-moontvplus] .f1-auth-split .ptv-auth-panel {
+  html[data-apextv] .f1-auth-split .ptv-auth-panel {
     width: min(100%, 440px);
     border-radius: var(--f1-card-radius);
     border-left: 1px solid var(--glass-border-strong);
@@ -561,7 +561,7 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
   .f1-auth-message p {
     color: var(--ptv-muted);
   }
-  html[data-moontvplus] .f1-auth-split .ptv-auth-panel {
+  html[data-apextv] .f1-auth-split .ptv-auth-panel {
     align-self: stretch;
     max-width: none;
     border: 1px solid var(--glass-border-strong);
@@ -602,7 +602,7 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
     padding: max(60px, calc(env(safe-area-inset-top) + 48px)) max(16px, env(safe-area-inset-right)) max(36px, calc(env(safe-area-inset-bottom) + 24px)) max(16px, env(safe-area-inset-left));
   }
 
-  html[data-moontvplus] .f1-auth-split .ptv-auth-panel {
+  html[data-apextv] .f1-auth-split .ptv-auth-panel {
     padding: 24px 20px;
     border-radius: 20px;
   }

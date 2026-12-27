@@ -277,7 +277,7 @@
   border-color: var(--glass-border-strong);
 }
 
-html[data-moontvplus].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-live-advanced-toggle[data-glass-host].apex-btn-surface {
+html[data-apextv].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-live-advanced-toggle[data-glass-host].apex-btn-surface {
   background-color: var(--ptv-surface);
   color: var(--ptv-text);
 }
