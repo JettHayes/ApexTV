@@ -25,7 +25,15 @@ export function GlobalErrorIndicator() {
       show(detail.error || detail.message, detail.context || '数据操作');
     };
     const runtime = (event: ErrorEvent) => {
-      if (!event.message || /^(?:chrome|moz|edge)-extension:/i.test(event.filename || '')) return;
+      if (
+        !event.message ||
+        /^(?:chrome|moz|edge)-extension:/i.test(event.filename || '') ||
+        /^ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)/i.test(
+          event.message
+        )
+      ) {
+        return;
+      }
       show(event.error || { code: 'CLIENT_RUNTIME_ERROR', message: event.message }, '页面运行');
     };
     const rejected = (event: PromiseRejectionEvent) => show(event.reason, '异步操作');

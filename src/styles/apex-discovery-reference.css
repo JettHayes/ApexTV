@@ -388,16 +388,31 @@
 /* 手机端原生紧凑下拉框（16px 防 iOS Safari 自动放大） */
 .f1-mobile-select-wrap {
   position: relative;
-  display: inline-flex;
   align-items: center;
   min-width: 0;
   max-width: 132px;
 }
 
 .f1-mobile-select-wrap--full {
-  display: flex;
   width: 100%;
   max-width: none;
+}
+
+@media (max-width: 767px) {
+  .f1-mobile-select-wrap {
+    display: inline-flex;
+  }
+
+  .f1-mobile-select-wrap--full {
+    display: flex;
+  }
+}
+
+@media (min-width: 768px) {
+  .f1-mobile-select-wrap,
+  .f1-mobile-select-wrap--full {
+    display: none;
+  }
 }
 
 .f1-mobile-select {

@@ -616,7 +616,7 @@ function HomeClient() {
               actions={
                 <div className='inline-flex items-center gap-2'>
                   {/* 手机端将 7 天星期胶囊收拢为原生下拉框，避免 7 个按钮横向溢出撑高头部 */}
-                  <div className='f1-home-mobile-select md:hidden'>
+                  <div className='f1-home-mobile-select inline-flex items-center md:hidden'>
                     <select
                       aria-label='新番放送星期切换'
                       value={selectedBangumiDay}
@@ -820,9 +820,9 @@ function HomeClient() {
   const top10Items = activeRanking?.items.slice(0, 10) || [];
 
   return (
-    <PageLayout immersiveHeader={homeBannerEnabled && bannerAvailable}>
+    <PageLayout immersiveHeader={false}>
       <FireworksCanvas />
-      {/* 全画幅影院轮播舞台 */}
+      {/* 悬浮影院轮播画框 */}
       {homeBannerEnabled && (
         <div hidden={!bannerAvailable} className='ptv-home-hero-wrap f1-home-hero f1-home-hero--fullbleed'>
           <BannerCarousel delayLoad={true} onAvailabilityChange={setBannerAvailable} />
@@ -963,7 +963,7 @@ function HomeClient() {
                 actions={
                   <div className='inline-flex items-center gap-2'>
                     {availableRankings.length > 1 && (
-                      <div className='f1-home-mobile-select sm:hidden'>
+                      <div className='f1-home-mobile-select inline-flex items-center sm:hidden'>
                         <select
                           aria-label='榜单分类切换'
                           value={activeRanking.id}

@@ -669,10 +669,24 @@ export default function BannerCarousel({
   }
 
   const currentItem = items[currentIndex];
+  const currentAmbilightPath = currentItem.backdrop_path || currentItem.poster_path;
 
   return (
     <>
     <div className='f1-hero-showcase f1-hero-stage-full'>
+      {/* 画框背后的海报动态环境辉光（Ambilight），绝不遮挡中心画面 */}
+      {currentAmbilightPath && (
+        <div className='f1-hero-ambilight' aria-hidden='true'>
+          <ProxyImage
+            key={currentItem.id}
+            originalSrc={getImageUrl(currentAmbilightPath, 'w300')}
+            alt=''
+            aria-hidden='true'
+            className='f1-hero-ambilight-img'
+            loading='eager'
+          />
+        </div>
+      )}
     <section
       ref={heroRef}
       data-scale={bannerHeightScale}
@@ -738,7 +752,8 @@ export default function BannerCarousel({
           return (
             <div
               key={item.id}
-              className={`absolute inset-0 ${
+              data-active={isCurrentSlide ? 'true' : undefined}
+              className={`f1-hero-slide absolute inset-0 ${
                 reducedMotion
                   ? ''
                   : 'transition-opacity duration-[420ms] ease-[var(--f1-ease-enter)]'
