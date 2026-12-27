@@ -714,7 +714,7 @@ function SourceSearchPageClient() {
                   onChange={(e) => setSearchInputValue(e.target.value)}
                   placeholder='在当前源内搜索视频...'
                   aria-label='在当前源内搜索视频'
-                  className='min-w-0 flex-1 h-11 sm:h-12 rounded-lg bg-gray-50/80 px-4 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-apex-accent focus:bg-white border border-gray-200/50 shadow-sm dark:bg-gray-800 dark:text-gray-300 dark:focus:bg-gray-700 dark:border-gray-700'
+                  className='min-w-0 flex-1 h-10 md:h-12 rounded-lg bg-gray-50/80 px-3.5 md:px-4 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-apex-accent focus:bg-white border border-gray-200/50 shadow-sm dark:bg-gray-800 dark:text-gray-300 dark:focus:bg-gray-700 dark:border-gray-700'
                 />
                 <ApexButton
                   type='submit'

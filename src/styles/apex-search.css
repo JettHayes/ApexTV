@@ -543,6 +543,96 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-filter-panel--sheet { max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top) - 12px)); }
   .f1-search-page[data-search-state='results'] .f1-search-console { position: relative; top: auto; }
 }
+/* Mobile portrait (<768px) visual proportion refinement: restrained 34–38px controls + invisible hit expansion + airy rhythm. */
+@media (max-width: 767px) {
+  .f1-search-page[data-search-state='idle'] .f1-search-console { margin-top: 10px; padding: 14px; border-radius: 16px; }
+  .f1-search-page[data-search-state='results'] .f1-search-console { padding: 12px; border-radius: 16px; }
+  html[data-moontvplus] .f1-search-field > input,
+  html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-field > input {
+    min-height: 44px; height: 44px; padding: 9px 42px 9px 38px;
+  }
+  .f1-search-field > svg { left: 13px; width: 18px; height: 18px; }
+  .f1-search-page .ptv-search-clear { width: 34px; height: 34px; right: 5px; }
+  .f1-search-page .ptv-search-clear::after { content: ''; position: absolute; inset: -5px; }
+  .f1-search-page .f1-search-submit-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .f1-search-mode-bar { gap: 8px; margin-top: 12px; }
+  .f1-search-source-tabs .apex-segmented { padding: 3px; }
+  .f1-search-source-tabs :is(.apex-segmented button, [role='radiogroup'] [role='radio']) {
+    min-height: 34px; height: 34px; padding: 0 11px; gap: 5px; font-size: 12.5px;
+  }
+  .f1-filter-mobile-trigger,
+  .f1-search-advanced-trigger,
+  .f1-search-result-actions > button,
+  .f1-search-mode-bar .apex-search-options .apex-btn,
+  .f1-search-mode-bar .apex-search-options > div > button:not([data-glass-host], .apex-btn),
+  .f1-search-mode-bar .apex-search-options > button:not([data-glass-host], .apex-btn) {
+    position: relative; min-width: 34px; min-height: 34px; height: 34px; padding: 0 11px; font-size: 12px;
+  }
+  .f1-filter-mobile-trigger::after,
+  .f1-search-advanced-trigger::after,
+  .f1-search-result-actions > button::after,
+  .f1-search-mode-bar .apex-search-options .apex-btn::after {
+    content: ''; position: absolute; inset: -5px -2px; border-radius: inherit;
+  }
+  .f1-search-recent-strip { margin-top: 12px; padding-top: 12px; gap: 8px; }
+  .f1-search-recent-list { gap: 8px; }
+  .f1-search-recent-chip { min-height: 32px; padding: 0 3px 0 11px; }
+  .f1-search-recent-query { min-height: 30px; font-size: 12px; }
+  .f1-search-recent-remove { position: relative; width: 24px; height: 24px; min-width: 24px; min-height: 24px; }
+  .f1-search-recent-remove::after { content: ''; position: absolute; inset: -9px -4px; }
+  .f1-search-page :is(.f1-search-recent-more, .f1-search-recent-clear) {
+    position: relative; min-height: 32px; height: 32px; padding: 0 9px; font-size: 12px;
+  }
+  .f1-search-page :is(.f1-search-recent-more, .f1-search-recent-clear)::after {
+    content: ''; position: absolute; inset: -6px -2px;
+  }
+  .f1-search-tools { gap: 8px 10px; margin-top: 10px; }
+  .f1-search-result-actions { gap: 8px; }
+  .f1-search-refinements { gap: 8px; padding-top: 2px; }
+  .f1-search-view-tabs [role='radio'] { min-height: 34px; height: 34px; padding-inline: 9px; }
+  .f1-search-filter-chips { gap: 8px; }
+  .f1-search-page .f1-search-filter-chips button { min-height: 30px; padding: 3px 10px; font-size: 11.5px; }
+  .f1-filter-panel--sheet > header { padding: 12px 14px; }
+  .f1-filter-panel--sheet > header button { position: relative; min-width: 36px; min-height: 36px; width: 36px; height: 36px; }
+  .f1-filter-panel--sheet > header button::after { content: ''; position: absolute; inset: -4px; }
+  .f1-filter-sheet-tabs { gap: 8px; padding: 10px 14px; }
+  .f1-filter-sheet-tabs button { min-height: 36px; padding: 6px 12px; font-size: 12.5px; }
+  .f1-filter-options { gap: 8px; padding: 12px 14px 18px; }
+  .f1-filter-options button { min-height: 38px; padding: 7px 10px; font-size: 12.5px; }
+  .f1-search-history-dropdown header > button { min-height: 32px; }
+  .f1-search-history-dropdown .f1-history-query,
+  .f1-suggestion-option { min-height: 40px; }
+  .f1-search-history-dropdown .f1-history-remove { position: relative; width: 34px; min-width: 34px; min-height: 34px; height: 34px; }
+  .f1-search-history-dropdown .f1-history-remove::after { content: ''; position: absolute; inset: -5px; }
+  .f1-search-discovery { margin-top: 18px; }
+  .f1-discovery-bento { gap: 16px; }
+  .f1-discovery-aside { gap: 16px; }
+  .f1-discovery-card-shell { padding: 16px 14px; border-radius: 16px; }
+  .f1-search-discovery-heading { gap: 10px; margin-bottom: 12px; }
+  .f1-search-discovery-heading h2 { font-size: 17px; }
+  .f1-discovery-side-head { margin-bottom: 10px; }
+  .f1-discovery-side-head :is(h2, h3) { font-size: 15.5px; }
+  .f1-discovery-tabs [role='radio'] { min-height: 32px; height: 32px; padding-inline: 10px; font-size: 12.5px; }
+  .f1-discovery-queries { gap: 8px; margin-bottom: 14px; }
+  .f1-search-page .f1-discovery-queries button {
+    position: relative; min-height: 32px; height: 32px; padding: 0 11px; font-size: 12px; max-width: 160px;
+  }
+  .f1-search-page .f1-discovery-queries button::after { content: ''; position: absolute; inset: -6px 0; }
+  .f1-discovery-grid { gap: 16px 10px; }
+  .f1-discovery-poster { border-radius: 10px; }
+  .f1-discovery-kind { top: 6px; left: 6px; padding: 2px 6px; border-radius: 6px; background: rgb(var(--apex-media-bg-rgb) / .76); }
+  .f1-discovery-card > strong { margin-top: 7px; font-size: 12.5px; line-height: 1.35; }
+  .f1-trending-row { padding: 7px 8px; gap: 10px; }
+  .f1-shortcut-grid { gap: 10px; }
+  .f1-shortcut-tile { min-height: 52px; padding: 10px 11px; gap: 9px; }
+  .f1-search-page .apex-search-results { margin-top: 16px; }
+  .f1-search-page .apex-poster-grid { gap: 20px 12px; }
+  .f1-search-list-row { padding: 12px; border-radius: 14px; }
+  .f1-search-list-play { position: relative; min-width: 34px; min-height: 34px; width: 34px; height: 34px; border-radius: 9999px; }
+  .f1-search-list-play::after { content: ''; position: absolute; inset: -5px; }
+  .f1-search-list-row > div { gap: 6px; }
+  .f1-search-list-row > div button { min-height: 28px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .f1-search-page *, .f1-filter-panel, .f1-filter-scrim { animation-duration: .01ms !important; transition: none !important; }
 }

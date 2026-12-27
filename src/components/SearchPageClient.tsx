@@ -2802,7 +2802,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
 
       {/* 返回顶部悬浮按钮 */}
       <div
-        className={`fixed bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+16px)] md:bottom-6 right-4 md:right-6 z-[500] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
+        className={`fixed bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+28px)] md:bottom-6 right-4 md:right-6 z-[500] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
           showBackToTop
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-3 pointer-events-none'

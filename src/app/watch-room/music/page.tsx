@@ -656,11 +656,12 @@ export default function WatchRoomMusicPage() {
                       <ApexButton
                         type="button"
                         tone="surface"
-                        size="md"
+                        size="sm"
                         iconOnly
                         pull={false}
+                        touchExpand
                         onClick={() => setShowVolumeSlider((prev) => !prev)}
-                        className="!h-11 !w-11 rounded-xl"
+                        className="!h-9 !w-9 rounded-[10px]"
                         title="调节音量"
                         aria-label="调节音量"
                         aria-expanded={showVolumeSlider}

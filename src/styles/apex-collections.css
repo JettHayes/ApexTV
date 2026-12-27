@@ -119,17 +119,50 @@
   .f1-personal-library[data-view='history'] .my-video { grid-template-columns: 120px minmax(0, 1fr); min-height: 132px; padding: 14px; gap: 4px 12px; }
 }
 @media (max-width: 767px) {
-  .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; }
-  .f1-personal-library:not([data-view='history']) .my-card-actions { flex-wrap: nowrap; gap: 4px; margin-top: 4px; }
-  .f1-personal-library:not([data-view='history']) .my-card-actions .my-text-button { min-height: 40px; padding: 6px; gap: 4px; font-size: 11.5px; white-space: nowrap; }
-  .f1-personal-library:not([data-view='history']) .my-video-title > .my-icon-button { margin-right: -6px; }
-  .f1-personal-library .my-toolbar { padding: 0; }
+  .f1-personal-library .my-heading { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; margin-bottom: 14px; }
+  .f1-personal-library .my-heading h1 { font-size: 21px; line-height: 1.25; gap: 8px; }
+  .f1-personal-library .my-heading h1::before { height: 18px; }
+  .f1-personal-library .my-heading > div > p:last-child { margin-top: 4px; font-size: 12px; line-height: 1.45; }
+  .f1-personal-library .my-heading :is(.apex-btn, .my-button) { position: relative; min-height: 36px; height: 36px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
+  .f1-personal-library .my-heading :is(.apex-btn, .my-button)::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; }
+  .f1-personal-library .my-collections { gap: 8px; padding: 4px 2px; margin-inline: -2px; }
+  .f1-personal-library .my-collections button { position: relative; min-height: 34px; height: 34px; padding: 0 12px; font-size: 12.5px; gap: 6px; border-radius: var(--f1-radius-pill); }
+  .f1-personal-library .my-collections button::after { content: ''; position: absolute; inset: -5px 0; }
+  .f1-personal-library .my-plan-states { gap: 8px; margin: 14px 0; padding: 4px 2px; margin-inline: -2px; }
+  .f1-personal-library .my-plan-states button { position: relative; min-height: 34px; height: 34px; padding: 0 12px; font-size: 12.5px; gap: 6px; }
+  .f1-personal-library .my-plan-states button::after { content: ''; position: absolute; inset: -5px 0; }
+  .f1-personal-library .my-active-list { margin-top: 12px; gap: 8px; align-items: center; }
+  .f1-personal-library .my-active-list :is(.apex-btn, .my-text-button) { position: relative; min-height: 34px; height: 34px; padding: 0 11px; font-size: 12px; }
+  .f1-personal-library .my-active-list :is(.apex-btn, .my-text-button)::after { content: ''; position: absolute; inset: -5px -2px; border-radius: inherit; }
+  .f1-personal-library .my-toolbar { margin-top: 12px; padding: 0; border: 0; background: transparent; gap: 8px; }
+  .f1-personal-library .my-search { min-height: 40px; height: 40px; }
+  .f1-personal-library .my-search .my-icon-button { min-width: 32px; min-height: 32px; width: 32px; height: 32px; }
   .f1-personal-library .my-filter { flex: 1 1 calc(50% - 4px); }
+  .f1-personal-library .my-filter select { min-height: 38px; height: 38px; line-height: normal; padding: 0 28px 0 10px; }
+  .f1-personal-library .my-summary { padding: 12px 0 14px; gap: 8px 10px; align-items: center; }
+  .f1-personal-library .my-summary :is(.my-text-button, .apex-btn) { position: relative; min-height: 34px; height: 34px; padding: 0 11px; font-size: 12px; }
+  .f1-personal-library .my-summary :is(.my-text-button, .apex-btn)::after { content: ''; position: absolute; inset: -5px -2px; border-radius: inherit; }
+  .f1-personal-library[data-view='history'] .my-section { margin-bottom: 22px; }
+  .f1-personal-library[data-view='history'] .my-section > h2 { margin-bottom: 10px; font-size: 14.5px; }
+  .f1-personal-library[data-view='history'] .my-video { padding: 12px; gap: 4px 12px; }
+  .f1-personal-library[data-view='history'] .my-video-title > .my-icon-button { position: relative; width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border-radius: 8px; }
+  .f1-personal-library[data-view='history'] .my-video-title > .my-icon-button::after { content: ''; position: absolute; inset: -6px; }
+  .f1-personal-library[data-view='history'] .my-card-actions { gap: 8px; margin-top: 8px; padding-right: 46px; }
+  .f1-personal-library[data-view='history'] .my-card-actions .my-text-button { position: relative; min-height: 34px; height: 34px; padding: 0 10px; font-size: 12px; }
+  .f1-personal-library[data-view='history'] .my-card-actions .my-text-button::after { content: ''; position: absolute; inset: -5px -2px; }
+  .f1-personal-library[data-view='history'] .my-history-resume { width: 36px; height: 36px; min-width: 36px; min-height: 36px; right: 12px; bottom: 12px; }
+  .f1-personal-library[data-view='history'] .my-history-resume::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; }
+  .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
+  .f1-personal-library:not([data-view='history']) .my-card-actions { flex-wrap: nowrap; gap: 6px; margin-top: 6px; }
+  .f1-personal-library:not([data-view='history']) .my-card-actions .my-text-button { position: relative; min-height: 32px; height: 32px; padding: 0 8px; gap: 4px; font-size: 11.5px; white-space: nowrap; }
+  .f1-personal-library:not([data-view='history']) .my-card-actions .my-text-button::after { content: ''; position: absolute; inset: -6px -2px; }
+  .f1-personal-library:not([data-view='history']) .my-video-title > .my-icon-button { position: relative; width: 32px; height: 32px; min-width: 32px; min-height: 32px; margin-right: -4px; }
+  .f1-personal-library:not([data-view='history']) .my-video-title > .my-icon-button::after { content: ''; position: absolute; inset: -6px; }
   .f1-personal-library .my-pagination { flex-wrap: wrap; gap: 12px; }
   .f1-personal-library .my-pagination > span { flex-shrink: 0; }
 }
 @media (max-width: 559px) {
-  .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+  .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
 }
 @media (max-width: 479px) {
   .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

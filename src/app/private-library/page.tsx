@@ -777,7 +777,7 @@ export default function PrivateLibraryPage() {
                 aria-expanded={mobileFiltersOpen}
                 aria-controls='private-library-mobile-filters'
                 onClick={() => setMobileFiltersOpen((prev) => !prev)}
-                className={`md:hidden inline-flex max-w-full min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
+                className={`md:hidden relative inline-flex max-w-full min-h-[36px] h-9 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors after:content-[''] after:absolute after:-inset-y-1 after:-inset-x-0.5 ${
                   mobileFiltersOpen || activeMobileFilterCount > 0
                     ? 'border-apex-accent/50 bg-apex-selected text-apex-accent'
                     : 'border-apex-line bg-apex-panel text-apex-text'

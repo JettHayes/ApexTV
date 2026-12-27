@@ -20702,15 +20702,16 @@ function AdminPageClient() {
                     size='sm'
                     iconOnly
                     pull={false}
+                    touchExpand
                     onClick={() => {
                       setMobileActionsOpen(false);
                       setFinderOpen(true);
                     }}
-                    className='!h-11 !w-11 rounded-xl'
+                    className='!h-9 !w-9 rounded-[10px]'
                     aria-label='搜索配置项'
                     title='搜索配置'
                   >
-                    <Search size={17} aria-hidden='true' />
+                    <Search size={16} aria-hidden='true' />
                   </ApexButton>
                   <ApexButton
                     type='button'
@@ -20718,14 +20719,15 @@ function AdminPageClient() {
                     size='sm'
                     iconOnly
                     pull={false}
+                    touchExpand
                     onClick={() => setMobileActionsOpen((open) => !open)}
-                    className='!h-11 !w-11 rounded-xl'
+                    className='!h-9 !w-9 rounded-[10px]'
                     aria-label='更多控制台操作'
                     aria-expanded={mobileActionsOpen}
                     aria-haspopup='menu'
                     title='更多操作'
                   >
-                    <MoreHorizontal size={18} aria-hidden='true' />
+                    <MoreHorizontal size={17} aria-hidden='true' />
                   </ApexButton>
 
                   {mobileActionsOpen && (

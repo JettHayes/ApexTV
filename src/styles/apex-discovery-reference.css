@@ -656,7 +656,14 @@
   .f1-source-search-page .apex-page-heading,
   .f1-discovery-page .apex-page-heading {
     padding-bottom: 12px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
+  }
+
+  .f1-catalog-page .apex-page-heading h1,
+  .f1-source-search-page .apex-page-heading h1,
+  .f1-discovery-page .apex-page-heading h1 {
+    font-size: 21px;
+    line-height: 1.25;
   }
 
   .f1-catalog-page .apex-page-heading p,
@@ -671,17 +678,19 @@
 
   .f1-catalog-page .apex-filter-panel {
     padding: 10px 12px;
+    border-radius: 14px;
   }
 
   .f1-catalog-page .apex-results {
-    margin-top: 14px;
+    margin-top: 16px;
   }
 
   .f1-catalog-page .apex-poster-grid {
-    row-gap: 28px;
+    grid-template-columns: repeat(auto-fill, minmax(min(148px, calc(50% - 6px)), 1fr));
+    gap: 20px 12px;
   }
 
-  /* 豆瓣筛选：手机端合并为单行（左侧主分类横滑 + 右侧紧凑下拉/筛选抽屉按钮） */
+  /* 豆瓣筛选：手机端合并为单行（左侧主分类横滑 + 右侧紧凑下拉/筛选抽屉按钮），视觉高度统一 36px */
   .f1-filter-rows--pair {
     flex-direction: row;
     align-items: center;
@@ -715,11 +724,84 @@
     overflow: visible;
   }
 
+  .f1-filter-track button,
+  .f1-filter-track [role='radio'] {
+    min-height: 34px;
+    height: 34px;
+    min-width: 0;
+    font-size: 12.5px;
+  }
+
+  .f1-mobile-select {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 28px 0 12px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: normal;
+  }
+
+  .f1-mobile-select--full {
+    min-height: 38px;
+    height: 38px;
+    border-radius: 10px;
+    padding: 0 30px 0 12px;
+    line-height: normal;
+  }
+
   .f1-douban-mobile-filter-btn {
-    min-height: 40px !important;
-    height: 40px !important;
+    position: relative;
+    min-height: 36px !important;
+    height: 36px !important;
     padding-inline: 12px !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
+  }
+
+  .f1-douban-mobile-filter-btn::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+  }
+
+  .f1-douban-sheet-head {
+    padding: 12px 14px;
+  }
+
+  .f1-douban-sheet-close {
+    position: relative;
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .f1-douban-sheet-close::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+
+  .f1-douban-sheet-tabs {
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .f1-douban-sheet-tab {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+
+  .f1-douban-sheet-options {
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .f1-douban-sheet-options button {
+    min-height: 38px;
+    padding: 7px 8px;
+    font-size: 12.5px;
   }
 
   /* 源站寻片与高级推荐：手机端压缩工具栏与统一网格 */
@@ -727,6 +809,7 @@
   .f1-discovery-page .f1-source-toolbar {
     padding: 12px;
     margin-bottom: 16px;
+    border-radius: 14px;
   }
 
   .f1-source-search-toolbar {
@@ -738,7 +821,7 @@
   }
 
   .f1-source-search-page .f1-source-results {
-    margin-top: 16px;
+    margin-top: 20px;
   }
 
   .f1-source-search-page .f1-source-results > div:first-child {
@@ -749,19 +832,71 @@
     font-size: 16px;
   }
 
-  .f1-discovery-page .f1-poster-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(140px, 50% - 6px), 1fr));
-    gap: 22px 12px;
+  .f1-source-result-copy h3 {
+    font-size: 14.5px;
+    line-height: 1.35;
   }
 
-  /* 更多页：手机端由单列 84px 超高卡片改为 2 列紧凑网格，缩短翻屏距离 */
+  .f1-source-result-copy p {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .f1-recommend-feature {
+    border-radius: 14px;
+  }
+
+  .f1-recommend-feature-copy {
+    right: 56px;
+  }
+
+  .f1-recommend-feature-copy > span {
+    min-height: 32px;
+    margin-top: 10px;
+    padding: 5px 14px;
+    font-size: 12px;
+  }
+
+  .f1-recommend-section-heading {
+    margin: 22px 0 12px;
+    font-size: 17px;
+  }
+
+  .f1-discovery-page .f1-poster-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(148px, calc(50% - 6px)), 1fr));
+    gap: 20px 12px;
+  }
+
+  /* 更多页：手机端 2 列呼吸感瓷砖网格，区块上留白大于标题下留白 */
   .ptv-page .f1-more-page .apex-page-heading {
-    padding-bottom: 14px;
+    padding-bottom: 12px;
     margin-bottom: 14px;
   }
 
+  .ptv-page .f1-more-page .apex-page-heading h1 {
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  .ptv-page .f1-more-page .apex-page-heading p {
+    margin-top: 4px;
+    font-size: 12.5px;
+  }
+
   .ptv-page .f1-more-page section {
-    margin-top: 18px;
+    margin-top: 22px;
+  }
+
+  .ptv-page .f1-more-page section:first-of-type {
+    margin-top: 12px;
+  }
+
+  .ptv-page .f1-more-page section > h2 {
+    margin-bottom: 10px;
+    font-size: 14.5px;
+    font-weight: 650;
+    color: var(--ptv-muted);
   }
 
   .ptv-page .f1-more-page .apex-destination-grid {
@@ -770,18 +905,21 @@
   }
 
   .ptv-page .f1-more-page .ptv-more-card {
-    min-height: 58px;
-    padding: 12px 11px;
-    gap: 9px;
+    min-height: 60px;
+    padding: 12px 13px;
+    gap: 10px;
+    border-radius: 14px;
   }
 
   .ptv-page .f1-more-page .ptv-more-card > span:first-child {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
   }
 
   .ptv-page .f1-more-page .ptv-more-card > span:nth-child(2) {
     font-size: 13.5px;
+    font-weight: 600;
   }
 }
 

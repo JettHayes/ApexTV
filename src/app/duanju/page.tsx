@@ -554,7 +554,7 @@ function DuanjuPageClient() {
               aria-expanded={mobileFiltersOpen}
               aria-controls='duanju-mobile-filter-panel'
               onClick={() => setMobileFiltersOpen((prev) => !prev)}
-              className='f1-duanju-mobile-toggle md:hidden flex w-full min-h-[44px] items-center justify-between gap-2 text-left'
+              className='f1-duanju-mobile-toggle md:hidden flex w-full min-h-[36px] items-center justify-between gap-2 text-left'
             >
               <span className='flex min-w-0 items-center gap-2 text-sm font-semibold text-apex-text'>
                 <SlidersHorizontal

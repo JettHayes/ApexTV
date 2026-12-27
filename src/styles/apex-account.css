@@ -595,3 +595,152 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
   .ptv-password-panel button { min-height: 44px; min-width: 44px; }
   .ptv-password-panel button[aria-label='Close'] svg { width: 22px; height: 22px; }
 }
+
+/* Mobile portrait visual proportion refinement (<768px only; desktop >=768px untouched). */
+@media (max-width: 767px) {
+  .ptv-auth.f1-auth-split {
+    padding: max(60px, calc(env(safe-area-inset-top) + 48px)) max(16px, env(safe-area-inset-right)) max(36px, calc(env(safe-area-inset-bottom) + 24px)) max(16px, env(safe-area-inset-left));
+  }
+
+  html[data-moontvplus] .f1-auth-split .ptv-auth-panel {
+    padding: 24px 20px;
+    border-radius: 20px;
+  }
+
+  .f1-auth-mobile-lockup {
+    margin-bottom: 16px;
+  }
+
+  .f1-auth-emblem {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .f1-auth-emblem-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .f1-auth-wordmark-name {
+    font-size: 19px;
+  }
+
+  .f1-auth-tabs {
+    padding: 3px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+  }
+
+  .f1-auth-tabs :is(button, span) {
+    min-height: 36px;
+    height: 36px;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+
+  .f1-auth-split .ptv-login-brand {
+    margin-bottom: 18px;
+    gap: 4px;
+  }
+
+  .f1-auth-split .ptv-login-brand h1,
+  .f1-auth-split .ptv-login-panel > h1 {
+    font-size: 21px;
+  }
+
+  .f1-auth-split .ptv-login-subtitle {
+    font-size: 13px;
+  }
+
+  .f1-auth-split .ptv-field-control {
+    min-height: 44px;
+    border-radius: 10px;
+  }
+
+  .f1-auth-split form :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .ptv-login-version {
+    margin-top: 20px;
+    padding-top: 14px;
+  }
+
+  .ptv-dialog :is(button[aria-label='Close'], button[aria-label='关闭'], button[aria-label^='关闭下载']):not([data-glass-host], .apex-btn),
+  .ptv-password-panel button[aria-label='Close'] {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .ptv-dialog :is(button[aria-label='Close'], button[aria-label='关闭'], button[aria-label^='关闭下载']):not([data-glass-host], .apex-btn)::after,
+  .ptv-password-panel button[aria-label='Close']::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+  }
+
+  .ptv-personal-center > div {
+    padding: 18px 16px;
+  }
+
+  .ptv-personal-center > div > .space-y-3 {
+    gap: 8px;
+  }
+
+  .ptv-personal-center > div > .space-y-3 > button:not([data-glass-host], .apex-btn) {
+    min-height: 58px;
+    padding: 10px 14px;
+  }
+
+  .ptv-device-panel [data-panel-content] > div:first-child,
+  .ptv-device-panel [data-panel-content] > div:nth-child(2),
+  .ptv-device-panel [data-panel-content] > div:last-child {
+    padding: 14px 16px;
+  }
+
+  .ptv-device-row button,
+  .ptv-notification-toolbar > .ptv-notification-clear:not([data-glass-host], .apex-btn),
+  .ptv-offline-panel .group button,
+  .f1-task-dialog :is(button, a):not([data-glass-host], .apex-btn, [role='checkbox'], [data-inline-icon]),
+  .ptv-password-panel button:not([aria-label='Close']) {
+    position: relative;
+    min-height: 36px;
+    padding-inline: 12px;
+    border-radius: 9px;
+  }
+
+  .ptv-device-row button::after,
+  .ptv-notification-toolbar > .ptv-notification-clear:not([data-glass-host], .apex-btn)::after,
+  .ptv-offline-panel .group button::after,
+  .f1-task-dialog :is(button, a):not([data-glass-host], .apex-btn, [role='checkbox'], [data-inline-icon])::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+    border-radius: inherit;
+  }
+
+  .ptv-notification-row > .absolute:last-child button:not([data-glass-host], .apex-btn) {
+    position: relative;
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 8px;
+  }
+
+  .ptv-notification-row > .absolute:last-child button:not([data-glass-host], .apex-btn)::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: inherit;
+  }
+
+  .ptv-remote-panel button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

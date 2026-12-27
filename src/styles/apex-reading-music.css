@@ -306,8 +306,42 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
  .f1-music-ranking-quick > div:last-child { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media(max-width:767px) {
- .f1-music-ranking-quick > div:last-child { display:flex; overflow-x:auto; padding-bottom:4px; }
- .f1-music-ranking-quick button { flex:0 0 132px; }
- .f1-music-ranking-feature { min-height:160px; }
- .f1-music-ranking-feature-copy { max-width:85%; padding:20px; }
+ .f1-music-ranking-quick,
+ .f1-music-ranking-all { margin-top: 24px; }
+ .f1-music-ranking-heading { margin-bottom: 10px; gap: 10px; }
+ .f1-music-ranking-heading h2,
+ .f1-music-ranking-all > h2 { font-size: 16.5px; }
+ .f1-music-ranking-all > h2 { margin-bottom: 10px; }
+ .f1-music-ranking-heading .apex-btn { min-height: 34px; height: 34px; padding-inline: 12px; font-size: 12.5px; }
+ .f1-music-ranking-quick > div:last-child { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+ .f1-music-ranking-quick button { flex: 0 0 124px; padding: 10px 12px; border-radius: 12px; }
+ .f1-music-ranking-quick button span { font-size: 16px; }
+ .f1-music-ranking-quick button strong { font-size: 12.5px; }
+ .f1-music-ranking-feature { min-height: 152px; border-radius: 14px; }
+ .f1-music-ranking-feature-copy { max-width: 86%; padding: 18px; }
+ .f1-music-ranking-feature-copy h2 { font-size: 20px; margin: 6px 0; }
+ .f1-music-ranking-feature-copy p { font-size: 12.5px; }
+ .f1-music-ranking-feature-copy .apex-btn { margin-top: 12px; min-height: 36px; height: 36px; padding-inline: 14px; font-size: 13px; }
+ .f1-reading-discover { gap: 22px; }
+ .f1-reading-welcome { min-height: 0; padding: 16px; border-radius: 14px; gap: 12px; }
+ .f1-reading-welcome h1 { font-size: 18px; }
+ .f1-reading-welcome .apex-btn { min-height: 36px; height: 36px; padding-inline: 14px; font-size: 13px; }
+ .f1-reading-shell .apex-media-tabs { gap: 8px; padding: 4px 2px 12px; }
+ .f1-source-workspace { margin-top: 24px; }
+ .f1-source-card { padding: 14px 15px; border-radius: 12px; }
+ .f1-source-card .apex-btn { min-height: 34px; height: 34px; padding-inline: 13px; font-size: 12.5px; }
+ .f1-reading-detail-hero { padding: 14px 15px; gap: 14px; border-radius: 14px; }
+ .f1-reading-detail-copy h1 { font-size: 19px; line-height: 1.3; }
+ .f1-reading-detail-actions { gap: 8px 10px; padding-top: 4px; }
+ .f1-reading-chapters,
+ .f1-book-formats { padding: 15px 14px; border-radius: 14px; }
+ .f1-reading-catalog .f1-catalog-tools { padding: 14px; border-radius: 14px; }
+ .f1-reading-catalog .f1-catalog-tools .apex-btn,
+ .f1-reading-search-panel .apex-btn,
+ .f1-reading-collection .apex-btn { min-height: 36px; height: 36px; padding-inline: 13px; font-size: 13px; }
+ .f1-reading-collection > .f1-collection-toolbar { padding: 12px 14px; gap: 10px; border-radius: 14px; }
+ .f1-collection-toolbar h2 { font-size: 17px; }
+ .f1-collection-tools { gap: 10px; }
+ .f1-continue-reading-card > div:last-child > div:last-child > span { min-height: 36px; padding: 6px 13px; font-size: 12.5px; border-radius: 10px; }
+ .f1-comic-controls { padding: 6px 8px; gap: 6px; border-radius: 16px; }
 }

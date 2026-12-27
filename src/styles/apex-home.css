@@ -79,7 +79,7 @@
   mask-image: none;
 }
 
-/* Real DOM Directional Cinema Scrim (localized bottom-left radial readability + light top nav bar + soft bottom page blend) */
+/* Real DOM Directional Cinema Scrim (localized bottom-left radial readability + light top nav bar; dark mode blends to page, light mode finishes cleanly without a white halo) */
 .f1-home-hero .f1-hero-scrim {
   background:
     linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.36) 0%, transparent 132px),
@@ -91,9 +91,8 @@
     ),
     linear-gradient(
       0deg,
-      var(--ptv-page) 0%,
-      var(--ptv-page) 14px,
-      rgb(var(--apex-media-bg-rgb) / 0.5) 56px,
+      rgb(var(--apex-media-bg-rgb) / 0.72) 0%,
+      rgb(var(--apex-media-bg-rgb) / 0.42) 64px,
       transparent 42%
     );
 }
@@ -1561,11 +1560,11 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
   }
 
   .f1-home-hero.f1-home-hero--fullbleed {
-    margin-bottom: 20px;
+    margin-bottom: 24px;
   }
 
   .f1-home-hero .ptv-hero {
-    min-block-size: clamp(330px, 46svh, 420px);
+    min-block-size: clamp(380px, 49svh, 456px);
   }
 
   .f1-home-hero .ptv-hero.f1-hero-loading {
@@ -1573,11 +1572,11 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
   }
 
   .f1-home-hero .ptv-hero[data-scale='1.5'] {
-    min-block-size: clamp(380px, 54svh, 470px);
+    min-block-size: clamp(410px, 55svh, 496px);
   }
 
   .f1-home-hero .ptv-hero[data-scale='2'] {
-    min-block-size: clamp(420px, 62svh, 530px);
+    min-block-size: clamp(440px, 62svh, 540px);
   }
 
   .f1-hero-mute-slot {
@@ -1587,34 +1586,101 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
 
   .f1-home-hero .f1-hero-scrim {
     background:
-      linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.4) 0%, transparent 116px),
+      linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.44) 0%, transparent 116px),
+      linear-gradient(
+        0deg,
+        rgb(var(--apex-media-bg-rgb) / 0.88) 0%,
+        rgb(var(--apex-media-bg-rgb) / 0.62) 42%,
+        rgb(var(--apex-media-bg-rgb) / 0.18) 70%,
+        transparent 92%
+      );
+  }
+
+  html.dark .f1-home-hero .f1-hero-scrim {
+    background:
+      linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.44) 0%, transparent 116px),
       linear-gradient(
         0deg,
         var(--ptv-page) 0%,
-        var(--ptv-page) 12px,
-        rgb(var(--apex-media-bg-rgb) / 0.84) 36px,
-        rgb(var(--apex-media-bg-rgb) / 0.56) 58%,
-        transparent 88%
+        var(--ptv-page) 10px,
+        rgb(var(--apex-media-bg-rgb) / 0.78) 42px,
+        rgb(var(--apex-media-bg-rgb) / 0.44) 64%,
+        transparent 90%
       );
   }
 
   .f1-home-hero .f1-hero-inner {
-    padding: calc(var(--apex-nav-mobile, 56px) + var(--safe-top) + 12px) max(16px, env(safe-area-inset-right)) 22px max(16px, env(safe-area-inset-left));
-    gap: 10px;
+    padding: calc(var(--apex-nav-mobile, 56px) + var(--safe-top) + 20px) max(18px, env(safe-area-inset-right)) 20px max(18px, env(safe-area-inset-left));
+    row-gap: 16px;
   }
 
   .f1-home-hero .ptv-hero:has(.f1-hero-mute-slot) .f1-hero-inner {
     padding-top: calc(var(--apex-nav-mobile, 56px) + var(--safe-top, 0px) + 52px);
   }
 
-  /* 手机端已有原生左右滑屏切图，隐藏多余的上一张/下一张按钮，保留选片序号胶囊与暂停控制 */
+  /* 手机端已有原生左右滑屏切图，隐藏多余的上一张/下一张按钮，保留轻量化选片序号胶囊与暂停控制 */
   .f1-home-hero .f1-hero-pager-step {
     display: none;
   }
 
   .f1-home-hero .ptv-hero-content {
     max-width: 100%;
-    gap: 8px;
+    gap: 10px;
+  }
+
+  .f1-home-hero .f1-hero-copy {
+    gap: 7px;
+  }
+
+  .f1-home-hero .f1-hero-actions {
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  /* 手机端按钮分层：主操作 38px 清晰利落，底部分页/暂停收轻至 30px 微胶囊并通过伪元素保持 44px 点击热区 */
+  .f1-home-hero .f1-hero-actions .apex-btn {
+    min-height: 38px;
+    height: 38px;
+    padding-inline: 18px;
+    font-size: 14px;
+  }
+
+  .f1-home-hero .f1-hero-control-row {
+    min-height: 32px;
+    grid-template-columns: minmax(0, 1fr) 32px;
+    gap: 10px;
+  }
+
+  .f1-home-hero .f1-hero-pause-spacer {
+    width: 32px;
+    height: 32px;
+  }
+
+  .f1-home-hero .f1-hero-compact-pager .apex-btn,
+  .f1-home-hero .f1-hero-counter-pill {
+    position: relative;
+    min-height: 30px;
+    height: 30px;
+    min-width: 60px;
+    padding-inline: 11px;
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .f1-home-hero .f1-hero-pause-slot .apex-btn,
+  .f1-home-hero .f1-hero-pause-slot .apex-btn-icon {
+    position: relative;
+    min-width: 30px;
+    width: 30px;
+    min-height: 30px;
+    height: 30px;
+  }
+
+  .f1-home-hero .f1-hero-compact-pager .apex-btn::after,
+  .f1-home-hero .f1-hero-pause-slot .apex-btn::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
   }
 
   .f1-hero-eyebrow,
@@ -1624,11 +1690,52 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
   }
 
   .f1-home-hero .ptv-hero-content h2 {
-    font-size: clamp(25px, 6.2vw, 30px);
+    font-size: clamp(25px, 6.4vw, 31px);
   }
 
   .f1-home-hero .f1-hero-overview {
+    font-size: 13px;
+    line-height: 1.55;
     -webkit-line-clamp: 2;
+  }
+
+  /* 手机端区块间距节奏：上留白大于下留白，区块标题按钮视觉收轻与标题平齐 */
+  .f1-home-content .f1-sh,
+  .f1-continue .f1-sh {
+    margin-bottom: 12px;
+  }
+
+  .f1-home-content .f1-sh-actions {
+    gap: 8px;
+  }
+
+  .f1-home-content .f1-sh-actions .apex-btn,
+  .f1-continue .f1-sh-actions .apex-btn {
+    position: relative;
+    min-height: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding-inline: 12px;
+    font-size: 12.5px;
+  }
+
+  .f1-home-content .f1-sh-actions .apex-btn::after,
+  .f1-continue .f1-sh-actions .apex-btn::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+
+  .f1-continue-clear-btn {
+    width: 34px;
+    padding-inline: 0 !important;
+  }
+
+  .f1-home-mobile-select select {
+    min-height: 34px;
+    height: 34px;
+    padding: 0 28px 0 11px;
+    font-size: 16px;
   }
 
   .f1-section-controls {
@@ -1636,26 +1743,41 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
     justify-content: space-between;
   }
 
-  /* 手机端压低编辑精选主卡高度，并将 3 张精选卡改为横向滑轨，避免纵向堆叠占满整屏 */
+  /* 手机端编辑精选主卡保留精致右侧缩略海报消除大片空白，下方 3 张精选卡保持舒展横滑 */
   .f1-editorial-lead {
-    min-height: 196px;
-    padding: 18px;
+    min-height: 166px;
+    padding: 16px 18px;
+    border-radius: 16px;
   }
 
   .f1-editorial-lead-poster {
-    display: none;
+    display: block;
+    right: 16px;
+    height: calc(100% - 32px);
+    width: auto;
+    max-width: 86px;
+    border-radius: 10px;
   }
 
   .f1-editorial-lead-copy {
     max-width: 100%;
-    gap: 8px;
+    padding-right: 98px;
+    gap: 7px;
+  }
+
+  .f1-editorial-lead-copy .apex-btn {
+    min-height: 36px;
+    height: 36px;
+    padding-inline: 16px;
+    font-size: 13.5px;
+    margin-top: 2px;
   }
 
   .f1-editorial-side {
     display: flex;
     gap: 10px;
     overflow-x: auto;
-    padding-bottom: 2px;
+    padding-bottom: 4px;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
   }
@@ -1665,15 +1787,17 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
   }
 
   .f1-editorial-mini {
-    flex: 0 0 min(248px, 76vw);
-    grid-template-columns: 56px minmax(0, 1fr);
+    flex: 0 0 min(244px, 74vw);
+    grid-template-columns: 54px minmax(0, 1fr);
     gap: 10px;
     padding: 9px 12px 9px 9px;
+    border-radius: 13px;
     scroll-snap-align: start;
   }
 
   .f1-editorial-mini-thumb {
-    width: 56px;
+    width: 54px;
+    border-radius: 8px;
   }
 
   /* 手机端固定横轨卡片宽度并露出一角引导滑动，根治 360px 下 Top 10 退化为单列巨型海报 */
@@ -1731,15 +1855,15 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
 
 @media (max-width: 479px) {
   .f1-home-hero .ptv-hero {
-    min-block-size: clamp(310px, 42svh, 380px);
+    min-block-size: clamp(352px, 47svh, 424px);
   }
 
   .f1-home-hero .f1-hero-inner {
-    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+    padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right));
   }
 
   .f1-home-hero .ptv-hero-content h2 {
-    font-size: clamp(23px, 6vw, 27px);
+    font-size: clamp(24px, 6.4vw, 29px);
   }
 
   .f1-home-hero .f1-hero-overview {
@@ -1754,7 +1878,15 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
 
 @media (max-width: 359px) {
   .f1-home-hero .ptv-hero {
-    min-block-size: clamp(300px, 44svh, 360px);
+    min-block-size: clamp(324px, 46svh, 384px);
+  }
+
+  .f1-editorial-lead-poster {
+    display: none;
+  }
+
+  .f1-editorial-lead-copy {
+    padding-right: 0;
   }
 
   .f1-home-hero .ptv-hero-content h2 {
@@ -1876,8 +2008,38 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
   }
 }
 
-/* 手机窄卡片上将右上角菜单按钮视觉收紧为 34px 并通过透明伪元素保持 44px 触控热区，防止挤撞评分与集数角标 */
+/* 手机窄卡片上将右上角菜单按钮视觉收紧为 32–34px 并通过透明伪元素保持 44px 触控热区，防止挤撞评分、标题与集数角标 */
 @media (max-width: 767px) and (hover: none), (max-width: 767px) and (pointer: coarse) {
+  :is(.f1-home-content, .f1-continue) .f1-sh-actions .apex-btn {
+    min-height: 34px;
+    height: 34px;
+    min-width: 34px;
+  }
+
+  .f1-continue .ptv-video-card-menu {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    top: 7px;
+    right: 7px;
+  }
+
+  .f1-continue .ptv-video-card-menu::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+
+  .f1-continue .ptv-poster-heading {
+    padding-right: 42px;
+  }
+
+  .f1-continue .f1-continue-new-badge {
+    right: 44px !important;
+    top: 7px !important;
+  }
+
   .f1-home-rail-section .ptv-video-card-menu,
   .f1-top10-section .ptv-video-card-menu {
     width: 34px;

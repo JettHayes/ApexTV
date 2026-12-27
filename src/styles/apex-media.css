@@ -1170,6 +1170,239 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
   .f1-cinema-page .f1-film-side-episodes { height: max(240px, 70dvh); }
 }
 
+/* Mobile portrait (<768px) proportion refinement for /play & /private-library: uniform 34–38px controls + invisible hit expansion. */
+@media (max-width: 767px) {
+  /* Private Library (/private-library) */
+  .f1-private-library .f1-media-heading {
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+  .f1-private-library .f1-media-heading h1 {
+    font-size: 21px;
+    line-height: 1.25;
+  }
+  .f1-private-library .f1-media-heading p {
+    margin-top: 3px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .f1-private-library .f1-media-heading button {
+    position: relative;
+    min-width: 0;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .f1-private-library .f1-media-heading button::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+  }
+  .f1-private-library .f1-library-toolbar {
+    margin-bottom: 14px;
+    padding: 12px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+  .f1-private-library .ptv-library-tools [role='radio'] {
+    min-width: 0;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .f1-private-library .ptv-field-control {
+    min-height: 40px;
+    height: 40px;
+  }
+  .f1-private-library .ptv-library-tools .ptv-field-control button {
+    min-width: 32px;
+    min-height: 32px;
+    width: 32px;
+    height: 32px;
+  }
+  .f1-private-library .ptv-library-tools button[type='submit'] {
+    min-width: 0;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .f1-private-library :is(.f1-library-track, .f1-library-sort) button {
+    position: relative;
+    min-width: 34px;
+    min-height: 34px;
+    height: 34px;
+    font-size: 12.5px;
+  }
+  .f1-private-library :is(.f1-library-track, .f1-library-sort) button::after {
+    content: '';
+    position: absolute;
+    inset: -5px -2px;
+    border-radius: inherit;
+  }
+  .f1-library-sort-panel button {
+    min-height: 38px;
+    padding: 6px 10px;
+  }
+  .f1-private-library .ptv-media-grid {
+    gap: 18px 12px;
+  }
+
+  /* Play Page (/play) */
+  .f1-cinema-page .ptv-player-grid {
+    gap: 12px;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+  .f1-cinema-page .ptv-tool-stack {
+    gap: 8px;
+  }
+  .f1-cinema-page .ptv-tool-row {
+    gap: 8px;
+  }
+  .f1-cinema-page .ptv-tool-primary > span.inline-flex {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host]:not(.apex-btn-icon),
+  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button:not([data-glass-host], .apex-btn) {
+    position: relative;
+    min-width: 0;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host]:not(.apex-btn-icon)::after {
+    content: '';
+    position: absolute;
+    inset: -5px -2px;
+    border-radius: inherit;
+  }
+  .f1-cinema-page .ptv-tool-external {
+    margin-top: 2px;
+    padding-top: 10px;
+    gap: 8px;
+  }
+  .f1-cinema-page .f1-film-side-info {
+    padding: 14px 14px 12px;
+  }
+  .f1-cinema-page .f1-film-side-info h2 {
+    font-size: 18px;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+  .f1-cinema-page .f1-film-side-meta {
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .f1-cinema-page .f1-film-side-info p {
+    margin-top: 8px;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .f1-cinema-page .f1-film-side-actions {
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-film-side-actions button[data-glass-host]:not(.apex-btn-icon),
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-film-side-actions button:not([data-glass-host], .apex-btn) {
+    position: relative;
+    min-width: 0;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-film-side-actions button[data-glass-host]:not(.apex-btn-icon)::after {
+    content: '';
+    position: absolute;
+    inset: -5px -2px;
+    border-radius: inherit;
+  }
+  .f1-film-side-episodes .f1-episode-tabs {
+    padding: 10px 12px 6px;
+  }
+  .f1-film-side-episodes .f1-episode-workspace > .ptv-content-in {
+    padding: 8px 12px 12px;
+  }
+  .f1-film-side-episodes .f1-episode-range {
+    min-height: 42px;
+    padding: 2px 0 8px;
+    margin: 0 0 10px;
+    gap: 8px;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-episode-range button:not([data-glass-host], .apex-btn) {
+    min-width: 44px;
+    min-height: 34px;
+    height: 34px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-episode-range button.apex-btn-icon {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-episode-range button.apex-btn-icon::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: inherit;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-episode-workspace .grid > button {
+    min-width: 0;
+    min-height: 36px;
+    height: 36px;
+    font-size: 13px;
+    border-radius: 9px;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-film-summary {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 14px;
+  }
+  .f1-cinema-page .f1-film-detail-heading {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+  }
+  .f1-cinema-page .f1-film-detail-heading h2 {
+    font-size: 15.5px;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-film-summary button[data-glass-host]:not(.apex-btn-icon),
+  .f1-cinema-page .f1-film-detail-heading button:not([data-glass-host], .apex-btn) {
+    position: relative;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-film-summary button[data-glass-host]:not(.apex-btn-icon)::after {
+    content: '';
+    position: absolute;
+    inset: -6px -2px;
+    border-radius: inherit;
+  }
+  .f1-cinema-page .f1-film-detail-copy .text-base {
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+}
+
 /* ==========================================================================
    Player Enhancements: Right-Edge Frosted Glass Lock & Rotate + Gesture HUD
    ========================================================================== */

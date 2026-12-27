@@ -935,3 +935,156 @@
     min-height: 44px;
   }
 }
+
+/* Mobile portrait visual proportion refinement (<768px only; desktop >=768px untouched). */
+@media (max-width: 767px) {
+  .f1-screen-reference .f1-screen-workspace {
+    padding: 12px max(14px, env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    gap: 12px;
+  }
+
+  .f1-screen-reference .f1-screen-navigation {
+    gap: 6px;
+    padding: 5px 6px;
+    border-radius: 12px;
+  }
+
+  .f1-screen-reference .f1-screen-navigation > a {
+    position: relative;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+
+  .f1-screen-reference .f1-screen-navigation > a::after {
+    content: '';
+    position: absolute;
+    inset: -5px -2px;
+    border-radius: inherit;
+  }
+
+  .f1-screen-reference .f1-screen-heading {
+    padding: 13px 14px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .f1-screen-reference .f1-screen-heading-actions {
+    gap: 8px;
+  }
+
+  .f1-screen-reference .f1-screen-heading-actions :is(button, a),
+  .f1-screen-reference .f1-screen-status > button {
+    position: relative;
+    min-height: 36px;
+    height: 36px;
+    padding-inline: 12px;
+    border-radius: 9px;
+    font-size: 12.5px;
+  }
+
+  .f1-screen-reference .f1-screen-heading-actions :is(button, a)::after,
+  .f1-screen-reference .f1-screen-status > button::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+    border-radius: inherit;
+  }
+
+  .f1-screen-reference .f1-screen-status {
+    margin: 12px 0;
+    padding: 11px 13px;
+    border-radius: 12px;
+  }
+
+  .f1-screen-reference .f1-screen-controls {
+    margin: 12px 0;
+    padding: 13px 14px;
+    gap: 12px;
+    border-radius: 14px;
+  }
+
+  .f1-screen-reference .f1-screen-share-group,
+  .f1-screen-reference .f1-screen-tools-group {
+    gap: 8px;
+  }
+
+  .f1-screen-reference .f1-screen-controls button {
+    position: relative;
+    min-height: 38px;
+    height: 38px;
+    padding-inline: 14px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+
+  .f1-screen-reference .f1-screen-controls button::after {
+    content: '';
+    position: absolute;
+    inset: -3px -2px;
+    border-radius: inherit;
+  }
+
+  .f1-screen-reference .f1-screen-controls select {
+    min-height: 40px;
+    height: 40px;
+    border-radius: 9px;
+  }
+
+  .f1-screen-reference .f1-screen-chat > header {
+    padding: 10px 13px;
+  }
+
+  .f1-screen-reference .f1-screen-chat-header-actions {
+    gap: 8px;
+  }
+
+  .f1-screen-reference .f1-screen-chat-header-actions button {
+    position: relative;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+
+  .f1-screen-reference .f1-screen-chat-header-actions button::after {
+    content: '';
+    position: absolute;
+    inset: -5px -2px;
+    border-radius: inherit;
+  }
+
+  .f1-screen-reference .f1-screen-chat input {
+    min-height: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .f1-screen-reference .f1-screen-chat form > button {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .f1-screen-reference .f1-screen-chat form > button::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+  }
+
+  .f1-screen-reference .f1-screen-bottom-grid {
+    gap: 12px;
+  }
+
+  .f1-screen-reference .f1-screen-members,
+  .f1-screen-reference .f1-screen-room-info {
+    padding: 14px;
+    border-radius: 14px;
+  }
+}

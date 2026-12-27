@@ -406,3 +406,149 @@
   .music-theme :is(input:not([type='range']):not([type='checkbox']), textarea, select),
   .music-theme-portal :is(input:not([type='range']):not([type='checkbox']), textarea, select) { font-size: 16px; }
 }
+
+/* Mobile portrait visual proportion refinement (<768px only; desktop >=768px untouched). */
+@media (max-width: 767px) {
+  .apex-music-toolbar {
+    gap: 10px 12px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+  }
+  .f1-music-root .f1-music-navigation {
+    gap: 8px;
+  }
+  .f1-music-root .f1-music-navigation a {
+    position: relative;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .f1-music-root .f1-music-navigation a::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+    border-radius: inherit;
+  }
+  .f1-music-root .f1-music-switch > button,
+  .f1-music-root .f1-music-filterbar .apex-btn {
+    min-height: 36px;
+    height: 36px;
+    font-size: 12.5px;
+  }
+  .f1-music-root .f1-music-filterbar > div {
+    gap: 8px;
+  }
+  .f1-music-root .f1-music-filterbar [role='group'] {
+    gap: 8px;
+  }
+  .f1-music-root .f1-music-search-form {
+    padding: 4px 4px 4px 12px;
+    border-radius: 12px;
+    gap: 8px;
+  }
+  .f1-music-root .f1-music-search-form .f1-music-search-submit[data-glass-host] {
+    height: 36px;
+    min-height: 36px;
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+  .f1-music-root .f1-music-search-controls {
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .f1-music-root .f1-music-search-types {
+    gap: 8px;
+    padding: 4px 2px;
+  }
+  .f1-music-root .f1-music-search-types button {
+    position: relative;
+    min-height: 34px;
+    height: 34px;
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+  .f1-music-root .f1-music-search-meta {
+    gap: 8px 10px;
+  }
+  .f1-music-root .f1-music-search-meta .apex-btn,
+  .f1-music-root .f1-music-detail-actions button {
+    position: relative;
+    min-height: 36px;
+    height: 36px;
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+  .f1-music-root .f1-music-detail-hero {
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 14px;
+    padding: 14px;
+    border-radius: 14px;
+  }
+  .f1-music-root .f1-music-detail-copy h2 {
+    font-size: 18px;
+    line-height: 1.28;
+    margin: 4px 0 10px;
+  }
+  .f1-music-root .f1-music-detail-actions {
+    gap: 8px 10px;
+  }
+  .f1-music-root .f1-music-detail-tracks {
+    margin-top: 24px;
+  }
+  .f1-music-root .f1-music-detail-tracks > h2 {
+    margin-bottom: 10px;
+    font-size: 16px;
+  }
+  .f1-song-row {
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  .f1-song-play-trigger {
+    min-height: 40px;
+    gap: 9px;
+  }
+  .f1-song-actions {
+    gap: 6px;
+  }
+  .music-theme .f1-song-actions > button:not([data-glass-host], .apex-btn),
+  .music-theme-portal .f1-queue-row > button:not(.f1-queue-play-trigger):not([data-glass-host], .apex-btn) {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+  }
+  .music-theme .f1-song-actions > button:not([data-glass-host], .apex-btn)::after,
+  .music-theme-portal .f1-queue-row > button:not(.f1-queue-play-trigger):not([data-glass-host], .apex-btn)::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: inherit;
+  }
+  .f1-queue-row {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .f1-queue-row .f1-queue-grip {
+    min-width: 34px;
+    width: 34px;
+  }
+  .f1-queue-play-trigger {
+    min-height: 40px;
+  }
+  .music-theme-portal .f1-music-queue button:not(.f1-queue-play-trigger):not([data-glass-host], .apex-btn),
+  .music-theme-portal .f1-music-effects button:not([data-glass-host], .apex-btn) {
+    position: relative;
+    min-height: 34px;
+    min-width: 34px;
+  }
+  .music-theme-portal .f1-music-queue button:not(.f1-queue-play-trigger):not([data-glass-host], .apex-btn)::after,
+  .music-theme-portal .f1-music-effects button:not([data-glass-host], .apex-btn)::after {
+    content: '';
+    position: absolute;
+    inset: -5px -2px;
+    border-radius: inherit;
+  }
+}

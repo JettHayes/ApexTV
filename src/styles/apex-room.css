@@ -902,3 +902,159 @@
 .f1-room-chat[data-compact-height] .f1-room-chat-composer { padding-block: 4px; }
 .f1-room-chat[data-compact-height] .f1-room-chat-composer > .grid { max-height: 50px; }
 .f1-room-chat .f1-room-chat-composer > .grid { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
+
+/* Mobile portrait visual proportion refinement (<768px only; desktop >=768px untouched). */
+@media (max-width: 767px) {
+  .apex-room-page {
+    gap: 20px;
+  }
+
+  .apex-room-page .f1-room-entry-grid {
+    gap: 10px;
+  }
+
+  .apex-room-page .f1-room-entry {
+    min-height: 72px;
+    padding: 13px 15px;
+    gap: 12px;
+    border-radius: 14px;
+  }
+
+  .apex-room-page .f1-room-entry-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .apex-room-page .f1-room-entry strong {
+    font-size: 15px;
+  }
+
+  .apex-room-page .f1-room-entry small {
+    margin-top: 2px;
+    font-size: 12.5px;
+  }
+
+  .apex-room-page .f1-room-list-heading {
+    margin-top: 4px;
+    gap: 10px;
+  }
+
+  .apex-room-page .f1-room-list-heading h2 {
+    font-size: 16.5px;
+  }
+
+  .apex-room-page .f1-room-directory {
+    border-radius: 14px;
+  }
+
+  .apex-room-page .f1-room-card-heading {
+    padding: 14px 15px 10px;
+    gap: 12px;
+  }
+
+  .apex-room-page .f1-room-type-art {
+    width: 48px;
+    height: 38px;
+    border-radius: 8px;
+  }
+
+  .apex-room-page .f1-room-card-identity h3 {
+    font-size: 14.5px;
+  }
+
+  .apex-room-page .f1-room-card-facts {
+    padding: 0 15px 10px;
+    gap: 10px 18px;
+  }
+
+  .apex-room-page .f1-room-now-playing {
+    margin: 0 15px 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+
+  .apex-room-page .f1-room-card-footer {
+    padding: 10px 15px 14px;
+    gap: 12px;
+    border-top: 1px dashed var(--glass-border);
+  }
+
+  .apex-room-page .f1-room-card:last-child .f1-room-card-footer {
+    padding-bottom: 14px;
+  }
+
+  .apex-room-page .f1-room-form > div {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .apex-room-page .f1-room-form-actions {
+    gap: 10px;
+  }
+
+  /* Converge bloated 44px secondary/header/card pills on portrait phones while keeping generous invisible tap areas. */
+  .apex-room-page :is(.f1-room-list-heading, .f1-room-card-footer, .f1-room-connection-banner) :is(button, a):not(.apex-btn-icon),
+  .f1-room-music .f1-shared-listening-actions :is(button, a):not(.apex-btn-icon),
+  .f1-room-music .f1-shared-listening-mobile-switch button,
+  .f1-room-info-dialog button:not(.apex-btn-icon) {
+    position: relative;
+    min-height: 36px;
+    height: 36px;
+    padding-inline: 13px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+
+  .apex-room-page :is(.f1-room-list-heading, .f1-room-card-footer, .f1-room-connection-banner) :is(button, a):not(.apex-btn-icon)::after,
+  .f1-room-music .f1-shared-listening-actions :is(button, a):not(.apex-btn-icon)::after,
+  .f1-room-music .f1-shared-listening-mobile-switch button::after,
+  .f1-room-info-dialog button:not(.apex-btn-icon)::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+    border-radius: inherit;
+  }
+
+  .apex-room-page .apex-btn-icon,
+  .f1-room-music .apex-btn-icon,
+  .f1-room-info-dialog .apex-btn-icon,
+  .f1-room-chat .apex-btn-icon,
+  .f1-room-chat .f1-room-chat-heading button,
+  .f1-room-chat .f1-room-chat-toolbar button {
+    position: relative;
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .apex-room-page .apex-btn-icon::after,
+  .f1-room-music .apex-btn-icon::after,
+  .f1-room-info-dialog .apex-btn-icon::after,
+  .f1-room-chat .apex-btn-icon::after,
+  .f1-room-chat .f1-room-chat-heading button::after,
+  .f1-room-chat .f1-room-chat-toolbar button::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+  }
+
+  .f1-room-music .f1-shared-listening-header {
+    min-height: 48px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    gap: 10px;
+  }
+
+  .f1-room-music .f1-shared-listening-mobile-bar {
+    padding: 10px 12px;
+    border-radius: 16px;
+  }
+
+  .f1-room-music .f1-shared-listening-mobile-switch {
+    gap: 8px;
+  }
+}
