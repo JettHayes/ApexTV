@@ -280,7 +280,7 @@ export default function TVMePage() {
               </div>
 
               <div className='mt-10 grid gap-4 md:grid-cols-2'>
-                <div className='rounded-[28px] border border-white/10 bg-white/[0.06] p-6'>
+                <div className='rounded-xl border border-white/10 bg-white/[0.06] p-6'>
                   <div className='flex items-center gap-3 text-xl font-bold text-slate-300'>
                     <ShieldCheck className='h-6 w-6 text-rose-300' />
                     账号角色
@@ -289,7 +289,7 @@ export default function TVMePage() {
                     {roleText}
                   </div>
                 </div>
-                <div className='rounded-[28px] border border-white/10 bg-white/[0.06] p-6'>
+                <div className='rounded-xl border border-white/10 bg-white/[0.06] p-6'>
                   <div className='flex items-center gap-3 text-xl font-bold text-slate-300'>
                     <Clock3 className="h-6 w-6 text-apex-accent-on-soft" />
                     登录时间
@@ -301,9 +301,9 @@ export default function TVMePage() {
               </div>
             </div>
 
-            <aside className='flex flex-col justify-between rounded-[34px] border border-white/10 bg-black/35 p-7'>
+            <aside className='flex flex-col justify-between rounded-xl border border-white/10 bg-black/35 p-7'>
               <div>
-                <div className='flex h-16 w-16 items-center justify-center rounded-3xl bg-white/10'>
+                <div className='flex h-16 w-16 items-center justify-center rounded-xl bg-white/10'>
                   <User className='h-9 w-9 text-rose-300' />
                 </div>
                 <h2 className='mt-6 text-4xl font-black'>我的账号</h2>
@@ -316,17 +316,17 @@ export default function TVMePage() {
                 {error && (
                   <p
                     role='alert'
-                    className='mb-4 rounded-2xl border border-red-400/40 bg-red-950/50 p-4 text-xl text-red-100'
+                    className='mb-4 rounded-xl border border-apex-error/40 bg-apex-error/10 p-4 text-xl text-apex-error'
                   >
                     {error}
                   </p>
                 )}
                 {confirmingLogout ? (
-                  <div className='space-y-3 rounded-2xl border border-red-400/40 bg-red-950/30 p-4'>
-                    <p className='text-base font-bold'>
+                  <div className='space-y-3 rounded-xl border border-apex-error/40 bg-apex-error/10 p-4'>
+                    <p className='text-base font-bold text-apex-text'>
                       确认退出当前账号并返回扫码登录页？
                     </p>
-                    <div className='grid grid-cols-2 gap-3'>
+                    <div className='flex flex-col gap-2.5'>
                       <ApexButton
                         ref={cancelLogoutButtonRef}
                         type='button'
@@ -340,7 +340,7 @@ export default function TVMePage() {
                             logoutButtonRef.current?.focus({ preventScroll: true })
                           );
                         }}
-                        className='tv-focusable !h-auto w-full rounded-2xl px-4 py-3 text-lg font-bold'
+                        className='tv-focusable !h-auto w-full rounded-xl px-4 py-3 text-base font-bold'
                       >
                         取消
                       </ApexButton>
@@ -359,7 +359,7 @@ export default function TVMePage() {
                           )
                         }
                         iconPosition='start'
-                        className='tv-focusable !h-auto w-full rounded-2xl px-4 py-3 text-lg font-black'
+                        className='tv-focusable !h-auto w-full rounded-xl px-4 py-3 text-base font-black'
                       >
                         {loggingOut ? '登出中' : '确认登出'}
                       </ApexButton>
@@ -381,7 +381,7 @@ export default function TVMePage() {
                     disabled={loggingOut}
                     icon={<LogOut className='h-8 w-8' aria-hidden='true' />}
                     iconPosition='start'
-                    className='tv-focusable !h-auto w-full rounded-3xl px-7 py-5 text-3xl font-black'
+                    className='tv-focusable !h-auto w-full rounded-xl px-7 py-5 text-3xl font-black'
                   >
                     登出
                   </ApexButton>
@@ -390,7 +390,7 @@ export default function TVMePage() {
             </aside>
           </div>
 
-          <div id='tv-remote' className="relative mt-10 overflow-hidden rounded-[34px] border border-apex-line/20 bg-apex-selected/35 p-7">
+          <div id='tv-remote' className="relative mt-10 overflow-hidden rounded-xl border border-apex-line/20 bg-apex-selected/35 p-7">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_8%_0%,var(--ptv-media-bg-alpha-35),transparent_34%),radial-gradient(circle_at_95%_10%,var(--ptv-media-bg-alpha-22),transparent_28%)]" />
             <div className='relative flex flex-col gap-7 lg:flex-row lg:items-start lg:justify-between'>
               <div className='max-w-2xl'>
@@ -407,14 +407,14 @@ export default function TVMePage() {
                 </p>
 
                 {localRemoteUrl ? (
-                  <div className='mt-6 rounded-3xl border border-white/10 bg-black/30 p-5'>
+                  <div className='mt-6 rounded-xl border border-apex-line bg-apex-soft p-5'>
                     <div className="text-base font-bold text-apex-accent-on-soft">遥控地址</div>
-                    <div className='mt-2 break-all font-mono text-lg font-black text-white'>
+                    <div className='mt-2 break-all font-mono text-lg font-black text-apex-text'>
                       {localRemoteUrl}
                     </div>
                   </div>
                 ) : (
-                  <div className='mt-6 rounded-3xl border border-amber-300/20 bg-amber-400/10 p-5 text-lg leading-relaxed text-amber-100'>
+                  <div className='mt-6 rounded-xl border border-apex-warning/35 bg-apex-warning/10 p-5 text-lg leading-relaxed text-apex-warning'>
                     当前页面未检测到 APK 内置局域网遥控服务。请使用新版 APK 打开电视端。
                   </div>
                 )}
@@ -425,7 +425,7 @@ export default function TVMePage() {
                   tabIndex={0}
                   role='img'
                   aria-label='局域网遥控地址二维码，手机扫码打开遥控器'
-                  className='tv-focusable tv-focusable-light f1-tv-remote-qr shrink-0 rounded-[28px] border border-white/15 bg-white p-5 shadow-2xl shadow-black/40 outline-none'
+                  className='tv-focusable tv-focusable-light f1-tv-remote-qr shrink-0 rounded-xl border border-white/15 bg-white p-5 shadow-2xl shadow-black/40 outline-none'
                 >
                   <img
                     src={`/api/auth/qr/image?data=${encodeURIComponent(localRemoteUrl)}`}
@@ -441,7 +441,7 @@ export default function TVMePage() {
             </div>
           </div>
 
-          <div id='tv-preferences' className='relative mt-10 rounded-[34px] border border-white/10 bg-black/35 p-7'>
+          <div id='tv-preferences' className='relative mt-10 rounded-xl border border-white/10 bg-black/35 p-7'>
             <div className='flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between'>
               <div className='max-w-2xl'>
                 <div className='flex items-center gap-3 text-3xl font-black text-white'>
@@ -453,7 +453,7 @@ export default function TVMePage() {
                 </p>
               </div>
 
-              <div className='w-full rounded-[28px] border border-white/10 bg-white/[0.06] p-6 lg:max-w-[560px]'>
+              <div className='w-full rounded-xl border border-white/10 bg-white/[0.06] p-6 lg:max-w-[560px]'>
                 <div className='flex items-start justify-between gap-5'>
                   <div>
                     <h3 className='text-2xl font-black text-white'>
@@ -463,7 +463,7 @@ export default function TVMePage() {
                       播放页遥控器 ↑ / ↓ 键执行的操作。
                     </p>
                   </div>
-                  <div className='shrink-0 rounded-2xl bg-slate-950/55 px-4 py-2 text-lg font-black text-rose-100'>
+                  <div className='shrink-0 rounded-xl bg-apex-selected px-4 py-2 text-lg font-black text-apex-accent'>
                     {upDownAction === 'wake-menu' ? '唤醒菜单' : '音量控制'}
                   </div>
                 </div>

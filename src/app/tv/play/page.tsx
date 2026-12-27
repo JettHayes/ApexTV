@@ -1494,7 +1494,7 @@ function TVPlayClient() {
         <div className='f1-tv-control-surface'>
           <div
             onFocusCapture={scrollFocusedControlIntoView}
-            className='flex items-center gap-3 overflow-x-auto px-1.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:shrink-0 [&_button]:whitespace-nowrap'
+            className='flex items-center gap-3 overflow-x-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:shrink-0 [&_button]:whitespace-nowrap'
           >
             <ApexButton
               type='button'
@@ -1686,7 +1686,7 @@ function TVPlayClient() {
             </span>
           </div>
         </div>
-        <div className='mt-4 rounded-3xl bg-black/70 p-4 backdrop-blur'>
+        <div className='mt-4 rounded-xl bg-black/70 p-4 backdrop-blur'>
           <input
             aria-label='播放进度'
             data-tv-no-focus='true'
@@ -1718,7 +1718,7 @@ function TVPlayClient() {
         <aside
           ref={episodesPanelRef}
           data-tv-episode-panel
-          className='ptv-content-in f1-tv-episode-panel absolute bottom-40 right-8 max-h-[min(58dvh,calc(100dvh-2rem))] w-[560px] overflow-y-auto'
+          className='ptv-content-in f1-tv-episode-panel absolute bottom-[260px] right-8 max-h-[min(58dvh,calc(100dvh-280px))] w-[560px] overflow-y-auto'
         >
           <h2 className='f1-tv-panel-title flex items-center gap-3 text-3xl font-black'>
             <Layers className='h-8 w-8 text-rose-500' aria-hidden='true' />
@@ -1726,7 +1726,7 @@ function TVPlayClient() {
           </h2>
           <div className='f1-tv-source-section'>
             <div className='mb-2 text-xl font-black text-slate-300'>播放源</div>
-            <div className='-my-5 flex gap-3 overflow-x-auto px-2 py-8 [scrollbar-width:none]'>
+            <div className='-my-5 flex gap-3 overflow-x-auto px-3 py-8 [scrollbar-width:none]'>
               {sources.length > 0 ? (
                 sources.map((item) => {
                   const playingSource =
@@ -1756,7 +1756,7 @@ function TVPlayClient() {
             </div>
           </div>
           {episodePages > 1 && (
-            <div className='mb-5 flex gap-3 overflow-x-auto px-2 py-2 [scrollbar-width:none]'>
+            <div className='mb-5 flex gap-3 overflow-x-auto px-3 py-3 [scrollbar-width:none]'>
               {Array.from({ length: episodePages }, (_, page) => (
                 <button
                   key={page}

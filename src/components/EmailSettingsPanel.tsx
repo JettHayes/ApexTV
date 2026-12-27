@@ -61,6 +61,7 @@ function Toggle({
       }`}
     >
       <span
+        data-switch-thumb=''
         className={`inline-flex h-5 w-5 transform items-center justify-center rounded-full bg-white shadow-sm transition-transform duration-200 ${
           checked ? 'translate-x-6' : 'translate-x-1'
         }`}
@@ -126,57 +127,63 @@ export function EmailSettingsPanel({
         style={{ touchAction: 'none' }}
       />
 
-      <div className='ptv-dialog ptv-notification-settings ptv-modal-in fixed left-1/2 top-1/2 z-[1001] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl'>
+      <div className='ptv-dialog ptv-notification-settings ptv-modal-in fixed left-1/2 top-1/2 z-[1001] flex max-h-[min(85dvh,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl'>
         <div
-          className='max-h-[85vh] overflow-y-auto p-6'
+          className='flex min-h-0 flex-1 flex-col overflow-hidden'
           data-panel-content
           onTouchMove={(e) => e.stopPropagation()}
           style={{ touchAction: 'auto' }}
         >
-          <div className='mb-6 flex items-start justify-between gap-4'>
-            <div>
-              <div className='mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300'>
-                <Bell className='h-5 w-5' />
+          {/* 固定头部 */}
+          <div className='shrink-0 border-b border-gray-200/70 px-5 pt-5 pb-4 dark:border-gray-700/70 sm:px-6 sm:pt-6'>
+            <div className='mb-4 flex items-start justify-between gap-4'>
+              <div>
+                <div className='mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300'>
+                  <Bell className='h-5 w-5' />
+                </div>
+                <h3 className='text-xl font-bold text-gray-900 dark:text-gray-100'>
+                  通知设置
+                </h3>
+                <p className='mt-1 text-sm text-gray-500 dark:text-gray-400'>
+                  管理邮件通知、浏览器系统通知和 Telegram Bot 通知。
+                </p>
               </div>
-              <h3 className='text-xl font-bold text-gray-900 dark:text-gray-100'>
-                通知设置
-              </h3>
-              <p className='mt-1 text-sm text-gray-500 dark:text-gray-400'>
-                管理邮件通知、浏览器系统通知和 Telegram Bot 通知。
-              </p>
+              <button
+                onClick={onClose}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent dark:hover:bg-gray-800"
+                aria-label='关闭通知设置'
+              >
+                <X className='h-5 w-5' aria-hidden='true' />
+              </button>
             </div>
-            <button
-              onClick={onClose}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent dark:hover:bg-gray-800"
-              aria-label='关闭通知设置'
-            >
-              <X className='h-5 w-5' />
-            </button>
+
+            {/* 三区域切换式导航 — 与电视访问一致 */}
+            <div className='grid grid-cols-3 rounded-2xl bg-gray-100 p-1 dark:bg-white/10'>
+              {tabs.map((item) => {
+                const Icon = item.icon;
+                const active = notificationTab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type='button'
+                    onClick={() => setNotificationTab(item.key)}
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
+                      active
+                        ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-950 dark:text-white'
+                        : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
+                    }`}
+                  >
+                    <Icon className='h-4 w-4' />
+                    <span className='hidden sm:inline'>{item.label}</span>
+                    <span className='sm:hidden'>{item.key === 'email' ? '邮件' : item.key === 'push' ? '浏览器' : 'Telegram'}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* 三区域切换式导航 — 与电视访问一致 */}
-          <div className='mb-5 grid grid-cols-3 rounded-2xl bg-gray-100 p-1 dark:bg-white/10'>
-            {tabs.map((item) => {
-              const Icon = item.icon;
-              const active = notificationTab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type='button'
-                  onClick={() => setNotificationTab(item.key)}
-                  className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
-                    active
-                      ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-950 dark:text-white'
-                      : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
-                  }`}
-                >
-                  <Icon className='h-4 w-4' />
-                  <span className='hidden sm:inline'>{item.label}</span>
-                  <span className='sm:hidden'>{item.key === 'email' ? '邮件' : item.key === 'push' ? '浏览器' : 'Telegram'}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* 独立滚动内容区 */}
+          <div className='min-h-0 flex-1 overflow-y-auto px-5 py-4 space-y-4 sm:px-6 sm:py-5'>
 
           {emailSettingsLoading ? (
             <div className='space-y-4' aria-live='polite'>
@@ -363,13 +370,26 @@ export function EmailSettingsPanel({
                 </>
               )}
 
+              <div className='flex gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-900/20'>
+                <Info className='mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-300' />
+                <p className='text-xs leading-5 text-blue-800 dark:text-blue-200'>
+                  邮件通知需要管理员配置邮件服务；浏览器系统通知需要当前浏览器授权。
+                </p>
+              </div>
+            </>
+          )}
+          </div>
+
+          {/* 固定底栏 */}
+          {!emailSettingsLoading && (
+            <div className='shrink-0 border-t border-gray-200/70 px-5 py-4 space-y-2 dark:border-gray-700/70 sm:px-6'>
               <ApexButton
                 tone='primary'
                 size='md'
                 pull={false}
                 onClick={onSave}
                 disabled={emailSettingsSaving}
-                className='mt-[10px] w-full !rounded-xl'
+                className='w-full !rounded-xl'
               >
                 {emailSettingsSaving ? (
                   <span className='inline-flex items-center gap-2'>
@@ -393,15 +413,8 @@ export function EmailSettingsPanel({
                   {statusMessage}
                 </p>
               ) : null}
-            </>
+            </div>
           )}
-
-          <div className='mt-6 flex gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-900/20'>
-            <Info className='mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-300' />
-            <p className='text-xs leading-5 text-blue-800 dark:text-blue-200'>
-              邮件通知需要管理员配置邮件服务；浏览器系统通知需要当前浏览器授权。
-            </p>
-          </div>
         </div>
       </div>
     </>,

@@ -2183,7 +2183,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                           }
                         />
                         <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
-                        <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
+                        <div data-switch-thumb='' className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
                       </div>
                     </label>
                     {privateLibrarySearchEnabled && !isSpecialEntry && (
@@ -2201,7 +2201,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                             }
                           />
                           <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
-                          <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
+                          <div data-switch-thumb='' className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
                         </div>
                       </label>
                     )}
@@ -2423,7 +2423,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                                 }
                               />
                               <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
-                              <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
+                              <div data-switch-thumb='' className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
                             </div>
                           </label>
                           {privateLibrarySearchEnabled && !isSpecialEntry && (
@@ -2441,7 +2441,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                                   }
                                 />
                                 <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
-                                <div className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
+                                <div data-switch-thumb='' className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
                               </div>
                             </label>
                           )}

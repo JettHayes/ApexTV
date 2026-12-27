@@ -248,9 +248,9 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .ptv-personal-center, .ptv-tv-access { border-radius: var(--f1-card-radius); }
 .ptv-tv-access section { border-radius: var(--f1-radius-md); background: var(--glass-inner-bg); border: 1px solid var(--glass-border); }
 .f1-task-dialog { overflow: hidden; }
-.f1-task-dialog :is(button,a) { min-height: 44px; border-radius: var(--f1-radius-sm); }
+.f1-task-dialog :is(button,a):not([data-glass-host], .apex-btn, [role='checkbox'], [data-inline-icon]) { min-height: 44px; border-radius: var(--f1-radius-sm); }
 .f1-task-dialog :is(select,input:not([type='checkbox']):not([type='radio']):not([type='range'])) { min-height: 44px; }
-.ptv-dialog :is(button[aria-label='Close'],button[aria-label='关闭'],button[aria-label^='关闭下载']) { min-width: 44px; min-height: 44px; border-radius: var(--f1-radius-sm); }
+.ptv-dialog :is(button[aria-label='Close'],button[aria-label='关闭'],button[aria-label^='关闭下载']):not([data-glass-host], .apex-btn) { min-width: 44px; min-height: 44px; border-radius: 9999px; }
 .ptv-dialog > :is(header,div.border-b) { border-bottom-color: var(--glass-border); }
 .ls-panel { border-radius: var(--f1-card-radius); box-shadow: var(--glass-shadow-l1); }
 .ls-header { background: transparent; }
@@ -413,12 +413,11 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 :is(.ptv-device-panel,.ptv-notification-panel,.f1-task-dialog) > div:first-child { border-color: var(--glass-border); background: transparent; }
 .ptv-personal-center > div { padding: 20px; }
 .ptv-personal-center .ptv-personal-avatar { border-radius: 50%; }
-.ptv-personal-center > div > .space-y-3 { display: grid; gap: 0; overflow: hidden; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-md); background: var(--glass-inner-bg); }
-.ptv-personal-center > div > .space-y-3 > button { min-height: 68px; margin: 0; padding: 12px 14px; border: 0; border-radius: 0; background: transparent; transition: background-color var(--f1-fast) var(--f1-ease-standard); }
-.ptv-personal-center > div > .space-y-3 > button + button { border-top: 1px solid var(--glass-border); }
-.ptv-personal-center > div > .space-y-3 > button > div:first-child { width: 36px; height: 36px; border-radius: var(--f1-radius-sm); background: var(--glass-focus-row); color: var(--ptv-accent); }
-.ptv-personal-center > div > .space-y-3 > button:hover { background: var(--glass-hover-row); }
-.ptv-personal-center > div > .space-y-3 > button:is(:focus-visible,[data-active='true']) { background: var(--glass-focus-row); }
+.ptv-personal-center > div > .space-y-3 { display: flex; flex-direction: column; gap: 10px; }
+.ptv-personal-center > div > .space-y-3 > * { margin-top: 0; }
+.ptv-personal-center > div > .space-y-3 > button:not([data-glass-host], .apex-btn) { min-height: 68px; margin: 0; padding: 12px 14px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-md); background: var(--glass-inner-bg); transition: background-color var(--f1-fast) var(--f1-ease-standard); }
+.ptv-personal-center > div > .space-y-3 > button:not([data-glass-host], .apex-btn):hover { background: var(--glass-hover-row); }
+.ptv-personal-center > div > .space-y-3 > button:not([data-glass-host], .apex-btn):is(:focus-visible,[data-active='true']) { background: var(--glass-focus-row); }
 .ptv-device-panel [data-panel-content] > div:first-child { padding: 16px 20px; border-color: var(--glass-border); background: transparent; }
 .ptv-device-panel [data-panel-content] > div:nth-child(2) { padding: 16px 20px; }
 .ptv-device-panel [data-panel-content] > div:last-child { padding: 16px 20px; border-color: var(--glass-border); background: transparent; }
@@ -430,7 +429,6 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .ptv-notification-panel .group.relative:hover { background: var(--glass-hover-row); }
 .ptv-notification-panel .group.relative:has(.bg-green-500) { background: var(--glass-focus-row); border-color: var(--ptv-selected-line); }
 .ptv-notification-panel .group.relative p { color: var(--ptv-muted); }
-.ptv-notification-settings > div { padding: 20px; }
 .ptv-notification-settings section { background: var(--glass-inner-bg); border-color: var(--glass-border); border-radius: var(--f1-radius-md); }
 .ptv-notification-settings section > div:last-child { background: var(--glass-hover-row); }
 .ptv-notification-settings [role='switch'][aria-checked='true'] { background: var(--ptv-action); }
@@ -444,7 +442,7 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .f1-task-dialog input[type='checkbox'] { accent-color: var(--ptv-accent); }
 @media (max-width: 479px) {
   .ptv-account-menu { right: max(8px, env(safe-area-inset-right)); }
-  .ptv-personal-center > div, .ptv-notification-settings > div, .ptv-remote-panel > div { padding: 16px; }
+  .ptv-personal-center > div, .ptv-remote-panel > div { padding: 16px; }
   .ptv-device-panel [data-panel-content] > div { padding-inline: 16px; }
 }
 

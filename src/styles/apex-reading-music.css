@@ -13,9 +13,22 @@ html[data-moontvplus] .f1-music-root { background: transparent; color: var(--ptv
 .f1-album-art:not(.f1-album-art--loaded) .f1-album-rank { color: var(--ptv-accent); text-shadow: none; }
 .f1-album-art:not(.f1-album-art--loaded) .f1-album-source { color: var(--ptv-muted); }
 .f1-album-source { position: absolute; left: 14px; bottom: 14px; max-width: 70%; color: var(--ptv-silver); font-size: 12px; }
-.f1-album-play { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; opacity: 0; transform: translateY(5px); transition: opacity .16s, transform .16s; }
-.f1-album-play:not(.apex-btn-media) { background: var(--ptv-action); color: var(--ptv-action-ink); }
-.f1-album-card:is(:hover,:focus-visible) .f1-album-play { opacity: 1; transform: none; }
+.f1-album-play {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  opacity: 0;
+  translate: 0 5px;
+  transition:
+    opacity .16s var(--ptv-ease),
+    translate .16s var(--ptv-ease),
+    transform var(--f1-dur-fast, 140ms) var(--f1-ease-enter),
+    background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard),
+    border-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard),
+    box-shadow var(--f1-dur-fast, 140ms) var(--f1-ease-standard);
+}
+.f1-album-play:not(.apex-btn-media) { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--ptv-action); color: var(--ptv-action-ink); }
+.f1-album-card:is(:hover,:focus-visible) .f1-album-play { opacity: 1; translate: 0 0; }
 .f1-album-card:hover img { transform: scale(1.04); }
 .f1-album-caption { display: block; padding: 10px 2px 0; }
 .f1-album-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
@@ -36,6 +49,7 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
   border-radius: var(--f1-card-radius);
   box-shadow: var(--glass-shadow-l1);
 }
+.music-theme-portal.fixed.inset-0,
 .music-theme-portal .fixed.inset-0,
 .f1-music-root .fixed.inset-0 {
   backdrop-filter: none;
@@ -46,7 +60,7 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
 :is(.f1-music-dock-surface,.music-theme-portal) :is(.text-zinc-400,.text-zinc-500,.text-zinc-600) { color: var(--ptv-muted); }
 .music-theme-portal :is(.bg-zinc-900,.bg-zinc-800\/95,.bg-zinc-800\/80,.bg-zinc-700) { background-color: var(--glass-inner-bg); }
 .music-theme-portal :is(.border-white\/10,.border-white\/5) { border-color: var(--glass-border); }
-.music-theme-portal :is(button,select) { min-height: 44px; }
+.music-theme-portal :is(button:not([data-glass-host], .apex-btn),select) { min-height: 44px; }
 .f1-music-queue { border-radius: var(--f1-card-radius); }
 .f1-playlist-directory, .f1-playlist-tracks, .f1-source-card, .f1-reading-search-panel, .f1-reading-detail-hero, .f1-reading-chapters, .f1-book-formats { border-radius: var(--f1-card-radius); }
 .f1-reading-welcome { border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); background-image: var(--glass-local-glow); box-shadow: var(--glass-shadow-l2); }
@@ -57,10 +71,11 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
 .f1-reader-settings { max-width: 440px; border-width: 1px; border-style: solid; border-radius: var(--f1-card-radius); color: var(--ptv-text); }
 .f1-reader-settings > div:first-child { padding-bottom: 16px; border-bottom: 1px solid var(--glass-border); }
 .f1-reader-settings input[type='range'] { width: 100%; accent-color: var(--ptv-accent); }
-.f1-reader-settings button { min-height: 44px; }
+.f1-reader-settings button:not([data-glass-host], .apex-btn) { min-height: 44px; }
 .f1-reading-search-panel, .f1-catalog-tools { border-color: var(--glass-border); }
 .f1-reading-shell:not([data-reader]) .f1-reading-toolbar { margin-top: 0; }
 .f1-reading-shell .apex-reading-grid > * { min-width: 0; }
+.f1-reading-shell .apex-media-tabs { padding-top: 6px; padding-inline: 6px; }
 .f1-reading-shell .apex-media-tabs > a[data-glass-host] {
   position: relative;
   background-color: var(--ptv-selected);
@@ -71,7 +86,8 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
 .f1-reading-shell .apex-media-tabs > a[data-glass-host]::after { display: none; }
 @media (max-width: 767px) {
   .f1-song-columns { display: none; }
-  .f1-album-play { opacity: 1; transform: none; width: 36px; height: 36px; }
+  .f1-album-play { opacity: 1; translate: 0 0; }
+  .f1-album-play:not(.apex-btn-media) { width: 36px; height: 36px; }
   .f1-reading-detail-hero { padding: 18px; }
   .f1-music-search-submit { padding-inline: 14px; }
 }
@@ -120,7 +136,7 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
 .f1-collection-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .f1-collection-tools input { width: min(100%, 280px); }
 .f1-reader-settings-body > div:not(.f1-reader-settings-footer) { padding-bottom: 18px; border-bottom: 1px solid var(--glass-border); }
-.f1-reader-settings-footer { position: sticky; bottom: -28px; padding: 16px 0 4px; background-color: var(--glass-quiet-bg); border-top: 1px solid var(--glass-border); }
+.f1-reader-settings-footer { position: sticky; bottom: 0; z-index: 2; padding: 14px 0 6px; background-color: var(--ptv-panel); border-top: 1px solid var(--glass-border); }
 @media (max-width: 640px) {
   .f1-collection-toolbar, .f1-collection-tools { align-items: stretch; }
   .f1-collection-tools { width: 100%; flex-direction: column; }
@@ -180,7 +196,8 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
 .f1-comic-source-tabs, .f1-comic-sort-tabs { min-width: 0; }
 .f1-comic-catalog { min-width: 0; }
 @media (max-width: 640px) {
-  .f1-comic-controls > button:not(.f1-comic-progress) { flex-direction: column; gap: 2px; min-width: 42px; padding: 5px; font-size: 10px; }
+  .f1-comic-controls > button:not(.f1-comic-progress):not([data-glass-host], .apex-btn) { flex-direction: column; gap: 2px; min-width: 42px; padding: 5px; font-size: 10px; }
+  .f1-comic-controls > .apex-btn { flex-direction: column; gap: 2px; height: auto; min-width: 44px; min-height: 44px; padding: 4px 6px; font-size: 10px; line-height: 1.1; }
   .f1-comic-progress { gap: 5px; padding-inline: 4px; }
   .f1-comic-browser { padding: 14px; }
 }
@@ -196,18 +213,27 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
   }
   .f1-reader-settings-overlay .f1-reader-settings > div:first-child { margin-bottom: 12px; padding-bottom: 10px; }
   .f1-reader-settings-body > div:not(.f1-reader-settings-footer) { padding-bottom: 12px; }
-  .f1-reader-settings-footer { bottom: -14px; padding: 10px 0 4px; }
+  .f1-reader-settings-footer { bottom: 0; padding: 10px 0 4px; }
   .f1-comic-controls {
     bottom: max(8px, env(safe-area-inset-bottom));
     width: min(calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)), 640px);
     padding: 5px 8px;
   }
-  .f1-comic-controls > button:not(.f1-comic-progress) {
+  .f1-comic-controls > button:not(.f1-comic-progress):not([data-glass-host], .apex-btn) {
     flex-direction: row;
     gap: 5px;
     min-width: 36px;
     min-height: 36px;
     padding: 5px 9px;
+    font-size: 11px;
+  }
+  .f1-comic-controls > .apex-btn {
+    flex-direction: row;
+    gap: 0;
+    min-width: 40px;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 8px;
     font-size: 11px;
   }
   .f1-comic-progress { min-height: 36px; padding: 5px 8px; }
@@ -241,7 +267,7 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
 .f1-music-ranking-quick button span { color:var(--ptv-accent); font-size:19px; font-weight:700; line-height:1; }
 .f1-music-ranking-quick button strong { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ptv-text); font-size:13px; }
 .f1-music-ranking-all > h2 { margin-bottom:10px; }
-.f1-music-search-types { display:flex; gap:8px; margin:-6px 0 18px; padding-block:6px; overflow-x:auto; border-bottom:1px solid var(--glass-border); }
+.f1-music-search-types { display:flex; gap:8px; margin:-6px 0 18px; padding:10px 8px; overflow-x:auto; border-bottom:1px solid var(--glass-border); }
 .f1-music-search-types button:not([data-glass-host], .apex-btn) { flex:none; min-height:42px; padding:8px 18px; border-bottom:2px solid transparent; color:var(--ptv-muted); font-size:13px; font-weight:600; }
 .f1-music-search-types button:not([data-glass-host], .apex-btn)[aria-pressed='true'] { border-color:var(--ptv-accent); color:var(--ptv-accent); }
 .f1-music-detail-hero { align-items:center; }

@@ -68,7 +68,7 @@ export default function CorrectDialog({
   onCorrect,
   source = 'openlist',
   useDrawer = false,
-  drawerWidth = 'w-full md:w-[25%]',
+  drawerWidth = 'w-full sm:w-[min(420px,90vw)]',
 }: CorrectDialogProps) {
   const [searchQuery, setSearchQuery] = useState(currentTitle);
   const [searching, setSearching] = useState(false);
@@ -415,10 +415,12 @@ export default function CorrectDialog({
           纠错：{currentTitle}
         </h2>
         <button
+          type='button'
           onClick={onClose}
-          className='text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+          aria-label='关闭'
+          className='flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200 transition-colors'
         >
-          <X size={24} />
+          <X size={20} aria-hidden='true' />
         </button>
       </div>
 

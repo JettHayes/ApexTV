@@ -106,6 +106,14 @@ html[data-moontvplus] :is(.ptv-dialog, .ptv-modal-surface) {
   border: 1px solid var(--glass-border-strong);
 }
 
+@layer components {
+  .ptv-modal-surface {
+    color: var(--ptv-text);
+    border-width: 1px;
+    border-style: solid;
+  }
+}
+
 .ptv-dialog:where(:not(.ptv-dialog-edge)) {
   border-radius: var(--f1-radius-xl);
 }
@@ -667,101 +675,103 @@ html[data-moontvplus] .f1-site-header[data-over-hero='true'][data-scrolled='fals
   transform: scale(0.98);
 }
 
-/* ApexButton — Unified Liquid Glass Action Semantics */
-.apex-btn {
-  --apex-btn-gap: var(--apex-control-gap, 8px);
-}
+/* ApexButton — Unified Liquid Glass Action Semantics (layered so Tailwind utilities override cleanly) */
+@layer components {
+  .apex-btn {
+    --apex-btn-gap: var(--apex-control-gap, 8px);
+  }
 
-.apex-btn-primary {
-  background-color: var(--ptv-action);
-  color: var(--ptv-action-ink);
-  border: 1px solid rgb(var(--apex-action-rgb) / 0.22);
-}
+  .apex-btn-primary {
+    background-color: var(--ptv-action);
+    color: var(--ptv-action-ink);
+    border: 1px solid rgb(var(--apex-action-rgb) / 0.22);
+  }
 
-.apex-btn-surface {
-  background-color: var(--ptv-panel);
-  color: var(--ptv-text);
-  border: 1px solid var(--glass-border-strong);
-  box-shadow: var(--f1-shadow-xs);
-}
+  .apex-btn-surface {
+    background-color: var(--ptv-panel);
+    color: var(--ptv-text);
+    border: 1px solid var(--glass-border-strong);
+    box-shadow: var(--f1-shadow-xs);
+  }
 
-html[data-moontvplus].dark .apex-btn-surface {
-  background-color: var(--ptv-surface);
-  color: var(--ptv-text);
-  border-color: var(--glass-border-strong);
-}
+  html[data-moontvplus].dark .apex-btn-surface {
+    background-color: var(--ptv-surface);
+    color: var(--ptv-text);
+    border-color: var(--glass-border-strong);
+  }
 
-.apex-btn-media {
-  position: relative;
-  border: 1px solid var(--glass-media-border);
-  background-color: var(--glass-media-bg);
-  background-image: var(--glass-media-glow);
-  color: var(--ptv-media-text);
-  text-shadow: var(--glass-media-text-shadow);
-  box-shadow: var(--glass-media-shadow);
-  transition:
-    transform var(--f1-dur-fast, 140ms) var(--f1-ease-enter),
-    background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard),
-    border-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard),
-    box-shadow var(--f1-dur-fast, 140ms) var(--f1-ease-standard);
-}
-
-.apex-btn-media svg {
-  filter: var(--glass-media-icon-filter);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .apex-btn-media {
-    backdrop-filter: var(--ptv-media-filter);
-    -webkit-backdrop-filter: var(--ptv-media-filter);
-  }
-}
-
-.apex-btn-media[data-glass-tone='light'],
-.apex-btn-media[data-glass-tone='dark'] {
-  color: var(--ptv-media-text);
-}
-
-@media (hover: hover) {
-  .apex-btn-media:hover:not(:disabled) {
-    background-color: var(--glass-media-hover-bg);
-    border-color: var(--glass-media-hover-border);
-    box-shadow: var(--glass-media-hover-shadow);
-    transform: translateY(-1px) scale(1.02);
-  }
-}
-
-.apex-btn-media:active:not(:disabled) {
-  background-color: var(--glass-media-active-bg);
-  border-color: var(--glass-media-active-border);
-  transform: scale(0.96);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .apex-btn-media {
-    transition: none;
+    position: relative;
+    border: 1px solid var(--glass-media-border);
+    background-color: var(--glass-media-bg);
+    background-image: var(--glass-media-glow);
+    color: var(--ptv-media-text);
+    text-shadow: var(--glass-media-text-shadow);
+    box-shadow: var(--glass-media-shadow);
+    transition:
+      transform var(--f1-dur-fast, 140ms) var(--f1-ease-enter),
+      background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard),
+      border-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard),
+      box-shadow var(--f1-dur-fast, 140ms) var(--f1-ease-standard);
   }
 
-  .apex-btn-media:hover:not(:disabled),
+  .apex-btn-media svg {
+    filter: var(--glass-media-icon-filter);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .apex-btn-media {
+      backdrop-filter: var(--ptv-media-filter);
+      -webkit-backdrop-filter: var(--ptv-media-filter);
+    }
+  }
+
+  .apex-btn-media[data-glass-tone='light'],
+  .apex-btn-media[data-glass-tone='dark'] {
+    color: var(--ptv-media-text);
+  }
+
+  @media (hover: hover) {
+    .apex-btn-media:hover:not(:disabled) {
+      background-color: var(--glass-media-hover-bg);
+      border-color: var(--glass-media-hover-border);
+      box-shadow: var(--glass-media-hover-shadow);
+      transform: translateY(-1px) scale(1.02);
+    }
+  }
+
   .apex-btn-media:active:not(:disabled) {
-    transform: none;
+    background-color: var(--glass-media-active-bg);
+    border-color: var(--glass-media-active-border);
+    transform: scale(0.96);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .apex-btn-media {
+      transition: none;
+    }
+
+    .apex-btn-media:hover:not(:disabled),
+    .apex-btn-media:active:not(:disabled) {
+      transform: none;
+    }
+  }
+
+  .apex-touch-expand {
+    position: relative;
+  }
+
+  .apex-touch-expand::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
   }
 }
 
 .apex-btn-icon {
   padding-inline: 0 !important;
   gap: 0 !important;
-}
-
-.apex-touch-expand {
-  position: relative;
-}
-
-.apex-touch-expand::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
 }
 
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {

@@ -121,7 +121,7 @@ export default function VirtualScrollableRow({
       {/* 左侧滚动按钮（父层 pointer-events-none 防止遮挡卡片点击） */}
       <div
         aria-hidden={!showLeftScroll}
-        className={`hidden sm:flex absolute left-0 top-0 bottom-0 w-14 items-center justify-start pl-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
+        className={`apex-rail-control hidden sm:flex absolute left-0 top-0 bottom-0 w-14 items-center justify-start pl-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
           leftArrowVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-1'
         }`}
       >
@@ -161,7 +161,7 @@ export default function VirtualScrollableRow({
       {/* 右侧滚动按钮 */}
       <div
         aria-hidden={!showRightScroll}
-        className={`hidden sm:flex absolute right-0 top-0 bottom-0 w-14 items-center justify-end pr-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
+        className={`apex-rail-control hidden sm:flex absolute right-0 top-0 bottom-0 w-14 items-center justify-end pr-1.5 z-20 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] pointer-events-none ${
           rightArrowVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-1'
         }`}
       >

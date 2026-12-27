@@ -94,18 +94,22 @@
   color: var(--music-text-muted) !important;
 }
 
-.music-theme :is([class*='from-zinc-800'], [class*='from-zinc-900']) {
+.music-theme :is([class*='from-zinc-800'], [class*='from-zinc-900']),
+.music-theme-portal :is([class*='from-zinc-800'], [class*='from-zinc-900']) {
   --tw-gradient-from: var(--music-surface-soft) var(--tw-gradient-from-position) !important;
   --tw-gradient-to: transparent var(--tw-gradient-to-position) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
 
-.music-theme :is([class*='to-zinc-900'], [class*='to-zinc-800']) {
+.music-theme :is([class*='to-zinc-900'], [class*='to-zinc-800']),
+.music-theme-portal :is([class*='to-zinc-900'], [class*='to-zinc-800']) {
   --tw-gradient-to: var(--music-bg-strong) var(--tw-gradient-to-position) !important;
 }
 
 .music-theme input::placeholder,
-.music-theme textarea::placeholder {
+.music-theme textarea::placeholder,
+.music-theme-portal input::placeholder,
+.music-theme-portal textarea::placeholder {
   color: var(--music-text-muted) !important;
 }
 
@@ -356,13 +360,11 @@
   }
 }
 
-/* 整体面板可滚动，滚轮保留独立的固定高度滚动区。 */
+/* 头部与底部操作区固定，仅正文区滚动，滚轮保留独立的固定高度滚动区。 */
 .music-sleep-panel {
-  max-height: calc(100vh - env(safe-area-inset-top));
-  max-height: calc(100dvh - env(safe-area-inset-top));
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  padding-bottom: env(safe-area-inset-bottom);
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow: hidden;
 }
 
 .f1-music-switch-menu { max-height: min(60dvh, 24rem); overflow-y: auto; overscroll-behavior: contain; }
@@ -372,11 +374,9 @@
   .f1-music-dock-surface .f1-music-dock-extra { flex: 1 0 100%; justify-content: flex-end; }
 }
 @media (max-width: 767px), (max-height: 500px) {
-  .f1-music-root .f1-music-quality {
-    max-height: 90dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-bottom: env(safe-area-inset-bottom);
+  :is(.f1-music-root, .music-theme-portal) .f1-music-quality {
+    max-height: 85dvh;
+    overflow: hidden;
   }
 }
 @media (max-width: 1279px), (pointer: coarse), (hover: none) {

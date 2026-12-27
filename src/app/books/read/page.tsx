@@ -1445,6 +1445,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
   return (
     <div
       className='f1-book-reader f1-book-reader--chapters relative book-reader-height overflow-hidden'
+      data-reader-theme={settings.theme}
       style={{ backgroundColor: palette.panelBg, color: palette.bodyColor }}
     >
       {tocPresence.mounted && typeof document !== 'undefined'
@@ -1455,7 +1456,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               }}
               aria-hidden={tocPresence.closing || undefined}
               className={cn(
-                'ptv-modal-scrim f1-reader-drawer-overlay fixed inset-0 z-40',
+                'ptv-modal-scrim f1-reader-drawer-overlay fixed inset-0 z-[var(--z-drawer)]',
                 tocPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
               )}
               onClick={() => setTocOpen(false)}
@@ -1526,7 +1527,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               }}
               aria-hidden={settingsPresence.closing || undefined}
               className={cn(
-                'ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-40 flex',
+                'ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-[var(--z-drawer)] flex',
                 settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
               )}
               onClick={() => setSettingsOpen(false)}
@@ -1773,9 +1774,13 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
         ) : null}
       </div>
 
+      <div className='f1-reader-tts-dock pointer-events-none absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex w-[min(94vw,34rem)] flex-col-reverse items-center gap-2'>
       <div
         ref={ttsBarRef}
-        className='f1-reader-tts-bar absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto w-[min(94vw,34rem)]'
+        className={cn(
+          'f1-reader-tts-bar w-full',
+          ttsBarVisible ? 'pointer-events-auto' : 'pointer-events-none'
+        )}
         data-visible={String(ttsBarVisible)}
         aria-hidden={!ttsBarVisible}
       >
@@ -1887,7 +1892,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               aria-hidden={ttsPanelPresence.closing || undefined}
               tabIndex={-1}
               className={cn(
-                'f1-reader-tts-panel absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(94vw,34rem)]',
+                'f1-reader-tts-panel pointer-events-auto w-full',
                 ttsPanelPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'
               )}
             >
@@ -2078,6 +2083,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               </div>
             </div>
           ) : null}
+      </div>
     </div>
   );
 }
@@ -3813,15 +3819,18 @@ export default function BookReadPage() {
   }
 
   return (
-    <div className={cn('f1-book-reader f1-book-reader--epub relative flex book-reader-height flex-col', LIBRARY_PAGE)}>
+    <div
+      className={cn('f1-book-reader f1-book-reader--epub relative flex book-reader-height flex-col', LIBRARY_PAGE)}
+      data-reader-theme={settings.theme}
+    >
       {restoredMessage ? (
-        <div className='absolute left-1/2 top-[calc(var(--book-header-height,3.5rem)+0.75rem)] z-30 -translate-x-1/2 rounded-full bg-library-ochre px-4 py-2 text-xs text-white shadow-lg dark:bg-library-night-ochre dark:text-library-night'>
+        <div className='absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-full bg-library-ochre px-4 py-2 text-xs text-white shadow-lg dark:bg-library-night-ochre dark:text-library-night'>
           {restoredMessage}
         </div>
       ) : null}
 
       {!ready ? (
-        <div className='absolute inset-x-0 top-[var(--book-header-height,3.5rem)] z-10 p-4'>
+        <div className='absolute inset-x-0 top-0 z-10 p-4'>
           <div className='mx-auto max-w-3xl space-y-4'>
             <div className={cn(READER_SHEET, 'space-y-2 p-5 shadow-sm')}>
               <div className='text-sm font-medium text-library-ink dark:text-library-night-ink'>
@@ -3889,7 +3898,7 @@ export default function BookReadPage() {
               }}
               aria-hidden={tocPresence.closing || undefined}
               className={cn(
-                'ptv-modal-scrim f1-reader-drawer-overlay fixed inset-0 z-40',
+                'ptv-modal-scrim f1-reader-drawer-overlay fixed inset-0 z-[var(--z-drawer)]',
                 tocPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
               )}
               onClick={() => setTocOpen(false)}
@@ -3947,7 +3956,7 @@ export default function BookReadPage() {
               }}
               aria-hidden={settingsPresence.closing || undefined}
               className={cn(
-                'ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-40 flex',
+                'ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-[var(--z-drawer)] flex',
                 settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
               )}
               onClick={() => setSettingsOpen(false)}
@@ -4124,10 +4133,13 @@ export default function BookReadPage() {
         : null}
 
       {manifest.format === 'epub' ? (
-        <>
+        <div className='f1-reader-tts-dock pointer-events-none absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex w-[min(94vw,34rem)] flex-col-reverse items-center gap-2'>
           <div
             ref={ttsBarRef}
-            className='f1-reader-tts-bar absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto w-[min(94vw,34rem)]'
+            className={cn(
+              'f1-reader-tts-bar w-full',
+              ttsBarVisible ? 'pointer-events-auto' : 'pointer-events-none'
+            )}
             data-visible={String(ttsBarVisible)}
             aria-hidden={!ttsBarVisible}
           >
@@ -4271,7 +4283,7 @@ export default function BookReadPage() {
               aria-hidden={ttsPanelPresence.closing || undefined}
               tabIndex={-1}
               className={cn(
-                'f1-reader-tts-panel absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(94vw,34rem)]',
+                'f1-reader-tts-panel pointer-events-auto w-full',
                 ttsPanelPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'
               )}
             >
@@ -4495,7 +4507,7 @@ export default function BookReadPage() {
               </div>
             </div>
           ) : null}
-        </>
+        </div>
       ) : null}
 
       {ready && !tocOpen && !settingsOpen && settings.mode === 'paginated' ? (
@@ -4521,7 +4533,14 @@ export default function BookReadPage() {
       />
 
       {showScrolledNextChapter ? (
-        <div className='pointer-events-none fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] z-30'>
+        <div
+          className={cn(
+            'pointer-events-none fixed right-[calc(1rem+env(safe-area-inset-right))] z-30 transition-[bottom] duration-200',
+            manifest.format === 'epub' && ttsBarVisible
+              ? 'bottom-[calc(9.5rem+env(safe-area-inset-bottom))]'
+              : 'bottom-[calc(1.25rem+env(safe-area-inset-bottom))]'
+          )}
+        >
           <ApexButton
             tone='primary'
             size='md'

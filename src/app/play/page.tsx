@@ -17,7 +17,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 
+import { GlassTabs, type GlassTabOption } from '@/components/liquid-glass/glass-tabs';
 import PlayerLibraryActions from '@/components/PlayerLibraryActions';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -834,6 +836,22 @@ function PlayPageClient() {
   const [videoYear, setVideoYear] = useState(searchParams.get('year') || '');
   const [videoCover, setVideoCover] = useState('');
   const [videoDoubanId, setVideoDoubanId] = useState(0);
+
+  const sideTabOptions = useMemo<GlassTabOption<'detail' | 'ai' | 'comments' | 'pansou'>[]>(() => {
+    const items: GlassTabOption<'detail' | 'ai' | 'comments' | 'pansou'>[] = [
+      { value: 'detail', label: '播放' },
+    ];
+    if (aiEnabled && detail) {
+      items.push({ value: 'ai', label: 'AI问片' });
+    }
+    if (videoDoubanId !== 0 && enableComments) {
+      items.push({ value: 'comments', label: '评论' });
+    }
+    if (netdiskSearchEnabled) {
+      items.push({ value: 'pansou', label: '网盘搜索' });
+    }
+    return items;
+  }, [aiEnabled, detail, videoDoubanId, enableComments, netdiskSearchEnabled]);
 
   // 更新浏览器标题
   useEffect(() => {
@@ -8412,75 +8430,59 @@ function PlayPageClient() {
                   const currentIntro = skipConfigRef.current.intro_time || 0;
                   const currentOutro = Math.abs(skipConfigRef.current.outro_time) || 0;
 
-                  // 创建一个自定义的提示框
-                  const container = document.createElement('div');
-                  container.style.cssText = `
-                  position: fixed;
-                  top: 50%;
-                  left: 50%;
-                  transform: translate(-50%, -50%);
-                  background: var(--ptv-media-bg-alpha-90);
-                  padding: 20px;
-                  border-radius: 8px;
-                  z-index: 9999;
-                  min-width: 300px;
-                  box-shadow: 0 4px 12px var(--ptv-media-bg-alpha-50);
-                  animation: ptv-pop 220ms cubic-bezier(.16,1,.3,1) both;
-                `;
+                  const existingDialog = document.querySelector('.skip-config-settings-dialog');
+                  existingDialog?.remove();
 
+                  // 创建符合全站语义玻璃体系的跳过配置弹窗
+                  const container = document.createElement('div');
+                  container.className = 'skip-config-settings-dialog ptv-modal-scrim ptv-scrim-in';
                   container.innerHTML = `
-                  <div style="color: white; margin-bottom: 15px; font-size: 16px; font-weight: bold; border-bottom: 1px solid var(--ptv-media-line); padding-bottom: 10px;">
-                    跳过配置
-                  </div>
-                  <div style="color: var(--ptv-media-muted); font-size: 13px; margin-bottom: 15px; line-height: 1.5;">
-                    设置片头片尾跳过时间，到达时间自动跳过
-                  </div>
-                  <div style="margin-bottom: 10px;">
-                    <label style="color: white; display: block; margin-bottom: 5px; font-size: 14px; font-weight: 500;">
-                      片头时间 (秒)
-                      <span style="color: var(--ptv-muted); font-size: 12px; font-weight: normal; margin-left: 8px;">从视频开始跳过的时长</span>
-                    </label>
-                    <div style="display: flex; gap: 8px;">
-                      <input id="intro-input" type="number" min="0" step="1" value="${currentIntro}" placeholder="如: 90"
-                             style="flex: 1; padding: 8px; border-radius: 4px; border: 1px solid var(--ptv-media-line); background: var(--ptv-media-panel); color: white; font-size: 14px;" />
-                      <button id="set-intro-btn" style="padding: 8px 12px; border-radius: 4px; border: none; background: var(--ptv-action); color: white; cursor: pointer; font-size: 14px; white-space: nowrap;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; margin-right: 4px;">
-                          <circle cx="12" cy="12" r="10" stroke="white" stroke-width="2"/>
-                          <path d="M12 6v6l4 4" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                        </svg>
-                        当前时间
-                      </button>
+                  <div class="ptv-modal-surface ptv-seek-settings ptv-skip-settings ptv-modal-in" role="dialog" aria-modal="true" aria-labelledby="skip-config-title">
+                    <div id="skip-config-title" class="ptv-seek-title">跳过配置</div>
+                    <div class="ptv-seek-hint">设置片头片尾跳过时间，到达时间自动跳过</div>
+                    <div class="ptv-skip-field">
+                      <label for="intro-input" class="ptv-skip-label">
+                        <span>片头时间 (秒)</span>
+                        <span class="ptv-skip-sub">从视频开始跳过的时长</span>
+                      </label>
+                      <div class="ptv-skip-row">
+                        <input id="intro-input" type="number" min="0" step="1" value="${currentIntro}" placeholder="如: 90" />
+                        <button id="set-intro-btn" type="button" class="ptv-skip-now-btn" style="color: var(--ptv-action-ink);">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+                            <path d="M12 6v6l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                          </svg>
+                          当前时间
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                  <div style="margin-bottom: 15px;">
-                    <label style="color: white; display: block; margin-bottom: 5px; font-size: 14px; font-weight: 500;">
-                      片尾时间 (秒)
-                      <span style="color: var(--ptv-muted); font-size: 12px; font-weight: normal; margin-left: 8px;">从视频结尾向前跳过的时长</span>
-                    </label>
-                    <div style="display: flex; gap: 8px;">
-                      <input id="outro-input" type="number" min="0" step="1" value="${currentOutro}" placeholder="如: 120"
-                             style="flex: 1; padding: 8px; border-radius: 4px; border: 1px solid var(--ptv-media-line); background: var(--ptv-media-panel); color: white; font-size: 14px;" />
-                      <button id="set-outro-btn" style="padding: 8px 12px; border-radius: 4px; border: none; background: var(--ptv-action); color: white; cursor: pointer; font-size: 14px; white-space: nowrap;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; margin-right: 4px;">
-                          <circle cx="12" cy="12" r="10" stroke="white" stroke-width="2"/>
-                          <path d="M12 6v6l4 4" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                        </svg>
-                        当前时间
-                      </button>
+                    <div class="ptv-skip-field">
+                      <label for="outro-input" class="ptv-skip-label">
+                        <span>片尾时间 (秒)</span>
+                        <span class="ptv-skip-sub">从视频结尾向前跳过的时长</span>
+                      </label>
+                      <div class="ptv-skip-row">
+                        <input id="outro-input" type="number" min="0" step="1" value="${currentOutro}" placeholder="如: 120" />
+                        <button id="set-outro-btn" type="button" class="ptv-skip-now-btn" style="color: var(--ptv-action-ink);">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+                            <path d="M12 6v6l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                          </svg>
+                          当前时间
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                  <div style="background: var(--ptv-media-bg-alpha-10); border-left: 3px solid var(--ptv-action); padding: 10px; margin-bottom: 15px; border-radius: 4px;">
-                    <div style="color: var(--ptv-action); font-size: 12px; line-height: 1.6;">
-                      <div style="margin-bottom: 4px;">💡 <strong>提示：</strong></div>
-                      <div>• 点击"当前时间"可快速设置为播放位置</div>
-                      <div>• 片头90秒表示跳过前1分30秒</div>
-                      <div>• 片尾120秒表示跳过最后2分钟</div>
+                    <div class="ptv-skip-tip">
+                      <div style="margin-bottom: 4px;"><strong>提示：</strong></div>
+                      <div>• 点击“当前时间”可快速设置为播放位置</div>
+                      <div>• 片头 90 秒表示跳过前 1 分 30 秒</div>
+                      <div>• 片尾 120 秒表示跳过最后 2 分钟</div>
                     </div>
-                  </div>
-                  <div style="display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--ptv-media-line); padding-top: 15px;">
-                    <button id="cancel-btn" style="padding: 8px 16px; border-radius: 4px; border: none; background: var(--ptv-media-line); color: white; cursor: pointer; font-size: 14px; transition: background 0.2s;" onmouseover="this.style.background='var(--ptv-media-line)'" onmouseout="this.style.background='var(--ptv-media-line)'">取消</button>
-                    <button id="clear-btn" style="padding: 8px 16px; border-radius: 4px; border: none; background: var(--ptv-error); color: white; cursor: pointer; font-size: 14px; transition: background 0.2s;" onmouseover="this.style.background='var(--ptv-error-hover)'" onmouseout="this.style.background='var(--ptv-error)'">清除</button>
-                    <button id="confirm-btn" style="padding: 8px 16px; border-radius: 4px; border: none; background: var(--ptv-action); color: white; cursor: pointer; font-size: 14px; transition: background 0.2s;" onmouseover="this.style.background='var(--ptv-action)'" onmouseout="this.style.background='var(--ptv-action)'">确定</button>
+                    <div class="ptv-seek-actions">
+                      <button id="cancel-btn" type="button" data-action="cancel">取消</button>
+                      <button id="clear-btn" type="button" data-action="clear">清除</button>
+                      <button id="confirm-btn" type="button" data-action="confirm" style="color: var(--ptv-action-ink);">确定</button>
+                    </div>
                   </div>
                 `;
 
@@ -8494,9 +8496,24 @@ function PlayPageClient() {
                   const clearBtn = container.querySelector('#clear-btn');
                   const confirmBtn = container.querySelector('#confirm-btn');
 
-                  const cleanup = () => {
-                    document.body.removeChild(container);
+                  const handleDocumentKeyDown = (e: KeyboardEvent) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      cleanup();
+                    }
                   };
+
+                  const cleanup = () => {
+                    document.removeEventListener('keydown', handleDocumentKeyDown);
+                    container.remove();
+                  };
+
+                  document.addEventListener('keydown', handleDocumentKeyDown);
+                  container.addEventListener('click', (e) => {
+                    if (e.target === container) {
+                      cleanup();
+                    }
+                  });
 
                   // 设置片头为当前时间
                   setIntroBtn?.addEventListener('click', () => {
@@ -8546,12 +8563,14 @@ function PlayPageClient() {
                     if (e.key === 'Enter') {
                       confirmBtn?.dispatchEvent(new Event('click'));
                     } else if (e.key === 'Escape') {
-                      cancelBtn?.dispatchEvent(new Event('click'));
+                      e.stopPropagation();
+                      cleanup();
                     }
                   };
 
                   introInput.addEventListener('keydown', handleEnter);
                   outroInput.addEventListener('keydown', handleEnter);
+                  introInput.focus();
                 }
                 return '';
               },
@@ -10788,9 +10807,21 @@ function PlayPageClient() {
         />
       )}
       {/* 弹幕源选择对话框 */}
-      {showDanmakuSourceSelector && danmakuMatches.length > 0 && (
-        <div className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[400] flex items-center justify-center p-4'>
-          <div className='ptv-dialog ptv-modal-in relative w-full max-w-2xl max-h-[82vh] overflow-hidden flex flex-col'>
+      {showDanmakuSourceSelector && danmakuMatches.length > 0 && typeof document !== 'undefined' && createPortal(
+        <div
+          className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center p-4'
+          onClick={() => {
+            setShowDanmakuSourceSelector(false);
+            setDanmakuMatches([]);
+          }}
+        >
+          <div
+            role='dialog'
+            aria-modal='true'
+            aria-label='选择弹幕源'
+            className='ptv-dialog ptv-modal-in relative w-full max-w-2xl max-h-[82vh] overflow-hidden flex flex-col'
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* 标题栏 */}
             <div className='sticky top-0 z-10 border-b border-apex-line bg-apex-elevated px-6 py-4'>
               <h3 className='text-lg font-bold text-apex-text flex items-center gap-2.5'>
@@ -10910,7 +10941,8 @@ function PlayPageClient() {
               </ApexButton>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <div className='apex-page apex-play-content relative z-10 flex flex-col gap-3'>
@@ -10971,7 +11003,7 @@ function PlayPageClient() {
                 ></div>
 
                 {/* 换源加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏态 invisible 避免阻断硬件解码合成 */}
-                <div className={`absolute inset-0 bg-black/[0.88] bg-gradient-to-b from-black/[0.86] to-black/[0.92] rounded-xl flex items-center justify-center z-30 transition-[opacity,visibility] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${(isVideoLoading || videoError) ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}>
+                <div className={`absolute inset-0 bg-black/[0.88] bg-gradient-to-b from-black/[0.86] to-black/[0.92] rounded-xl flex items-center justify-center z-[500] transition-[opacity,visibility] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${(isVideoLoading || videoError) ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}>
                   {(isVideoLoading || videoError) && (
                     <div className='text-center max-w-md mx-auto px-6'>
                       {videoError ? (
@@ -11507,7 +11539,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             launchExternal((url) => `potplayer://${url}`, 'PotPlayer');
                           }}
-                          className='!px-2.5 lg:!px-3.5'
+                          className='!px-2 lg:!px-2.5'
                           icon={
                             <img
                               src='/players/potplayer.png'
@@ -11532,7 +11564,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             launchExternal((url) => `vlc://${url}`, 'VLC');
                           }}
-                          className='!px-2.5 lg:!px-3.5'
+                          className='!px-2 lg:!px-2.5'
                           icon={
                             <img
                               src='/players/vlc.png'
@@ -11557,7 +11589,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             launchExternal((url) => `mpv://${url}`, 'MPV');
                           }}
-                          className='!px-2.5 lg:!px-3.5'
+                          className='!px-2 lg:!px-2.5'
                           icon={
                             <img
                               src='/players/mpv.png'
@@ -11585,7 +11617,7 @@ function PlayPageClient() {
                               'MX Player'
                             );
                           }}
-                          className='!px-2.5 lg:!px-3.5'
+                          className='!px-2 lg:!px-2.5'
                           icon={
                             <img
                               src='/players/mxplayer.png'
@@ -11610,7 +11642,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             launchExternal((url) => `nplayer-${url}`, 'nPlayer');
                           }}
-                          className='!px-2.5 lg:!px-3.5'
+                          className='!px-2 lg:!px-2.5'
                           icon={
                             <img
                               src='/players/nplayer.png'
@@ -11635,7 +11667,7 @@ function PlayPageClient() {
                             e.preventDefault();
                             launchExternal((url) => `iina://weblink?url=${encodeURIComponent(url)}`, 'IINA');
                           }}
-                          className='!px-2.5 lg:!px-3.5'
+                          className='!px-2 lg:!px-2.5'
                           icon={
                             <img
                               src='/players/iina.png'
@@ -11649,66 +11681,17 @@ function PlayPageClient() {
                         >
                           <span className='hidden lg:inline whitespace-nowrap'>IINA</span>
                         </ApexButton>
-                      </div>
 
-                      {/* 去广告开关 */}
-                      <ApexButton
-                        tone={externalPlayerAdBlock ? 'primary' : 'surface'}
-                        size='sm'
-                        pull={false}
-                        touchExpand
-                        onClick={toggleToolbarAdBlock}
-                        aria-pressed={externalPlayerAdBlock}
-                        data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
-                        className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
-                        icon={
-                          <svg
-                            className='w-4 h-4 flex-shrink-0'
-                            fill='none'
-                            stroke='currentColor'
-                            viewBox='0 0 24 24'
-                            aria-hidden='true'
-                          >
-                            {externalPlayerAdBlock ? (
-                              <path
-                                strokeLinecap='round'
-                                strokeLinejoin='round'
-                                strokeWidth='2'
-                                d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
-                              />
-                            ) : (
-                              <path
-                                strokeLinecap='round'
-                                strokeLinejoin='round'
-                                strokeWidth='2'
-                                d='M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636'
-                              />
-                            )}
-                          </svg>
-                        }
-                        iconPosition='start'
-                        title={externalPlayerAdBlock ? '去广告已开启' : '去广告已关闭'}
-                      >
-                        去广告
-                      </ApexButton>
+                        <span className='f1-tool-inline-divider hidden md:inline-block' aria-hidden='true' />
 
-                      {/* 鸿蒙 HLS.js 开关：关闭后使用原生 HLS，便于浏览器投屏 */}
-                      {isHarmonyOS && isHlsPlaybackUrl(videoUrl) && (
+                        {/* 去广告开关 */}
                         <ApexButton
-                          tone={harmonyHlsPlaybackMode === 'hlsjs' ? 'primary' : 'surface'}
+                          tone={externalPlayerAdBlock ? 'primary' : 'surface'}
                           size='sm'
                           pull={false}
                           touchExpand
-                          onClick={() =>
-                            switchHarmonyHlsPlaybackMode(
-                              harmonyHlsPlaybackMode === 'hlsjs'
-                                ? 'native'
-                                : 'hlsjs'
-                            )
-                          }
-                          aria-pressed={harmonyHlsPlaybackMode === 'hlsjs'}
-                          data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
-                          className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
+                          onClick={toggleToolbarAdBlock}
+                          aria-pressed={externalPlayerAdBlock}
                           icon={
                             <svg
                               className='w-4 h-4 flex-shrink-0'
@@ -11717,7 +11700,7 @@ function PlayPageClient() {
                               viewBox='0 0 24 24'
                               aria-hidden='true'
                             >
-                              {harmonyHlsPlaybackMode === 'hlsjs' ? (
+                              {externalPlayerAdBlock ? (
                                 <path
                                   strokeLinecap='round'
                                   strokeLinejoin='round'
@@ -11735,35 +11718,26 @@ function PlayPageClient() {
                             </svg>
                           }
                           iconPosition='start'
-                          title={
-                            harmonyHlsPlaybackMode === 'hlsjs'
-                              ? 'HLS.js 已开启，点击切换为原生 HLS'
-                              : 'HLS.js 已关闭，当前使用原生 HLS'
-                          }
+                          title={externalPlayerAdBlock ? '去广告已开启' : '去广告已关闭'}
                         >
-                          HLS.js
+                          去广告
                         </ApexButton>
-                      )}
 
-                      {/* 网盘挂载原生 HLS 开关：关闭 HLS.js 使用浏览器原生 HLS 直连，更快且无需代理/去广告 */}
-                      {isNetdiskMountSource(currentSource) &&
-                        supportsNativeHls &&
-                        isHlsPlaybackUrl(videoUrl) && (
+                        {/* 鸿蒙 HLS.js 开关：关闭后使用原生 HLS，便于浏览器投屏 */}
+                        {isHarmonyOS && isHlsPlaybackUrl(videoUrl) && (
                           <ApexButton
-                            tone={netdiskHlsPlaybackMode === 'native' ? 'primary' : 'surface'}
+                            tone={harmonyHlsPlaybackMode === 'hlsjs' ? 'primary' : 'surface'}
                             size='sm'
                             pull={false}
                             touchExpand
                             onClick={() =>
-                              switchNetdiskHlsPlaybackMode(
-                                netdiskHlsPlaybackMode === 'native'
-                                  ? 'hlsjs'
-                                  : 'native'
+                              switchHarmonyHlsPlaybackMode(
+                                harmonyHlsPlaybackMode === 'hlsjs'
+                                  ? 'native'
+                                  : 'hlsjs'
                               )
                             }
-                            aria-pressed={netdiskHlsPlaybackMode === 'native'}
-                            data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
-                            className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
+                            aria-pressed={harmonyHlsPlaybackMode === 'hlsjs'}
                             icon={
                               <svg
                                 className='w-4 h-4 flex-shrink-0'
@@ -11772,12 +11746,12 @@ function PlayPageClient() {
                                 viewBox='0 0 24 24'
                                 aria-hidden='true'
                               >
-                                {netdiskHlsPlaybackMode === 'native' ? (
+                                {harmonyHlsPlaybackMode === 'hlsjs' ? (
                                   <path
                                     strokeLinecap='round'
                                     strokeLinejoin='round'
                                     strokeWidth='2'
-                                    d='M13 10V3L4 14h7v7l9-11h-7z'
+                                    d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
                                   />
                                 ) : (
                                   <path
@@ -11791,14 +11765,68 @@ function PlayPageClient() {
                             }
                             iconPosition='start'
                             title={
-                              netdiskHlsPlaybackMode === 'native'
-                                ? '原生 HLS 已开启（直连网盘，最快），点击切换为 HLS.js'
-                                : '原生 HLS 已关闭（当前使用 HLS.js），点击切换为原生直连'
+                              harmonyHlsPlaybackMode === 'hlsjs'
+                                ? 'HLS.js 已开启，点击切换为原生 HLS'
+                                : 'HLS.js 已关闭，当前使用原生 HLS'
                             }
                           >
-                            原生HLS
+                            HLS.js
                           </ApexButton>
                         )}
+
+                        {/* 网盘挂载原生 HLS 开关：关闭 HLS.js 使用浏览器原生 HLS 直连，更快且无需代理/去广告 */}
+                        {isNetdiskMountSource(currentSource) &&
+                          supportsNativeHls &&
+                          isHlsPlaybackUrl(videoUrl) && (
+                            <ApexButton
+                              tone={netdiskHlsPlaybackMode === 'native' ? 'primary' : 'surface'}
+                              size='sm'
+                              pull={false}
+                              touchExpand
+                              onClick={() =>
+                                switchNetdiskHlsPlaybackMode(
+                                  netdiskHlsPlaybackMode === 'native'
+                                    ? 'hlsjs'
+                                    : 'native'
+                                )
+                              }
+                              aria-pressed={netdiskHlsPlaybackMode === 'native'}
+                              icon={
+                                <svg
+                                  className='w-4 h-4 flex-shrink-0'
+                                  fill='none'
+                                  stroke='currentColor'
+                                  viewBox='0 0 24 24'
+                                  aria-hidden='true'
+                                >
+                                  {netdiskHlsPlaybackMode === 'native' ? (
+                                    <path
+                                      strokeLinecap='round'
+                                      strokeLinejoin='round'
+                                      strokeWidth='2'
+                                      d='M13 10V3L4 14h7v7l9-11h-7z'
+                                    />
+                                  ) : (
+                                    <path
+                                      strokeLinecap='round'
+                                      strokeLinejoin='round'
+                                      strokeWidth='2'
+                                      d='M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636'
+                                    />
+                                  )}
+                                </svg>
+                              }
+                              iconPosition='start'
+                              title={
+                                netdiskHlsPlaybackMode === 'native'
+                                  ? '原生 HLS 已开启（直连网盘，最快），点击切换为 HLS.js'
+                                  : '原生 HLS 已关闭（当前使用 HLS.js），点击切换为原生直连'
+                              }
+                            >
+                              原生HLS
+                            </ApexButton>
+                          )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -11811,12 +11839,18 @@ function PlayPageClient() {
               data-closing={isPanelClosing ? 'true' : undefined}
             >
               <div className='f1-film-side-content'>
-                {isWideScreen && <nav className='f1-film-side-tabs' aria-label='播放辅助面板'>
-                  <button type='button' aria-pressed={sideTab === 'detail'} onClick={() => setSideTab('detail')}>播放</button>
-                  {aiEnabled && detail && <button type='button' aria-pressed={sideTab === 'ai'} onClick={() => setSideTab('ai')}>AI问片</button>}
-                  {videoDoubanId !== 0 && enableComments && <button type='button' aria-pressed={sideTab === 'comments'} onClick={() => setSideTab('comments')}>评论</button>}
-                  {netdiskSearchEnabled && <button type='button' aria-pressed={sideTab === 'pansou'} onClick={() => setSideTab('pansou')}>网盘搜索</button>}
-                </nav>}
+                {isWideScreen && (
+                  <nav className='f1-film-side-tabs' aria-label='播放辅助面板'>
+                    <GlassTabs<'detail' | 'ai' | 'comments' | 'pansou'>
+                      aria-label='播放辅助面板'
+                      size='sm'
+                      value={sideTab}
+                      onValueChange={setSideTab}
+                      options={sideTabOptions}
+                      className='w-full'
+                    />
+                  </nav>
+                )}
                 <section
                   hidden={isWideScreen && sideTab !== 'detail'}
                   data-active={!isWideScreen || sideTab === 'detail' ? 'true' : undefined}
@@ -12293,13 +12327,13 @@ function PlayPageClient() {
       />
 
       {/* 快捷键说明弹窗 */}
-      {showShortcutDialog && (
+      {showShortcutDialog && typeof document !== 'undefined' && createPortal(
         <div
           className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6'
           onClick={() => setShowShortcutDialog(false)}
         >
           <div
-            className='ptv-modal-surface ptv-modal-in relative w-full max-w-lg overflow-hidden rounded-2xl border text-gray-900 dark:text-gray-100'
+            className='ptv-modal-surface ptv-dialog ptv-modal-in relative w-full max-w-lg overflow-hidden rounded-2xl border text-gray-900 dark:text-gray-100'
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
             role='dialog'
@@ -12368,7 +12402,8 @@ function PlayPageClient() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 网盘搜索弹窗 */}
@@ -12388,7 +12423,7 @@ function PlayPageClient() {
           </div>
         </Drawer>
       )}
-      {!isLargeScreen && showPansouDialog && (
+      {!isLargeScreen && showPansouDialog && typeof document !== 'undefined' && createPortal(
           <div
             className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center'
             onClick={() => setShowPansouDialog(false)}
@@ -12397,12 +12432,12 @@ function PlayPageClient() {
               role='dialog'
               aria-modal='true'
               aria-label='搜索网盘资源'
-              className='ptv-modal-in f1-resource-dialog relative w-full max-w-4xl max-h-[88dvh] overflow-y-auto m-3'
+              className='ptv-modal-in ptv-dialog f1-resource-dialog relative w-full max-w-4xl max-h-[88dvh] flex flex-col overflow-hidden m-3'
               onClick={(e) => e.stopPropagation()}
             >
               {/* 弹窗头部 */}
-              <div className='f1-detail-heading sticky top-0 z-10 flex items-center justify-between gap-4'>
-                <h2 className='text-xl font-bold text-gray-900 dark:text-gray-100'>
+              <div className='f1-detail-heading flex-shrink-0 flex items-center justify-between gap-4'>
+                <h2 className='text-xl font-bold text-apex-text'>
                   搜索网盘资源: {detail?.title || ''}
                 </h2>
                 <ApexButton
@@ -12417,14 +12452,15 @@ function PlayPageClient() {
               </div>
 
               {/* 弹窗内容 */}
-              <div className='p-4'>
+              <div className='flex-1 min-h-0 overflow-y-auto overscroll-contain p-4'>
                 <PansouSearch
                   keyword={detail?.title || ''}
                   triggerSearch={showPansouDialog}
                 />
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
       )}
 
       {/* AI问片面板 */}

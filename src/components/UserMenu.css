@@ -13,7 +13,8 @@
 .ptv-account-menu > div > button:not(.ptv-account-profile) { margin-block: 2px; padding: 10px 12px; border-radius: var(--f1-radius-sm); }
 .ptv-account-menu .ptv-account-profile:hover { background: var(--glass-hover-row); }
 .ptv-account-menu button { min-height: 44px; transition: background-color var(--f1-fast) var(--f1-ease-standard), color var(--f1-fast) var(--f1-ease-standard); }
-.ptv-account-menu button:hover { background: var(--glass-hover-row); color: var(--ptv-text); }
+.ptv-account-menu button:not([data-danger='true']):hover { background: var(--glass-hover-row); color: var(--ptv-text); }
+.ptv-account-menu button[data-danger='true']:hover { background: rgb(var(--apex-error-rgb) / 0.12); color: var(--ptv-error); }
 .ptv-account-menu button:is([aria-current='page'],[aria-selected='true'],[data-active='true']) { background: var(--glass-focus-row); color: var(--ptv-accent); }
 .ptv-account-menu button:focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: -2px; }
 .ptv-account-divider { margin: 6px 8px; border-top: 1px solid var(--ptv-line); }
@@ -25,10 +26,8 @@
   width: min(48rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
-.ptv-tv-access > div { max-height: inherit; }
+.ptv-tv-access > div { min-height: 0; }
 .ptv-tv-access button[aria-label='Close'] { min-width: 44px; min-height: 44px; }
-.ptv-tv-access section { border-color: var(--ptv-line); }
-.ptv-tv-access section { background: var(--ptv-surface); }
 .ptv-tv-access :is(h3, h4, h5) { color: var(--ptv-text); }
 .ptv-tv-access section p { color: var(--ptv-muted); }
 .ptv-tv-access section a:not([data-glass-host], .apex-btn) { background: var(--ptv-action); color: var(--ptv-action-ink); }

@@ -54,7 +54,9 @@
   min-block-size: clamp(660px, 81svh, 1080px);
 }
 
-.f1-home-hero .f1-hero-backdrop-ambient { display: none; }
+.f1-home-hero .f1-hero-backdrop-ambient {
+  display: none;
+}
 
 .f1-home-hero .f1-hero-backdrop-stage {
   position: absolute;
@@ -65,76 +67,52 @@
 }
 
 .f1-home-hero .f1-hero-backdrop-main {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  max-width: none;
   object-fit: cover;
-  object-position: center top;
+  object-position: center 22%;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
-@media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
-  .f1-home-hero .f1-hero-backdrop-ambient {
-    display: block;
-    position: absolute;
-    inset: -18px;
-    width: calc(100% + 36px);
-    height: calc(100% + 36px);
-    object-fit: cover;
-    filter: blur(16px) brightness(.66);
-    pointer-events: none;
-  }
-
-  /* Feather the intrinsic image box, not an independently sized stage. */
-  .f1-home-hero .f1-hero-backdrop-main {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: auto;
-    height: 108%;
-    max-width: 85%;
-    object-fit: contain;
-    object-position: right top;
-    -webkit-mask-image: linear-gradient(90deg, transparent, var(--palette-black) 24%);
-    mask-image: linear-gradient(90deg, transparent, var(--palette-black) 24%);
-  }
-}
-
-/* Real DOM Directional Cinema Scrim (readable by Liquid Glass snapshots; bottom blend stays below text & controls) */
+/* Real DOM Directional Cinema Scrim (localized bottom-left radial readability + light top nav bar + soft bottom page blend) */
 .f1-home-hero .f1-hero-scrim {
   background:
-    linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.42) 0%, transparent 144px),
-    linear-gradient(
-      90deg,
-      rgb(var(--apex-media-bg-rgb) / 0.8) 0%,
-      rgb(var(--apex-media-bg-rgb) / 0.54) 36%,
-      rgb(var(--apex-media-bg-rgb) / 0.1) 66%,
-      transparent 100%
+    linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.36) 0%, transparent 132px),
+    radial-gradient(
+      62% 72% at 14% 88%,
+      rgb(var(--apex-media-bg-rgb) / 0.78) 0%,
+      rgb(var(--apex-media-bg-rgb) / 0.42) 48%,
+      transparent 82%
     ),
     linear-gradient(
       0deg,
       var(--ptv-page) 0%,
       var(--ptv-page) 14px,
-      rgb(var(--apex-media-bg-rgb) / 0.54) 56px,
-      transparent 44%
+      rgb(var(--apex-media-bg-rgb) / 0.5) 56px,
+      transparent 42%
     );
 }
 
 html.dark .f1-home-hero .f1-hero-scrim {
   background:
-    linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.46) 0%, transparent 148px),
-    linear-gradient(
-      90deg,
-      rgb(var(--apex-media-bg-rgb) / 0.82) 0%,
-      rgb(var(--apex-media-bg-rgb) / 0.56) 38%,
-      rgb(var(--apex-media-bg-rgb) / 0.12) 68%,
-      transparent 100%
+    linear-gradient(180deg, rgb(var(--apex-media-bg-rgb) / 0.4) 0%, transparent 136px),
+    radial-gradient(
+      62% 72% at 14% 88%,
+      rgb(var(--apex-media-bg-rgb) / 0.8) 0%,
+      rgb(var(--apex-media-bg-rgb) / 0.45) 50%,
+      transparent 84%
     ),
     linear-gradient(
       0deg,
       var(--ptv-page) 0%,
       var(--ptv-page) 16px,
-      rgb(var(--apex-media-bg-rgb) / 0.62) 64px,
-      transparent 48%
+      rgb(var(--apex-media-bg-rgb) / 0.58) 64px,
+      transparent 46%
     );
 }
 
@@ -709,7 +687,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
     display: none;
   }
 
-  .f1-home-content .f1-sh .f1-section-heading h2 {
+  :is(.f1-home-content, .f1-continue) .f1-sh .f1-section-heading h2 {
     font-size: clamp(18px, 4.8vw, 20px);
   }
 }
@@ -747,7 +725,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
   color: var(--ptv-accent);
 }
 
-.f1-home-content .f1-section-heading h2 {
+:is(.f1-home-content, .f1-continue) .f1-section-heading h2 {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -761,7 +739,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
   line-height: 1.2;
 }
 
-.f1-home-content .f1-section-heading h2::before {
+:is(.f1-home-content, .f1-continue) .f1-section-heading h2::before {
   content: '';
   display: inline-block;
   width: 4px;
@@ -811,19 +789,23 @@ html.dark .f1-home-hero .f1-hero-scrim {
 }
 
 /* ==========================================================================
-   3. WIDESCREEN 16:9 CONTINUE WATCHING
+   3. WIDESCREEN 16:9 CONTINUE WATCHING (decoupled from .f1-home-content so /under keeps identical fidelity)
    ========================================================================== */
-.f1-home-content .f1-continue {
+.f1-continue {
   margin-top: 0;
 }
 
-.f1-home-content .f1-continue-item {
+.f1-search-page .f1-continue {
+  margin-top: 24px;
+}
+
+.f1-continue .f1-continue-item {
   flex: none;
   width: clamp(240px, calc((min(100vw, 1920px) - 2 * var(--ptv-gutter) - 54px) / 4), 420px);
   min-width: clamp(240px, calc((min(100vw, 1920px) - 2 * var(--ptv-gutter) - 54px) / 4), 420px);
 }
 
-.f1-home-content .f1-continue .f1-poster-art {
+.f1-continue .f1-poster-art {
   aspect-ratio: 16 / 9;
   border-radius: 14px;
 }
@@ -942,9 +924,9 @@ html.dark .f1-home-hero .f1-hero-scrim {
   --rail-card-min: 156px;
   position: relative;
   gap: var(--rail-gap);
-  padding-inline: 2px;
+  padding-inline: 8px 4px;
   scroll-snap-type: x proximity;
-  scroll-padding-inline: 2px;
+  scroll-padding-inline: 8px 4px;
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -964,7 +946,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
 }
 
 .f1-home-content .f1-top10-section .apex-paged-rail > .apex-rail-track {
-  --rail-card-min: 176px;
+  --rail-card-min: 188px;
 }
 
 @media (max-width: 767px) {
@@ -973,7 +955,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
     --rail-card-min: 140px;
   }
 
-  .f1-home-content .f1-top10-section .apex-paged-rail > .apex-rail-track { --rail-card-min: 156px; }
+  .f1-home-content .f1-top10-section .apex-paged-rail > .apex-rail-track { --rail-card-min: 164px; }
 }
 
 .f1-home-content {
@@ -1098,15 +1080,19 @@ html.dark .f1-home-hero .f1-hero-scrim {
   flex: 0 0 auto;
   display: flex;
   align-items: flex-end;
-  padding-left: 44px;
-  width: clamp(206px, 15.2vw, 244px);
-  min-width: clamp(206px, 15.2vw, 244px);
+  padding-left: 52px;
+  width: clamp(216px, 16vw, 256px);
+  min-width: clamp(216px, 16vw, 256px);
+}
+
+.f1-rank-card:has(.f1-rank-num[data-rank='10']) {
+  padding-left: 60px;
 }
 
 .f1-rank-num {
   position: absolute;
-  left: -2px;
-  bottom: 24px;
+  left: 4px;
+  bottom: 20px;
   z-index: 1;
   font-family: var(--f1-display);
   font-style: normal;
@@ -1114,13 +1100,19 @@ html.dark .f1-home-hero .f1-hero-scrim {
   font-weight: 900;
   line-height: 0.82;
   letter-spacing: -0.07em;
-  color: rgb(var(--apex-text-rgb) / 0.045);
-  -webkit-text-stroke: 2px rgb(var(--apex-text-rgb) / 0.24);
+  color: rgb(var(--apex-text-rgb) / 0.08);
+  -webkit-text-stroke: 2px rgb(var(--apex-text-rgb) / 0.34);
   user-select: none;
   pointer-events: none;
   transition:
     transform 240ms var(--f1-ease-enter),
     -webkit-text-stroke-color 200ms var(--f1-ease-standard);
+}
+
+.f1-rank-num[data-rank='10'] {
+  left: 0;
+  font-size: clamp(64px, 5.2vw, 80px);
+  letter-spacing: -0.09em;
 }
 
 .f1-rank-media {
@@ -1201,10 +1193,15 @@ html.dark .f1-home-hero .f1-hero-scrim {
   background: rgb(var(--apex-media-bg-rgb) / 0.82);
 }
 
+.f1-home-rail-section .ptv-poster-episodes,
+.f1-top10-section .ptv-poster-episodes {
+  right: 48px;
+}
+
 .f1-home-rail-section .apex-media-rail > div:first-child,
 .f1-top10-section .apex-media-rail > div:first-child {
   padding-bottom: 12px;
-  padding-inline: 2px;
+  padding-inline: 8px 4px;
 }
 
 /* ==========================================================================
@@ -1567,14 +1564,25 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   .f1-rank-card {
-    padding-left: 34px;
-    width: 168px;
-    min-width: 168px;
+    padding-left: 40px;
+    width: 176px;
+    min-width: 176px;
+  }
+
+  .f1-rank-card:has(.f1-rank-num[data-rank='10']) {
+    padding-left: 46px;
   }
 
   .f1-rank-num {
-    font-size: 64px;
-    bottom: 20px;
+    left: 2px;
+    font-size: 62px;
+    bottom: 18px;
+  }
+
+  .f1-rank-num[data-rank='10'] {
+    left: -1px;
+    font-size: 52px;
+    letter-spacing: -0.09em;
   }
 
   .f1-home-rail-section .apex-rail-item {
@@ -1582,7 +1590,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
     min-width: 132px;
   }
 
-  .f1-home-content .f1-continue-item {
+  .f1-continue .f1-continue-item {
     width: 224px;
     min-width: 224px;
   }
@@ -1632,7 +1640,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
     display: none;
   }
 
-  .f1-home-content .f1-continue-item {
+  .f1-continue .f1-continue-item {
     width: 70vw;
     min-width: 200px;
   }
@@ -1679,26 +1687,26 @@ html.dark .f1-home-hero .f1-hero-scrim {
 }
 
 @media (hover: none), (pointer: coarse) {
-  .f1-home-content :is(.apex-rail-track, .apex-virtual-track) {
+  :is(.f1-home-content, .f1-continue) :is(.apex-rail-track, .apex-virtual-track) {
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
   }
 
-  .f1-home-content .f1-continue-item {
+  .f1-continue .f1-continue-item {
     scroll-snap-align: start;
   }
 
   /* 触屏上留出完整卡片，键盘聚焦时仍能使用翻页按钮。 */
-  .f1-home-content .apex-rail-control:not(:focus-within) {
+  :is(.f1-home-content, .f1-continue) .apex-rail-control:not(:focus-within) {
     opacity: 0;
   }
 
-  .f1-home-content .apex-rail-control:not(:focus-within) .apex-btn {
+  :is(.f1-home-content, .f1-continue) .apex-rail-control:not(:focus-within) .apex-btn {
     pointer-events: none;
   }
 
-  .f1-home-content .f1-sh-actions .apex-btn,
-  .f1-home-content .apex-rail-control .apex-btn {
+  :is(.f1-home-content, .f1-continue) .f1-sh-actions .apex-btn,
+  :is(.f1-home-content, .f1-continue) .apex-rail-control .apex-btn {
     min-height: 44px;
     min-width: 44px;
   }
@@ -1713,7 +1721,8 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   :is(.f1-continue, .f1-home-rail-section, .f1-top10-section)
-    .ptv-video-card[data-has-rating='true'] .ptv-poster-score {
+    .ptv-video-card[data-has-rating='true'] .ptv-poster-score,
+  :is(.f1-continue, .f1-home-rail-section, .f1-top10-section) .ptv-poster-episodes {
     right: 56px;
   }
 }
@@ -1723,8 +1732,8 @@ html.dark .f1-home-hero .f1-hero-scrim {
     animation: none;
   }
 
-  .f1-home-content .ptv-video-card .ptv-video-card-menu,
-  .f1-home-content .apex-rail-control,
+  :is(.f1-home-content, .f1-continue) .ptv-video-card .ptv-video-card-menu,
+  :is(.f1-home-content, .f1-continue) .apex-rail-control,
   .f1-hero-dot,
   .f1-filmstrip-thumb,
   .f1-editorial-lead,

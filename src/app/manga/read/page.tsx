@@ -27,7 +27,6 @@ import {
   READER_CANVAS_SKELETON,
   READER_SHEET,
   READER_SLIDER,
-  READER_TOOLTIP,
 } from '@/components/media/library';
 import ProxyImage from '@/components/ProxyImage';
 import { ApexButton } from '@/components/ui/ApexButton';
@@ -1049,7 +1048,7 @@ export default function MangaReadPage() {
           }}
           aria-hidden={settingsPresence.closing || undefined}
           className={cn(
-            'ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-40 flex',
+            'ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-[var(--z-drawer)] flex',
             settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
           )}
           onClick={() => setSettingsOpen(false)}
@@ -1185,7 +1184,7 @@ export default function MangaReadPage() {
           }}
           aria-hidden={chapterListPresence.closing || undefined}
           className={cn(
-            'ptv-modal-scrim fixed inset-0 z-40',
+            'ptv-modal-scrim fixed inset-0 z-[var(--z-drawer)]',
             chapterListPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
           )}
           onClick={() => setChapterListOpen(false)}
@@ -1197,12 +1196,12 @@ export default function MangaReadPage() {
             aria-label='章节目录'
             tabIndex={-1}
             className={cn(
-              'ptv-modal-surface f1-reader-drawer absolute right-0 top-[calc(3.5rem+var(--safe-top))] flex h-[calc(100vh-3.5rem-var(--safe-top))] w-full max-w-sm flex-col overflow-hidden border-l supports-[height:100dvh]:h-[calc(100dvh-3.5rem-var(--safe-top))] sm:top-[calc(4rem+var(--safe-top))] sm:h-[calc(100vh-4rem-var(--safe-top))] sm:supports-[height:100dvh]:h-[calc(100dvh-4rem-var(--safe-top))]',
+              'ptv-modal-surface f1-reader-drawer absolute right-0 top-0 flex h-screen w-full max-w-sm flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]',
               chapterListPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
             )}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className='f1-reader-drawer-heading shrink-0 px-4 pt-3 pr-[max(1rem,env(safe-area-inset-right))]'>
+            <div className='f1-reader-drawer-heading shrink-0 px-4 pt-[calc(1rem+var(--safe-top))] pr-[max(1rem,env(safe-area-inset-right))]'>
               <h2>章节目录</h2>
               <div className='flex items-center gap-1.5'>
                 <ApexButton
@@ -1246,6 +1245,7 @@ export default function MangaReadPage() {
                     key={chapter.id}
                     ref={active ? activeChapterRef : null}
                     href={buildChapterHref(chapter)}
+                    title={chapter.name}
                     aria-current={active ? 'location' : undefined}
                     className={cn(
                       'group relative block px-4 py-3 text-sm transition-colors duration-200',
@@ -1260,14 +1260,6 @@ export default function MangaReadPage() {
                     onClick={() => setChapterListOpen(false)}
                   >
                     <span className='block truncate'>{chapter.name}</span>
-                    <div
-                      className={cn(
-                        'pointer-events-none invisible absolute bottom-full left-1/2 z-[100] mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg px-3 py-2 text-sm opacity-0 shadow-xl transition-all duration-200 ease-out group-hover:visible group-hover:opacity-100',
-                        READER_TOOLTIP
-                      )}
-                    >
-                      <div className='text-sm'>{chapter.name}</div>
-                    </div>
                   </Link>
                 );
               })}
@@ -1287,7 +1279,7 @@ export default function MangaReadPage() {
             }}
             aria-hidden={chapterCompletePresence.closing || undefined}
             className={cn(
-              'ptv-modal-scrim fixed inset-0 z-30 flex items-center justify-center px-4 py-4',
+              'ptv-modal-scrim fixed inset-0 z-[var(--z-modal)] flex items-center justify-center px-4 py-4',
               chapterCompletePresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
             )}
             onClick={() => setShowChapterComplete(false)}
@@ -1353,7 +1345,7 @@ export default function MangaReadPage() {
             inert={jumpDialogPresence.closing}
             aria-hidden={jumpDialogPresence.closing || undefined}
             className={cn(
-              'ptv-modal-scrim f1-comic-jump-overlay fixed inset-0 z-30 flex items-center justify-center px-4 py-4',
+              'ptv-modal-scrim f1-comic-jump-overlay fixed inset-0 z-[var(--z-modal)] flex items-center justify-center px-4 py-4',
               jumpDialogPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
             )}
             onClick={(event) => {
@@ -1585,6 +1577,7 @@ export default function MangaReadPage() {
           tone='surface'
           size='sm'
           pull={false}
+          touchExpand
           tabIndex={showControlsBar ? undefined : -1}
           onClick={() => {
             captureOverlayTrigger();
@@ -1596,12 +1589,13 @@ export default function MangaReadPage() {
           iconPosition='start'
           className='!rounded-lg'
         >
-          <span>目录</span>
+          <span className='f1-comic-control-label'>目录</span>
         </ApexButton>
         <ApexButton
           tone='surface'
           size='sm'
           pull={false}
+          touchExpand
           tabIndex={showControlsBar ? undefined : -1}
           onClick={goPrev}
           aria-label='上一页'
@@ -1609,7 +1603,7 @@ export default function MangaReadPage() {
           iconPosition='start'
           className='!rounded-lg'
         >
-          <span>上一页</span>
+          <span className='f1-comic-control-label'>上一页</span>
         </ApexButton>
         <button type='button' tabIndex={showControlsBar ? undefined : -1} className='f1-comic-progress' onClick={openJumpDialog} aria-label={`跳转页面，当前第 ${activePage + 1} 页，共 ${pages.length} 页`}>
           <span className='f1-comic-progress-track'><span style={{ width: `${progress}%` }} /></span><span>{Math.min(activePage + 1, pages.length)} / {pages.length}</span>
@@ -1618,6 +1612,7 @@ export default function MangaReadPage() {
           tone='surface'
           size='sm'
           pull={false}
+          touchExpand
           tabIndex={showControlsBar ? undefined : -1}
           onClick={goNext}
           aria-label='下一页'
@@ -1625,12 +1620,13 @@ export default function MangaReadPage() {
           iconPosition='start'
           className='!rounded-lg'
         >
-          <span>下一页</span>
+          <span className='f1-comic-control-label'>下一页</span>
         </ApexButton>
         <ApexButton
           tone='surface'
           size='sm'
           pull={false}
+          touchExpand
           tabIndex={showControlsBar ? undefined : -1}
           onClick={() => {
             captureOverlayTrigger();
@@ -1642,7 +1638,7 @@ export default function MangaReadPage() {
           iconPosition='start'
           className='!rounded-lg'
         >
-          <span>设置</span>
+          <span className='f1-comic-control-label'>设置</span>
         </ApexButton>
       </nav>
 

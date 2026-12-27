@@ -12,6 +12,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import CapsuleSwitch from '@/components/CapsuleSwitch';
 import OpenListSourceSelect from '@/components/OpenListSourceSelect';
@@ -725,9 +726,9 @@ export default function AcgSearch({
         )}
 
         {/* 命名弹窗 */}
-        {showNameDialog && (
-          <div className='ptv-scrim-in fixed inset-0 z-[1000] flex items-center justify-center ptv-modal-scrim'>
-            <div role='dialog' aria-modal='true' aria-label='磁链资源操作' className='ptv-dialog f1-task-dialog ptv-modal-in rounded-lg p-6 max-w-md w-full mx-4'>
+        {showNameDialog && typeof document !== 'undefined' && createPortal(
+          <div className='ptv-scrim-in fixed inset-0 z-[1000] flex items-center justify-center p-4 ptv-modal-scrim'>
+            <div role='dialog' aria-modal='true' aria-label='磁链资源操作' className='ptv-dialog f1-task-dialog ptv-modal-in rounded-lg p-6 max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto'>
               <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4'>
                 设置资源名称
               </h3>
@@ -799,7 +800,8 @@ export default function AcgSearch({
                 </ApexButton>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </>
     );

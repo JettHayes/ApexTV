@@ -553,7 +553,7 @@ function DuanjuPageClient() {
                   ref={sourceScrollContainerRef}
                   role='group'
                   aria-label='选择短剧采集源'
-                  className='f1-duanju-source-scroll overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing py-1 -my-1'
+                  className='f1-duanju-source-scroll overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing px-1.5 -mx-1.5 py-1.5 -my-1.5'
                   onClickCapture={(event) => {
                     if (hasDraggedRef.current && event.detail > 0) {
                       event.preventDefault();
@@ -595,7 +595,7 @@ function DuanjuPageClient() {
                     sourceScrollContainerRef.current.scrollLeft = scrollLeftRef.current - walk;
                   }}
                 >
-                  <div className='flex gap-2 min-w-min px-0.5 py-0.5'>
+                  <div className='flex gap-2 min-w-min'>
                     {sources.map((source) => (
                       <ApexButton
                         key={source.key}

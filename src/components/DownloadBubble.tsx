@@ -13,12 +13,13 @@ export function DownloadBubble() {
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
 
-  // 初始化位置（右下角）
+  // 初始化位置（右下角，移动端避让 MobileBottomNav）
   useEffect(() => {
     const initPosition = () => {
+      const isMobile = window.innerWidth < 768;
       setPosition({
-        x: window.innerWidth - 80,
-        y: window.innerHeight - 80
+        x: Math.max(12, window.innerWidth - 80),
+        y: Math.max(72, window.innerHeight - (isMobile ? 136 : 80))
       });
     };
 
@@ -113,7 +114,7 @@ export function DownloadBubble() {
         position: 'fixed',
         left: `${position.x}px`,
         top: `${position.y}px`,
-        zIndex: 9998,
+        zIndex: 90,
       }}
     >
       <ApexButton

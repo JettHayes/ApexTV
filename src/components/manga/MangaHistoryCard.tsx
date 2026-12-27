@@ -138,7 +138,7 @@ export default function MangaHistoryCard({
           aria-label={`移除阅读记录：${item.title}`}
           icon={<Trash2 size={15} aria-hidden='true' />}
           iconPosition='start'
-          className='min-h-[40px] w-full !rounded-[7px] px-2.5 text-xs text-[var(--ptv-muted)] touch-manipulation hover:border-red-400 hover:text-red-600 dark:hover:border-red-500/60 dark:hover:text-red-400'
+          className='min-h-[40px] w-full !rounded-[7px] px-2.5 text-xs text-red-600 touch-manipulation hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/15 dark:hover:text-red-300'
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();

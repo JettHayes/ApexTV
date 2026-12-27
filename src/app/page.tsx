@@ -625,7 +625,7 @@ function HomeClient() {
                 </ApexButton>
               }
               filters={
-                <div ref={bangumiTabsRef} className='max-w-full overflow-x-auto scrollbar-hide -my-2 py-2'>
+                <div ref={bangumiTabsRef} className='max-w-full overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3'>
                   <GlassTabs
                     size='sm'
                     aria-label='新番放送星期切换'
@@ -951,7 +951,7 @@ function HomeClient() {
                 }
                 filters={
                   availableRankings.length > 1 ? (
-                    <div className='max-w-full overflow-x-auto scrollbar-hide -my-2 py-2'>
+                    <div className='max-w-full overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3'>
                       <GlassTabs<HomeRankingTab>
                         size='sm'
                         aria-label='榜单分类切换'
@@ -974,8 +974,12 @@ function HomeClient() {
                     className='f1-rank-card ptv-fade-in'
                     style={staggerIn(index)}
                   >
-                    <span className='f1-rank-num' aria-hidden='true'>
-                      {String(index + 1).padStart(2, '0')}
+                    <span
+                      className='f1-rank-num'
+                      data-rank={index + 1}
+                      aria-hidden='true'
+                    >
+                      {index + 1}
                     </span>
                     <div className='f1-rank-media'>
                       <VideoCard
@@ -1075,7 +1079,7 @@ function HomeClient() {
         document.body
       )}
 
-      {directPlayPresence.mounted && (
+      {directPlayPresence.mounted && typeof document !== 'undefined' && createPortal(
         <div
           className={`${directPlayPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 ptv-modal-scrim z-[400] flex items-center justify-center p-3 sm:p-4`}
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
@@ -1140,7 +1144,8 @@ function HomeClient() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {toast && <Toast {...toast} />}

@@ -216,22 +216,22 @@ export default function TVRemotePanel({
   if (!isOpen || !mounted) return null;
 
   return createPortal(
-    <>
-      <div
-        className='ptv-scrim-in fixed inset-0 z-[1000] ptv-modal-scrim'
-        onClick={onClose}
-        onTouchMove={(e) => e.preventDefault()}
-        onWheel={(e) => e.preventDefault()}
-        style={{ touchAction: 'none' }}
-      />
+    <div
+      className='ptv-scrim-in fixed inset-0 z-[1000] ptv-modal-scrim flex items-center justify-center p-3 sm:p-4'
+      onClick={onClose}
+      onTouchMove={(e) => e.preventDefault()}
+      onWheel={(e) => e.preventDefault()}
+      style={{ touchAction: 'none' }}
+    >
       <div
         role='dialog'
         aria-modal='true'
         aria-label='电视遥控器'
-        className='ptv-dialog ptv-remote-panel ptv-modal-in fixed inset-x-3 top-1/2 z-[1001] mx-auto max-h-[min(92dvh,780px)] max-w-md -translate-y-1/2 overflow-hidden rounded-3xl border'
+        onClick={(e) => e.stopPropagation()}
+        className='ptv-dialog ptv-remote-panel ptv-modal-in flex w-full max-w-md max-h-[min(92dvh,780px)] flex-col overflow-hidden rounded-2xl border'
       >
         <div
-          className='max-h-[min(92dvh,780px)] overflow-y-auto p-4 sm:p-5'
+          className='min-h-0 flex-1 overflow-y-auto p-4 sm:p-5'
           data-panel-content
           onTouchMove={(e) => e.stopPropagation()}
           style={{ touchAction: 'auto' }}
@@ -260,7 +260,7 @@ export default function TVRemotePanel({
             </ApexButton>
           </div>
 
-          <div className='mb-4 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.04]'>
+          <div className='mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.04]'>
             <div className='mb-2 flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 text-sm font-black text-slate-700 dark:text-slate-200'>
                 <Monitor className='h-4 w-4' aria-hidden='true' />
@@ -367,7 +367,7 @@ export default function TVRemotePanel({
             ))}
           </div>
 
-          <div className='mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.04]'>
+          <div className='mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.04]'>
             <div className='mb-2 flex items-center gap-2 text-sm font-black text-slate-700 dark:text-slate-200'>
               <Keyboard className='h-4 w-4' />
               文本输入
@@ -423,13 +423,13 @@ export default function TVRemotePanel({
           </div>
 
           {(status || selectedDevice) && (
-            <p className='mt-3 rounded-2xl bg-slate-100 px-3 py-2 text-center text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300'>
+            <p className='mt-3 rounded-xl bg-slate-100 px-3 py-2 text-center text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300'>
               {status || `正在控制：${selectedDevice?.deviceName}`}
             </p>
           )}
         </div>
       </div>
-    </>,
+    </div>,
     document.body
   );
 }

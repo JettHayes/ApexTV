@@ -326,7 +326,7 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
   border-radius:999px; background: var(--accent); color: var(--accent-ink);
   font-size:11px; font-weight:900; display:grid; place-items:center; border:2px solid var(--player); z-index:2;
 }
-#djplayer .rail-item.pop .apex-btn { animation: dj-pop .34s ease; }
+#djplayer .rail-item.pop .apex-btn svg { animation: dj-pop .34s ease; }
 #djplayer .eplab-glass {
   flex:1; min-width:0; justify-content:flex-start; text-align:left;
   transition: opacity .25s ease, transform .14s ease, background-color .15s ease, border-color .15s ease;
@@ -454,8 +454,8 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
 #djplayer .rec:hover .recpic { box-shadow: 0 0 0 2px var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
-  #djplayer .railbtn.pop .bubble, #djplayer .speeds.on { animation:none; }
-  #djplayer .top, #djplayer .menu, #djplayer .iconbtn, #djplayer .bubble, #djplayer .eplab, #djplayer .clearbtn, #djplayer .fsbtn,
+  #djplayer .railbtn.pop .bubble, #djplayer .rail-item.pop .apex-btn svg, #djplayer .speeds.on { animation:none; }
+  #djplayer .top, #djplayer .menu, #djplayer .iconbtn, #djplayer .bubble, #djplayer .eplab, #djplayer .eplab-glass, #djplayer .clearbtn, #djplayer .fsbtn,
   #djplayer .epcell, #djplayer .srcrow, #djplayer .ranges button { transition:none; }
   #djplayer .drawer, #djplayer .scrim, #djplayer .bigplay, #djplayer .rail,
   #djplayer .info, #djplayer .vt, #djplayer .desc, #djplayer .seektime,
@@ -2061,10 +2061,10 @@ function DuanjuPlayClient() {
           </div>
           {detail?.desc && <button type='button' className={`reference-description ${expanded ? 'expanded' : ''}`} aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>{detail.desc}</button>}
           <div className='reference-actions'>
-            <ApexButton tone={fav ? 'primary' : 'surface'} size='sm' pull={false} aria-pressed={fav} onClick={toggleFav}>{fav ? '已收藏' : '收藏'}</ApexButton>
-            <ApexButton tone='surface' size='sm' pull={false} onClick={() => setDlOpen(true)}>下载</ApexButton>
-            <ApexButton tone='surface' size='sm' pull={false} onClick={openSrcDrawer}>换源</ApexButton>
-            <ApexButton tone='surface' size='sm' pull={false} onClick={() => setDrawer('detail')}>详情</ApexButton>
+            <ApexButton tone={fav ? 'primary' : 'surface'} size='sm' pull={false} touchExpand aria-pressed={fav} onClick={toggleFav}>{fav ? '已收藏' : '收藏'}</ApexButton>
+            <ApexButton tone='surface' size='sm' pull={false} touchExpand onClick={() => setDlOpen(true)}>下载</ApexButton>
+            <ApexButton tone='surface' size='sm' pull={false} touchExpand onClick={openSrcDrawer}>换源</ApexButton>
+            <ApexButton tone='surface' size='sm' pull={false} touchExpand onClick={() => setDrawer('detail')}>详情</ApexButton>
           </div>
         </div>
       {/* 选集 */}
@@ -2078,6 +2078,7 @@ function DuanjuPlayClient() {
             size='sm'
             iconOnly
             pull={false}
+            touchExpand
             className='dclose ml-auto'
             aria-label='关闭'
             onClick={() => setDrawer('')}
@@ -2110,6 +2111,7 @@ function DuanjuPlayClient() {
               size='sm'
               iconOnly
               pull={false}
+              touchExpand
               aria-pressed={epDesc}
               title='切换排序'
               aria-label='切换排序'
@@ -2145,7 +2147,8 @@ function DuanjuPlayClient() {
             tone='surface'
             size='sm'
             pull={false}
-            className='ml-2 !h-7 !px-2.5 !text-xs'
+            touchExpand
+            className='ml-2 !px-3 !text-xs'
             onClick={() => {
               setSrcInfo({});
               void measureSources(sources);
@@ -2158,6 +2161,7 @@ function DuanjuPlayClient() {
             size='sm'
             iconOnly
             pull={false}
+            touchExpand
             className='dclose ml-auto'
             aria-label='关闭'
             onClick={() => setDrawer('')}
@@ -2229,6 +2233,7 @@ function DuanjuPlayClient() {
             size='sm'
             iconOnly
             pull={false}
+            touchExpand
             className='dclose ml-auto'
             aria-label='关闭'
             onClick={() => setDrawer('')}

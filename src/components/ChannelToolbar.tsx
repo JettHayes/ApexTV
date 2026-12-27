@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { ApexButton } from '@/components/ui/ApexButton';
@@ -69,6 +70,15 @@ export default function ChannelToolbar({
   const { primary, categories, personal, other } = useNavigationItems();
 
   const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
+  const [portalReady, setPortalReady] = useState(false);
+  const [menuBoxes, setMenuBoxes] = useState<
+    Partial<
+      Record<
+        MenuKey,
+        { top: number; left?: number; right?: number; maxHeight: number; stretch?: boolean }
+      >
+    >
+  >({});
 
   const filmsPresence = usePresence(openMenu === 'films', 130);
   const livePresence = usePresence(openMenu === 'live', 130);
@@ -76,8 +86,26 @@ export default function ChannelToolbar({
   const personalPresence = usePresence(openMenu === 'personal', 130);
 
   const headerRef = useRef<HTMLElement>(null);
+  const triggerRefs = useRef<Partial<Record<MenuKey, HTMLButtonElement | null>>>({});
+  const menuRefs = useRef<Partial<Record<MenuKey, HTMLDivElement | null>>>({});
   const hoverCloseTimerRef = useRef<number | null>(null);
   const triggerPointerRef = useRef<string | null>(null);
+
+  const discoveryItems: NavigationLink[] = [
+    ...other.filter((item) => item.href !== AI_HREF && !LIVE_HREFS.has(item.href)),
+    ...primary.filter(
+      (item) =>
+        item.href !== '/' &&
+        item.href !== '/search' &&
+        !LIVE_HREFS.has(item.href) &&
+        !MEDIA_HUB_HREFS.has(item.href)
+    ),
+  ];
+  const hasWideFilms = discoveryItems.length > 0;
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   const isHome = pathname === '/';
   const isWorkspace = pathname.startsWith('/admin');
@@ -102,44 +130,83 @@ export default function ChannelToolbar({
 
   useEffect(() => clearHoverTimer, [clearHoverTimer]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!openMenu) return;
     const header = headerRef.current;
     if (!header) return;
-    const updateMenuSpace = () => {
-      const rect = header.getBoundingClientRect();
-      if (rect.width === 0 && rect.height === 0) {
+    const updateMenuBox = () => {
+      const headerRect = header.getBoundingClientRect();
+      if (headerRect.width === 0 && headerRect.height === 0) {
         setOpenMenu(null);
         return;
       }
+      const triggerRect = triggerRefs.current[openMenu]?.getBoundingClientRect();
       const viewport = window.visualViewport;
-      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-      header.style.setProperty('--f1-mega-available-height', `${Math.max(0, bottom - rect.bottom - 18)}px`);
+      const vpBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const vpWidth = window.innerWidth;
+      const top = Math.round((triggerRect ? triggerRect.bottom : headerRect.bottom) + 10);
+      const maxHeight = Math.max(160, Math.round(vpBottom - top - 18));
+      const isWideFilms = openMenu === 'films' && hasWideFilms;
+      const isCompactFilms = isWideFilms && vpWidth < 1280;
+
+      let left: number | undefined;
+      let right: number | undefined;
+      if (isCompactFilms) {
+        left = 16;
+        right = 16;
+      } else if (openMenu === 'personal' && triggerRect) {
+        right = Math.max(16, Math.round(vpWidth - triggerRect.right));
+      } else if (triggerRect) {
+        const estimatedWidth = isWideFilms ? Math.min(680, vpWidth - 40) : 288;
+        left = Math.max(
+          16,
+          Math.min(Math.round(triggerRect.left), Math.round(vpWidth - estimatedWidth - 16))
+        );
+      } else {
+        left = 16;
+      }
+
+      setMenuBoxes((prev) => {
+        const next = { top, left, right, maxHeight, stretch: isCompactFilms };
+        const cur = prev[openMenu];
+        if (
+          cur &&
+          cur.top === next.top &&
+          cur.left === next.left &&
+          cur.right === next.right &&
+          cur.maxHeight === next.maxHeight &&
+          cur.stretch === next.stretch
+        ) {
+          return prev;
+        }
+        return { ...prev, [openMenu]: next };
+      });
     };
-    updateMenuSpace();
-    const observer = new ResizeObserver(updateMenuSpace);
+    updateMenuBox();
+    const observer = new ResizeObserver(updateMenuBox);
     observer.observe(header);
-    window.addEventListener('resize', updateMenuSpace);
-    window.addEventListener('scroll', updateMenuSpace, { passive: true });
-    window.visualViewport?.addEventListener('resize', updateMenuSpace);
-    window.visualViewport?.addEventListener('scroll', updateMenuSpace);
+    window.addEventListener('resize', updateMenuBox);
+    window.addEventListener('scroll', updateMenuBox, { passive: true });
+    window.visualViewport?.addEventListener('resize', updateMenuBox);
+    window.visualViewport?.addEventListener('scroll', updateMenuBox);
     return () => {
       observer.disconnect();
-      window.removeEventListener('resize', updateMenuSpace);
-      window.removeEventListener('scroll', updateMenuSpace);
-      window.visualViewport?.removeEventListener('resize', updateMenuSpace);
-      window.visualViewport?.removeEventListener('scroll', updateMenuSpace);
-      header.style.removeProperty('--f1-mega-available-height');
+      window.removeEventListener('resize', updateMenuBox);
+      window.removeEventListener('scroll', updateMenuBox);
+      window.visualViewport?.removeEventListener('resize', updateMenuBox);
+      window.visualViewport?.removeEventListener('scroll', updateMenuBox);
     };
-  }, [openMenu]);
+  }, [openMenu, hasWideFilms]);
 
   useEffect(() => setOpenMenu(null), [pathname, query]);
 
   useEffect(() => {
     if (!openMenu) return;
     const closeOnOutside = (event: PointerEvent) => {
+      const target = event.target as Node;
       const dropdown = headerRef.current?.querySelector(`[data-nav-menu="${openMenu}"]`);
-      if (!dropdown?.contains(event.target as Node)) {
+      const menuEl = menuRefs.current[openMenu];
+      if (!dropdown?.contains(target) && !menuEl?.contains(target)) {
         clearHoverTimer();
         setOpenMenu(null);
       }
@@ -147,9 +214,7 @@ export default function ChannelToolbar({
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       clearHoverTimer();
-      headerRef.current
-        ?.querySelector<HTMLElement>(`[data-nav-menu="${openMenu}"] > button`)
-        ?.focus();
+      triggerRefs.current[openMenu]?.focus();
       setOpenMenu(null);
     };
     document.addEventListener('pointerdown', closeOnOutside);
@@ -173,18 +238,6 @@ export default function ChannelToolbar({
   const mediaHubItems: NavigationLink[] = primary.filter((item) =>
     MEDIA_HUB_HREFS.has(item.href)
   );
-
-  // Discovery tools & any extra primary/other links so zero entries are ever dropped
-  const discoveryItems: NavigationLink[] = [
-    ...other.filter((item) => item.href !== AI_HREF && !LIVE_HREFS.has(item.href)),
-    ...primary.filter(
-      (item) =>
-        item.href !== '/' &&
-        item.href !== '/search' &&
-        !LIVE_HREFS.has(item.href) &&
-        !MEDIA_HUB_HREFS.has(item.href)
-    ),
-  ];
 
   const isActive = (href: string) => navigationActive(pathname, query, href);
 
@@ -263,6 +316,26 @@ export default function ChannelToolbar({
     content: React.ReactNode
   ) => {
     const isMenuOpen = openMenu === key;
+    const box = menuBoxes[key];
+    const scheduleHoverClose = () => {
+      clearHoverTimer();
+      hoverCloseTimerRef.current = window.setTimeout(() => {
+        const dropdown = headerRef.current?.querySelector(`[data-nav-menu="${key}"]`);
+        const menuEl = menuRefs.current[key];
+        if (dropdown?.contains(document.activeElement) || menuEl?.contains(document.activeElement)) {
+          return;
+        }
+        setOpenMenu((current) => (current === key ? null : current));
+      }, 120);
+    };
+    const handleMenuBlur = (relatedTarget: EventTarget | null) => {
+      const related = relatedTarget as Node | null;
+      const dropdown = headerRef.current?.querySelector(`[data-nav-menu="${key}"]`);
+      const menuEl = menuRefs.current[key];
+      if (!dropdown?.contains(related) && !menuEl?.contains(related)) {
+        setOpenMenu((current) => (current === key ? null : current));
+      }
+    };
     return (
       <div
         className='f1-site-dropdown f1-mega-dropdown'
@@ -276,19 +349,16 @@ export default function ChannelToolbar({
         }}
         onPointerLeave={(event) => {
           if (event.pointerType !== 'mouse' || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-          clearHoverTimer();
-          hoverCloseTimerRef.current = window.setTimeout(() => {
-            if (headerRef.current?.querySelector(`[data-nav-menu="${key}"]`)?.contains(document.activeElement)) return;
-            setOpenMenu((current) => (current === key ? null : current));
-          }, 120);
+          scheduleHoverClose();
         }}
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) {
-            setOpenMenu((current) => current === key ? null : current);
-          }
+          handleMenuBlur(event.relatedTarget);
         }}
       >
         <button
+          ref={(el) => {
+            triggerRefs.current[key] = el;
+          }}
           type='button'
           data-glass-host={(active || isMenuOpen) && !overMedia ? '' : undefined}
           className={`f1-site-trigger ${
@@ -316,17 +386,47 @@ export default function ChannelToolbar({
           <span className='relative z-[1]'>{label}</span>
           <ChevronDown size={13} className='f1-site-chev relative z-[1]' aria-hidden='true' />
         </button>
-        {presence.mounted && (
-          <div
-            id={`f1-mega-${key}`}
-            aria-hidden={!isMenuOpen}
-            className={`f1-site-menu f1-mega-panel ${wide ? 'f1-mega-panel--wide' : ''} ${
-              presence.closing ? 'ptv-pop-out' : 'ptv-pop-in'
-            }`}
-          >
-            {content}
-          </div>
-        )}
+        {presence.mounted &&
+          portalReady &&
+          createPortal(
+            <div
+              ref={(el) => {
+                menuRefs.current[key] = el;
+              }}
+              id={`f1-mega-${key}`}
+              data-nav-menu={key}
+              aria-hidden={!isMenuOpen}
+              className={`f1-site-menu f1-mega-panel ${
+                wide && !box?.stretch ? 'f1-mega-panel--wide' : ''
+              } ${box?.stretch ? 'f1-mega-panel--stretch' : ''} ${
+                presence.closing ? 'ptv-pop-out' : 'ptv-pop-in'
+              }`}
+              style={
+                box
+                  ? ({
+                      top: `${box.top}px`,
+                      left: box.left !== undefined ? `${box.left}px` : 'auto',
+                      right: box.right !== undefined ? `${box.right}px` : 'auto',
+                      '--f1-mega-available-height': `${box.maxHeight}px`,
+                    } as React.CSSProperties)
+                  : undefined
+              }
+              onPointerEnter={(event) => {
+                if (event.pointerType !== 'mouse' || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+                clearHoverTimer();
+              }}
+              onPointerLeave={(event) => {
+                if (event.pointerType !== 'mouse' || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+                scheduleHoverClose();
+              }}
+              onBlur={(event) => {
+                handleMenuBlur(event.relatedTarget);
+              }}
+            >
+              {content}
+            </div>,
+            document.body
+          )}
       </div>
     );
   };

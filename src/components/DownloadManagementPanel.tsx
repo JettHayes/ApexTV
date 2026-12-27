@@ -662,6 +662,14 @@ export function DownloadManagementPanel({
                         >
                           <button
                             type='button'
+                            role='checkbox'
+                            aria-checked={
+                              isGroupSelected
+                                ? 'true'
+                                : isGroupPartiallySelected
+                                ? 'mixed'
+                                : 'false'
+                            }
                             onClick={(event) => {
                               event.stopPropagation();
                               handleToggleGroupSelect(group);

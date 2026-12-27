@@ -176,7 +176,7 @@ function BangumiScheduleTimeline({
                       <span className="w-2.5 h-2.5 rounded-full bg-green-500 ring-4 ring-apex-accent/20" />
                     </div>
                     {/* 同一时间多部番横向排列 */}
-                    <div className='flex gap-3 overflow-x-auto pb-1 -mr-2 pr-2'>
+                    <div className='flex gap-3 overflow-x-auto pt-2 -mt-2 pb-1 -mr-2 pr-2'>
                       {slot.items.map((item) => (
                         <TimelineVideoCard key={item.id} item={item} source={source} titles={titles} />
                       ))}

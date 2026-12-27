@@ -117,7 +117,7 @@ const PageLayout = ({ children, activePath = '/', hideNavigation = false, naviga
         )}
 
         {/* 主要布局容器 */}
-        <div className='relative z-10 flex w-full min-h-screen flex-col'>
+        <div className='relative flex w-full min-h-screen flex-col'>
           {/* 主内容区域 */}
           <div className='relative min-w-0 flex-1'>
             {!hideNavigation && (

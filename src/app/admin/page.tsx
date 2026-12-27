@@ -177,9 +177,9 @@ const buttonStyles = {
 };
 
 const adminBtnTone = {
-  danger: '!text-red-600 dark:!text-red-400 !border-red-500/40',
-  warning: '!text-amber-600 dark:!text-amber-400 !border-amber-500/40',
-  success: '!text-emerald-600 dark:!text-emerald-400 !border-emerald-500/40',
+  danger: 'apex-admin-tone--danger',
+  warning: 'apex-admin-tone--warning',
+  success: 'apex-admin-tone--success',
   compact: '!px-3 !text-xs',
 };
 
@@ -1512,7 +1512,7 @@ const UserConfig = ({
                 className='ml-auto flex min-w-0 items-center gap-2'
               >
                 <div className='relative w-44 sm:w-56'>
-                  <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
+                  <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-apex-muted' />
                   <input
                     type='text'
                     value={userSearch}
@@ -1720,7 +1720,7 @@ const UserConfig = ({
           {config.UserConfig.Users &&
             config.UserConfig.Users.filter((u) => u.role !== 'owner').length >
               0 && (
-              <div className='absolute inset-0 z-20 backdrop-blur-sm bg-white/30 dark:bg-gray-900/30 rounded-lg flex items-center justify-center'>
+              <div className='absolute inset-0 z-20 bg-white/75 dark:bg-gray-900/75 rounded-lg flex items-center justify-center p-4'>
                 <div className='bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl border border-yellow-200 dark:border-yellow-800 max-w-md'>
                   <div className='flex items-center gap-3 mb-4'>
                     <AlertTriangle className='w-6 h-6 text-yellow-600 dark:text-yellow-400' />
@@ -2190,7 +2190,7 @@ const UserConfig = ({
         selectedDeviceUsername &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10002] flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
             onClick={() => {
               setShowUserDevicesModal(false);
               setSelectedDeviceUsername(null);
@@ -2201,13 +2201,13 @@ const UserConfig = ({
             style={{ touchAction: 'none' }}
           >
             <div
-              className='ptv-modal-surface ptv-modal-in rounded-lg max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-2xl w-full max-h-[85dvh] overflow-hidden flex flex-col'
               onClick={(e) => e.stopPropagation()}
               onTouchMove={(e) => e.stopPropagation()}
               onWheel={(e) => e.stopPropagation()}
               style={{ touchAction: 'auto' }}
             >
-              <div className='p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between'>
+              <div className='shrink-0 p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3'>
                 <div>
                   <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
                     用户设备 - {selectedDeviceUsername}
@@ -2217,18 +2217,20 @@ const UserConfig = ({
                   </p>
                 </div>
                 <button
+                  type='button'
+                  aria-label='关闭'
                   onClick={() => {
                     setShowUserDevicesModal(false);
                     setSelectedDeviceUsername(null);
                     setUserDevices([]);
                   }}
-                  className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
                 >
                   <X size={24} />
                 </button>
               </div>
 
-              <div className='flex-1 overflow-y-auto overscroll-contain p-6'>
+              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain p-6'>
                 {userDevicesLoading ? (
                   <div className='space-y-3'>
                     {[1, 2, 3].map((i) => (
@@ -2243,7 +2245,7 @@ const UserConfig = ({
                   </div>
                 ) : userDevices.length === 0 ? (
                   <div className='text-center py-10'>
-                    <Monitor className='w-12 h-12 mx-auto text-gray-400 dark:text-gray-500 mb-3' />
+                    <Monitor className='w-12 h-12 mx-auto text-apex-muted mb-3' />
                     <p className='text-sm text-gray-500 dark:text-gray-400'>
                       暂无登录设备
                     </p>
@@ -2350,7 +2352,7 @@ const UserConfig = ({
         selectedUser &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
             onClick={() => {
               setShowConfigureApisModal(false);
               setSelectedUser(null);
@@ -2358,37 +2360,40 @@ const UserConfig = ({
             }}
           >
             <div
-              className='ptv-modal-surface ptv-modal-in rounded-lg max-w-4xl w-full max-h-[80vh] overflow-y-auto'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-4xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
               onClick={(e) => e.stopPropagation()}
             >
-              <div className='p-6'>
-                <div className='flex flex-wrap items-center justify-between gap-3 mb-6'>
-                  <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                    配置用户采集源权限 - {selectedUser.username}
-                  </h3>
-                  <button
-                    onClick={() => {
-                      setShowConfigureApisModal(false);
-                      setSelectedUser(null);
-                      setSelectedApis([]);
-                    }}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
+                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
+                  配置用户采集源权限 - {selectedUser.username}
+                </h3>
+                <button
+                  type='button'
+                  aria-label='关闭'
+                  onClick={() => {
+                    setShowConfigureApisModal(false);
+                    setSelectedUser(null);
+                    setSelectedApis([]);
+                  }}
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
+                >
+                  <svg
+                    className='w-6 h-6'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
                   >
-                    <svg
-                      className='w-6 h-6'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M6 18L18 6M6 6l12 12'
-                      />
-                    </svg>
-                  </button>
-                </div>
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M6 18L18 6M6 6l12 12'
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5'>
 
                 <div className='mb-6'>
                   <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4'>
@@ -2457,7 +2462,7 @@ const UserConfig = ({
                 </div>
 
                 {/* 快速操作按钮 */}
-                <div className='flex flex-wrap items-center justify-between mb-6 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg'>
+                <div className='flex flex-wrap items-center justify-between p-4 bg-gray-50 dark:bg-gray-900 rounded-lg'>
                   <div className='flex space-x-2'>
                     <ApexButton
                       type='button'
@@ -2495,39 +2500,39 @@ const UserConfig = ({
                     </span>
                   </div>
                 </div>
+              </div>
 
-                {/* 操作按钮 */}
-                <div className='flex justify-end space-x-3'>
-                  <ApexButton
-                    type='button'
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      setShowConfigureApisModal(false);
-                      setSelectedUser(null);
-                      setSelectedApis([]);
-                    }}
-                  >
-                    取消
-                  </ApexButton>
-                  <ApexButton
-                    type='button'
-                    tone='primary'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      void Promise.resolve(handleSaveUserApis()).catch(() => {});
-                    }}
-                    disabled={isLoading(
-                      `saveUserApis_${selectedUser?.username}`
-                    )}
-                  >
-                    {isLoading(`saveUserApis_${selectedUser?.username}`)
-                      ? '配置中...'
-                      : '确认配置'}
-                  </ApexButton>
-                </div>
+              {/* 操作按钮 */}
+              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    setShowConfigureApisModal(false);
+                    setSelectedUser(null);
+                    setSelectedApis([]);
+                  }}
+                >
+                  取消
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    void Promise.resolve(handleSaveUserApis()).catch(() => {});
+                  }}
+                  disabled={isLoading(
+                    `saveUserApis_${selectedUser?.username}`
+                  )}
+                >
+                  {isLoading(`saveUserApis_${selectedUser?.username}`)
+                    ? '配置中...'
+                    : '确认配置'}
+                </ApexButton>
               </div>
             </div>
           </div>,
@@ -2538,7 +2543,7 @@ const UserConfig = ({
       {showAddUserGroupForm &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
             onClick={() => {
               setShowAddUserGroupForm(false);
               setNewUserGroup({
@@ -2549,42 +2554,43 @@ const UserConfig = ({
             }}
           >
             <div
-              className='ptv-modal-surface ptv-modal-in rounded-lg max-w-4xl w-full max-h-[80vh] overflow-y-auto'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-4xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
               onClick={(e) => e.stopPropagation()}
             >
-              <div className='p-6'>
-                <div className='flex flex-wrap items-center justify-between gap-3 mb-6'>
-                  <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                    添加新用户组
-                  </h3>
-                  <button
-                    onClick={() => {
-                      setShowAddUserGroupForm(false);
-                      setNewUserGroup({
-                        name: '',
-                        enabledApis: [],
-                        permissions: [...DEFAULT_GROUP_PERMISSIONS],
-                      });
-                    }}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
+                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
+                  添加新用户组
+                </h3>
+                <button
+                  type='button'
+                  aria-label='关闭'
+                  onClick={() => {
+                    setShowAddUserGroupForm(false);
+                    setNewUserGroup({
+                      name: '',
+                      enabledApis: [],
+                      permissions: [...DEFAULT_GROUP_PERMISSIONS],
+                    });
+                  }}
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
+                >
+                  <svg
+                    className='w-6 h-6'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
                   >
-                    <svg
-                      className='w-6 h-6'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M6 18L18 6M6 6l12 12'
-                      />
-                    </svg>
-                  </button>
-                </div>
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M6 18L18 6M6 6l12 12'
+                    />
+                  </svg>
+                </button>
+              </div>
 
-                <div className='space-y-6'>
+              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-6'>
                   {/* 用户组名称 */}
                   <div>
                     <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
@@ -2772,45 +2778,44 @@ const UserConfig = ({
                       </ApexButton>
                     </div>
                   </div>
-
-                  {/* 操作按钮 */}
-                  <div className='flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-700'>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='md'
-                      pull={false}
-                      onClick={() => {
-                        setShowAddUserGroupForm(false);
-                        setNewUserGroup({
-                          name: '',
-                          enabledApis: [],
-                          permissions: [...DEFAULT_GROUP_PERMISSIONS],
-                        });
-                      }}
-                    >
-                      取消
-                    </ApexButton>
-                    <ApexButton
-                      type='button'
-                      tone='primary'
-                      size='md'
-                      pull={false}
-                      onClick={() => {
-                        void Promise.resolve(handleAddUserGroup()).catch(() => {});
-                      }}
-                      disabled={
-                        !newUserGroup.name.trim() ||
-                        isLoading('userGroup_add_new')
-                      }
-                    >
-                      {isLoading('userGroup_add_new')
-                        ? '添加中...'
-                        : '添加用户组'}
-                    </ApexButton>
-                  </div>
                 </div>
-              </div>
+
+                {/* 操作按钮 */}
+                <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      setShowAddUserGroupForm(false);
+                      setNewUserGroup({
+                        name: '',
+                        enabledApis: [],
+                        permissions: [...DEFAULT_GROUP_PERMISSIONS],
+                      });
+                    }}
+                  >
+                    取消
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleAddUserGroup()).catch(() => {});
+                    }}
+                    disabled={
+                      !newUserGroup.name.trim() ||
+                      isLoading('userGroup_add_new')
+                    }
+                  >
+                    {isLoading('userGroup_add_new')
+                      ? '添加中...'
+                      : '添加用户组'}
+                  </ApexButton>
+                </div>
             </div>
           </div>,
           document.body
@@ -2821,45 +2826,46 @@ const UserConfig = ({
         editingUserGroup &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
             onClick={() => {
               setShowEditUserGroupForm(false);
               setEditingUserGroup(null);
             }}
           >
             <div
-              className='ptv-modal-surface ptv-modal-in rounded-lg max-w-4xl w-full max-h-[80vh] overflow-y-auto'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-4xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
               onClick={(e) => e.stopPropagation()}
             >
-              <div className='p-6'>
-                <div className='flex flex-wrap items-center justify-between gap-3 mb-6'>
-                  <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                    编辑用户组 - {editingUserGroup.name}
-                  </h3>
-                  <button
-                    onClick={() => {
-                      setShowEditUserGroupForm(false);
-                      setEditingUserGroup(null);
-                    }}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
+                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
+                  编辑用户组 - {editingUserGroup.name}
+                </h3>
+                <button
+                  type='button'
+                  aria-label='关闭'
+                  onClick={() => {
+                    setShowEditUserGroupForm(false);
+                    setEditingUserGroup(null);
+                  }}
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
+                >
+                  <svg
+                    className='w-6 h-6'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
                   >
-                    <svg
-                      className='w-6 h-6'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M6 18L18 6M6 6l12 12'
-                      />
-                    </svg>
-                  </button>
-                </div>
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M6 18L18 6M6 6l12 12'
+                    />
+                  </svg>
+                </button>
+              </div>
 
-                <div className='space-y-6'>
+              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-6'>
                   {/* 可用视频源 */}
                   <div>
                     <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-4'>
@@ -3045,46 +3051,45 @@ const UserConfig = ({
                       </ApexButton>
                     </div>
                   </div>
-
-                  {/* 操作按钮 */}
-                  <div className='flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-700'>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='md'
-                      pull={false}
-                      onClick={() => {
-                        setShowEditUserGroupForm(false);
-                        setEditingUserGroup(null);
-                      }}
-                    >
-                      取消
-                    </ApexButton>
-                    <ApexButton
-                      type='button'
-                      tone='primary'
-                      size='md'
-                      pull={false}
-                      icon={
-                        isLoading(`userGroup_edit_${editingUserGroup?.name}`) ? (
-                          <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-                        ) : undefined
-                      }
-                      iconPosition='start'
-                      onClick={() => {
-                        void Promise.resolve(handleEditUserGroup()).catch(() => {});
-                      }}
-                      disabled={isLoading(
-                        `userGroup_edit_${editingUserGroup?.name}`
-                      )}
-                    >
-                      {isLoading(`userGroup_edit_${editingUserGroup?.name}`)
-                        ? '保存中...'
-                        : '保存修改'}
-                    </ApexButton>
-                  </div>
                 </div>
-              </div>
+
+                {/* 操作按钮 */}
+                <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      setShowEditUserGroupForm(false);
+                      setEditingUserGroup(null);
+                    }}
+                  >
+                    取消
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    icon={
+                      isLoading(`userGroup_edit_${editingUserGroup?.name}`) ? (
+                        <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                      ) : undefined
+                    }
+                    iconPosition='start'
+                    onClick={() => {
+                      void Promise.resolve(handleEditUserGroup()).catch(() => {});
+                    }}
+                    disabled={isLoading(
+                      `userGroup_edit_${editingUserGroup?.name}`
+                    )}
+                  >
+                    {isLoading(`userGroup_edit_${editingUserGroup?.name}`)
+                      ? '保存中...'
+                      : '保存修改'}
+                  </ApexButton>
+                </div>
             </div>
           </div>,
           document.body
@@ -3095,7 +3100,7 @@ const UserConfig = ({
         selectedUserForGroup &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
             onClick={() => {
               setShowConfigureUserGroupModal(false);
               setSelectedUserForGroup(null);
@@ -3103,38 +3108,40 @@ const UserConfig = ({
             }}
           >
             <div
-              className='ptv-modal-surface ptv-modal-in rounded-lg max-w-4xl w-full max-h-[80vh] overflow-y-auto'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-4xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
               onClick={(e) => e.stopPropagation()}
             >
-              <div className='p-6'>
-                <div className='flex flex-wrap items-center justify-between gap-3 mb-6'>
-                  <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                    配置用户组 - {selectedUserForGroup.username}
-                  </h3>
-                  <button
-                    onClick={() => {
-                      setShowConfigureUserGroupModal(false);
-                      setSelectedUserForGroup(null);
-                      setSelectedUserGroups([]);
-                    }}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
+                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
+                  配置用户组 - {selectedUserForGroup.username}
+                </h3>
+                <button
+                  type='button'
+                  aria-label='关闭'
+                  onClick={() => {
+                    setShowConfigureUserGroupModal(false);
+                    setSelectedUserForGroup(null);
+                    setSelectedUserGroups([]);
+                  }}
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
+                >
+                  <svg
+                    className='w-6 h-6'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
                   >
-                    <svg
-                      className='w-6 h-6'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M6 18L18 6M6 6l12 12'
-                      />
-                    </svg>
-                  </button>
-                </div>
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M6 18L18 6M6 6l12 12'
+                    />
+                  </svg>
+                </button>
+              </div>
 
+              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5'>
                 <div className='mb-6'>
                   <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4'>
                     <div className='flex items-center space-x-2 mb-2'>
@@ -3162,7 +3169,7 @@ const UserConfig = ({
                 </div>
 
                 {/* 用户组选择 - 下拉选择器 */}
-                <div className='mb-6'>
+                <div>
                   <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     选择用户组：
                   </label>
@@ -3190,41 +3197,41 @@ const UserConfig = ({
                     选择"无用户组"为无限制，选择特定用户组将限制用户只能访问该用户组允许的采集源
                   </p>
                 </div>
+              </div>
 
-                {/* 操作按钮 */}
-                <div className='flex justify-end space-x-3'>
-                  <ApexButton
-                    type='button'
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      setShowConfigureUserGroupModal(false);
-                      setSelectedUserForGroup(null);
-                      setSelectedUserGroups([]);
-                    }}
-                  >
-                    取消
-                  </ApexButton>
-                  <ApexButton
-                    type='button'
-                    tone='primary'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      void Promise.resolve(handleSaveUserGroups()).catch(() => {});
-                    }}
-                    disabled={isLoading(
-                      `saveUserGroups_${selectedUserForGroup?.username}`
-                    )}
-                  >
-                    {isLoading(
-                      `saveUserGroups_${selectedUserForGroup?.username}`
-                    )
-                      ? '配置中...'
-                      : '确认配置'}
-                  </ApexButton>
-                </div>
+              {/* 操作按钮 */}
+              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    setShowConfigureUserGroupModal(false);
+                    setSelectedUserForGroup(null);
+                    setSelectedUserGroups([]);
+                  }}
+                >
+                  取消
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    void Promise.resolve(handleSaveUserGroups()).catch(() => {});
+                  }}
+                  disabled={isLoading(
+                    `saveUserGroups_${selectedUserForGroup?.username}`
+                  )}
+                >
+                  {isLoading(
+                    `saveUserGroups_${selectedUserForGroup?.username}`
+                  )
+                    ? '配置中...'
+                    : '确认配置'}
+                </ApexButton>
               </div>
             </div>
           </div>,
@@ -3236,45 +3243,46 @@ const UserConfig = ({
         deletingUserGroup &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'
             onClick={() => {
               setShowDeleteUserGroupModal(false);
               setDeletingUserGroup(null);
             }}
           >
             <div
-              className='ptv-modal-surface ptv-modal-in rounded-lg max-w-2xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-2xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
               onClick={(e) => e.stopPropagation()}
             >
-              <div className='p-6'>
-                <div className='flex flex-wrap items-center justify-between gap-3 mb-6'>
-                  <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                    确认删除用户组
-                  </h3>
-                  <button
-                    onClick={() => {
-                      setShowDeleteUserGroupModal(false);
-                      setDeletingUserGroup(null);
-                    }}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
+                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
+                  确认删除用户组
+                </h3>
+                <button
+                  type='button'
+                  aria-label='关闭'
+                  onClick={() => {
+                    setShowDeleteUserGroupModal(false);
+                    setDeletingUserGroup(null);
+                  }}
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
+                >
+                  <svg
+                    className='w-6 h-6'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
                   >
-                    <svg
-                      className='w-6 h-6'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M6 18L18 6M6 6l12 12'
-                      />
-                    </svg>
-                  </button>
-                </div>
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M6 18L18 6M6 6l12 12'
+                    />
+                  </svg>
+                </button>
+              </div>
 
-                <div className='mb-6'>
+              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5'>
                   <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-4'>
                     <div className='flex items-center space-x-2 mb-2'>
                       <svg
@@ -3360,7 +3368,7 @@ const UserConfig = ({
                 </div>
 
                 {/* 操作按钮 */}
-                <div className='flex justify-end space-x-3'>
+                <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
                   <ApexButton
                     type='button'
                     tone='surface'
@@ -3391,7 +3399,6 @@ const UserConfig = ({
                       : '确认删除'}
                   </ApexButton>
                 </div>
-              </div>
             </div>
           </div>,
           document.body
@@ -3402,30 +3409,50 @@ const UserConfig = ({
         deletingUser &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'
             onClick={() => {
               setShowDeleteUserModal(false);
               setDeletingUser(null);
             }}
           >
             <div
-              className='ptv-modal-surface ptv-modal-in rounded-lg max-w-2xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-2xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
               onClick={(e) => e.stopPropagation()}
             >
-              <div className='p-6'>
-                <div className='flex flex-wrap items-center justify-between gap-3 mb-6'>
-                  <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                    确认删除用户
-                  </h3>
-                  <button
-                    onClick={() => {
-                      setShowDeleteUserModal(false);
-                      setDeletingUser(null);
-                    }}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
+                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
+                  确认删除用户
+                </h3>
+                <button
+                  type='button'
+                  aria-label='关闭'
+                  onClick={() => {
+                    setShowDeleteUserModal(false);
+                    setDeletingUser(null);
+                  }}
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
+                >
+                  <svg
+                    className='w-6 h-6'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
                   >
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M6 18L18 6M6 6l12 12'
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5'>
+                <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4'>
+                  <div className='flex items-center space-x-2 mb-2'>
                     <svg
-                      className='w-6 h-6'
+                      className='w-5 h-5 text-red-600 dark:text-red-400'
                       fill='none'
                       stroke='currentColor'
                       viewBox='0 0 24 24'
@@ -3434,66 +3461,46 @@ const UserConfig = ({
                         strokeLinecap='round'
                         strokeLinejoin='round'
                         strokeWidth={2}
-                        d='M6 18L18 6M6 6l12 12'
+                        d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z'
                       />
                     </svg>
-                  </button>
-                </div>
-
-                <div className='mb-6'>
-                  <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-4'>
-                    <div className='flex items-center space-x-2 mb-2'>
-                      <svg
-                        className='w-5 h-5 text-red-600 dark:text-red-400'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                      >
-                        <path
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                          strokeWidth={2}
-                          d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z'
-                        />
-                      </svg>
-                      <span className='text-sm font-medium text-red-800 dark:text-red-300'>
-                        危险操作警告
-                      </span>
-                    </div>
-                    <p className='text-sm text-red-700 dark:text-red-400'>
-                      删除用户 <strong>{deletingUser}</strong>{' '}
-                      将同时删除其搜索历史、播放记录和收藏夹，此操作不可恢复！
-                    </p>
+                    <span className='text-sm font-medium text-red-800 dark:text-red-300'>
+                      危险操作警告
+                    </span>
                   </div>
-
-                  {/* 操作按钮 */}
-                  <div className='flex justify-end space-x-3'>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='md'
-                      pull={false}
-                      onClick={() => {
-                        setShowDeleteUserModal(false);
-                        setDeletingUser(null);
-                      }}
-                    >
-                      取消
-                    </ApexButton>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='md'
-                      pull={false}
-                      onClick={() => {
-                        void Promise.resolve(handleConfirmDeleteUser()).catch(() => {});
-                      }}
-                      className={adminBtnTone.danger}
-                    >
-                      确认删除
-                    </ApexButton>
-                  </div>
+                  <p className='text-sm text-red-700 dark:text-red-400'>
+                    删除用户 <strong>{deletingUser}</strong>{' '}
+                    将同时删除其搜索历史、播放记录和收藏夹，此操作不可恢复！
+                  </p>
                 </div>
+              </div>
+
+              {/* 操作按钮 */}
+              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    setShowDeleteUserModal(false);
+                    setDeletingUser(null);
+                  }}
+                >
+                  取消
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    void Promise.resolve(handleConfirmDeleteUser()).catch(() => {});
+                  }}
+                  className={adminBtnTone.danger}
+                >
+                  确认删除
+                </ApexButton>
               </div>
             </div>
           </div>,
@@ -3504,30 +3511,50 @@ const UserConfig = ({
       {showBatchUserGroupModal &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
             onClick={() => {
               setShowBatchUserGroupModal(false);
               setSelectedUserGroup('');
             }}
           >
             <div
-              className='ptv-modal-surface ptv-modal-in rounded-lg max-w-2xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-2xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
               onClick={(e) => e.stopPropagation()}
             >
-              <div className='p-6'>
-                <div className='flex flex-wrap items-center justify-between gap-3 mb-6'>
-                  <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                    批量设置用户组
-                  </h3>
-                  <button
-                    onClick={() => {
-                      setShowBatchUserGroupModal(false);
-                      setSelectedUserGroup('');
-                    }}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
+                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
+                  批量设置用户组
+                </h3>
+                <button
+                  type='button'
+                  aria-label='关闭'
+                  onClick={() => {
+                    setShowBatchUserGroupModal(false);
+                    setSelectedUserGroup('');
+                  }}
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
+                >
+                  <svg
+                    className='w-6 h-6'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
                   >
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M6 18L18 6M6 6l12 12'
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5'>
+                <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4'>
+                  <div className='flex items-center space-x-2 mb-2'>
                     <svg
-                      className='w-6 h-6'
+                      className='w-5 h-5 text-blue-600 dark:text-blue-400'
                       fill='none'
                       stroke='currentColor'
                       viewBox='0 0 24 24'
@@ -3536,90 +3563,70 @@ const UserConfig = ({
                         strokeLinecap='round'
                         strokeLinejoin='round'
                         strokeWidth={2}
-                        d='M6 18L18 6M6 6l12 12'
+                        d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
                       />
                     </svg>
-                  </button>
-                </div>
-
-                <div className='mb-6'>
-                  <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4'>
-                    <div className='flex items-center space-x-2 mb-2'>
-                      <svg
-                        className='w-5 h-5 text-blue-600 dark:text-blue-400'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                      >
-                        <path
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                          strokeWidth={2}
-                          d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
-                        />
-                      </svg>
-                      <span className='text-sm font-medium text-blue-800 dark:text-blue-300'>
-                        批量操作说明
-                      </span>
-                    </div>
-                    <p className='text-sm text-blue-700 dark:text-blue-400'>
-                      将为选中的 <strong>{selectedUsers.size} 个用户</strong>{' '}
-                      设置用户组，选择"无用户组"为无限制
-                    </p>
+                    <span className='text-sm font-medium text-blue-800 dark:text-blue-300'>
+                      批量操作说明
+                    </span>
                   </div>
-
-                  <div>
-                    <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                      选择用户组：
-                    </label>
-                    <select
-                      onChange={(e) => setSelectedUserGroup(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent transition-colors"
-                      value={selectedUserGroup}
-                    >
-                      <option value=''>无用户组（无限制）</option>
-                      {userGroups.map((group) => (
-                        <option key={group.name} value={group.name}>
-                          {group.name}{' '}
-                          {group.enabledApis && group.enabledApis.length > 0
-                            ? `(${group.enabledApis.length} 个源)`
-                            : ''}
-                        </option>
-                      ))}
-                    </select>
-                    <p className='mt-2 text-xs text-gray-500 dark:text-gray-400'>
-                      选择"无用户组"为无限制，选择特定用户组将限制用户只能访问该用户组允许的采集源
-                    </p>
-                  </div>
+                  <p className='text-sm text-blue-700 dark:text-blue-400'>
+                    将为选中的 <strong>{selectedUsers.size} 个用户</strong>{' '}
+                    设置用户组，选择"无用户组"为无限制
+                  </p>
                 </div>
 
-                {/* 操作按钮 */}
-                <div className='flex justify-end space-x-3'>
-                  <ApexButton
-                    type='button'
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      setShowBatchUserGroupModal(false);
-                      setSelectedUserGroup('');
-                    }}
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                    选择用户组：
+                  </label>
+                  <select
+                    onChange={(e) => setSelectedUserGroup(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent transition-colors"
+                    value={selectedUserGroup}
                   >
-                    取消
-                  </ApexButton>
-                  <ApexButton
-                    type='button'
-                    tone='primary'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      void Promise.resolve(handleBatchSetUserGroup(selectedUserGroup)).catch(() => {});
-                    }}
-                    disabled={isLoading('batchSetUserGroup')}
-                  >
-                    {isLoading('batchSetUserGroup') ? '设置中...' : '确认设置'}
-                  </ApexButton>
+                    <option value=''>无用户组（无限制）</option>
+                    {userGroups.map((group) => (
+                      <option key={group.name} value={group.name}>
+                        {group.name}{' '}
+                        {group.enabledApis && group.enabledApis.length > 0
+                          ? `(${group.enabledApis.length} 个源)`
+                          : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <p className='mt-2 text-xs text-gray-500 dark:text-gray-400'>
+                    选择"无用户组"为无限制，选择特定用户组将限制用户只能访问该用户组允许的采集源
+                  </p>
                 </div>
+              </div>
+
+              {/* 操作按钮 */}
+              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
+                <ApexButton
+                  type='button'
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    setShowBatchUserGroupModal(false);
+                    setSelectedUserGroup('');
+                  }}
+                >
+                  取消
+                </ApexButton>
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  onClick={() => {
+                    void Promise.resolve(handleBatchSetUserGroup(selectedUserGroup)).catch(() => {});
+                  }}
+                  disabled={isLoading('batchSetUserGroup')}
+                >
+                  {isLoading('batchSetUserGroup') ? '设置中...' : '确认设置'}
+                </ApexButton>
               </div>
             </div>
           </div>,
@@ -4249,20 +4256,20 @@ const OpenListConfigComponent = ({
         {extraSourcesDialogOpen &&
           createPortal(
             <div
-              className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10002] flex items-center justify-center p-4'
+              className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
               onClick={() => setExtraSourcesDialogOpen(false)}
               onTouchMove={(e) => e.preventDefault()}
               onWheel={(e) => e.preventDefault()}
               style={{ touchAction: 'none' }}
             >
               <div
-                className='ptv-modal-surface ptv-modal-in w-full max-w-2xl max-h-[85vh] flex flex-col rounded-xl border'
+                className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in w-full max-w-2xl max-h-[85dvh] flex flex-col overflow-hidden rounded-xl border'
                 onClick={(e) => e.stopPropagation()}
                 onTouchMove={(e) => e.stopPropagation()}
                 onWheel={(e) => e.stopPropagation()}
                 style={{ touchAction: 'auto' }}
               >
-                <div className='flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-200 dark:border-gray-700'>
+                <div className='shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-200 dark:border-gray-700'>
                   <div className='min-w-0'>
                     <h3 className='text-base font-semibold text-gray-900 dark:text-white'>
                       备用 OpenList 源列表
@@ -4274,14 +4281,14 @@ const OpenListConfigComponent = ({
                   <button
                     type='button'
                     onClick={() => setExtraSourcesDialogOpen(false)}
-                    className='flex-shrink-0 rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200 transition-colors'
+                    className='min-w-11 min-h-11 flex-shrink-0 inline-flex items-center justify-center rounded-lg text-apex-muted hover:bg-apex-soft hover:text-apex-text transition-colors'
                     aria-label='关闭'
                   >
                     <X className='h-5 w-5' />
                   </button>
                 </div>
 
-                <div className='flex justify-end px-5 pt-3'>
+                <div className='shrink-0 flex justify-end px-5 pt-3'>
                   <ApexButton
                     type='button'
                     tone='surface'
@@ -4306,9 +4313,9 @@ const OpenListConfigComponent = ({
                   </ApexButton>
                 </div>
 
-                <div className='flex-1 overflow-y-auto px-5 py-4 space-y-2.5'>
+                <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-2.5'>
                   {extraSources.length === 0 ? (
-                    <p className='text-sm text-gray-400 dark:text-gray-500 text-center py-8'>
+                    <p className='text-sm text-apex-muted text-center py-8'>
                       暂无配置，点击上方「添加」开始
                     </p>
                   ) : (
@@ -4500,7 +4507,7 @@ const OpenListConfigComponent = ({
                                     </span>
                                   )}
                                 </p>
-                                <p className='mt-0.5 truncate text-xs text-gray-400 dark:text-gray-500'>
+                                <p className='mt-0.5 truncate text-xs text-apex-muted'>
                                   账号 {source.username || incomplete} · 密码{' '}
                                   {source.password ? '••••••' : incomplete}
                                 </p>
@@ -4548,7 +4555,7 @@ const OpenListConfigComponent = ({
                   )}
                 </div>
 
-                <div className='flex items-center justify-end gap-3 px-5 py-4 border-t border-gray-200 dark:border-gray-700'>
+                <div className='shrink-0 flex items-center justify-end gap-3 px-5 py-4 border-t border-gray-200 dark:border-gray-700'>
                   <ApexButton
                     type='button'
                     tone='primary'
@@ -4734,20 +4741,20 @@ const OpenListConfigComponent = ({
         {pathMetaDialogOpen &&
           createPortal(
             <div
-              className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10002] flex items-center justify-center p-4'
+              className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
               onClick={() => setPathMetaDialogOpen(false)}
               onTouchMove={(e) => e.preventDefault()}
               onWheel={(e) => e.preventDefault()}
               style={{ touchAction: 'none' }}
             >
               <div
-                className='ptv-modal-surface ptv-modal-in w-full max-w-3xl max-h-[85vh] flex flex-col rounded-xl border'
+                className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in w-full max-w-3xl max-h-[85dvh] flex flex-col overflow-hidden rounded-xl border'
                 onClick={(e) => e.stopPropagation()}
                 onTouchMove={(e) => e.stopPropagation()}
                 onWheel={(e) => e.stopPropagation()}
                 style={{ touchAction: 'auto' }}
               >
-                <div className='flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-200 dark:border-gray-700'>
+                <div className='shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-200 dark:border-gray-700'>
                   <div className='min-w-0'>
                     <h3 className='text-base font-semibold text-gray-900 dark:text-white'>
                       路径元信息
@@ -4759,14 +4766,14 @@ const OpenListConfigComponent = ({
                   <button
                     type='button'
                     onClick={() => setPathMetaDialogOpen(false)}
-                    className='flex-shrink-0 rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200 transition-colors'
+                    className='min-w-11 min-h-11 flex-shrink-0 inline-flex items-center justify-center rounded-lg text-apex-muted hover:bg-apex-soft hover:text-apex-text transition-colors'
                     aria-label='关闭'
                   >
                     <X className='h-5 w-5' />
                   </button>
                 </div>
 
-                <div className='px-5 pt-3'>
+                <div className='shrink-0 px-5 pt-3'>
                   <div className='flex items-start gap-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 px-3 py-2.5 text-xs text-blue-700 dark:text-blue-300'>
                     <Info className='mt-px h-4 w-4 flex-shrink-0' />
                     <span>
@@ -4775,7 +4782,7 @@ const OpenListConfigComponent = ({
                   </div>
                 </div>
 
-                <div className='flex justify-end px-5 pt-3'>
+                <div className='shrink-0 flex justify-end px-5 pt-3'>
                   <ApexButton
                     type='button'
                     tone='surface'
@@ -4806,9 +4813,9 @@ const OpenListConfigComponent = ({
                   </ApexButton>
                 </div>
 
-                <div className='flex-1 overflow-y-auto px-5 py-4 space-y-2.5'>
+                <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-2.5'>
                   {pathMetaRows.length === 0 ? (
-                    <p className='text-sm text-gray-400 dark:text-gray-500 text-center py-8'>
+                    <p className='text-sm text-apex-muted text-center py-8'>
                       暂无配置，点击下方「添加」开始
                     </p>
                   ) : (
@@ -4935,7 +4942,7 @@ const OpenListConfigComponent = ({
                                 <div className='flex items-center justify-between gap-3 px-3 py-2.5'>
                                   <span className='text-sm text-gray-700 dark:text-gray-300'>
                                     播放自动刷新
-                                    <span className='block text-xs text-gray-400 dark:text-gray-500'>
+                                    <span className='block text-xs text-apex-muted'>
                                       播放时约 14 分钟自动刷新链接
                                     </span>
                                   </span>
@@ -4973,7 +4980,7 @@ const OpenListConfigComponent = ({
                                 <div className='flex items-center justify-between gap-3 px-3 py-2.5'>
                                   <span className='text-sm text-gray-700 dark:text-gray-300'>
                                     代理播放
-                                    <span className='block text-xs text-gray-400 dark:text-gray-500'>
+                                    <span className='block text-xs text-apex-muted'>
                                       播放链接通过服务器代理
                                     </span>
                                   </span>
@@ -5016,7 +5023,7 @@ const OpenListConfigComponent = ({
                   )}
                 </div>
 
-                <div className='flex items-center justify-end gap-3 px-5 py-4 border-t border-gray-200 dark:border-gray-700'>
+                <div className='shrink-0 flex items-center justify-end gap-3 px-5 py-4 border-t border-gray-200 dark:border-gray-700'>
                   <ApexButton
                     type='button'
                     tone='primary'
@@ -7605,7 +7612,7 @@ const WeightModalRow = memo(
       <div
         ref={setNodeRef}
         style={style}
-        className={`grid grid-cols-[88px_minmax(0,1fr)_112px_112px_220px] items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm transition-[border-color,box-shadow] hover:border-blue-200 hover:shadow dark:border-gray-700 dark:bg-gray-800/90 dark:hover:border-blue-800 ${
+        className={`grid grid-cols-[88px_minmax(0,1fr)_112px_112px_220px] items-center gap-3 rounded-lg border border-apex-line/70 bg-apex-surface px-4 py-3 transition-[border-color,box-shadow] hover:border-apex-accent/50 ${
           isDragging ? 'relative z-10 shadow-lg opacity-90' : ''
         }`}
       >
@@ -8979,8 +8986,9 @@ const VideoSourceConfig = ({
               编辑视频源: {editingSource.name}
             </h5>
             <button
+              type='button'
               onClick={() => setEditingSource(null)}
-              className='text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+              className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
               aria-label='关闭编辑'
             >
               ✕
@@ -9136,10 +9144,10 @@ const VideoSourceConfig = ({
             onClick={closeSpecialSourcesModal}
           >
             <div
-              className='ptv-modal-surface ptv-modal-in flex max-h-[84vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in flex max-h-[84vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border'
               onClick={(e) => e.stopPropagation()}
             >
-              <div className='flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-5 dark:border-gray-700'>
+              <div className='shrink-0 flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-5 dark:border-gray-700'>
                 <div>
                   <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
                     特殊源设置
@@ -9149,8 +9157,9 @@ const VideoSourceConfig = ({
                   </p>
                 </div>
                 <button
+                  type='button'
                   onClick={closeSpecialSourcesModal}
-                  className='text-2xl leading-none text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-300'
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-2xl leading-none text-apex-muted transition-colors hover:text-apex-text hover:bg-apex-soft'
                   aria-label='关闭特殊源设置弹窗'
                 >
                   ×
@@ -9279,10 +9288,10 @@ const VideoSourceConfig = ({
             onClick={closeClientAdSourcesModal}
           >
             <div
-              className='ptv-modal-surface ptv-modal-in flex max-h-[84vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in flex max-h-[84vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border'
               onClick={(e) => e.stopPropagation()}
             >
-              <div className='flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-5 dark:border-gray-700'>
+              <div className='shrink-0 flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-5 dark:border-gray-700'>
                 <div>
                   <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
                     客户端去广告配置
@@ -9292,8 +9301,9 @@ const VideoSourceConfig = ({
                   </p>
                 </div>
                 <button
+                  type='button'
                   onClick={closeClientAdSourcesModal}
-                  className='text-2xl leading-none text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-300'
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-2xl leading-none text-apex-muted transition-colors hover:text-apex-text hover:bg-apex-soft'
                   aria-label='关闭客户端去广告配置弹窗'
                 >
                   ×
@@ -9408,33 +9418,36 @@ const VideoSourceConfig = ({
 
       {showWeightModal &&
         createPortal(
-          <>
+          <div
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
+            onClick={handleCloseWeightModal}
+            onTouchMove={(e) => {
+              e.preventDefault();
+            }}
+            onWheel={(e) => {
+              e.preventDefault();
+            }}
+            style={{
+              touchAction: 'none',
+            }}
+          >
             <div
-              className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000]'
-              onClick={handleCloseWeightModal}
-              onTouchMove={(e) => {
-                e.preventDefault();
-              }}
-              onWheel={(e) => {
-                e.preventDefault();
-              }}
-              style={{
-                touchAction: 'none',
-              }}
-            />
-            <div
-              className='ptv-modal-in ptv-dialog fixed left-1/2 top-1/2 z-[10001] flex w-[calc(100%-1rem)] max-w-6xl max-h-[90dvh] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border'
+              className='apex-admin-dialog-shell ptv-modal-in ptv-dialog flex w-full max-w-6xl max-h-[90dvh] flex-col overflow-hidden rounded-2xl border'
               onClick={(e) => e.stopPropagation()}
+              onTouchMove={(e) => e.stopPropagation()}
+              onWheel={(e) => e.stopPropagation()}
+              style={{ touchAction: 'auto' }}
             >
-              <div className='flex items-start justify-between gap-4 border-b border-gray-200 dark:border-gray-700 px-6 py-5'>
+              <div className='shrink-0 flex items-start justify-between gap-4 border-b border-gray-200 dark:border-gray-700 px-6 py-5'>
                 <div>
                   <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
                     视频源权重设置
                   </h3>
                 </div>
                 <button
+                  type='button'
                   onClick={handleCloseWeightModal}
-                  className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors text-2xl leading-none'
+                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors text-2xl leading-none'
                   aria-label='关闭权重设置弹窗'
                 >
                   ×
@@ -9484,15 +9497,15 @@ const VideoSourceConfig = ({
                 </div>
 
                 <div className='px-6 pb-6'>
-                  <div className='apex-admin-table-scroll overflow-x-auto'>
-                    <div className='grid min-w-[820px] grid-cols-[88px_minmax(0,1fr)_112px_112px_220px] gap-3 px-4 pb-3 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400'>
+                  <div className='overflow-x-auto rounded-xl border border-apex-line bg-apex-panel'>
+                    <div className='grid min-w-[820px] grid-cols-[88px_minmax(0,1fr)_112px_112px_220px] gap-3 border-b border-apex-line bg-apex-soft/60 px-4 py-3 text-xs font-medium uppercase tracking-wide text-apex-muted'>
                       <div>排序</div>
                       <div>视频源</div>
                       <div>状态</div>
                       <div>推荐值</div>
                       <div>生效权重</div>
                     </div>
-                    <div className='min-w-[820px] rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/20 p-3'>
+                    <div className='min-w-[820px] p-2'>
                       <DndContext
                         sensors={sensors}
                         collisionDetection={closestCenter}
@@ -9507,7 +9520,7 @@ const VideoSourceConfig = ({
                           items={weightDraftSources.map((source) => source.key)}
                           strategy={verticalListSortingStrategy}
                         >
-                          <div className='space-y-3'>
+                          <div className='space-y-2'>
                             {weightDraftSources.map((source, index) => {
                               const recommendedWeight =
                                 recommendedWeightMap.get(source.key) ?? 0;
@@ -9529,7 +9542,7 @@ const VideoSourceConfig = ({
                 </div>
               </div>
 
-              <div className='flex items-center justify-end gap-3 border-t border-gray-200 dark:border-gray-700 px-6 py-4'>
+              <div className='shrink-0 flex items-center justify-end gap-3 border-t border-gray-200 dark:border-gray-700 px-6 py-4'>
                 <div className='flex items-center gap-3'>
                   <ApexButton
                     type='button'
@@ -9563,7 +9576,7 @@ const VideoSourceConfig = ({
                 </div>
               </div>
             </div>
-          </>,
+          </div>,
           document.body
         )}
 
@@ -9571,7 +9584,7 @@ const VideoSourceConfig = ({
       {showValidationModal &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 flex items-center justify-center z-50'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 flex items-center justify-center z-[10000] p-4'
             onClick={() => setShowValidationModal(false)}
           >
             <div
@@ -9640,7 +9653,7 @@ const VideoSourceConfig = ({
       {confirmModal.isOpen &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10020] flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'
             onClick={confirmModal.onCancel}
           >
             <div
@@ -9653,8 +9666,10 @@ const VideoSourceConfig = ({
                     {confirmModal.title}
                   </h3>
                   <button
+                    type='button'
+                    aria-label='关闭'
                     onClick={confirmModal.onCancel}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+                    className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
                   >
                     <svg
                       className='w-5 h-5'
@@ -9760,7 +9775,7 @@ const CategoryDraggableRow = ({
       }`}
     >
       <td
-        className='px-2 py-4 cursor-grab text-gray-400'
+        className='px-2 py-4 cursor-grab text-apex-muted'
         style={{ touchAction: 'none' }}
         {...{ ...attributes, ...listeners }}
       >
@@ -11119,7 +11134,7 @@ const ConfigFileComponent = ({
                 ) : (
                   <>
                     <svg
-                      className='w-5 h-5 text-gray-400'
+                      className='w-5 h-5 text-apex-muted'
                       fill='none'
                       stroke='currentColor'
                       viewBox='0 0 24 24'
@@ -12583,7 +12598,7 @@ const SiteConfigComponent = ({
             {/* 下拉箭头 */}
             <div className='absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none'>
               <ChevronDown
-                className={`w-4 h-4 text-gray-400 dark:text-gray-500 transition-transform duration-200 ${
+                className={`w-4 h-4 text-apex-muted transition-transform duration-200 ${
                   isDoubanDropdownOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -12673,7 +12688,7 @@ const SiteConfigComponent = ({
             {/* 下拉箭头 */}
             <div className='absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none'>
               <ChevronDown
-                className={`w-4 h-4 text-gray-400 dark:text-gray-500 transition-transform duration-200 ${
+                className={`w-4 h-4 text-apex-muted transition-transform duration-200 ${
                   isDoubanImageProxyDropdownOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -13860,7 +13875,7 @@ const SiteConfigComponent = ({
       {showEnableCommentsModal &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'
             onClick={() => setShowEnableCommentsModal(false)}
           >
             <div
@@ -13873,8 +13888,10 @@ const SiteConfigComponent = ({
                     开启评论与相似推荐功能
                   </h3>
                   <button
+                    type='button'
+                    aria-label='关闭'
                     onClick={() => setShowEnableCommentsModal(false)}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+                    className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
                   >
                     <svg
                       className='w-6 h-6'
@@ -14772,7 +14789,7 @@ const RegistrationConfigComponent = ({
       {showEnableRegistrationModal &&
         createPortal(
           <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'
+            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'
             onClick={() => setShowEnableRegistrationModal(false)}
           >
             <div
@@ -14785,8 +14802,10 @@ const RegistrationConfigComponent = ({
                     开启注册功能
                   </h3>
                   <button
+                    type='button'
+                    aria-label='关闭'
                     onClick={() => setShowEnableRegistrationModal(false)}
-                    className='text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors'
+                    className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
                   >
                     <svg
                       className='w-6 h-6'
@@ -15303,7 +15322,7 @@ const SuwayomiConfigComponent = ({
         {/* 漫画展馆免责声明弹窗 */}
         {showMangaDisclaimer &&
           createPortal(
-            <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'>
+            <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'>
               <div className='ptv-modal-surface ptv-modal-in rounded-lg max-w-md w-full border'>
                 <div className='p-6'>
                   <div className='flex justify-center mb-4'>
@@ -15833,7 +15852,7 @@ const OPDSConfigComponent = ({
       {/* 电子书馆免责声明弹窗 */}
       {showBooksDisclaimer &&
         createPortal(
-          <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'>
+          <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'>
             <div className='ptv-modal-surface ptv-modal-in rounded-lg max-w-md w-full border'>
               <div className='p-6'>
                 <div className='flex justify-center mb-4'>
@@ -18586,7 +18605,7 @@ const MusicConfigComponent = ({
       {/* 音乐免责声明弹窗 */}
       {showMusicDisclaimer &&
         createPortal(
-          <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'>
+          <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'>
             <div className='ptv-modal-surface ptv-modal-in rounded-lg max-w-md w-full border'>
               <div className='p-6'>
                 <div className='flex justify-center mb-4'>
@@ -18768,7 +18787,7 @@ const LiveSourceDraggableRow = ({
       }`}
     >
       <td
-        className='px-2 py-4 cursor-grab text-gray-400'
+        className='px-2 py-4 cursor-grab text-apex-muted'
         style={{ touchAction: 'none' }}
         {...attributes}
         {...listeners}
@@ -19815,7 +19834,7 @@ const WebLiveConfig = ({
       {/* 免责声明弹窗 */}
       {showDisclaimerModal &&
         createPortal(
-          <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4'>
+          <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'>
             <div className='ptv-modal-surface ptv-modal-in rounded-lg max-w-md w-full border'>
               <div className='p-6'>
                 <div className='flex justify-center mb-4'>
@@ -20910,7 +20929,7 @@ function AdminPageClient() {
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className={`${resetConfigPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[400] flex items-center justify-center p-4`}
+            className={`${resetConfigPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4`}
             onClick={() => setShowResetConfigModal(false)}
           >
             <div
@@ -20927,7 +20946,7 @@ function AdminPageClient() {
                   <button
                     type='button'
                     onClick={() => setShowResetConfigModal(false)}
-                    className='inline-flex h-10 w-10 items-center justify-center rounded-lg text-apex-muted hover:bg-apex-soft hover:text-apex-text transition-colors'
+                    className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:bg-apex-soft hover:text-apex-text transition-colors'
                     aria-label='关闭'
                   >
                     <svg

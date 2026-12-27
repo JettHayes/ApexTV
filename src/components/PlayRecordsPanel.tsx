@@ -173,8 +173,8 @@ export default function PlayRecordsPanel({
         onClick={onClose}
       />
 
-      <div className='ptv-modal-surface fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl max-h-[85vh] rounded-xl z-[1001] flex flex-col overflow-hidden'>
-        <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
+      <div className='ptv-modal-surface fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-4xl max-h-[calc(100dvh-2rem)] rounded-xl border z-[1001] flex flex-col overflow-hidden'>
+        <div className='flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4 border-b border-gray-200 dark:border-gray-700'>
           <div className='flex items-center gap-2'>
             <History className='w-5 h-5 text-sky-500' />
             <h3 className='text-lg font-bold text-gray-800 dark:text-gray-200'>
@@ -186,7 +186,7 @@ export default function PlayRecordsPanel({
               </span>
             )}
           </div>
-          <div className='flex items-center gap-2'>
+          <div className='flex flex-wrap items-center gap-2'>
             {playRecords.length > 0 &&
               (editMode ? (
                 <>
@@ -244,15 +244,15 @@ export default function PlayRecordsPanel({
               ))}
             <button
               onClick={onClose}
-              className='w-8 h-8 p-1 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
+              className='flex min-h-11 min-w-11 h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
               aria-label='Close'
             >
-              <X className='w-full h-full' />
+              <X className='w-5 h-5' aria-hidden='true' />
             </button>
           </div>
         </div>
 
-        <div className='flex-1 overflow-y-auto p-6'>
+        <div className='min-h-0 flex-1 overflow-y-auto p-6'>
           {loading ? (
             <div className='flex items-center justify-center py-12'>
               <div className='w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin'></div>

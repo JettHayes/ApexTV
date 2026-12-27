@@ -377,7 +377,7 @@ export default function TVNativeVideo({
           iconOnly
           pull={false}
           onClick={toggle}
-          className='tv-focusable absolute left-1/2 top-1/2 !h-24 !w-24 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition hover:opacity-100 focus:opacity-100'
+          className='tv-focusable f1-tv-center-play !absolute left-1/2 top-1/2 !h-24 !w-24 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition hover:opacity-100 focus:opacity-100'
           aria-label={playing ? '暂停' : '播放'}
         >
           {playing ? <Pause className='h-12 w-12' /> : <Play className='h-12 w-12 fill-current' />}

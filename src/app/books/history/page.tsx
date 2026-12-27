@@ -44,7 +44,6 @@ import {
   LIBRARY_ACCENT_ICON,
   LIBRARY_FIELD,
   LIBRARY_MUTED,
-  LIBRARY_PANEL,
   LIBRARY_ROW,
   LIBRARY_SERIF,
   LIBRARY_TEXT,
@@ -477,7 +476,7 @@ export default function BookHistoryPage() {
         mounted &&
         createPortal(
           <div
-            className='ptv-modal-scrim fixed inset-0 z-50 flex justify-end'
+            className='ptv-modal-scrim fixed inset-0 z-[var(--z-drawer)] flex justify-end'
             onClick={() => setCacheModalOpen(false)}
           >
             <div
@@ -487,7 +486,7 @@ export default function BookHistoryPage() {
               className='ptv-modal-surface flex h-screen w-full max-w-lg flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]'
               onClick={(event) => event.stopPropagation()}
             >
-              <div className='shrink-0 border-b border-library-edge bg-library-card px-4 pb-3.5 pt-[calc(1rem+var(--safe-top))] dark:border-library-night-edge dark:bg-library-night-card sm:px-5'>
+              <div className='shrink-0 border-b border-[var(--glass-border)] px-4 pb-3.5 pt-[calc(1rem+var(--safe-top))] sm:px-5'>
                 <div className='flex items-start justify-between gap-3'>
                   <div className='min-w-0 flex-1'>
                     <h2
@@ -532,7 +531,7 @@ export default function BookHistoryPage() {
                       onClick={() => setConfirmAction({ type: 'clear-all' })}
                       aria-label='清空全部缓存'
                       title='清空全部缓存'
-                      className='h-10 w-10 hover:border-red-400 hover:text-red-600 dark:hover:border-red-500/60 dark:hover:text-red-400'
+                      className='h-10 w-10 text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/15 dark:hover:text-red-300'
                     >
                       <Trash2 className='h-4 w-4' aria-hidden='true' />
                     </ApexButton>
@@ -603,7 +602,7 @@ export default function BookHistoryPage() {
                           }
                           aria-label={`删除缓存：${item.title}`}
                           title='删除缓存'
-                          className='h-10 w-10 hover:border-red-400 hover:text-red-600 dark:hover:border-red-500/60 dark:hover:text-red-400'
+                          className='h-10 w-10 text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/15 dark:hover:text-red-300'
                         >
                           <Trash2 className='h-4 w-4' aria-hidden='true' />
                         </ApexButton>
@@ -613,7 +612,7 @@ export default function BookHistoryPage() {
                 </div>
               </div>
 
-              <div className='shrink-0 border-t border-library-edge bg-library-card px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 dark:border-library-night-edge dark:bg-library-night-card sm:px-5'>
+              <div className='shrink-0 border-t border-[var(--glass-border)] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-5'>
                 <div className='flex items-center justify-end gap-2'>
                   {cacheItems.length > 0 && (
                     <ApexButton
@@ -622,7 +621,7 @@ export default function BookHistoryPage() {
                       pull={false}
                       touchExpand
                       onClick={() => setConfirmAction({ type: 'clear-all' })}
-                      className='text-red-600 hover:border-red-400 hover:text-red-700 dark:text-red-400'
+                      className='text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/15 dark:hover:text-red-300'
                     >
                       清空全部
                     </ApexButton>
@@ -647,17 +646,14 @@ export default function BookHistoryPage() {
         mounted &&
         createPortal(
           <div
-            className='ptv-modal-scrim fixed inset-0 z-[60] flex items-center justify-center px-4 py-4'
+            className='ptv-modal-scrim fixed inset-0 z-[var(--z-modal)] flex items-center justify-center px-4 py-4'
             onClick={() => setConfirmAction(null)}
           >
             <div
               role='dialog'
               aria-modal='true'
               aria-labelledby='book-cache-confirm-title'
-              className={cn(
-                LIBRARY_PANEL,
-                'ptv-modal-surface flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-hidden p-5'
-              )}
+              className='ptv-modal-surface flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-hidden rounded-xl border p-5'
               onClick={(event) => event.stopPropagation()}
             >
               <div

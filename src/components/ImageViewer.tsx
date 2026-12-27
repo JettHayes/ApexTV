@@ -58,12 +58,15 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
     };
   }, [isOpen]);
 
-  // 阻止背景滚动
+  // 阻止背景滚动（若下层弹窗已通过 position: fixed 锁滚，跳过重复锁滚防止跳顶）
   useEffect(() => {
     if (isVisible) {
+      const body = document.body;
+      if (body.style.position === 'fixed') {
+        return;
+      }
       const scrollY = window.scrollY;
       const scrollX = window.scrollX;
-      const body = document.body;
       const html = document.documentElement;
 
       const scrollBarWidth = window.innerWidth - html.clientWidth;
@@ -164,11 +167,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
           <ProxyImage
             originalSrc={imageUrl}
             alt={alt}
-            className="object-contain max-w-[100vw] max-h-[100vh] sm:max-w-[90vw] sm:max-h-[90vh] w-auto h-auto"
-            style={{
-              maxWidth: '100vw',
-              maxHeight: '100vh',
-            }}
+            className="object-contain max-w-[100vw] max-h-[100dvh] sm:max-w-[90vw] sm:max-h-[90dvh] w-auto h-auto"
             loading="eager"
           />
         </div>

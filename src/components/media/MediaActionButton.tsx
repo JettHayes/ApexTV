@@ -87,10 +87,10 @@ export default function MediaActionButton({
           '!rounded-md px-3 text-xs font-medium',
           size === 'sm' ? 'min-h-8' : 'min-h-10',
           tone === 'danger'
-            ? 'text-[var(--ptv-muted)] hover:border-red-400 hover:text-red-600 dark:hover:border-red-500/60 dark:hover:text-red-400'
+            ? 'text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/15 dark:hover:text-red-300'
             : tone === 'surface'
-            ? 'hover:border-[var(--ptv-accent)] hover:text-[var(--ptv-accent)]'
-            : 'text-[var(--ptv-muted)] hover:border-[var(--ptv-accent)] hover:text-[var(--ptv-accent)]',
+            ? 'hover:bg-[var(--glass-hover-row)] hover:text-[var(--ptv-accent)]'
+            : 'text-[var(--ptv-muted)] hover:bg-[var(--glass-hover-row)] hover:text-[var(--ptv-accent)]',
         ],
         className
       )}

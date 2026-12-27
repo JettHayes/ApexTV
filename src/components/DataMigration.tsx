@@ -69,7 +69,7 @@ const AlertModal = ({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const getIcon = () => {
     switch (type) {
@@ -98,7 +98,7 @@ const AlertModal = ({
   };
 
   return createPortal(
-    <div className={`ptv-modal-scrim apex-admin-overlay fixed inset-0 z-50 flex items-center justify-center p-4 ptv-scrim-in`} onClick={onClose}>
+    <div className={`ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[400] flex items-center justify-center p-4 ptv-scrim-in`} onClick={onClose}>
       <div
         ref={dialogRef}
         role={showConfirm && onConfirm ? 'alertdialog' : 'dialog'}

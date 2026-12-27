@@ -1367,18 +1367,25 @@ export default function AIChatPanel({
               tone={historyOpen ? 'primary' : 'surface'}
               size='sm'
               pull={false}
+              touchExpand
               data-active={historyOpen ? 'true' : undefined}
               onClick={() => setHistoryOpen((prev) => !prev)}
               aria-label={historyOpen ? '收起历史对话' : '展开历史对话'}
               aria-expanded={historyOpen}
-              className='!px-3 !text-xs'
+              className='!min-h-0 !min-w-0 !h-8 !px-3 !text-xs'
               icon={<History size={14} aria-hidden='true' />}
               iconPosition='start'
             >
               <span className='inline-flex items-center gap-1.5'>
                 <span>历史</span>
                 {historySessions.length > 0 && (
-                  <span className='f1-ai-embedded-count'>{historySessions.length}</span>
+                  <span
+                    className={`f1-ai-embedded-count ${
+                      historyOpen ? '!bg-black/15 !text-current' : ''
+                    }`}
+                  >
+                    {historySessions.length}
+                  </span>
                 )}
               </span>
             </ApexButton>
@@ -1387,10 +1394,11 @@ export default function AIChatPanel({
                 tone='primary'
                 size='sm'
                 pull={false}
+                touchExpand
                 onClick={handleNewSession}
                 disabled={isStreaming}
                 aria-label='新建对话'
-                className='!px-3 !text-xs'
+                className='!min-h-0 !min-w-0 !h-8 !px-3 !text-xs'
                 icon={<Plus size={14} aria-hidden='true' />}
                 iconPosition='start'
               >
@@ -1401,6 +1409,8 @@ export default function AIChatPanel({
                 size='sm'
                 iconOnly
                 pull={false}
+                touchExpand
+                className='!min-h-0 !min-w-0 !h-8 !w-8'
                 onClick={handleClearContext}
                 disabled={isStreaming}
                 aria-label='清空当前对话'
@@ -1417,6 +1427,8 @@ export default function AIChatPanel({
                 size='sm'
                 iconOnly
                 pull={false}
+                touchExpand
+                className='!min-h-0 !min-w-0 !h-9 !w-9'
                 data-active={historyOpen ? 'true' : undefined}
                 onClick={() => setHistoryOpen((prev) => !prev)}
                 aria-label={historyOpen ? '收起历史对话' : '展开历史对话'}
@@ -1449,6 +1461,8 @@ export default function AIChatPanel({
                 size='sm'
                 iconOnly
                 pull={false}
+                touchExpand
+                className='!min-h-0 !min-w-0 !h-9 !w-9'
                 onClick={handleNewSession}
                 disabled={isStreaming}
                 aria-label='新建对话'
@@ -1461,7 +1475,8 @@ export default function AIChatPanel({
                   size='sm'
                   iconOnly
                   pull={false}
-                  className='f1-ai-expand-btn'
+                  touchExpand
+                  className='f1-ai-expand-btn !min-h-0 !min-w-0 !h-9 !w-9'
                   onClick={() => setIsExpanded((prev) => !prev)}
                   aria-label={isExpanded ? '恢复标准窗口' : '切换宽屏阅读'}
                   title={isExpanded ? '恢复标准窗口' : '切换宽屏阅读'}
@@ -1473,6 +1488,8 @@ export default function AIChatPanel({
                 size='sm'
                 iconOnly
                 pull={false}
+                touchExpand
+                className='!min-h-0 !min-w-0 !h-9 !w-9'
                 onClick={handleClearContext}
                 disabled={isStreaming}
                 aria-label='清空当前对话'
@@ -1484,6 +1501,8 @@ export default function AIChatPanel({
                 size='sm'
                 iconOnly
                 pull={false}
+                touchExpand
+                className='!min-h-0 !min-w-0 !h-9 !w-9'
                 onClick={onClose}
                 aria-label='关闭 AI 问片'
                 title='关闭'
@@ -1683,14 +1702,15 @@ export default function AIChatPanel({
                   aria-hidden={!shouldShowSuggestions}
                 >
                   <div className='f1-ai-suggestions-collapse'>
-                    <div className='f1-ai-suggestions-body'>
+                    <div className='f1-ai-suggestions-body px-1.5 py-1'>
                       <div className='f1-ai-suggestions-head'>
                         <h3><Sparkles size={13} aria-hidden />推荐提问</h3>
                         <ApexButton
                           tone='surface'
                           size='sm'
                           pull={false}
-                          className='!h-7 !px-2.5 !text-xs'
+                          touchExpand
+                          className='!min-h-0 !min-w-0 !h-7 !px-2.5 !text-xs'
                           tabIndex={shouldShowSuggestions ? 0 : -1}
                           disabled={isStreaming}
                           icon={<RefreshCw size={12} aria-hidden='true' />}
@@ -1737,14 +1757,15 @@ export default function AIChatPanel({
                       field.style.height = Math.min(field.scrollHeight, 156) + 'px';
                     }}
                   />
-                  <div className='f1-ai-input-bar'>
+                  <div className='f1-ai-input-bar !px-3 !py-2.5'>
                     <div className='f1-ai-input-meta'>
                       {hasUserMessages && (
                         <ApexButton
                           tone={showSuggestionsInChat ? 'primary' : 'surface'}
                           size='sm'
                           pull={false}
-                          className='!h-7 !px-2.5 !text-xs'
+                          touchExpand
+                          className='!min-h-0 !min-w-0 !h-7 !px-2.5 !text-xs'
                           data-active={showSuggestionsInChat ? 'true' : undefined}
                           onClick={() => setShowSuggestionsInChat((prev) => !prev)}
                           disabled={isStreaming}
@@ -1761,7 +1782,8 @@ export default function AIChatPanel({
                       size='sm'
                       iconOnly
                       pull={false}
-                      className='!h-9 !w-9'
+                      touchExpand
+                      className='!min-h-0 !min-w-0 !h-9 !w-9'
                       onClick={() => handleSendMessage()}
                       disabled={!input.trim() || isStreaming}
                       aria-label={isStreaming ? '正在生成回复' : '发送问题'}

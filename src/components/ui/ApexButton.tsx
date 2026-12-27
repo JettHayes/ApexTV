@@ -9,12 +9,17 @@ import {
   type ReactNode,
 } from 'react';
 
+import { COHESION } from '@/components/liquid-glass/engine';
 import {
   GlassButton,
   type GlassButtonProps,
   type GlassButtonSize,
 } from '@/components/liquid-glass/glass-button';
 import type { GlassMaterial } from '@/components/liquid-glass/glass-layer';
+
+if (typeof window !== 'undefined') {
+  COHESION.on = false;
+}
 
 export type ApexButtonTone = 'primary' | 'surface' | 'media';
 

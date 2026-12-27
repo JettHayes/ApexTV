@@ -331,7 +331,7 @@ export default function MusicSongListsPage() {
                   type='button'
                   tabIndex={-1}
                   aria-label='关闭分类'
-                  className='fixed inset-0 z-[55] cursor-default'
+                  className='fixed inset-0 z-[190] cursor-default'
                   onClick={() => {
                     setShowTagMenu(false);
                     tagTriggerRef.current?.focus();
@@ -341,7 +341,7 @@ export default function MusicSongListsPage() {
                 <div
                   role='dialog'
                   aria-label='选择歌单分类'
-                  className='ptv-pop-in fixed inset-x-4 top-[calc(56px+env(safe-area-inset-top)+16px)] z-[60] flex max-h-[min(65dvh,460px)] flex-col overflow-hidden rounded-[10px] border border-music-edge bg-music-paper shadow-[0_18px_40px_-18px_var(--ptv-media-bg-alpha-55)] sm:absolute sm:inset-x-auto sm:left-0 sm:top-[calc(100%+6px)] sm:w-[min(720px,calc(100vw-3rem))] sm:max-h-[min(65vh,480px)] dark:border-music-night-edge dark:bg-music-night-card'
+                  className='ptv-pop-in fixed inset-x-4 top-[calc(56px+var(--safe-top,0px)+16px)] z-[200] flex max-h-[min(65dvh,460px)] flex-col overflow-hidden rounded-[10px] border border-music-edge bg-music-paper shadow-[0_18px_40px_-18px_var(--ptv-media-bg-alpha-55)] sm:absolute sm:inset-x-auto sm:left-0 sm:top-[calc(100%+6px)] sm:w-[min(720px,calc(100vw-3rem))] sm:max-h-[min(65vh,480px)] dark:border-music-night-edge dark:bg-music-night-card'
                 >
                   <div className='flex shrink-0 items-center justify-between gap-2 border-b border-music-edge px-4 py-2.5 dark:border-music-night-edge'>
                     <span className={MUSIC_LABEL}>歌单分类</span>

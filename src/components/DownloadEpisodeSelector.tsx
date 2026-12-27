@@ -2,6 +2,7 @@
 
 import { ArrowDownUp, Check, Download, Film, Server, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import ProxyImage from '@/components/ProxyImage';
 import { ApexButton } from '@/components/ui/ApexButton';
@@ -100,9 +101,9 @@ export default function DownloadEpisodeSelector({
     onClose();
   };
 
-  if (!mounted) return null;
+  if (!mounted || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div className={`f1-download-overlay ${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section ref={dialogRef} role='dialog' aria-modal='true' aria-labelledby='download-episode-title' tabIndex={-1} className={`f1-download-reference ${closing ? 'ptv-modal-out' : 'ptv-modal-in'}`}>
         <header className='f1-download-heading'>
@@ -162,6 +163,7 @@ export default function DownloadEpisodeSelector({
           </ApexButton>
         </footer>
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }

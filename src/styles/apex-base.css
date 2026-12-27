@@ -17,45 +17,45 @@ html[data-moontvplus] :where(.ptv-page, .ptv-auth, .ptv-dialog, .ptv-modal-surfa
 .ptv-wallpaper:is([data-page='music'], [data-page='reading']) { opacity: var(--wallpaper-reading-opacity); }
 .ptv-wallpaper:is([data-page='admin'], [data-page='play'], [data-page='live']) { opacity: var(--wallpaper-quiet-opacity); }
 
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-gray-900, .text-gray-800, .text-gray-700) { color: var(--ptv-text); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-gray-600, .text-gray-500) { color: var(--ptv-muted); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-blue-500, .text-blue-600, .text-blue-700) { color: var(--ptv-info); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-green-500, .text-green-600, .text-green-700) { color: var(--ptv-success); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.bg-white, .bg-gray-50) { background-color: var(--ptv-surface); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.bg-gray-100, .bg-gray-200) { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.border-gray-200, .border-gray-300) { border-color: var(--ptv-line); }
-.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-gray-100, .dark\:text-gray-200, .dark\:text-gray-300) { color: var(--ptv-text); }
-.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-gray-400, .dark\:text-gray-500) { color: var(--ptv-muted); }
-.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-blue-200, .dark\:text-blue-300, .dark\:text-blue-400) { color: var(--ptv-info); }
-.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) .dark\:text-green-400 { color: var(--ptv-success); }
-.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:bg-gray-800, .dark\:bg-gray-900) { background-color: var(--ptv-surface); }
-.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) .dark\:bg-gray-700 { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.dark :where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:border-gray-600, .dark\:border-gray-700) { border-color: var(--ptv-line); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-gray-900, .text-gray-800, .text-gray-700) { color: var(--ptv-text); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-gray-600, .text-gray-500) { color: var(--ptv-muted); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-blue-500, .text-blue-600, .text-blue-700) { color: var(--ptv-info); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-green-500, .text-green-600, .text-green-700) { color: var(--ptv-success); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.bg-white, .bg-gray-50):not([data-glass-highlight], [data-switch-thumb], [data-glass-slide], [data-glass-host]) { background-color: var(--ptv-surface); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.bg-gray-100, .bg-gray-200) { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.border-gray-200, .border-gray-300) { border-color: var(--ptv-line); }
+.dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-gray-100, .dark\:text-gray-200, .dark\:text-gray-300) { color: var(--ptv-text); }
+.dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-gray-400, .dark\:text-gray-500) { color: var(--ptv-muted); }
+.dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-blue-200, .dark\:text-blue-300, .dark\:text-blue-400) { color: var(--ptv-info); }
+.dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) .dark\:text-green-400 { color: var(--ptv-success); }
+.dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:bg-gray-800, .dark\:bg-gray-900) { background-color: var(--ptv-surface); }
+.dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) .dark\:bg-gray-700 { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:border-gray-600, .dark\:border-gray-700) { border-color: var(--ptv-line); }
 .ptv-primary {
   background: var(--ptv-action);
   color: var(--ptv-action-ink);
   border-color: transparent;
 }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-blue-500, .bg-blue-600) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a).bg-red-500 { background-color: var(--ptv-danger-fill); color: var(--ptv-media-text); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a).bg-yellow-500 { background-color: var(--ptv-warning); color: var(--ptv-action-ink); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600, .bg-blue-500, .bg-blue-600, .bg-red-500, .bg-yellow-500) .text-white { color: inherit; }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600):not(:disabled):hover { background-color: var(--ptv-action-hover); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-blue-500, .bg-blue-600):not(:disabled):hover { background-color: var(--ptv-action-hover); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a).bg-red-500:not(:disabled):hover { background-color: var(--ptv-error-hover); }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-blue-500, .bg-blue-600) { background-color: var(--ptv-action); color: var(--ptv-action-ink); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a).bg-red-500 { background-color: var(--ptv-danger-fill); color: var(--ptv-media-text); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a).bg-yellow-500 { background-color: var(--ptv-warning); color: var(--ptv-action-ink); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600, .bg-blue-500, .bg-blue-600, .bg-red-500, .bg-yellow-500) .text-white { color: inherit; }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-green-500, .bg-green-600):not(:disabled):hover { background-color: var(--ptv-action-hover); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a):is(.bg-blue-500, .bg-blue-600):not(:disabled):hover { background-color: var(--ptv-action-hover); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(button, a).bg-red-500:not(:disabled):hover { background-color: var(--ptv-error-hover); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
   color: var(--ptv-text);
   background-color: var(--ptv-panel);
   border-color: var(--ptv-field-line);
   accent-color: var(--ptv-accent);
 }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) input::placeholder { color: var(--ptv-muted); opacity: 1; }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(input, select, textarea):focus-visible {
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) input::placeholder { color: var(--ptv-muted); opacity: 1; }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(input, select, textarea):focus-visible {
   border-color: var(--ptv-accent);
   box-shadow: 0 0 0 3px var(--ptv-selected);
 }
-:where(.ptv-page, .ptv-dialog, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--ptv-accent); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--ptv-accent); }
 .ptv-page :is(button, a) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
 .ptv-sidebar { background: var(--ptv-surface); border-color: var(--ptv-line); box-shadow: none; }
@@ -150,7 +150,7 @@ html[data-theme-switching]::view-transition-new(ptv-theme-player) { animation: n
 .ptv-hero::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, var(--ptv-media-bg-alpha-90), var(--ptv-media-bg-alpha-52) 48%, var(--ptv-media-bg-alpha-5) 85%); }
 .ptv-hero-content { z-index: 1; padding: clamp(24px, 3.2vw, 52px); }
 .ptv-hero-content h2 { font-size: clamp(28px, 3.7vw, 48px); line-height: 1.15; letter-spacing: -.035em; color: var(--ptv-media-text) !important; }
-.ptv-hero-content p { max-width: 56ch; color: var(--ptv-media-muted) !important; line-height: 1.7; font-size: 15px; }
+.ptv-hero-content p { max-width: 56ch; color: var(--ptv-media-muted); line-height: 1.7; font-size: 15px; }
 .ptv-hero-play { min-height: 48px; padding: 12px 24px; border-radius: 10px; background: var(--ptv-action) !important; color: var(--ptv-action-ink) !important; }
 .ptv-hero > button[aria-label]:not([data-glass-host]):not(.apex-btn) { min-width: 44px; min-height: 44px; }
 .ptv-hero :is(button, a):focus-visible { outline-color: var(--f1-racing); }
@@ -167,10 +167,10 @@ html[data-theme-switching]::view-transition-new(ptv-theme-player) { animation: n
 .ptv-library-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
 .ptv-library-tools form { min-width: 0; }
 @media (min-width: 640px) { .ptv-library-tools form { flex: 1 1 280px; } }
-.ptv-library-tools :is(input, button) { min-height: 44px; }
+.ptv-library-tools :is(input, button:not([data-glass-host], .apex-btn)) { min-height: 44px; }
 .ptv-library-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; color: var(--ptv-muted); font-size: 14px; }
 .ptv-library-load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 100px; padding-block: 24px; }
-.ptv-library-load button { min-height: 44px; padding: 8px 20px; border: 1px solid var(--ptv-line); border-radius: 10px; color: var(--ptv-accent); background: var(--ptv-panel); }
+.ptv-library-load button:not([data-glass-host], .apex-btn) { min-height: 44px; padding: 8px 20px; border: 1px solid var(--ptv-line); border-radius: 10px; color: var(--ptv-accent); background: var(--ptv-panel); }
 .ptv-search-form { display: flex; align-items: flex-start; gap: 12px; max-width: 960px; }
 .ptv-search-form > .relative { flex: 1; min-width: 0; }
 .ptv-search-form input { min-height: 48px; font-size: 16px; border-radius: 12px; }
@@ -258,9 +258,9 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 .ptv-player-stage { min-width: 0; }
 .ptv-player-canvas { background: var(--ptv-media-bg); color: var(--ptv-media-text); border-radius: 12px; overflow: hidden; }
 .ptv-player-panel { min-width: 0; min-height: 0; border: 1px solid var(--ptv-line); border-radius: 12px; background: var(--ptv-panel); color: var(--ptv-text); }
-.ptv-player-panel button { min-height: 44px; }
+.ptv-player-panel button:not([data-glass-host], .apex-btn) { min-height: 44px; }
 .ptv-player-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-block: 12px; }
-.ptv-player-tools > :is(button, a), .ptv-player-tools summary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--ptv-line); border-radius: 9px; background: transparent; color: var(--ptv-text); }
+.ptv-player-tools > :is(button, a):not([data-glass-host], .apex-btn), .ptv-player-tools summary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--ptv-line); border-radius: 9px; background: transparent; color: var(--ptv-text); }
 .ptv-live-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--ptv-line); border-radius: 12px; background: var(--ptv-panel); }
 .ptv-live-tabs a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px; border-radius: 8px; color: var(--ptv-muted); transition: background-color 160ms, color 160ms; }
 .ptv-live-tabs a[aria-current='page'] { background: var(--ptv-action); color: var(--ptv-action-ink); }
@@ -331,7 +331,7 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 .ptv-play-page .ptv-tool-external { margin-left: auto; }
 .ptv-play-page .ptv-tool-external::before { content: ''; width: 1px; height: 18px; margin-right: 4px; background: var(--ptv-line); }
 .ptv-play-page .ptv-tool-label { display: none; }
-.ptv-page .ptv-play-page .ptv-player-tools button {
+.ptv-page .ptv-play-page .ptv-player-tools button:not([data-glass-host], .apex-btn) {
   width: auto;
   height: auto;
   min-height: 36px;
@@ -344,18 +344,18 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
   color: var(--ptv-text);
   box-shadow: none;
 }
-.ptv-play-page .ptv-player-tools button :is(span, svg) {
+.ptv-play-page .ptv-player-tools button:not([data-glass-host], .apex-btn) :is(span, svg) {
   display: inline;
   max-width: none;
   overflow: visible;
   color: inherit;
 }
-.ptv-page .ptv-play-page .ptv-player-tools button[aria-pressed='true'] { background: var(--ptv-selected); color: var(--ptv-accent); border-color: var(--ptv-accent); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-page .ptv-play-page .ptv-player-tools button[data-state='loading'] { background: var(--ptv-soft); color: var(--ptv-muted-on-soft); cursor: wait; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-page .ptv-play-page .ptv-player-tools button:disabled:not([data-state='loading']) { opacity: .55; cursor: not-allowed; }
+.ptv-page .ptv-play-page .ptv-player-tools button:not([data-glass-host], .apex-btn)[aria-pressed='true'] { background: var(--ptv-selected); color: var(--ptv-accent); border-color: var(--ptv-accent); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-page .ptv-play-page .ptv-player-tools button:not([data-glass-host], .apex-btn)[data-state='loading'] { background: var(--ptv-soft); color: var(--ptv-muted-on-soft); cursor: wait; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+.ptv-page .ptv-play-page .ptv-player-tools button:not([data-glass-host], .apex-btn):disabled:not([data-state='loading']) { opacity: .55; cursor: not-allowed; }
 .ptv-live-page { width: 100%; max-width: 1600px; margin-inline: auto; padding: 24px var(--ptv-gutter) 40px; }
 .ptv-live-page .ptv-player-panel { max-height: 650px; }
-.ptv-live-page button { min-width: 44px; min-height: 44px; }
+.ptv-live-page button:not([data-glass-host], .apex-btn) { min-width: 44px; min-height: 44px; }
 .ptv-room-info { display: flex; align-items: flex-start; gap: 16px; padding: 20px clamp(16px, 2vw, 24px) 16px; color: var(--ptv-text); }
 .ptv-room-avatar { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--ptv-line); border-radius: 50%; background: var(--ptv-soft); color: var(--ptv-muted-on-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .ptv-room-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -439,13 +439,13 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
 @keyframes ptv-reveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 .ptv-hero-content { animation: ptv-reveal 460ms var(--ptv-ease) both; }
 
-/* 公共进出场：用独立的 scale/translate 属性，不覆盖 Tailwind 的 -translate-x-1/2 居中。
+/* 公共进出场：ptv-pop 使用 transform 叠加在 Tailwind v4 的独立 translate（-translate-x-1/2 -translate-y-1/2）之上，避免居中弹窗斜飞。
    进场使用加速减速 (--f1-ease-enter)，退场使用干脆收束 (--f1-ease-exit)，避免 expo-out reverse 发黏。 */
 @keyframes ptv-fade { from { opacity: 0; } }
 @keyframes ptv-fade-out { to { opacity: 0; } }
 @keyframes ptv-rise { from { opacity: 0; translate: 0 6px; } }
-@keyframes ptv-pop { from { opacity: 0; scale: .96; translate: 0 4px; } }
-@keyframes ptv-pop-out { to { opacity: 0; scale: .97; translate: 0 3px; } }
+@keyframes ptv-pop { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
+@keyframes ptv-pop-out { to { opacity: 0; transform: translateY(3px) scale(0.97); } }
 @keyframes ptv-drop { from { opacity: 0; translate: 0 -4px; scale: .98; } }
 @keyframes ptv-drop-out { to { opacity: 0; translate: 0 -3px; scale: .985; } }
 @keyframes ptv-sheet { from { translate: 0 100%; } }
@@ -483,11 +483,11 @@ html[data-moontvplus].dark .ptv-login-error { color: var(--ptv-error); backgroun
   .ptv-auth-panel button.ptv-login-submit:not(:disabled):hover { background: var(--ptv-action-hover); }
   .ptv-login-submit:not(:disabled):hover::before { opacity: 1; }
   .ptv-login-submit:not(:disabled):hover svg { transform: translateX(4px); }
-  .ptv-page .ptv-play-page .ptv-player-tools button:not(:disabled):hover { background: var(--ptv-selected); color: var(--ptv-accent); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
+  .ptv-page .ptv-play-page .ptv-player-tools button:not([data-glass-host], .apex-btn):not(:disabled):hover { background: var(--ptv-selected); color: var(--ptv-accent); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 }
 @media (pointer: coarse) {
   .ptv-page :is(button, a.ptv-nav-link) { touch-action: manipulation; }
-  .ptv-page .ptv-play-page .ptv-player-tools button, .ptv-player-tools > :is(button, a), .ptv-library-tools button { min-height: 44px; min-width: 44px; }
+  .ptv-page .ptv-play-page .ptv-player-tools button:not([data-glass-host], .apex-btn), .ptv-player-tools > :is(button, a):not([data-glass-host], .apex-btn), .ptv-library-tools button:not([data-glass-host], .apex-btn) { min-height: 44px; min-width: 44px; }
   .ptv-video-card:active { transform: scale(.985); }
   .ptv-history-delete { position: static; width: 44px; height: 44px; opacity: 1; color: var(--ptv-muted); background: transparent; }
   .ptv-search-history .group { display: flex; align-items: center; border-radius: 24px; background: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }

@@ -34,6 +34,7 @@ import type { SpeedTestErrorType } from '@/lib/utils';
 import DanmakuPanel from '@/components/DanmakuPanel';
 import EpisodeFilterSettings from '@/components/EpisodeFilterSettings';
 import EpisodeTitleCorrectDialog from '@/components/EpisodeTitleCorrectDialog';
+import { GlassTabs, type GlassTabOption } from '@/components/liquid-glass/glass-tabs';
 import ProxyImage from '@/components/ProxyImage';
 import { ApexButton } from '@/components/ui/ApexButton';
 import { useLocalSetting } from '@/hooks/useLocalSetting';
@@ -233,7 +234,7 @@ const EpisodeListItem: React.FC<EpisodeListItemProps> = ({
       <span
         className={`flex-shrink-0 h-7 min-w-[1.75rem] px-1.5 flex items-center justify-center rounded-md text-xs tabular-nums font-semibold ${
           isActive
-            ? "bg-[var(--ptv-selected)] text-inherit"
+            ? 'bg-black/15 text-inherit'
             : isWatched
               ? "bg-apex-selected/15 text-apex-accent-on-soft dark:text-apex-accent-on-soft"
               : 'bg-black/5 dark:bg-white/10'
@@ -332,7 +333,6 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   const router = useRouter();
   const mutedTextClass = 'text-[color:var(--ptv-muted)]';
   const faintTextClass = 'text-[color:var(--ptv-muted)]';
-  const inactiveTabClass = 'text-[color:var(--ptv-muted)] bg-[var(--ptv-soft)] hover:text-[color:var(--ptv-accent)]';
   const inactiveActionTextClass = 'text-[color:var(--ptv-muted)] hover:text-[color:var(--ptv-accent)]';
   const inactiveEpisodeClass = 'bg-[var(--ptv-soft)] text-[color:var(--ptv-text)] border-transparent hover:bg-[var(--ptv-surface)]';
   const inactiveEpisodeRowClass = 'bg-[var(--ptv-soft)] text-[color:var(--ptv-text)] border-transparent hover:bg-[var(--ptv-surface)]';
@@ -1014,60 +1014,52 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     };
   }, [showEpisodeMenu]);
 
+  const episodeTabs = useMemo<GlassTabOption<'episodes' | 'sources' | 'danmaku'>[]>(() => [
+    {
+      value: 'episodes',
+      label: (
+        <span className={`inline-flex items-center gap-1 ${isRoomMember ? 'opacity-50 cursor-not-allowed' : ''}`}>
+          <span>选集</span>
+          {isRoomMember && <Lock className='h-3 w-3' aria-hidden='true' />}
+        </span>
+      ),
+      'aria-label': isRoomMember ? '选集（房员已锁定）' : '选集',
+    },
+    {
+      value: 'sources',
+      label: (
+        <span className={`inline-flex items-center gap-1 ${isRoomMember ? 'opacity-50 cursor-not-allowed' : ''}`}>
+          <span>换源</span>
+          {isRoomMember && <Lock className='h-3 w-3' aria-hidden='true' />}
+        </span>
+      ),
+      'aria-label': isRoomMember ? '换源（房员已锁定）' : '换源',
+    },
+    {
+      value: 'danmaku',
+      label: '弹幕',
+    },
+  ], [isRoomMember]);
+
   return (
     <div className='f1-episode-workspace px-4 py-0 h-full min-h-0 flex flex-col overflow-hidden'>
-      {/* 主要的 Tab 切换 - 无缝融入设计 */}
-      <div className='f1-episode-tabs flex mb-1 -mx-4 flex-shrink-0'>
-        {/* 单集影片同样保留选集入口，允许从换源或弹幕返回 */}
-          <button
-            type='button'
-            disabled={isRoomMember}
-            aria-pressed={activeTab === 'episodes'}
-            onClick={() => setActiveTab('episodes')}
-            className={`flex-1 py-3 px-3 text-center transition-colors duration-200 font-medium relative border-b-2
-              ${isRoomMember ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
-              ${activeTab === 'episodes'
-                ? 'text-[color:var(--ptv-accent)] bg-[var(--ptv-selected)] border-[var(--ptv-accent)]'
-                : `${inactiveTabClass} border-transparent`
-              }
-            `.trim()}
-          >
-            选集
-            {isRoomMember && <Lock className='ml-1 inline-block h-3.5 w-3.5 align-text-bottom' aria-hidden='true' />}
-          </button>
-
-        {/* 换源选项卡 */}
-        <button
-          type='button'
-          disabled={isRoomMember}
-          aria-pressed={activeTab === 'sources'}
-          onClick={handleSourceTabClick}
-          className={`flex-1 py-3 px-3 text-center transition-colors duration-200 font-medium relative border-b-2
-            ${isRoomMember ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
-            ${activeTab === 'sources'
-              ? 'text-[color:var(--ptv-accent)] bg-[var(--ptv-selected)] border-[var(--ptv-accent)]'
-              : `${inactiveTabClass} border-transparent`
+      {/* 主要的 Tab 切换 - 液态胶囊分段器 */}
+      <div className='f1-episode-tabs flex-shrink-0'>
+        <GlassTabs<'episodes' | 'sources' | 'danmaku'>
+          aria-label='选集、换源与弹幕'
+          size='sm'
+          value={activeTab}
+          options={episodeTabs}
+          onValueChange={(next) => {
+            if (isRoomMember && next !== 'danmaku') return;
+            if (next === 'sources') {
+              handleSourceTabClick();
+            } else {
+              setActiveTab(next);
             }
-          `.trim()}
-        >
-          换源
-          {isRoomMember && <Lock className='ml-1 inline-block h-3.5 w-3.5 align-text-bottom' aria-hidden='true' />}
-        </button>
-
-        {/* 弹幕选项卡 */}
-        <button
-          type='button'
-          aria-pressed={activeTab === 'danmaku'}
-          onClick={() => setActiveTab('danmaku')}
-          className={`flex-1 py-3 px-3 text-center cursor-pointer transition-colors duration-200 font-medium border-b-2
-            ${activeTab === 'danmaku'
-              ? 'text-[color:var(--ptv-accent)] bg-[var(--ptv-selected)] border-[var(--ptv-accent)]'
-              : `${inactiveTabClass} border-transparent`
-            }
-          `.trim()}
-        >
-          弹幕
-        </button>
+          }}
+          className='w-full'
+        />
       </div>
 
       {/* 弹幕 Tab 内容 */}
@@ -1344,7 +1336,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           {!sourceSearchLoading &&
             !sourceSearchError &&
             availableSources.length > 0 && (
-              <div className='flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]'>
+              <div className='flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 px-1 -mx-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]'>
                 {[...availableSources]
                   .sort((a, b) => {
                     const aIsCurrent =
@@ -1409,7 +1401,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         </div>
 
                         {/* 信息区域 */}
-                        <div className='flex-1 min-w-0 flex flex-col justify-between h-20'>
+                        <div className='flex-1 min-w-0 flex flex-col justify-between min-h-20 gap-1.5'>
                           {/* 标题和分辨率 - 顶部 */}
                           <div className='flex items-start justify-between gap-3 h-6'>
                             <div className='flex-1 min-w-0 relative group/title'>
@@ -1482,7 +1474,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                           </div>
 
                           {/* 网络信息 - 底部 */}
-                          <div className='flex items-end justify-between h-6'>
+                          <div className='flex items-center justify-between gap-2 min-h-6'>
                             <div className='flex items-end gap-3'>
                               {(() => {
                                 const sourceKey = `${source.source}-${source.id}`;
@@ -1535,9 +1527,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                                     tone='surface'
                                     size='sm'
                                     pull={false}
+                                    touchExpand
                                     onClick={(e) => handleRetestSource(source, e)}
                                     disabled={isTesting}
-                                    className='!h-7 !px-2.5 !text-xs'
+                                    className='f1-compact-btn !h-7 !px-2.5 !text-xs'
                                   >
                                     {isTesting ? '测试中...' : '重新测试'}
                                   </ApexButton>

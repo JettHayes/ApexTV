@@ -353,7 +353,11 @@
   letter-spacing: 0.05em;
 }
 
-.f1-room-card-footer button {
+.f1-room-card:last-child .f1-room-card-footer {
+  padding-bottom: 20px;
+}
+
+.f1-room-card-footer button:not([data-glass-host], .apex-btn) {
   min-height: 38px;
   padding: 0 18px;
   border: 1px solid var(--ptv-accent);
@@ -365,7 +369,7 @@
   transition: background-color 150ms, color 150ms;
 }
 
-.f1-room-card-footer button:hover {
+.f1-room-card-footer button:not([data-glass-host], .apex-btn):hover {
   background: var(--ptv-action);
   border-color: transparent;
   color: var(--ptv-action-ink);
@@ -506,7 +510,7 @@
   border-color: var(--glass-border);
 }
 
-.ptv-dialog > [data-panel-content] :is(.bg-gray-50, .dark\:bg-gray-800, .bg-white, .dark\:bg-gray-700) {
+.f1-room-info-dialog > [data-panel-content] :is(.bg-gray-50, .dark\:bg-gray-800, .bg-white, .dark\:bg-gray-700) {
   background-color: var(--glass-inner-bg);
   border-color: var(--glass-border);
 }
@@ -616,7 +620,7 @@
     padding: 0 16px 12px;
   }
 
-  .f1-room-card-footer button {
+  .f1-room-card-footer button:not([data-glass-host], .apex-btn) {
     min-height: 44px;
   }
 
@@ -693,12 +697,23 @@
 }
 
 @media (max-width: 1279px), (pointer: coarse), (hover: none) {
-  .apex-room-page :is(button, a),
-  .f1-room-music :is(button, a),
-  .f1-room-info-dialog button,
-  .f1-room-fab-stack button,
-  .f1-screen-reference :is(button, a, select) {
+  .apex-room-page :is(button, a):not(.apex-btn-icon),
+  .f1-room-music :is(button, a):not(.apex-btn-icon),
+  .f1-room-info-dialog button:not(.apex-btn-icon),
+  .f1-room-fab-stack button:not(.apex-btn-icon),
+  .f1-screen-reference :is(button, a, select):not(.apex-btn-icon) {
     min-height: 44px;
+  }
+
+  .apex-room-page .apex-btn-icon,
+  .f1-room-music .apex-btn-icon,
+  .f1-room-info-dialog .apex-btn-icon,
+  .f1-room-fab-stack .apex-btn-icon,
+  .f1-room-chat .apex-btn-icon,
+  .f1-screen-reference .apex-btn-icon {
+    min-width: 44px;
+    min-height: 44px;
+    aspect-ratio: 1 / 1;
   }
 
   .f1-room-chat .f1-room-chat-heading button,

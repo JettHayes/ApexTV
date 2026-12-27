@@ -86,7 +86,7 @@ export function PersonalCenterPanel({
               className='!h-auto w-full !justify-start !gap-3 !rounded-2xl !px-4 !py-4 !font-normal !whitespace-normal text-left'
             >
               <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300'>
-                <Bell className='w-6 h-6' aria-hidden='true' />
+                <Bell className='!h-6 !w-6' aria-hidden='true' />
               </div>
               <div className='min-w-0 flex-1'>
                 <div className='text-base font-semibold text-gray-900 dark:text-gray-100'>
@@ -107,7 +107,7 @@ export function PersonalCenterPanel({
                 className='!h-auto w-full !justify-start !gap-3 !rounded-2xl !px-4 !py-4 !font-normal !whitespace-normal text-left'
               >
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-apex-selected text-apex-accent-on-soft dark:bg-apex-selected/30 dark:text-apex-accent-on-soft">
-                  <Monitor className='w-6 h-6' aria-hidden='true' />
+                  <Monitor className='!h-6 !w-6' aria-hidden='true' />
                 </div>
                 <div className='min-w-0 flex-1'>
                   <div className='text-base font-semibold text-gray-900 dark:text-gray-100'>
@@ -129,7 +129,7 @@ export function PersonalCenterPanel({
                 className='!h-auto w-full !justify-start !gap-3 !rounded-2xl !px-4 !py-4 !font-normal !whitespace-normal text-left'
               >
                 <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300'>
-                  <KeyRound className='w-6 h-6' aria-hidden='true' />
+                  <KeyRound className='!h-6 !w-6' aria-hidden='true' />
                 </div>
                 <div className='min-w-0 flex-1'>
                   <div className='text-base font-semibold text-gray-900 dark:text-gray-100'>

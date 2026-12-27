@@ -57,6 +57,7 @@ const Switch = ({ checked, onChange, disabled }: { checked: boolean; onChange: (
     `}
   >
     <span
+      data-switch-thumb=''
       className={`
         inline-block h-4 w-4 transform rounded-full bg-white transition-transform
         ${checked ? 'translate-x-6' : 'translate-x-1'}
@@ -493,8 +494,8 @@ export default function AnimeSubscriptionComponent({
   const chipClass = (active: boolean) =>
     `px-2 py-0.5 text-xs rounded-full border transition-colors ${
       active
-        ? 'bg-green-600 text-white border-green-600'
-        : 'bg-gray-50 dark:bg-gray-700/50 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-600 hover:border-green-500 hover:text-green-700 dark:hover:text-green-300'
+        ? 'bg-apex-action text-apex-action-ink border-transparent'
+        : 'bg-gray-50 dark:bg-gray-700/50 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-600 hover:border-apex-accent hover:text-apex-accent'
     }`;
 
   // 保存订阅
@@ -974,7 +975,7 @@ export default function AnimeSubscriptionComponent({
                               key={ep}
                               className={`px-2 py-0.5 text-xs rounded-full border ${
                                 isNew
-                                  ? 'bg-green-600 text-white border-green-600'
+                                  ? 'bg-apex-action text-apex-action-ink border-transparent'
                                   : 'bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-600'
                               }`}
                               title={isNew ? '新集数，会触发下载' : '不大于当前集数，不会下载'}

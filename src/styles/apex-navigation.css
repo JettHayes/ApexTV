@@ -602,7 +602,8 @@ html[data-navigation-layout='top'] {
   transform: scaleX(0);
 }
 
-.f1-site-nav-glass {
+.f1-site-navigation .f1-site-link.f1-site-nav-glass,
+.f1-site-navigation .f1-site-dropdown > .f1-site-trigger.f1-site-nav-glass {
   background-color: var(--ptv-selected);
   color: var(--ptv-accent);
   border-color: rgb(var(--apex-accent-rgb) / 0.28);
@@ -628,7 +629,7 @@ html[data-navigation-layout='top'] {
   transition: transform var(--f1-dur-base, 180ms) var(--f1-ease-enter);
 }
 
-.f1-site-dropdown[data-open='true'] > .f1-site-trigger,
+.f1-site-dropdown[data-open='true'] > .f1-site-trigger:not(.f1-site-nav-glass),
 .f1-site-dropdown[data-open='true'] > summary,
 .f1-site-dropdown[open]:not([data-open='false']) > summary {
   color: var(--ptv-text);
@@ -643,11 +644,9 @@ html[data-navigation-layout='top'] {
   transform: rotate(180deg);
 }
 
-/* Concentric Mega-Menu Popover */
+/* Concentric Mega-Menu Popover (portaled to document.body so backdrop-filter samples page content) */
 .f1-site-menu {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
+  position: fixed;
   z-index: var(--z-popover, 200);
   display: grid;
   gap: 2px;
@@ -681,6 +680,10 @@ html[data-navigation-layout='top'] {
 
 .f1-mega-panel--wide {
   min-width: min(680px, calc(100vw - 40px));
+}
+
+.f1-mega-panel--stretch {
+  min-width: 0;
 }
 
 .f1-site-dropdown[data-nav-menu='personal'] .f1-site-menu,
@@ -1131,7 +1134,7 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
     margin-left: 0;
   }
 
-  .ptv-page[data-layout='top'][data-page='home'] .ptv-page-main {
+  .ptv-page[data-layout='top'][data-page='home'][data-immersive='true'] .ptv-page-main {
     padding-top: 0;
   }
 
@@ -1412,8 +1415,8 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
     color: var(--ptv-text);
   }
 
-  .f1-site-link[aria-current='page']:hover,
-  .f1-site-dropdown[data-active='true'] > .f1-site-trigger:hover,
+  .f1-site-link[aria-current='page']:not(.f1-site-nav-glass):hover,
+  .f1-site-dropdown[data-active='true'] > .f1-site-trigger:not(.f1-site-nav-glass):hover,
   .f1-site-dropdown[data-active='true']:not([data-nav-menu='more']) > summary:hover {
     background-color: var(--glass-focus-row);
     color: var(--ptv-accent);

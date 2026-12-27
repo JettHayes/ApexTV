@@ -1450,7 +1450,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   );
 
   const galleryHeader = (
-    <div className='flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800'>
+    <div className='flex items-center justify-between p-4 border-b border-apex-line'>
       <div>
         <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
           照片墙
@@ -1477,7 +1477,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     useDrawer ? (
       <div className='fixed inset-0 z-[10000] flex items-center justify-end pointer-events-none'>
         <div
-          className={`ptv-drawer-in f1-detail-drawer relative ${drawerWidth} h-full bg-white dark:bg-gray-900 shadow-2xl overflow-hidden flex flex-col pointer-events-auto`}
+          className={`ptv-drawer-in ptv-dialog ptv-dialog-edge f1-detail-drawer relative ${drawerWidth} h-full overflow-hidden flex flex-col pointer-events-auto`}
         >
           {galleryHeader}
           {galleryBody}
@@ -1489,7 +1489,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           className='ptv-modal-scrim ptv-scrim-in absolute inset-0'
           onClick={() => setShowGallery(false)}
         />
-        <div className='ptv-modal-in f1-detail-dialog relative w-full max-w-6xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
+        <div className='ptv-modal-in ptv-dialog f1-detail-dialog relative w-full max-w-6xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
           {galleryHeader}
           {galleryBody}
         </div>
@@ -1498,7 +1498,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   ) : null;
 
   const episodeStillsHeader = (
-    <div className='flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800'>
+    <div className='flex items-center justify-between p-4 border-b border-apex-line'>
       <div>
         <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
           {episodeStillsTitle || '剧照'}
@@ -1570,7 +1570,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     useDrawer ? (
       <div className='fixed inset-0 z-[10000] flex items-center justify-end pointer-events-none'>
         <div
-          className={`ptv-drawer-in f1-detail-drawer relative ${drawerWidth} h-full bg-white dark:bg-gray-900 shadow-2xl overflow-hidden flex flex-col pointer-events-auto`}
+          className={`ptv-drawer-in ptv-dialog ptv-dialog-edge f1-detail-drawer relative ${drawerWidth} h-full overflow-hidden flex flex-col pointer-events-auto`}
         >
           {episodeStillsHeader}
           {episodeStillsBody}
@@ -1582,7 +1582,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           className='ptv-modal-scrim ptv-scrim-in absolute inset-0'
           onClick={() => setShowEpisodeStills(false)}
         />
-        <div className='ptv-modal-in f1-detail-dialog relative w-full max-w-4xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
+        <div className='ptv-modal-in ptv-dialog f1-detail-dialog relative w-full max-w-4xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
           {episodeStillsHeader}
           {episodeStillsBody}
         </div>
@@ -1591,7 +1591,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   ) : null;
 
   const tmdbCorrectionHeader = (
-    <div className='flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800'>
+    <div className='flex items-center justify-between p-4 border-b border-apex-line'>
       <div>
         <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
           纠正匹配
@@ -1629,7 +1629,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
               onClick={() => handleSelectTmdbResult(result)}
               className={`flex items-start gap-3 p-2 rounded-lg cursor-pointer transition-colors ${
                 isActive
-                  ? "bg-green-100 dark:bg-green-900/30 ring-2 ring-apex-accent"
+                  ? "bg-apex-selected ring-2 ring-apex-accent"
                   : 'bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700'
               }`}
             >
@@ -1678,7 +1678,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     useDrawer ? (
       <div className='fixed inset-0 z-[10000] flex items-center justify-end pointer-events-none'>
         <div
-          className={`ptv-drawer-in f1-detail-drawer relative ${drawerWidth} h-full bg-white dark:bg-gray-900 shadow-2xl overflow-hidden flex flex-col pointer-events-auto`}
+          className={`ptv-drawer-in ptv-dialog ptv-dialog-edge f1-detail-drawer relative ${drawerWidth} h-full overflow-hidden flex flex-col pointer-events-auto`}
         >
           {tmdbCorrectionHeader}
           {tmdbCorrectionBody}
@@ -1690,7 +1690,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           className='ptv-modal-scrim ptv-scrim-in absolute inset-0'
           onClick={() => setShowTmdbCorrection(false)}
         />
-        <div className='ptv-modal-in f1-detail-dialog relative w-full max-w-lg max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
+        <div className='ptv-modal-in ptv-dialog f1-detail-dialog relative w-full max-w-lg max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
           {tmdbCorrectionHeader}
           {tmdbCorrectionBody}
         </div>
@@ -1704,7 +1704,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     <div className='fixed inset-0 z-[9999] flex items-center justify-end pointer-events-none'>
       {/* 详情面板 - 抽屉模式 */}
       <div
-        className={`f1-detail-drawer f1-film-details relative ${drawerWidth} h-full overflow-hidden flex flex-col transition-transform motion-reduce:transition-none pointer-events-auto ${
+        className={`ptv-dialog ptv-dialog-edge f1-detail-drawer f1-film-details relative ${drawerWidth} h-full overflow-hidden flex flex-col transition-transform motion-reduce:transition-none pointer-events-auto ${
           isAnimating
             ? 'translate-x-0 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
             : 'translate-x-full duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)]'
@@ -1770,7 +1770,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
               </div>
 
               {/* 数据源显示和切换 - 错误时也显示 */}
-              <div className='mt-6 pt-4 border-t border-gray-200 dark:border-gray-700'>
+              <div className='mt-6 pt-4 border-t border-apex-line'>
                 <div className='flex items-center justify-between gap-3 flex-wrap'>
                   <div className='flex items-center gap-2'>
                     <span className='text-sm text-gray-500 dark:text-gray-400'>
@@ -2096,7 +2096,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                 }
                                 className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
                                   selectedSeason === season.season_number
-                                    ? "bg-green-100 dark:bg-green-900/30 ring-2 ring-apex-accent"
+                                    ? "bg-apex-selected ring-2 ring-apex-accent"
                                     : 'bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700'
                                 }`}
                               >
@@ -2171,7 +2171,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                     id={`episode-${episode.episode_number}`}
                                     className={`flex-shrink-0 w-64 p-3 rounded ${
                                       isCurrentEpisode
-                                        ? "bg-green-100 dark:bg-green-900/30 ring-2 ring-apex-accent"
+                                        ? "bg-apex-selected ring-2 ring-apex-accent"
                                         : 'bg-gray-50 dark:bg-gray-800'
                                     }`}
                                     style={{
@@ -2224,7 +2224,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                       </p>
                                     )}
                                     {episode.air_date && (
-                                      <p className='text-xs text-gray-500 dark:text-gray-500 mt-1'>
+                                      <p className='text-xs text-apex-muted mt-1'>
                                         {episode.air_date}
                                       </p>
                                     )}
@@ -2241,7 +2241,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
               )}
 
               {/* 数据源显示和切换 */}
-              <div className='mt-6 pt-4 border-t border-gray-200 dark:border-gray-700'>
+              <div className='mt-6 pt-4 border-t border-apex-line'>
                 <div className='flex items-center justify-between gap-3 flex-wrap'>
                   <div className='flex items-center gap-2'>
                     <span className='text-sm text-gray-500 dark:text-gray-400'>
@@ -2320,7 +2320,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
 
       {/* 详情面板 - 居中模式 */}
       <div
-        className={`f1-detail-dialog f1-film-details relative w-full max-w-3xl max-h-[90dvh] overflow-hidden flex flex-col transition-[transform,opacity] motion-reduce:transition-none ${
+        className={`ptv-dialog f1-detail-dialog f1-film-details relative w-full max-w-3xl max-h-[90dvh] overflow-hidden flex flex-col transition-[transform,opacity] motion-reduce:transition-none ${
           isAnimating
             ? 'scale-100 opacity-100 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
             : 'scale-[0.96] opacity-0 duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)]'
@@ -2386,7 +2386,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
               </div>
 
               {/* 数据源显示和切换 - 错误时也显示 */}
-              <div className='mt-6 pt-4 border-t border-gray-200 dark:border-gray-700'>
+              <div className='mt-6 pt-4 border-t border-apex-line'>
                 <div className='flex items-center justify-between'>
                   <div className='flex items-center gap-2'>
                     <span className='text-sm text-gray-500 dark:text-gray-400'>
@@ -2709,7 +2709,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                 }
                                 className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
                                   selectedSeason === season.season_number
-                                    ? "bg-green-100 dark:bg-green-900/30 ring-2 ring-apex-accent"
+                                    ? "bg-apex-selected ring-2 ring-apex-accent"
                                     : 'bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700'
                                 }`}
                               >
@@ -2784,7 +2784,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                     id={`episode-${episode.episode_number}`}
                                     className={`flex-shrink-0 w-64 p-3 rounded ${
                                       isCurrentEpisode
-                                        ? "bg-green-100 dark:bg-green-900/30 ring-2 ring-apex-accent"
+                                        ? "bg-apex-selected ring-2 ring-apex-accent"
                                         : 'bg-gray-50 dark:bg-gray-800'
                                     }`}
                                     style={{
@@ -2837,7 +2837,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                       </p>
                                     )}
                                     {episode.air_date && (
-                                      <p className='text-xs text-gray-500 dark:text-gray-500 mt-1'>
+                                      <p className='text-xs text-apex-muted mt-1'>
                                         {episode.air_date}
                                       </p>
                                     )}
@@ -2854,7 +2854,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
               )}
 
               {/* 数据源显示和切换 */}
-              <div className='mt-6 pt-4 border-t border-gray-200 dark:border-gray-700'>
+              <div className='mt-6 pt-4 border-t border-apex-line'>
                 <div className='flex items-center justify-between'>
                   <div className='flex items-center gap-2'>
                     <span className='text-sm text-gray-500 dark:text-gray-400'>

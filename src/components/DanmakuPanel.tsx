@@ -355,7 +355,7 @@ export default function DanmakuPanel({
       </div>
 
       {/* 可滚动内容区域 */}
-      <div className='flex-1 overflow-y-auto overscroll-contain min-h-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
+      <div className='flex-1 overflow-y-auto overscroll-contain min-h-0 px-1 -mx-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
         {/* 当前选择的弹幕信息 */}
         {currentSelection && (
           <div className='mb-3 rounded-lg border border-apex-accent/30 bg-apex-selected/75 px-3 py-2 text-sm'>
@@ -408,7 +408,7 @@ export default function DanmakuPanel({
             {/* 剧集列表 */}
             {!isLoadingEpisodes && episodes.length > 0 && (
               <div className='pb-3'>
-                <div className='mb-3 flex items-center gap-2 border-b border-apex-line pb-2'>
+                <div className='mb-3 flex items-center gap-2 border-b border-apex-line py-0.5 pb-2'>
                   <div
                     ref={episodeGroupContainerRef}
                     className='flex flex-1 min-w-0 items-center gap-2 overflow-x-auto scrollbar-hide'

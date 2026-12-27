@@ -220,16 +220,16 @@ export default function TVLivePage() {
   return (
     <TVLayout>
       {lastChannel && (
-        <section className='f1-tv-live-resume mb-8 rounded-[34px] border border-rose-400/30 bg-rose-950/30 p-6 shadow-2xl shadow-black/50'>
+        <section className='f1-tv-live-resume mb-8 rounded-[34px] border border-apex-accent/30 bg-apex-selected/40 p-6 shadow-2xl shadow-black/50'>
           <button
             type='button'
             onClick={() => router.push(`/tv/live/play?source=${encodeURIComponent(lastChannel.source)}&id=${encodeURIComponent(lastChannel.id)}`)}
-            className='tv-focusable flex w-full cursor-pointer items-center justify-between gap-4 rounded-3xl bg-white/10 p-5 text-left outline-none transition hover:bg-white/14'
+            className='tv-focusable flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl bg-white/10 p-5 text-left outline-none transition hover:bg-white/14'
           >
             <div className='flex min-w-0 items-center gap-4'>
               {lastChannel.logo ? <img src={getLogoUrl(lastChannel.logo, lastChannel.source)} alt='' className='h-16 w-16 shrink-0 rounded-2xl object-contain sm:h-20 sm:w-20' /> : <Radio className='h-14 w-14 shrink-0 text-rose-400' aria-hidden='true' />}
               <div className='min-w-0'>
-                <div className='mb-1 flex items-center gap-2 text-lg font-black text-rose-100 sm:text-xl'>
+                <div className='mb-1 flex items-center gap-2 text-lg font-black text-apex-accent sm:text-xl'>
                   <Play className='h-5 w-5 fill-current' aria-hidden='true' />
                   继续观看上次频道
                 </div>
@@ -237,7 +237,7 @@ export default function TVLivePage() {
                 <div className='mt-1 truncate text-base text-slate-300 sm:text-lg'>{lastChannel.sourceName || lastChannel.source}{lastChannel.group ? ` · ${lastChannel.group}` : ''}</div>
               </div>
             </div>
-            <div className='shrink-0 rounded-2xl bg-rose-600 px-5 py-3 text-lg font-black text-white sm:px-7 sm:py-4 sm:text-xl'>播放</div>
+            <div className='shrink-0 rounded-xl bg-apex-action px-5 py-3 text-lg font-black text-apex-action-ink sm:px-7 sm:py-4 sm:text-xl'>播放</div>
           </button>
         </section>
       )}
@@ -267,7 +267,7 @@ export default function TVLivePage() {
             </ApexButton>
           ))}
         </div>
-        <label className='f1-tv-live-search mt-5 flex h-20 items-center gap-4 rounded-3xl border border-white/10 bg-white/10 px-6 focus-within:border-rose-500'>
+        <label className='f1-tv-live-search mt-5 flex h-20 items-center gap-4 rounded-xl border border-white/10 bg-white/10 px-6 focus-within:border-rose-500'>
           <Search className='h-8 w-8 text-slate-300' aria-hidden='true' />
           <input
             value={query}
@@ -283,7 +283,7 @@ export default function TVLivePage() {
           <h2 className='mb-5 text-3xl font-black'>常用频道</h2>
           <div data-tv-focus-row='horizontal' className='f1-tv-row-track flex gap-4 overflow-x-auto [scrollbar-width:none]'>
             {quickChannels.map((item) => (
-              <button key={`${item.type}-${item.source}-${item.id}`} type='button' onClick={() => router.push(`/tv/live/play?source=${encodeURIComponent(item.source)}&id=${encodeURIComponent(item.id)}`)} className='tv-focusable flex min-w-[220px] shrink-0 cursor-pointer items-center gap-3 rounded-3xl bg-white/10 p-4 text-left outline-none'>
+              <button key={`${item.type}-${item.source}-${item.id}`} type='button' onClick={() => router.push(`/tv/live/play?source=${encodeURIComponent(item.source)}&id=${encodeURIComponent(item.id)}`)} className='tv-focusable flex min-w-[220px] shrink-0 cursor-pointer items-center gap-3 rounded-xl bg-white/10 p-4 text-left outline-none'>
                 {item.cover ? <img src={item.cover} alt='' className='h-12 w-12 shrink-0 rounded-xl object-contain' /> : <Radio className='h-10 w-10 shrink-0 text-rose-400' aria-hidden='true' />}
                 <div className='min-w-0'><div className='line-clamp-1 text-xl font-black'>{item.title}</div><div className='text-base text-slate-400'>{item.type}</div></div>
               </button>
@@ -293,7 +293,7 @@ export default function TVLivePage() {
       )}
 
       {error ? (
-        <section role='alert' className='mt-10 rounded-[34px] border border-red-500/40 bg-red-950/45 p-8 text-red-100'>
+        <section role='alert' className='mt-10 rounded-[34px] border border-apex-error/40 bg-apex-error/10 p-8 text-apex-error'>
           <div className='flex items-center gap-4 text-3xl font-black'><AlertTriangle className='h-10 w-10 shrink-0' aria-hidden='true' />{error}</div>
           <ApexButton
             type='button'
@@ -301,16 +301,16 @@ export default function TVLivePage() {
             size='lg'
             pull={false}
             onClick={() => window.location.reload()}
-            className='tv-focusable mt-6 !h-auto rounded-2xl px-7 py-4 text-2xl font-black'
+            className='tv-focusable mt-6 !h-auto rounded-xl px-7 py-4 text-2xl font-black'
           >
             重试
           </ApexButton>
         </section>
       ) : loading ? <div className='mt-16 flex justify-center gap-4 text-2xl text-slate-300'><Loader2 className='h-8 w-8 animate-spin' />正在加载频道...</div> : (
         <div className='f1-tv-live-columns'>
-          <aside className='rounded-[32px] border border-white/10 bg-white/[0.04] p-4'>
-            <div className='f1-tv-live-groups max-h-[70vh] space-y-2 overflow-y-auto p-1.5'>
-              {groups.map((group) => <button key={group} type='button' onClick={() => { setSelectedGroup(group); setVisibleCount(120); }} data-selected={selectedGroup === group} aria-pressed={selectedGroup === group} className={`tv-focusable w-full cursor-pointer rounded-2xl px-4 py-3.5 text-left text-xl font-bold outline-none ${selectedGroup === group ? 'bg-apex-selected text-apex-accent' : 'text-slate-200 hover:bg-white/10'}`}>{group}</button>)}
+          <aside className='rounded-xl border border-white/10 bg-white/[0.04] p-4'>
+            <div className='f1-tv-live-groups max-h-[70vh] space-y-2 overflow-y-auto p-3'>
+              {groups.map((group) => <button key={group} type='button' onClick={() => { setSelectedGroup(group); setVisibleCount(120); }} data-selected={selectedGroup === group} aria-pressed={selectedGroup === group} className={`tv-focusable w-full cursor-pointer rounded-xl px-4 py-3.5 text-left text-xl font-bold outline-none ${selectedGroup === group ? 'bg-apex-selected text-apex-accent' : 'text-slate-200 hover:bg-white/10'}`}>{group}</button>)}
             </div>
           </aside>
           <section className='f1-tv-live-channel-list'>
@@ -325,7 +325,7 @@ export default function TVLivePage() {
                   data-selected={isPreviewing}
                   onFocus={() => setFocusedChannel(channel)}
                   onClick={() => router.push(`/tv/live/play?source=${encodeURIComponent(source)}&id=${encodeURIComponent(channel.id)}`)}
-                  className='tv-focusable flex min-h-24 cursor-pointer items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.06] p-4 text-left outline-none transition hover:bg-white/12'
+                  className='tv-focusable flex min-h-24 cursor-pointer items-center gap-4 rounded-xl border border-white/10 bg-white/[0.06] p-4 text-left outline-none transition hover:bg-white/12'
                 >
                   {channel.logo ? <img src={getLogoUrl(channel.logo, source)} alt='' className='h-12 w-12 shrink-0 rounded-xl object-contain' /> : <Radio className='h-10 w-10 shrink-0 text-rose-400' aria-hidden='true' />}
                   <div className='min-w-0 flex-1'><div className='line-clamp-1 text-2xl font-black'>{channel.name}</div><div className='mt-1 truncate text-lg text-slate-400'>#{index + 1} · {channel.group || '直播频道'}</div></div>
@@ -341,7 +341,7 @@ export default function TVLivePage() {
                 size='lg'
                 pull={false}
                 onClick={() => setVisibleCount((v) => v + 120)}
-                className='tv-focusable mx-auto mt-6 flex !h-auto rounded-3xl px-10 py-4 text-xl font-black'
+                className='tv-focusable mx-auto mt-6 flex !h-auto rounded-xl px-10 py-4 text-xl font-black'
               >
                 加载更多频道
               </ApexButton>

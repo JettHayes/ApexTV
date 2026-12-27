@@ -105,15 +105,20 @@ export default function Drawer({
               : 'duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)] -translate-x-full'
         }`}
       >
-        <div className='flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700'>
+        <div
+          className='flex shrink-0 items-center justify-between gap-3 px-4 pb-4 border-b border-gray-200 dark:border-gray-700'
+          style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
+        >
           <h2 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
             {title}
           </h2>
           <button
+            type='button'
             onClick={onClose}
-            className='p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors'
+            aria-label='关闭'
+            className='flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
           >
-            <X size={20} className='text-gray-500 dark:text-gray-400' />
+            <X size={20} className='text-gray-500 dark:text-gray-400' aria-hidden='true' />
           </button>
         </div>
 

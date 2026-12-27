@@ -549,7 +549,7 @@ function SourceSearchPageClient() {
                   placeholder='过滤视频源...'
                   aria-label='按名称过滤视频源'
                   tabIndex={isSourceFilterExpanded ? 0 : -1}
-                  className={`w-full h-9 pr-3 text-sm bg-transparent border-0 focus:outline-none focus:ring-0 text-gray-700 dark:text-gray-300 placeholder:text-gray-400 dark:placeholder:text-gray-500 transition-opacity duration-300 ${
+                  className={`w-full h-9 pr-3 text-sm !bg-transparent border-0 focus:outline-none focus:ring-0 text-gray-700 dark:text-gray-300 placeholder:text-gray-400 dark:placeholder:text-gray-500 transition-opacity duration-300 ${
                     isSourceFilterExpanded
                       ? 'opacity-100'
                       : 'opacity-0 pointer-events-none'

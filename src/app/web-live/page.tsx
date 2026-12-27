@@ -607,7 +607,7 @@ export default function WebLivePage() {
             </h1>
           </div>
 
-          <div className='f1-broadcast-view-toggle hidden lg:flex flex-shrink-0'>
+          <div className='f1-broadcast-view-toggle hidden min-[1200px]:flex flex-shrink-0'>
             <ApexButton
               tone={isChannelListCollapsed || isPanelClosing ? 'primary' : 'surface'}
               size='sm'
@@ -635,7 +635,7 @@ export default function WebLivePage() {
           <div className={`ptv-player-grid f1-network-broadcast-grid ${isChannelListCollapsed ? 'ptv-player-grid-collapsed' : ''}`}>
             <div className='ptv-player-stage'>
               <div className='ptv-player-canvas relative w-full aspect-video' style={currentSource?.platform === 'twitch' ? { minHeight: 300 } : undefined}>
-                <div className='bg-black w-full h-full rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30'>
+                <div className='bg-black w-full h-full overflow-hidden'>
                   {currentSource?.platform === 'twitch' && playback?.embedUrl ? (
                     <TwitchLivePlayer channel={currentSource.roomId} embedUrl={playback.embedUrl} title={streamInfo?.title || currentSource.name} onStatus={handleTwitchStatus} />
                   ) : playback?.kind === 'embed' && playback.embedUrl ? (
@@ -704,7 +704,7 @@ export default function WebLivePage() {
                 )}
 
                 {/* 加载蒙层：常驻挂载，靠透明度淡入淡出；隐藏态 invisible 避免阻断硬件解码合成 */}
-                <div className={`absolute inset-0 bg-black/[0.88] bg-gradient-to-b from-black/[0.86] to-black/[0.92] rounded-xl overflow-hidden shadow-lg border border-white/0 dark:border-white/30 flex items-center justify-center z-[500] transition-[opacity,visibility] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${isVideoLoading ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}>
+                <div className={`absolute inset-0 bg-black/[0.88] bg-gradient-to-b from-black/[0.86] to-black/[0.92] overflow-hidden flex items-center justify-center z-[500] transition-[opacity,visibility] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${isVideoLoading ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}>
                   {isVideoLoading && (
                     <div className='text-center max-w-md mx-auto px-6'>
                       {/* 三种加载款式（旧版那一套各页自备） */}

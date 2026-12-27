@@ -519,7 +519,7 @@ export default function MusicSearchPage() {
       </form>
 
       <div className='f1-music-search-controls'>
-        <div className='f1-music-search-types gap-2! py-1.5!' role='group' aria-label='搜索类型'>
+        <div className='f1-music-search-types gap-2!' role='group' aria-label='搜索类型'>
           {searchTypeOptions.map((option) => {
             const active = selectedType === option.key;
             return (
@@ -528,10 +528,11 @@ export default function MusicSearchPage() {
                 tone={active ? 'primary' : 'surface'}
                 size='sm'
                 pull={false}
+                touchExpand
                 aria-pressed={active}
                 onClick={() => changeType(option.key)}
                 className={cn(
-                  'min-h-9! px-4! py-0!',
+                  'px-4!',
                   active
                     ? 'border-transparent! text-apex-action-ink!'
                     : 'border-[var(--glass-border-strong)]! text-[var(--ptv-text)]!'

@@ -40,13 +40,13 @@ export default function OpenListSourceSelect({
 
   return (
     <>
-      <label className='mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300'>
+      <label className='mt-4 block text-sm font-medium text-apex-text'>
         目标 OpenList 源
       </label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
+        className='mt-1 min-h-11 w-full rounded-lg border border-apex-field-line bg-apex-panel px-3 py-2 text-sm text-apex-text focus:border-apex-accent focus:outline-none focus:ring-2 focus:ring-apex-accent/25'
       >
         <option value=''>默认（跟随离线下载目录）</option>
         {sources.map((name) => (

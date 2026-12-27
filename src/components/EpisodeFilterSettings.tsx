@@ -285,7 +285,7 @@ export default function EpisodeFilterSettings({
 
       {/* 弹窗主体 */}
       <div
-        className="ptv-dialog ptv-dialog-edge relative w-full rounded-t-3xl transition-[transform,opacity] duration-200 ease-out max-h-[85dvh] flex flex-col"
+        className="ptv-dialog ptv-dialog-edge relative w-full rounded-t-3xl overflow-hidden transition-[transform,opacity] duration-200 ease-out max-h-[85dvh] flex flex-col"
         onTouchMove={(e) => {
           // 允许弹窗内部滚动，阻止事件冒泡到外层
           e.stopPropagation();
@@ -301,14 +301,14 @@ export default function EpisodeFilterSettings({
         }}
       >
         {/* 顶部拖拽指示器 */}
-        <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 pt-3 pb-2">
+        <div className="shrink-0 pt-3 pb-2">
           <div className="flex justify-center">
             <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full"></div>
           </div>
         </div>
 
         {/* 头部 */}
-        <div className="flex items-center justify-between px-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+        <div className="shrink-0 flex items-center justify-between px-4 pb-3 border-b border-gray-100 dark:border-gray-800">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
             集数屏蔽设置
           </h2>
@@ -500,7 +500,7 @@ export default function EpisodeFilterSettings({
         </div>
 
         {/* 底部按钮 */}
-        <div className="sticky bottom-0 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 px-4 py-4">
+        <div className="shrink-0 border-t border-gray-100 dark:border-gray-800 px-4 py-4">
           <div className="flex gap-3">
             <ApexButton
               tone="surface"

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { PansouLink, PansouSearchResult } from '@/lib/pansou.client';
 
@@ -790,7 +791,7 @@ export default function PansouSearch({
           <div className='relative'>
             <div
               ref={typeScrollContainerRef}
-              className='overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing py-1.5 -my-1.5 px-1 -mx-1'
+              className='overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing px-3 -mx-3 py-3 -my-3'
               onMouseDown={handleTypeMouseDown}
               onMouseLeave={handleTypeMouseLeave}
               onMouseUp={handleTypeMouseUp}
@@ -1169,9 +1170,9 @@ export default function PansouSearch({
       >
         {renderBody()}
       </div>
-      {showNameDialog && (
-        <div className='ptv-scrim-in fixed inset-0 z-[1000] flex items-center justify-center ptv-modal-scrim'>
-          <div role='dialog' aria-modal='true' aria-label='网盘资源操作' className='ptv-dialog f1-task-dialog ptv-modal-in rounded-lg p-6 max-w-md w-full mx-4'>
+      {showNameDialog && typeof document !== 'undefined' && createPortal(
+        <div className='ptv-scrim-in fixed inset-0 z-[1000] flex items-center justify-center p-4 ptv-modal-scrim'>
+          <div role='dialog' aria-modal='true' aria-label='网盘资源操作' className='ptv-dialog f1-task-dialog ptv-modal-in rounded-lg p-6 max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto'>
             <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4'>
               设置资源名称
             </h3>
@@ -1236,7 +1237,8 @@ export default function PansouSearch({
               </ApexButton>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
       {toast && <Toast {...toast} />}
     </>

@@ -94,6 +94,15 @@
   height: 100%;
 }
 
+.f1-recommend-feature-card > .ptv-video-card:hover,
+.f1-recommend-feature-card > .ptv-video-card:active {
+  transform: none !important;
+}
+
+.f1-recommend-feature-card .f1-card-play-badge {
+  display: none !important;
+}
+
 .f1-recommend-feature-card .f1-poster-art {
   width: 100%;
   height: 100%;
@@ -271,9 +280,9 @@
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
-  scroll-padding-inline: 16px;
-  padding: 6px 16px 6px 6px;
-  margin: -6px;
+  scroll-padding-inline: 20px;
+  padding: 12px 20px 12px 12px;
+  margin: -12px;
   scrollbar-width: none;
 }
 
@@ -284,13 +293,23 @@
 
 .f1-filter-track button {
   flex-shrink: 0;
-  scroll-margin-inline: 16px;
+  scroll-margin-inline: 20px;
 }
 
-/* Keep edge fades from covering a keyboard focus ring. */
-.f1-filter-track-wrap:focus-within::before,
-.f1-filter-track-wrap:focus-within::after {
-  visibility: hidden;
+/* Dynamic alpha feathering via mask-image eliminates solid panel bars over frosted glass; disabled on focus-within so keyboard focus rings stay unclipped. */
+.f1-filter-track-wrap[data-has-more-left='true']:not(:focus-within) .f1-filter-track {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 100%);
+}
+
+.f1-filter-track-wrap[data-has-more-right='true']:not(:focus-within) .f1-filter-track {
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+}
+
+.f1-filter-track-wrap[data-has-more-left='true'][data-has-more-right='true']:not(:focus-within) .f1-filter-track {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
 }
 
 .f1-discovery-options {
@@ -313,39 +332,6 @@
 
 .f1-filter-track::-webkit-scrollbar {
   display: none;
-}
-
-.f1-filter-track-wrap::before,
-.f1-filter-track-wrap::after {
-  content: '';
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 28px;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--f1-dur-fast, 140ms) var(--f1-ease-standard, ease);
-}
-
-.f1-filter-track-wrap::before {
-  left: -2px;
-  background: linear-gradient(90deg, var(--ptv-panel) 18%, transparent 100%);
-  border-radius: var(--f1-radius-md, 12px) 0 0 var(--f1-radius-md, 12px);
-}
-
-.f1-filter-track-wrap::after {
-  right: -2px;
-  background: linear-gradient(270deg, var(--ptv-panel) 18%, transparent 100%);
-  border-radius: 0 var(--f1-radius-md, 12px) var(--f1-radius-md, 12px) 0;
-}
-
-.f1-filter-track-wrap[data-has-more-left='true']::before {
-  opacity: 1;
-}
-
-.f1-filter-track-wrap[data-has-more-right='true']::after {
-  opacity: 1;
 }
 
 /* Source Search grouped toolbar: puts search input first on narrow vertical stacking */
@@ -402,12 +388,5 @@
     display: grid;
     grid-template-columns: 40px minmax(0, 1fr);
     gap: 8px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .f1-filter-track-wrap::before,
-  .f1-filter-track-wrap::after {
-    transition: none;
   }
 }

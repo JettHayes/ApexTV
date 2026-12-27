@@ -1,6 +1,6 @@
 /* Apex TV search workspace — Silver Arrow / Carbon, shared design tokens only. */
 .f1-search-page {
-  --search-sticky-top: var(--f1-header-height, 64px);
+  --search-sticky-top: calc(var(--f1-header-height, 64px) + var(--safe-top, 0px));
   padding-left: max(var(--ptv-gutter), env(safe-area-inset-left));
   padding-right: max(var(--ptv-gutter), env(safe-area-inset-right));
 }
@@ -19,7 +19,7 @@
 /* Idle glass command console draws backdrop-filter on ::before so child L1 dropdowns keep full frosted blur. */
 .f1-search-page[data-search-state='idle'] .f1-search-console {
   position: relative;
-  z-index: 2;
+  z-index: 25;
   max-width: 1360px;
   margin-top: clamp(10px, 2.2vh, 26px);
   padding: 22px 24px 20px;
@@ -64,7 +64,7 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
 .f1-search-page .f1-search-source-tabs { display: flex; justify-content: flex-start; margin-top: 0; min-width: 0; max-width: 100%; }
 .f1-search-mode-bar > .f1-search-mode-controls { display: flex; align-items: center; justify-content: flex-end; flex: 0 1 auto; width: auto; margin: 0 0 0 auto; padding: 0; max-width: 100%; min-width: 0; }
 .f1-search-mode-bar .f1-search-mode-controls > div { justify-content: flex-end; max-width: 100%; }
-.f1-search-mode-bar .f1-search-mode-controls .apex-segmented { max-width: 100%; overflow-x: auto; }
+.f1-search-mode-bar .f1-search-mode-controls :is(.apex-segmented, [role='radiogroup']) { max-width: 100%; overflow-x: auto; }
 .f1-search-mode-bar .apex-search-options > div > button:not([data-glass-host], .apex-btn),
 .f1-search-mode-bar .apex-search-options > button:not([data-glass-host], .apex-btn),
 .f1-search-advanced > button:not([data-glass-host], .apex-btn),
@@ -88,9 +88,11 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
   background-color: var(--glass-focus-row);
 }
 .f1-search-source-tabs .apex-segmented { max-width: 100%; padding: 4px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-md); background-color: var(--glass-inner-bg); box-shadow: none; overflow-x: auto; scrollbar-width: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.f1-search-source-tabs [role='radiogroup'] { max-width: 100%; }
 .f1-search-source-tabs .apex-segmented::-webkit-scrollbar { display: none; }
 .f1-search-source-tabs .apex-segment-indicator { border: 0; border-radius: var(--f1-radius-sm); background-color: var(--glass-focus-row); box-shadow: var(--glass-highlight-top); }
-.f1-search-source-tabs .apex-segmented button:not([data-glass-host], .apex-btn) { min-height: 36px; padding: 7px 15px; border-radius: var(--f1-radius-sm); font-size: 13px; white-space: nowrap; color: var(--ptv-muted); }
+.f1-search-source-tabs :is(.apex-segmented button:not([data-glass-host], .apex-btn), [role='radiogroup'] [role='radio']) { white-space: nowrap; }
+.f1-search-source-tabs .apex-segmented button:not([data-glass-host], .apex-btn) { min-height: 36px; padding: 7px 15px; border-radius: var(--f1-radius-sm); font-size: 13px; color: var(--ptv-muted); }
 .f1-search-source-tabs .apex-segmented button:not([data-glass-host], .apex-btn)[aria-pressed='true'] { color: var(--ptv-accent); font-weight: 650; }
 /* Compact single-row recent search strip capped at 6 entries so history never bloats idle height. */
 .f1-search-recent-strip {
@@ -135,7 +137,7 @@ html[data-moontvplus] .f1-search-field > input:is(:focus, :focus-visible) { bord
 .f1-search-recent-clear { color: var(--ptv-muted); background-color: transparent; }
 /* Sticky console glass layer sits on ::before so .f1-search-console never creates a backdrop root that breaks child L1 dropdowns. */
 .f1-search-page[data-search-state='results'] .f1-search-console {
-  position: sticky; top: var(--search-sticky-top); z-index: var(--z-sticky);
+  position: sticky; top: var(--search-sticky-top); z-index: 45;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px;
   padding: 12px 16px 14px; border: 0;
   border-radius: 0 0 var(--f1-card-radius) var(--f1-card-radius);
@@ -188,16 +190,24 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 .f1-search-source-progress > span { display: block; height: 100%; width: 100%; transform-origin: left; background: var(--ptv-action); transition: transform 180ms var(--f1-ease-standard); }
 .f1-search-history-dropdown, .f1-search-suggestions {
   position: absolute; z-index: var(--z-popover); top: calc(100% + 8px); left: 0; right: 0;
-  max-height: min(50dvh, 360px); overflow: auto; padding: 10px;
+  max-height: min(50dvh, 360px); padding: 10px;
   border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius);
   background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow);
   color: var(--ptv-text); box-shadow: var(--glass-shadow-l1);
 }
+.f1-search-history-dropdown { display: flex; flex-direction: column; overflow: hidden; }
+.f1-search-suggestions { overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--glass-border-strong) transparent; }
 .f1-search-history-dropdown[aria-hidden='true'], .f1-search-suggestions[aria-hidden='true'], .f1-filter-panel[aria-hidden='true'] { pointer-events: none; }
-.f1-search-history-dropdown header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; padding: 4px 6px; }
+.f1-search-history-dropdown header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; padding: 4px 6px; }
 .f1-search-history-dropdown h2 { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 650; }
 .f1-search-history-dropdown header > button { min-height: 32px; padding: 4px 6px; color: var(--ptv-muted); font-size: 11px; }
-.f1-search-history-dropdown ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; max-height: 260px; overflow: auto; }
+.f1-search-history-dropdown ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; flex: 1 1 auto; min-height: 0; max-height: 260px; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--glass-border-strong) transparent; }
+.f1-search-history-dropdown ul::-webkit-scrollbar,
+.f1-search-suggestions::-webkit-scrollbar { width: 6px; }
+.f1-search-history-dropdown ul::-webkit-scrollbar-track,
+.f1-search-suggestions::-webkit-scrollbar-track { background: transparent; margin-block: 10px; }
+.f1-search-history-dropdown ul::-webkit-scrollbar-thumb,
+.f1-search-suggestions::-webkit-scrollbar-thumb { background: var(--glass-border-strong); border-radius: 999px; }
 .f1-search-history-dropdown li { display: flex; align-items: center; min-width: 0; border-radius: 8px; }
 .f1-history-query { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; min-height: 40px; padding: 9px; text-align: left; font-size: 13px; }
 .f1-history-query svg { flex: none; color: var(--ptv-muted); }
@@ -290,6 +300,7 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 .f1-search-page .ptv-video-card { border-radius: 12px; }
 .f1-search-page .ptv-video-card-title { padding-right: 0; text-align: left; }
 .f1-search-page .ptv-video-card-menu { top: 8px; right: 8px; bottom: auto; width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border: 1px solid rgb(var(--apex-media-text-rgb) / .25); border-radius: 50%; color: var(--ptv-media-text); background: rgb(var(--apex-media-bg-rgb) / .72); }
+.f1-search-page .ptv-poster-episodes { right: 48px; }
 .f1-search-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: clamp(40px, 8vh, 88px) 24px; border: 1px dashed var(--glass-border-strong); border-radius: var(--f1-card-radius); text-align: center; background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
 .f1-search-empty > svg { color: var(--ptv-muted); }
 .f1-search-empty h2 { color: var(--ptv-text); font-size: 18px; font-weight: 600; }
@@ -392,8 +403,8 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-mode-bar > .f1-search-mode-controls { flex: 0 0 auto; margin-left: auto; }
   .f1-search-mode-bar > .f1-search-mode-controls:not(.apex-search-options) { flex-basis: 100%; margin-left: 0; justify-content: flex-start; }
   .f1-search-mode-bar > .f1-search-mode-controls:not(.apex-search-options) > div { justify-content: flex-start; }
-  .f1-search-source-tabs .apex-segmented { width: 100%; }
-  .f1-search-source-tabs .apex-segmented button { flex: 1; min-height: 40px; padding: 7px 10px; font-size: 12px; }
+  .f1-search-source-tabs :is(.apex-segmented, [role='radiogroup']) { width: 100%; }
+  .f1-search-source-tabs :is(.apex-segmented button, [role='radiogroup'] [role='radio']) { flex: 1; min-height: 40px; padding: 7px 10px; font-size: 12px; }
   .f1-search-page[data-search-state='results'] .f1-search-mode-bar { margin-top: 8px; }
   .f1-search-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .f1-search-results-head > div:first-child { order: 1; flex: 1 1 auto; min-width: 0; }
@@ -445,10 +456,17 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 }
 @media (pointer: coarse), (hover: none) {
   .f1-discovery-action { opacity: 1; transform: none; }
-  .f1-filter-mobile-trigger, .f1-search-result-actions > button:not([data-glass-host], .apex-btn), .f1-search-advanced-trigger:not([data-glass-host], .apex-btn), .f1-history-remove { min-width: 44px; min-height: 44px; }
+  .f1-filter-mobile-trigger,
+  .f1-search-filter-buttons .apex-btn,
+  .f1-search-advanced-trigger,
+  .f1-search-result-actions > button,
+  .f1-search-mode-bar .apex-search-options .apex-btn,
+  .f1-history-remove { min-width: 44px; min-height: 44px; }
+  .f1-search-view-tabs [role='radio'] { min-height: 36px; }
   .f1-search-recent-remove { width: 44px; height: 44px; flex: none; }
   .f1-search-page .ptv-video-card-menu { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
   .f1-search-page .ptv-video-card-menu::after { content: ''; position: absolute; inset: -4px; }
+  .f1-search-page .ptv-poster-episodes { right: 50px; }
 }
 /* Keep search controls reachable on touch devices and constrained viewports. */
 @media (max-width: 1279px), (pointer: coarse), (hover: none) {
@@ -458,7 +476,7 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
     overscroll-behavior-y: contain;
     scroll-padding-block: 8px;
   }
-  .f1-search-history-dropdown ul { max-height: none; overflow: visible; }
+  .f1-search-history-dropdown ul { max-height: none; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
   .f1-search-advanced-panel {
     max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)));
     max-height: min(50dvh, 320px);
@@ -484,7 +502,7 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-recent-query { min-height: 44px; }
   .f1-search-recent-chip { padding-left: 8px; }
   .f1-search-page :is(.f1-search-recent-more, .f1-search-recent-clear, .f1-discovery-queries button, .f1-search-filter-chips button, .f1-history-query, .f1-history-expand, .f1-search-history-dropdown header > button) { min-height: 44px; }
-  .f1-search-source-tabs .apex-segmented button:not([data-glass-host], .apex-btn),
+  .f1-search-source-tabs :is(.apex-segmented button:not([data-glass-host], .apex-btn), [role='radiogroup'] [role='radio']),
   .f1-search-filter-buttons > div > button:not([data-glass-host], .apex-btn),
   .f1-search-mode-bar .apex-search-options > div > button:not([data-glass-host], .apex-btn),
   .f1-search-mode-bar .apex-search-options > button:not([data-glass-host], .apex-btn),

@@ -1224,6 +1224,7 @@ export const UserMenu: React.FC<{
 
           {/* 登出按钮 */}
           <button
+            data-danger='true'
             onClick={handleLogout}
             className='w-full px-3 py-2 text-left flex items-center gap-2.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-sm'
           >
@@ -1263,10 +1264,10 @@ export const UserMenu: React.FC<{
       <div
         className={`ptv-dialog ${
           subscribeClosing ? 'ptv-modal-out' : 'ptv-modal-in'
-        } ptv-tv-access fixed top-1/2 left-1/2 z-[1001] max-h-[92vh] w-full max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-3xl border`}
+        } ptv-tv-access fixed top-1/2 left-1/2 z-[1001] flex w-full max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl border`}
       >
         <div
-          className='max-h-[92vh] overflow-y-auto p-6 sm:p-7'
+          className='flex min-h-0 flex-1 flex-col overflow-hidden'
           data-panel-content
           onTouchMove={(e) => {
             e.stopPropagation();
@@ -1276,7 +1277,7 @@ export const UserMenu: React.FC<{
           }}
         >
           {isTvQrScannerOpen ? (
-            <div className='relative -m-6 min-h-[72vh] overflow-hidden bg-black sm:-m-7'>
+            <div className='relative min-h-[72vh] flex-1 overflow-hidden bg-black'>
               <video
                 ref={tvQrVideoRef}
                 className='absolute inset-0 h-full w-full object-cover'
@@ -1320,55 +1321,60 @@ export const UserMenu: React.FC<{
             </div>
           ) : (
             <>
-          {/* 标题栏 */}
-          <div className='mb-6 flex items-start justify-between gap-4'>
-            <div>
-              <div className='inline-flex items-center gap-2 rounded-full bg-green-500/10 px-3 py-1 text-xs font-bold text-green-600 dark:text-green-400'>
-                <Monitor className='h-4 w-4' />
-                TV ACCESS
+          {/* 固定头部 */}
+          <div className='shrink-0 border-b border-gray-200/70 px-6 pt-6 pb-4 dark:border-white/10 sm:px-7 sm:pt-7'>
+            <div className='mb-5 flex items-start justify-between gap-4'>
+              <div>
+                <div className='inline-flex items-center gap-2 rounded-full bg-green-500/10 px-3 py-1 text-xs font-bold text-green-600 dark:text-green-400'>
+                  <Monitor className='h-4 w-4' />
+                  TV ACCESS
+                </div>
+                <h3 className='mt-3 text-2xl font-black text-slate-900 dark:text-slate-50'>
+                  电视访问
+                </h3>
               </div>
-              <h3 className='mt-3 text-2xl font-black text-slate-900 dark:text-slate-50'>
-                电视访问
-              </h3>
+              <button
+                onClick={handleCloseSubscribe}
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent dark:hover:bg-white/10 dark:hover:text-white"
+                aria-label='Close'
+              >
+                <X className='h-5 w-5' aria-hidden='true' />
+              </button>
             </div>
-            <button
-              onClick={handleCloseSubscribe}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apex-accent dark:hover:bg-white/10 dark:hover:text-white"
-              aria-label='Close'
-            >
-              <X className='h-5 w-5' />
-            </button>
+
+            <div className='grid grid-cols-3 rounded-2xl bg-slate-100 p-1 dark:bg-white/10'>
+              {[
+                { key: 'tvbox' as const, label: 'TVBox 订阅', icon: Rss },
+                { key: 'orion' as const, label: 'OrionTV', icon: Download },
+                { key: 'web' as const, label: 'Web 电视', icon: Monitor },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = tvAccessTab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type='button'
+                    onClick={() => {
+                      setTvAccessTab(item.key);
+                      if (item.key !== 'web') closeTvQrScanner();
+                    }}
+                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-black transition-[color,background-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500/70 ${
+                      active
+                        ? 'bg-white text-slate-950 shadow-sm dark:bg-slate-950 dark:text-white'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    <Icon className='h-4 w-4' />
+                    <span className='hidden sm:inline'>{item.label}</span>
+                    <span className='sm:hidden'>{item.key === 'tvbox' ? 'TVBox' : item.key === 'orion' ? 'Orion' : 'Web'}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className='mb-5 grid grid-cols-3 rounded-2xl bg-slate-100 p-1 dark:bg-white/10'>
-            {[
-              { key: 'tvbox' as const, label: 'TVBox 订阅', icon: Rss },
-              { key: 'orion' as const, label: 'OrionTV', icon: Download },
-              { key: 'web' as const, label: 'Web 电视', icon: Monitor },
-            ].map((item) => {
-              const Icon = item.icon;
-              const active = tvAccessTab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type='button'
-                  onClick={() => {
-                    setTvAccessTab(item.key);
-                    if (item.key !== 'web') closeTvQrScanner();
-                  }}
-                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-black transition-[color,background-color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500/70 ${
-                    active
-                      ? 'bg-white text-slate-950 shadow-sm dark:bg-slate-950 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  <Icon className='h-4 w-4' />
-                  <span className='hidden sm:inline'>{item.label}</span>
-                  <span className='sm:hidden'>{item.key === 'tvbox' ? 'TVBox' : item.key === 'orion' ? 'Orion' : 'Web'}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* 独立滚动内容区 */}
+          <div className='min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-7 sm:py-6'>
 
           {tvAccessTab === 'tvbox' && (
             <section className='ptv-fade-in rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-white/[0.04]'>
@@ -1420,7 +1426,7 @@ export const UserMenu: React.FC<{
                         <div className='mt-1 text-xs text-slate-500 dark:text-slate-400'>开启后通过代理处理播放链接</div>
                       </div>
                       <span className={`h-5 w-9 rounded-full p-0.5 transition-colors duration-150 ${subscribeAdFilterEnabled ? 'bg-green-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                        <span className={`block h-4 w-4 rounded-full bg-white transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${subscribeAdFilterEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                        <span data-switch-thumb='' className={`block h-4 w-4 rounded-full bg-white transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${subscribeAdFilterEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
                       </span>
                     </button>
                     <button
@@ -1433,7 +1439,7 @@ export const UserMenu: React.FC<{
                         <div className='mt-1 text-xs text-slate-500 dark:text-slate-400'>过滤代理搜索中的黄色内容</div>
                       </div>
                       <span className={`h-5 w-9 rounded-full p-0.5 transition-colors duration-150 ${subscribeYellowFilterEnabled ? 'bg-yellow-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                        <span className={`block h-4 w-4 rounded-full bg-white transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${subscribeYellowFilterEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                        <span data-switch-thumb='' className={`block h-4 w-4 rounded-full bg-white transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${subscribeYellowFilterEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
                       </span>
                     </button>
                   </div>
@@ -1637,6 +1643,7 @@ export const UserMenu: React.FC<{
 
             </section>
           )}
+          </div>
             </>
           )}
         </div>
@@ -1695,10 +1702,10 @@ export const UserMenu: React.FC<{
             </h3>
             <button
               onClick={handleCloseChangePassword}
-              className='w-8 h-8 p-1 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
+              className='flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
               aria-label='Close'
             >
-              <X className='w-full h-full' />
+              <X className='w-5 h-5' aria-hidden='true' />
             </button>
           </div>
 

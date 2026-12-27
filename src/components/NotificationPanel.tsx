@@ -281,17 +281,19 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                   onClick={() => handleNotificationClick(notification)}
                 >
                   <span className='ptv-notification-icon' aria-hidden='true'><Bell className='h-4 w-4' /></span>
-                  {/* 未读标识 */}
-                  {!notification.read && (
-                    <div className='absolute top-4 right-4 w-2 h-2 bg-green-500 rounded-full'></div>
-                  )}
 
                   {/* 通知内容 */}
-                  <div className='min-w-0 flex-1 pr-12'>
-                    <div className='flex items-start justify-between mb-1'>
+                  <div className={`min-w-0 flex-1 ${!notification.read ? 'pr-20' : 'pr-12'}`}>
+                    <div className='flex items-center gap-2 mb-1'>
                       <h4 className='text-sm font-semibold text-gray-900 dark:text-gray-100'>
                         {notification.title}
                       </h4>
+                      {!notification.read && (
+                        <span
+                          className='inline-block h-2 w-2 shrink-0 rounded-full bg-green-500'
+                          aria-label='未读'
+                        />
+                      )}
                     </div>
                     <p className='text-sm text-gray-600 dark:text-gray-400 mb-2'>
                       {notification.message}

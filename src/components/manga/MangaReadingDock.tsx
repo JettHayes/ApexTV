@@ -132,7 +132,7 @@ export default function MangaReadingDock() {
           aria-expanded={!collapsed}
           aria-controls='manga-resume-content'
           onClick={() => setCollapsed((value) => !value)}
-          className='mr-2 h-9 w-9 shrink-0 sm:mr-3'
+          className='f1-manga-dock-toggle mr-2 h-10 w-10 shrink-0 sm:mr-3'
         >
           <ChevronDown
             size={18}

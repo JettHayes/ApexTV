@@ -539,72 +539,73 @@ function TVLivePlayClient() {
         <div className='absolute inset-y-0 left-0 w-[560px] bg-gradient-to-r from-black/90 to-transparent' />
       </div>
 
-      <div className={`f1-tv-player-heading absolute left-8 right-8 top-8 flex flex-wrap items-center justify-between gap-3 transition-opacity duration-300 ${showPanel ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-        <ApexButton
-          type='button'
-          tone='media'
-          size='lg'
-          pull={false}
-          onClick={() => { if (showPanel) setShowPanel(false); else router.back(); }}
-          data-tv-live-control
-          icon={<ArrowLeft className='h-7 w-7' aria-hidden='true' />}
-          iconPosition='start'
-          className='tv-focusable !h-auto shrink-0 rounded-2xl px-5 py-4 text-2xl font-black'
-        >
-          返回
-        </ApexButton>
-        <div className='flex min-w-0 items-center gap-4 rounded-2xl bg-black/70 px-5 py-3 backdrop-blur'>
-          {channel.logo ? <img src={getLogoUrl(channel.logo, source?.key)} alt='' className='h-10 w-10 shrink-0 rounded-xl object-contain sm:h-12 sm:w-12' /> : <Radio className='h-9 w-9 shrink-0 text-rose-500' aria-hidden='true' />}
-          <div className='min-w-0'><div className='truncate text-2xl font-black sm:text-3xl'>{channel.name}</div><div className='truncate text-base text-slate-300 sm:text-xl'>{source?.name} · {channel.group}</div></div>
-        </div>
-        <div className='flex shrink-0 items-center gap-2 sm:gap-3'>
+      <div className='f1-tv-live-hud pointer-events-none absolute inset-0 flex flex-col gap-3 p-3 sm:gap-4 sm:p-8'>
+        <div className={`f1-tv-player-heading flex shrink-0 flex-wrap items-center justify-between gap-3 transition-opacity duration-300 ${showPanel ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}`}>
           <ApexButton
             type='button'
             tone='media'
             size='lg'
-            iconOnly
             pull={false}
-            aria-label={muted ? '取消静音' : '静音'}
-            onClick={toggleMute}
+            onClick={() => { if (showPanel) setShowPanel(false); else router.back(); }}
             data-tv-live-control
-            className='tv-focusable !h-auto !w-auto rounded-2xl !p-3.5 sm:!p-4'
-          >
-            {muted ? <VolumeX className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' /> : <Volume2 className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' />}
-          </ApexButton>
-          <input aria-label='直播音量' data-tv-live-control type='range' min='0' max='1' step='0.05' value={muted ? 0 : volume} onChange={(e) => setVideoVolume(Number(e.target.value))} className='tv-focusable w-20 accent-rose-600 sm:w-28' />
-          <ApexButton
-            type='button'
-            tone='media'
-            size='lg'
-            iconOnly
-            pull={false}
-            aria-label='切换全屏'
-            onClick={toggleFullscreen}
-            data-tv-live-control
-            className='tv-focusable !h-auto !w-auto rounded-2xl !p-3.5 sm:!p-4'
-          >
-            <Maximize className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' />
-          </ApexButton>
-          <ApexButton
-            type='button'
-            tone={favorited ? 'primary' : 'media'}
-            size='lg'
-            pull={false}
-            onClick={toggleFavorite}
-            data-tv-live-control
-            data-selected={favorited}
-            aria-pressed={favorited}
-            icon={<Heart className={`h-6 w-6 sm:h-7 sm:w-7 ${favorited ? 'fill-current' : ''}`} aria-hidden='true' />}
+            icon={<ArrowLeft className='h-7 w-7' aria-hidden='true' />}
             iconPosition='start'
-            className='tv-focusable !h-auto rounded-2xl px-4 py-3.5 text-xl font-black sm:px-5 sm:py-4 sm:text-2xl'
+            className='tv-focusable !h-auto shrink-0 rounded-2xl px-5 py-4 text-2xl font-black'
           >
-            收藏
+            返回
           </ApexButton>
+          <div className='flex min-w-0 items-center gap-4 rounded-2xl bg-black/70 px-5 py-3 backdrop-blur'>
+            {channel.logo ? <img src={getLogoUrl(channel.logo, source?.key)} alt='' className='h-10 w-10 shrink-0 rounded-xl object-contain sm:h-12 sm:w-12' /> : <Radio className='h-9 w-9 shrink-0 text-rose-500' aria-hidden='true' />}
+            <div className='min-w-0'><div className='truncate text-2xl font-black sm:text-3xl'>{channel.name}</div><div className='truncate text-base text-slate-300 sm:text-xl'>{source?.name} · {channel.group}</div></div>
+          </div>
+          <div className='flex shrink-0 items-center gap-2 sm:gap-3'>
+            <ApexButton
+              type='button'
+              tone='media'
+              size='lg'
+              iconOnly
+              pull={false}
+              aria-label={muted ? '取消静音' : '静音'}
+              onClick={toggleMute}
+              data-tv-live-control
+              className='tv-focusable !h-auto !w-auto rounded-2xl !p-3.5 sm:!p-4'
+            >
+              {muted ? <VolumeX className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' /> : <Volume2 className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' />}
+            </ApexButton>
+            <input aria-label='直播音量' data-tv-live-control type='range' min='0' max='1' step='0.05' value={muted ? 0 : volume} onChange={(e) => setVideoVolume(Number(e.target.value))} className='tv-focusable w-20 accent-rose-600 sm:w-28' />
+            <ApexButton
+              type='button'
+              tone='media'
+              size='lg'
+              iconOnly
+              pull={false}
+              aria-label='切换全屏'
+              onClick={toggleFullscreen}
+              data-tv-live-control
+              className='tv-focusable !h-auto !w-auto rounded-2xl !p-3.5 sm:!p-4'
+            >
+              <Maximize className='h-6 w-6 sm:h-7 sm:w-7' aria-hidden='true' />
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone={favorited ? 'primary' : 'media'}
+              size='lg'
+              pull={false}
+              onClick={toggleFavorite}
+              data-tv-live-control
+              data-selected={favorited}
+              aria-pressed={favorited}
+              icon={<Heart className={`h-6 w-6 sm:h-7 sm:w-7 ${favorited ? 'fill-current' : ''}`} aria-hidden='true' />}
+              iconPosition='start'
+              className='tv-focusable !h-auto rounded-2xl px-4 py-3.5 text-xl font-black sm:px-5 sm:py-4 sm:text-2xl'
+            >
+              收藏
+            </ApexButton>
+          </div>
         </div>
-      </div>
 
-      {showPanel && (
-        <aside data-tv-live-control className='ptv-content-in f1-tv-channel-panel absolute bottom-8 left-8 top-28 grid gap-4'>
+        {showPanel && (
+          <aside data-tv-live-control className='ptv-content-in f1-tv-channel-panel pointer-events-auto grid min-h-0 flex-1 gap-4 self-start'>
           <header className='f1-tv-channel-heading'><h2>电视直播</h2><span>{filteredChannels.length} 个频道</span></header>
           <div className='f1-tv-channel-filters overflow-y-auto px-2 py-2'>
             {sources.length > 1 && (
@@ -678,16 +679,17 @@ function TVLivePlayClient() {
             </div>
           </div>
         </aside>
-      )}
-      {digitBuffer && <div className='absolute right-10 top-32 z-[90] rounded-3xl bg-black/75 px-7 py-5 text-5xl font-black text-white shadow-2xl'>频道 {digitBuffer}</div>}
+        )}
+      </div>
+      {digitBuffer && <div className='absolute right-10 top-32 z-[90] rounded-xl bg-black/75 px-7 py-5 text-5xl font-black text-white shadow-2xl'>频道 {digitBuffer}</div>}
       {channelHint && (
-        <div className='absolute right-20 top-24 z-[70] max-w-[520px] rounded-3xl bg-black/80 px-7 py-5 text-right text-white shadow-2xl backdrop-blur'>
+        <div className='absolute right-20 top-24 z-[70] max-w-[520px] rounded-xl bg-black/80 px-7 py-5 text-right text-white shadow-2xl backdrop-blur'>
           <div className='text-2xl font-black text-rose-200'>#{channelHint.number}</div>
           <div className='mt-1 line-clamp-1 text-4xl font-black'>{channelHint.name}</div>
         </div>
       )}
       {showVolumeHint && !showPanel && (
-        <div className='absolute right-10 top-1/2 flex -translate-y-1/2 flex-col items-center gap-4 rounded-3xl bg-black/80 px-6 py-7 text-3xl font-black text-white shadow-2xl backdrop-blur'>
+        <div className='absolute right-10 top-1/2 flex -translate-y-1/2 flex-col items-center gap-4 rounded-xl bg-black/80 px-6 py-7 text-3xl font-black text-white shadow-2xl backdrop-blur'>
           {muted || volume <= 0 ? <VolumeX className='h-10 w-10' /> : <Volume2 className='h-10 w-10' />}
           <div className='relative h-56 w-4 overflow-hidden rounded-full bg-white/20'>
             <div className='absolute bottom-0 left-0 right-0 rounded-full bg-rose-600' style={{ height: `${Math.round((muted ? 0 : volume) * 100)}%` }} />

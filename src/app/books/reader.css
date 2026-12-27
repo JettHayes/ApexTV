@@ -15,14 +15,62 @@
   -webkit-backdrop-filter: none;
 }
 
+/* Sync reader controls and floating TTS surfaces with the chosen paper theme. */
+.f1-book-reader[data-reader-theme='light'] {
+  --apex-page-rgb: 253 251 246;
+  --apex-panel-rgb: 255 253 249;
+  --apex-surface-rgb: 248 244 236;
+  --apex-line-rgb: 230 222 208;
+  --apex-text-rgb: 42 36 29;
+  --apex-muted-rgb: 112 101 88;
+  --ptv-panel: #fffdf9;
+  --ptv-surface: #f8f4ec;
+  --ptv-text: #2a241d;
+  --ptv-muted: #706558;
+  --glass-tint: #fffdf9;
+  --glass-floating-bg: rgb(255 253 249 / 0.86);
+  --glass-border-strong: rgb(220 210 194 / 0.92);
+}
+
+.f1-book-reader[data-reader-theme='sepia'] {
+  --apex-page-rgb: 245 240 230;
+  --apex-panel-rgb: 249 244 234;
+  --apex-surface-rgb: 239 231 216;
+  --apex-line-rgb: 218 206 186;
+  --apex-text-rgb: 59 50 42;
+  --apex-muted-rgb: 119 104 88;
+  --ptv-panel: #f9f4ea;
+  --ptv-surface: #efe7d8;
+  --ptv-text: #3b322a;
+  --ptv-muted: #776858;
+  --glass-tint: #f9f4ea;
+  --glass-floating-bg: rgb(249 244 234 / 0.88);
+  --glass-border-strong: rgb(208 193 170 / 0.92);
+}
+
+.f1-book-reader[data-reader-theme='dark'] {
+  --apex-page-rgb: 19 16 13;
+  --apex-panel-rgb: 29 25 21;
+  --apex-surface-rgb: 36 31 26;
+  --apex-line-rgb: 58 50 42;
+  --apex-text-rgb: 236 227 213;
+  --apex-muted-rgb: 168 156 140;
+  --ptv-panel: #1d1915;
+  --ptv-surface: #241f1a;
+  --ptv-text: #ece3d5;
+  --ptv-muted: #a89c8c;
+  --glass-tint: #1d1915;
+  --glass-floating-bg: rgb(29 25 21 / 0.86);
+  --glass-border-strong: rgb(236 227 213 / 0.16);
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
-  .f1-book-reader .f1-reader-tts-bar { bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+  .f1-book-reader .f1-reader-tts-dock { bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
   .f1-book-reader .f1-reader-tts-panel > div { padding: 0.75rem 1rem; }
 }
 
 @media (max-width: 1279px), (pointer: coarse), (hover: none), (max-height: 500px) {
-  .f1-book-reader .f1-reader-tts-bar,
-  .f1-book-reader .f1-reader-tts-panel {
+  .f1-book-reader .f1-reader-tts-dock {
     max-width: calc(100% - 1.5rem - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
   .f1-book-reader .f1-reader-tts-panel > div {
@@ -35,7 +83,4 @@
     padding-bottom: calc(10rem + env(safe-area-inset-bottom));
   }
   .f1-book-prose { overflow-wrap: anywhere; }
-  .f1-book-reader .f1-reader-tts-panel {
-    bottom: calc(9rem + env(safe-area-inset-bottom));
-  }
 }

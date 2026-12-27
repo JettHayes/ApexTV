@@ -421,7 +421,7 @@ export const MUSIC_LIST =
   'mt-4 border-t border-music-ink-soft/45 dark:border-music-night-ink-soft/30';
 
 export const MUSIC_ROW = cn(
-  'group relative grid cursor-pointer grid-cols-[22px_34px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[2px] px-2 py-2',
+  'group relative grid cursor-pointer grid-cols-[22px_34px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-2 py-2',
   'md:grid-cols-[28px_36px_minmax(0,1fr)_auto_auto_auto]',
   'transition-colors duration-150 hover:bg-music-card-2/70 dark:hover:bg-music-night-card-2/70'
 );
@@ -475,7 +475,7 @@ export const MUSIC_ROW_ACTIONS = 'flex shrink-0 items-center gap-0.5';
  * 该和歌曲行（MUSIC_ROW）长得是一家人，不该另立一种"卡片"。
  */
 export const MUSIC_QUEUE_SHELL = cn(
-  "flex h-[90vh] max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[4px] border border-music-edge bg-music-paper shadow-[0_24px_60px_-20px_var(--ptv-media-bg-alpha-70)] md:h-auto dark:border-music-night-edge dark:bg-music-night-card"
+  "flex h-[85dvh] max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[4px] border border-music-edge bg-music-paper shadow-[0_24px_60px_-20px_var(--ptv-media-bg-alpha-70)] md:h-auto dark:border-music-night-edge dark:bg-music-night-card"
 );
 
 /** 顶栏：底下压一道实心线，和页面标题行（MUSIC_BAR）同一个手法。 */
@@ -485,7 +485,7 @@ export const MUSIC_QUEUE_HEAD =
 export const MUSIC_QUEUE_TITLE =
   'font-music-display text-[calc(17*var(--music-px))] font-semibold uppercase tracking-[0.04em] text-music-ink dark:text-music-night-ink';
 
-export const MUSIC_QUEUE_BODY = 'flex-1 overflow-y-auto p-4 md:p-5';
+export const MUSIC_QUEUE_BODY = 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-5';
 
 /**
  * 队列行 = 歌曲行（MUSIC_ROW）最前面多一列握把。握把必须独立成列，
@@ -495,7 +495,7 @@ export const MUSIC_QUEUE_BODY = 'flex-1 overflow-y-auto p-4 md:p-5';
  * 正在播放复用 MUSIC_ROW_PLAYING：左缘一道主题色 + 底色抬一档。
  */
 export const MUSIC_QUEUE_ROW = cn(
-  'group relative grid cursor-pointer grid-cols-[18px_22px_34px_minmax(0,1fr)_auto] items-center gap-2 rounded-[2px] px-2 py-2',
+  'group relative grid cursor-pointer grid-cols-[18px_22px_34px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-2 py-2',
   'md:grid-cols-[22px_28px_34px_minmax(0,1fr)_auto_auto] md:gap-2.5',
   'transition-colors duration-150 hover:bg-music-card-2/70 dark:hover:bg-music-night-card-2/70'
 );
@@ -514,7 +514,7 @@ export const MUSIC_TAG_GROUP_LABEL = cn(MUSIC_LABEL, 'mb-2 block');
 export const MUSIC_TAG_WRAP = 'flex flex-wrap gap-1.5';
 
 export const MUSIC_TAG = cn(
-  'cursor-pointer rounded-[2px] border px-2.5 py-1 font-music-body text-[calc(12*var(--music-px))] transition-colors duration-150',
+  'cursor-pointer rounded-lg border px-2.5 py-1 font-music-body text-[calc(12*var(--music-px))] transition-colors duration-150',
   MUSIC_FOCUS
 );
 
@@ -531,7 +531,7 @@ export const MUSIC_TAG_IDLE =
 export const MUSIC_HOT_GRID = 'grid gap-x-3 gap-y-1 md:grid-cols-2';
 
 export const MUSIC_HOT_ITEM = cn(
-  'flex min-w-0 cursor-pointer items-center gap-3 rounded-[2px] px-2 py-2.5 text-left transition-colors duration-150 hover:bg-music-card-2 dark:hover:bg-music-night-card-2',
+  'flex min-w-0 cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors duration-150 hover:bg-music-card-2 dark:hover:bg-music-night-card-2',
   MUSIC_FOCUS
 );
 
@@ -550,7 +550,7 @@ export const MUSIC_HOT_WORD =
  * ------------------------------------------------------------------ */
 
 export const MUSIC_DRAWER_SCRIM =
-  'absolute inset-0 cursor-default bg-black/55 backdrop-blur-sm';
+  'absolute inset-0 cursor-default bg-black/55';
 
 export const MUSIC_DRAWER = cn(
   "absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col border-r border-music-edge bg-music-paper px-5 py-6 shadow-[20px_0_40px_var(--ptv-media-bg-alpha-35)]",
@@ -569,7 +569,7 @@ export const MUSIC_DRAWER_SUB = cn(
 );
 
 export const MUSIC_DRAWER_ITEM = cn(
-  'group flex w-full cursor-pointer items-center gap-3.5 rounded-[2px] px-3 py-3 text-left transition-colors duration-200',
+  'group flex w-full cursor-pointer items-center gap-3.5 rounded-lg px-3 py-3 text-left transition-colors duration-200',
   MUSIC_FOCUS
 );
 
@@ -655,6 +655,6 @@ export const MUSIC_COUNT =
  * `-ml-2` 抵掉左内边距，让箭头和下面的标题左对齐。
  */
 export const MUSIC_BACK_BUTTON = cn(
-  'inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] -ml-2 px-2 py-1 font-music-mono text-[calc(10*var(--music-px))] uppercase tracking-[0.14em] text-music-muted transition-colors duration-200 hover:text-music-accent dark:text-music-night-muted dark:hover:text-music-night-accent',
+  'inline-flex cursor-pointer items-center gap-1.5 rounded-lg -ml-2 px-2 py-1 font-music-mono text-[calc(10*var(--music-px))] uppercase tracking-[0.14em] text-music-muted transition-colors duration-200 hover:text-music-accent dark:text-music-night-muted dark:hover:text-music-night-accent',
   MUSIC_FOCUS
 );

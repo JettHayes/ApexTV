@@ -693,7 +693,7 @@ export default function PrivateLibraryPage() {
                       type='button'
                       onClick={clearLibrarySearch}
                       aria-label='清空搜索'
-                      className='rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200'
+                      className='rounded-md p-1.5 text-apex-muted hover:bg-apex-soft hover:text-apex-text'
                     >
                       <X className='h-4 w-4' aria-hidden='true' />
                     </button>
@@ -984,7 +984,7 @@ export default function PrivateLibraryPage() {
                       setXiaoyaSearchKeyword('');
                       setXiaoyaSearchResults([]);
                     }}
-                    className='absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                    className='absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-apex-muted hover:text-apex-text'
                   >
                     <X className='w-4 h-4' aria-hidden='true' />
                   </button>
@@ -994,7 +994,7 @@ export default function PrivateLibraryPage() {
                     aria-label='搜索小雅资源'
                     onClick={handleXiaoyaSearch}
                     disabled={!xiaoyaSearchKeyword.trim() || isSearching}
-                    className='absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-gray-400 hover:text-apex-accent disabled:opacity-50 disabled:cursor-not-allowed'
+                    className='absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-apex-muted hover:text-apex-accent disabled:opacity-50 disabled:cursor-not-allowed'
                   >
                     <Search className='w-4 h-4' aria-hidden='true' />
                   </button>

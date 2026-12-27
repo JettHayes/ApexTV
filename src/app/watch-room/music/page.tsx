@@ -862,7 +862,7 @@ export default function WatchRoomMusicPage() {
       </section>
 
       {needsActivation && song && (
-        <div className={`absolute inset-0 z-20 flex items-center justify-center backdrop-blur ${isDark ? 'bg-black/70' : 'bg-white/60'}`}>
+        <div className={`fixed inset-0 z-50 flex items-center justify-center backdrop-blur ${isDark ? 'bg-black/70' : 'bg-white/60'}`}>
           <ApexButton
             type="button"
             tone="primary"

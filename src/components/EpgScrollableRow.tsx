@@ -425,7 +425,7 @@ export default function EpgScrollableRow({
         <div className='ptv-content-in relative'>
           {/* 电脑端：横向时间线 */}
           <div className={compact ? 'hidden' : 'hidden md:block'}>
-            <div className='rounded-xl border border-apex-line/70 bg-apex-panel p-3.5'>
+            <div className='rounded-xl bg-apex-panel p-3.5'>
               <div
                 className='relative'
                 onMouseEnter={() => {
@@ -545,7 +545,7 @@ export default function EpgScrollableRow({
 
           {/* 手机端：竖向时间线 */}
           <div className={compact ? 'block' : 'md:hidden'}>
-            <div className='relative max-h-[420px] overflow-y-auto rounded-xl border border-apex-line/70 bg-apex-panel p-3.5'>
+            <div className='relative max-h-[420px] overflow-y-auto rounded-xl bg-apex-panel p-3.5'>
               <div ref={timelineVerticalRef} className='relative'>
                 {programs.map((program, index) => {
                   const isPlaying = index === currentPlayingIndex;

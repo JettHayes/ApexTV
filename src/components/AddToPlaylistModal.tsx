@@ -2,7 +2,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
+import { MUSIC_TYPE_SCALE } from '@/components/music/tokens';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 interface Song {
@@ -53,6 +55,7 @@ function MusicLoadingIndicator({
 }) {
   const iconSize = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
   const textSize = size === 'sm' ? 'text-xs' : 'text-sm';
+  const hasCustomText = /\btext-/.test(className);
 
   return (
     <>
@@ -69,12 +72,12 @@ function MusicLoadingIndicator({
           }
         }
       `}</style>
-      <div className={`flex items-center justify-center gap-3 text-zinc-400 ${className}`}>
+      <div className={`flex items-center justify-center gap-3 ${hasCustomText ? '' : 'text-zinc-400'} ${className}`}>
         <div className="flex items-end gap-1.5">
           {[0, 1, 2].map((index) => (
             <svg
               key={index}
-              className={`${iconSize} text-green-400`}
+              className={`${iconSize} ${hasCustomText ? 'text-current' : 'text-green-400'}`}
               fill="currentColor"
               viewBox="0 0 24 24"
               style={{ animation: `music-note-bounce 0.9s ease-in-out ${index * 0.14}s infinite` }}
@@ -196,19 +199,20 @@ export default function AddToPlaylistModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
-      className="ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[110] flex items-center justify-center p-4"
+      className="music-theme-portal f1-music-module ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[300] flex items-center justify-center p-4"
+      style={MUSIC_TYPE_SCALE}
       onClick={onClose}
     >
       <div
-        className="ptv-modal-surface ptv-modal-in rounded-xl max-w-md w-full max-h-[80vh] overflow-hidden border"
+        className="ptv-modal-surface ptv-modal-in flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-xl border"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 border-b border-white/10">
+        <div className="shrink-0 p-4 border-b border-white/10">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-bold text-white">添加到歌单</h3>
             <button
@@ -228,7 +232,7 @@ export default function AddToPlaylistModal({
         </div>
 
         {/* Content */}
-        <div className="p-4 overflow-y-auto max-h-[calc(80vh-120px)]">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
           {/* Create New Playlist Button */}
           {!showCreateForm && (
             <ApexButton
@@ -274,7 +278,7 @@ export default function AddToPlaylistModal({
                   disabled={creating}
                   className="flex-1"
                 >
-                  {creating ? <MusicLoadingIndicator size="sm" className="gap-2 text-white" /> : '确定'}
+                  {creating ? <MusicLoadingIndicator size="sm" className="gap-2 text-apex-action-ink" /> : '确定'}
                 </ApexButton>
                 <ApexButton
                   tone="surface"
@@ -341,6 +345,7 @@ export default function AddToPlaylistModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

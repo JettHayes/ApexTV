@@ -472,7 +472,7 @@ function RemoteButton({
       onPointerCancel={clearRepeat}
       onPointerLeave={clearRepeat}
       onMouseDown={(event) => event.preventDefault()}
-      className={`${widthClass} ${roundedClass} shadow-lg shadow-black/30 focus-visible:ring-4 focus-visible:ring-apex-action/70 ${className}`.trim()}
+      className={`${widthClass} ${roundedClass} [backdrop-filter:none] [-webkit-backdrop-filter:none] shadow-lg shadow-black/30 focus-visible:ring-4 focus-visible:ring-apex-action/70 ${className}`.trim()}
     >
       {children}
     </ApexButton>

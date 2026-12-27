@@ -392,7 +392,7 @@ function TVDetailClient() {
   if (error || !detail) {
     return (
       <TVLayout>
-        <section className='rounded-[36px] border border-red-500/40 bg-red-950/40 p-10 text-3xl font-bold text-red-100'>
+        <section className='rounded-xl border border-apex-error/40 bg-apex-error/10 p-10 text-3xl font-bold text-apex-error'>
           {error || '详情不存在'}
         </section>
       </TVLayout>
@@ -483,7 +483,7 @@ function TVDetailClient() {
             <h2 className='text-4xl font-black'>播放源</h2>
             <div className='flex items-center gap-3 rounded-2xl bg-white/10 px-5 py-3 text-xl font-black text-slate-100'>
               {testingSources && (
-                <Loader2 className='h-6 w-6 animate-spin text-amber-300' />
+                <Loader2 className='h-6 w-6 animate-spin text-apex-warning' />
               )}
               <span>
                 {testingSources
@@ -529,8 +529,8 @@ function TVDetailClient() {
                           info.status === 'ok'
                             ? "text-apex-accent-on-soft"
                             : info.status === 'testing'
-                            ? 'text-amber-200'
-                            : 'text-red-200'
+                            ? 'text-apex-warning'
+                            : 'text-apex-error'
                         }`}
                       >
                         {info.status === 'ok'

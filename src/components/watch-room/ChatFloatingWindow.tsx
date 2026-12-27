@@ -1,7 +1,7 @@
 // 全局聊天悬浮窗和房间信息按钮
 'use client';
 
-import { AlertCircle, Check, Copy, Crown, Info, Link, LogOut, Maximize2, MessageCircle, Mic, MicOff, Minimize2, Send, Smile, Users, Volume2, VolumeX, X, XCircle } from 'lucide-react';
+import { AlertCircle, Check, Copy, Crown, Info, Link, Loader2, LogOut, Maximize2, MessageCircle, Mic, MicOff, Minimize2, Send, Smile, Users, Volume2, VolumeX, X, XCircle } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 
@@ -223,15 +223,14 @@ export default function ChatFloatingWindow() {
             pull={false}
             onClick={handleReconnect}
             disabled={isReconnecting}
-            className="group relative bg-red-500 text-white shadow-2xl hover:bg-red-600 motion-safe:animate-pulse"
+            className="group relative !bg-[var(--ptv-danger-fill)] !text-white shadow-2xl motion-safe:animate-pulse"
             aria-label="连接失败，点击重连"
             title="连接失败，点击重连"
           >
-            <AlertCircle className="h-5 w-5" />
-            {isReconnecting && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-white border-t-transparent"></div>
-              </div>
+            {isReconnecting ? (
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
             )}
           </ApexButton>
         </div>
@@ -286,28 +285,26 @@ export default function ChatFloatingWindow() {
     <>
       {/* 房间信息模态框 */}
       {roomInfoPresence.mounted && (
-        <>
-          {/* 背景遮罩 */}
-          <div
-            className={`${roomInfoPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 ptv-modal-scrim z-[750]`}
-            onClick={() => setShowRoomInfo(false)}
-            onTouchMove={(e) => {
-              e.preventDefault();
-            }}
-            onWheel={(e) => {
-              e.preventDefault();
-            }}
-            style={{
-              touchAction: 'none',
-            }}
-          />
-
+        <div
+          className={`${roomInfoPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 z-[760] ptv-modal-scrim flex items-center justify-center p-3 sm:p-4`}
+          onClick={() => setShowRoomInfo(false)}
+          onTouchMove={(e) => {
+            e.preventDefault();
+          }}
+          onWheel={(e) => {
+            e.preventDefault();
+          }}
+          style={{
+            touchAction: 'none',
+          }}
+        >
           {/* 房间信息面板 */}
           <div
             role='dialog'
             aria-modal='true'
             aria-label='房间信息'
-            className={`f1-room-info-dialog ptv-dialog ${roomInfoPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex w-[min(28rem,calc(100vw-24px-env(safe-area-inset-left)-env(safe-area-inset-right)))] max-h-[calc(100dvh-24px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col z-[760] overflow-hidden`}
+            onClick={(e) => e.stopPropagation()}
+            className={`f1-room-info-dialog ptv-dialog ${roomInfoPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} flex w-[min(28rem,calc(100vw-24px-env(safe-area-inset-left)-env(safe-area-inset-right)))] max-h-[calc(100dvh-24px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col overflow-hidden`}
           >
             <div
               className='flex min-h-0 flex-1 flex-col p-5 sm:p-6'
@@ -407,7 +404,7 @@ export default function ChatFloatingWindow() {
                       {inviteCopied ? '已复制' : '复制'}
                     </ApexButton>
                   </div>
-                  <p className='mt-2 text-xs text-gray-400 dark:text-gray-500'>
+                  <p className='mt-2 text-xs text-apex-muted'>
                     好友打开链接后即可自动加入房间（密码房仍需输入密码）
                   </p>
                 </div>
@@ -458,7 +455,7 @@ export default function ChatFloatingWindow() {
                   }
                   iconPosition='start'
                   className={`min-h-[44px] w-full rounded-lg ${
-                    isOwner ? 'bg-red-500 text-white hover:bg-red-600' : ''
+                    isOwner ? '!bg-[var(--ptv-danger-fill)] !text-white' : ''
                   }`}
                 >
                   {isOwner ? '解散房间' : '退出房间'}
@@ -466,7 +463,7 @@ export default function ChatFloatingWindow() {
               </div>
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {/* 统一右下角悬浮锚点栈：安全区边界钳制，避免在全屏/缩放/旋转后遮挡退出、静音与发送按钮 */}
@@ -484,15 +481,14 @@ export default function ChatFloatingWindow() {
             pull={false}
             onClick={handleReconnect}
             disabled={isReconnecting}
-            className="pointer-events-auto group relative bg-red-500 text-white shadow-2xl hover:bg-red-600 motion-safe:animate-pulse"
+            className="pointer-events-auto group relative !bg-[var(--ptv-danger-fill)] !text-white shadow-2xl motion-safe:animate-pulse"
             aria-label="连接失败，点击重连"
             title="连接失败，点击重连"
           >
-            <AlertCircle className="h-5 w-5" />
-            {isReconnecting && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-white border-t-transparent"></div>
-              </div>
+            {isReconnecting ? (
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
             )}
           </ApexButton>
         )}
@@ -541,11 +537,15 @@ export default function ChatFloatingWindow() {
                       pull={false}
                       onClick={handleReconnect}
                       disabled={isReconnecting}
-                      className="!h-9 !w-9 rounded-lg text-red-400"
+                      className="!h-9 !w-9 rounded-lg text-apex-error"
                       aria-label="连接失败，点击重连"
                       title="连接失败，点击重连"
                     >
-                      <AlertCircle className="h-4 w-4" />
+                      {isReconnecting ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                      )}
                     </ApexButton>
                   )}
                   <ApexButton
@@ -642,7 +642,7 @@ export default function ChatFloatingWindow() {
                   <div className="mt-1 text-center text-xs text-[var(--ptv-muted)]">
                     {voiceChat.isConnecting && '正在连接...'}
                     {voiceChat.error && (
-                      <span className="text-red-300">{voiceChat.error}</span>
+                      <span className="text-apex-error">{voiceChat.error}</span>
                     )}
                     {!voiceChat.isConnecting && !voiceChat.error && isMicEnabled && (
                       <span>
@@ -698,7 +698,7 @@ export default function ChatFloatingWindow() {
                       type="button"
                       key={emoji}
                       onClick={() => handleSendEmoji(emoji)}
-                      className="rounded p-1 text-xl transition-colors hover:bg-gray-600"
+                      className="rounded p-1 text-xl transition-colors hover:bg-apex-panel"
                     >
                       {emoji}
                     </button>
@@ -727,7 +727,7 @@ export default function ChatFloatingWindow() {
                   onKeyDown={handleKeyDown}
                   placeholder="输入消息..."
                   aria-label="悬浮聊天消息"
-                  className="min-w-0 flex-1 min-h-[40px] rounded-lg bg-[var(--ptv-soft)] px-3 py-2 text-base sm:text-sm text-[var(--ptv-text)] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-apex-accent"
+                  className="min-w-0 flex-1 min-h-[40px] rounded-lg bg-[var(--ptv-soft)] px-3 py-2 text-base sm:text-sm text-[var(--ptv-text)] placeholder:text-apex-muted focus:outline-none focus:ring-2 focus:ring-apex-accent"
                   maxLength={200}
                 />
                 <ApexButton
@@ -760,12 +760,12 @@ export default function ChatFloatingWindow() {
           </div>
         ) : isOpen && isMinimized ? (
           /* 最小化的聊天窗口 */
-          <div className="ptv-pop-in pointer-events-auto flex items-center gap-2 rounded-lg bg-gray-800 px-3.5 py-2 shadow-2xl">
-            <MessageCircle className="h-5 w-5 text-white" />
-            <span className="text-sm text-white">聊天室</span>
+          <div className="ptv-pop-in pointer-events-auto flex items-center gap-2 rounded-xl border border-apex-line bg-apex-elevated px-3.5 py-2 text-apex-text shadow-2xl">
+            <MessageCircle className="h-5 w-5 text-apex-accent" />
+            <span className="text-sm font-medium text-apex-text">聊天室</span>
             <ApexButton
               type="button"
-              tone="media"
+              tone="surface"
               size="sm"
               iconOnly
               pull={false}
@@ -777,7 +777,7 @@ export default function ChatFloatingWindow() {
             </ApexButton>
             <ApexButton
               type="button"
-              tone="media"
+              tone="surface"
               size="sm"
               iconOnly
               pull={false}
@@ -789,24 +789,26 @@ export default function ChatFloatingWindow() {
             </ApexButton>
           </div>
         ) : (
-          /* 聊天按钮 */
-          <ApexButton
-            type='button'
-            tone='primary'
-            size='lg'
-            iconOnly
-            pull={false}
-            onClick={() => setIsOpen(true)}
-            className="ptv-pop-in pointer-events-auto relative shadow-lg"
-            aria-label="打开聊天"
-          >
-            <MessageCircle className="h-5 w-5" />
+          /* 聊天按钮（未读角标置于外层，避免 GlassSwap 动画瞬时跳位） */
+          <div className="ptv-pop-in pointer-events-auto relative inline-flex">
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='lg'
+              iconOnly
+              pull={false}
+              onClick={() => setIsOpen(true)}
+              className="shadow-lg"
+              aria-label="打开聊天"
+            >
+              <MessageCircle className="h-5 w-5" />
+            </ApexButton>
             {unreadCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-apex-danger-fill px-1 text-[11px] font-bold text-white">
+              <span className="pointer-events-none absolute -right-0.5 -top-0.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-apex-danger-fill px-1 text-[11px] font-bold text-white shadow">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
-          </ApexButton>
+          </div>
         )}
       </div>
     </>

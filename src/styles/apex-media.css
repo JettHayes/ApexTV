@@ -4,7 +4,7 @@
 .f1-media-heading h1::before { content: ''; display: inline-block; flex: none; width: 4px; height: .7em; min-height: 19px; border-radius: var(--f1-radius-pill); background: var(--ptv-accent); }
 .f1-media-heading h1 > svg { display: none; }
 .f1-media-heading p { max-width: 64ch; line-height: 1.75; }
-.f1-media-heading > a { min-height: 44px; flex-shrink: 0; }
+.f1-media-heading > a:not([data-glass-host], .apex-btn) { min-height: 44px; flex-shrink: 0; }
 .f1-catalog-page .apex-catalog-intro { gap: 6px; }
 .f1-catalog-page .apex-filter-panel { padding: 20px 22px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
 .f1-catalog-page .apex-page-heading { margin-bottom: 20px; }
@@ -111,7 +111,7 @@ html[data-moontvplus] .f1-private-library :is(.f1-library-track, .apex-segmented
 @media (hover: hover) {
   .f1-library-sort-panel button[aria-pressed='false']:hover { background-color: var(--glass-hover-row); }
 }
-@media (max-width: 1279px), (pointer: coarse), (hover: none) {
+@media (pointer: coarse), (hover: none), (max-width: 767px) {
   .f1-private-library :is(.ptv-field-control, .f1-library-folders) input { font-size: 16px; }
   .f1-private-library :is(.f1-library-track, .f1-library-sort, .f1-library-folders, .ptv-library-tools, .f1-media-heading) button,
   .f1-library-sort-panel button { min-width: 44px; min-height: 44px; }
@@ -139,7 +139,7 @@ html[data-moontvplus] .f1-private-library :is(.f1-library-track, .apex-segmented
 .my-dialog .my-state-options button, .my-dialog .my-button { border-radius: var(--f1-radius-sm); }
 .my-dialog .my-list-name-field { min-height: 50px; border-radius: var(--f1-radius-sm); }
 
-.quick-forward-settings-dialog, .seek-step-settings-dialog {
+.quick-forward-settings-dialog, .seek-step-settings-dialog, .skip-config-settings-dialog {
   position: fixed;
   inset: 0;
   z-index: 10000;
@@ -158,9 +158,47 @@ html[data-moontvplus] .f1-private-library :is(.f1-library-track, .apex-segmented
   border-radius: 12px;
   color: var(--ptv-text);
 }
-.ptv-seek-settings .ptv-seek-title { margin-bottom: 8px; font-size: 17px; font-weight: 600; }
+.ptv-seek-settings.ptv-skip-settings {
+  width: min(400px, 100%);
+}
+.ptv-seek-settings .ptv-seek-title { margin-bottom: 8px; font-size: 17px; font-weight: 600; color: var(--ptv-text); }
 .ptv-seek-settings .ptv-seek-hint { margin-bottom: 16px; color: var(--ptv-muted); font-size: 13px; line-height: 1.5; }
 .ptv-seek-settings label { display: block; margin-bottom: 6px; color: var(--ptv-muted); font-size: 13px; }
+.ptv-seek-settings .ptv-skip-field { margin-bottom: 14px; }
+.ptv-seek-settings .ptv-skip-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--ptv-text); font-size: 13.5px; font-weight: 500; }
+.ptv-seek-settings .ptv-skip-sub { color: var(--ptv-muted); font-size: 12px; font-weight: 400; }
+.ptv-seek-settings .ptv-skip-row { display: flex; align-items: center; gap: 8px; }
+.ptv-seek-settings .ptv-skip-row input { flex: 1; min-width: 0; }
+.ptv-seek-settings .ptv-skip-now-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--ptv-action);
+  color: var(--ptv-action-ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ptv-seek-settings .ptv-skip-now-btn:hover { background: var(--ptv-action-hover); }
+.ptv-seek-settings .ptv-skip-tip {
+  margin-top: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-border);
+  border-left: 3px solid var(--ptv-action);
+  border-radius: 8px;
+  background: var(--glass-inner-bg);
+  color: var(--ptv-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ptv-seek-settings .ptv-skip-tip strong { color: var(--ptv-text); }
 .ptv-seek-settings input {
   box-sizing: border-box;
   width: 100%;
@@ -182,7 +220,10 @@ html[data-moontvplus] .f1-private-library :is(.f1-library-track, .apex-segmented
   color: var(--ptv-text);
   cursor: pointer;
 }
+.ptv-seek-actions button[data-action='clear'] { background: var(--ptv-danger-fill); color: var(--ptv-media-text); }
+.ptv-seek-actions button[data-action='clear']:hover { background: var(--ptv-error-hover); }
 .ptv-seek-actions button[data-action='confirm'] { background: var(--ptv-action); color: var(--ptv-action-ink); }
+.ptv-seek-actions button[data-action='confirm']:hover { background: var(--ptv-action-hover); }
 
 /* Detail dialogs & live broadcast shared primitives (cinema rules consolidated below). */
 .f1-detail-dialog, .f1-resource-dialog { border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); background-color: var(--glass-modal-bg); background-image: var(--glass-local-glow); color: var(--ptv-text); box-shadow: var(--glass-shadow-l1); }
@@ -336,7 +377,7 @@ html[data-moontvplus] #djplayer.f1-duanju-player .drawer { border-top: 1px solid
   padding: 18px 22px; border-bottom: 1px solid var(--glass-border);
   background: var(--glass-inner-bg); flex-shrink: 0;
 }
-.f1-detail-heading button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; }
+.f1-detail-heading button:not([data-glass-host], .apex-btn) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; }
 .f1-film-details .f1-detail-content { padding: 24px; }
 .f1-detail-hero { display: grid; grid-template-columns: 144px minmax(0,1fr); gap: 24px; margin-bottom: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--glass-border); }
 .f1-detail-poster > div { width: 144px; height: 216px; border-radius: 12px; box-shadow: var(--f1-elevation); }
@@ -431,7 +472,7 @@ html[data-moontvplus] #djplayer.f1-duanju-player .drawer { border-top: 1px solid
 
 .f1-cinema-page .ptv-player-tools {
   margin-top: 12px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border: 1px solid var(--glass-border);
   border-radius: var(--f1-card-radius);
   background-color: var(--glass-quiet-bg);
@@ -459,8 +500,15 @@ html[data-moontvplus] #djplayer.f1-duanju-player .drawer { border-top: 1px solid
   min-width: 0;
   min-height: 32px;
   height: 32px;
-  padding: 0 14px;
+  padding: 0 10px;
+  font-size: 12px;
+  gap: 4px;
   border-radius: 9999px;
+}
+
+.ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host] :is(svg, img) {
+  width: 14px;
+  height: 14px;
 }
 
 .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host].h-10 {
@@ -527,13 +575,25 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
 }
 
 @media (max-width: 1023px) {
-  .f1-cinema-page .ptv-tool-external button[data-glass-host] {
+  .f1-cinema-page .ptv-tool-external button[data-glass-host]:has(img) {
     gap: 0;
   }
 }
 
 .f1-cinema-page .ptv-tool-stack {
-  row-gap: 10px;
+  gap: 6px;
+}
+
+.f1-cinema-page .ptv-tool-row {
+  gap: 6px;
+}
+
+.f1-cinema-page .ptv-tool-primary > span.inline-flex {
+  gap: 6px;
+}
+
+.f1-cinema-page .ptv-tool-external {
+  margin-left: 0;
 }
 
 .f1-tool-inline-divider {
@@ -590,61 +650,42 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
   overflow: hidden;
 }
 
+.f1-cinema-page .ptv-player-panel button[data-glass-host],
+.f1-cinema-page .ptv-player-panel button.apex-btn {
+  min-height: 0;
+  min-width: 0;
+}
+
 .f1-film-side-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 15;
   display: flex;
+  align-items: center;
   flex: none;
   width: 100%;
-  gap: 2px;
-  padding: 6px 10px 0;
-  overflow-x: auto;
-  background: transparent;
+  padding: 10px 12px;
+  background: var(--glass-floating-bg);
   border-bottom: 1px solid var(--glass-border);
 }
 
-.f1-film-side-tabs button {
-  position: relative;
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-film-side-tabs {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
+}
+
+.f1-film-side-tabs > [data-glass-host],
+.f1-episode-workspace .f1-episode-tabs > [data-glass-host] {
+  width: 100%;
+}
+
+.f1-film-side-tabs [data-glass-host] > :is([role='radio'], label, button),
+.f1-episode-workspace .f1-episode-tabs [data-glass-host] > :is([role='radio'], label, button) {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 40px;
-  padding: 8px 10px 10px;
-  border: 0;
-  border-radius: 8px 8px 0 0;
-  background: transparent;
-  color: var(--ptv-muted);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color 150ms var(--ptv-ease), background-color 150ms var(--ptv-ease);
-}
-
-.f1-film-side-tabs button::after {
-  content: '';
-  position: absolute;
-  left: 16%;
-  right: 16%;
-  bottom: 0;
-  height: 2px;
-  border-radius: var(--f1-radius-pill);
-  background: var(--ptv-accent);
-  transform: scaleX(0);
-  opacity: 0;
-  transition: transform 200ms var(--ptv-ease), opacity 160ms var(--ptv-ease);
-}
-
-.f1-film-side-tabs button:hover:not([aria-pressed='true']) {
-  color: var(--ptv-text);
-  background: var(--glass-hover-row);
-}
-
-.f1-film-side-tabs button[aria-pressed='true'] {
-  background: var(--glass-focus-row);
-  color: var(--ptv-accent);
-  box-shadow: none;
-}
-
-.f1-film-side-tabs button[aria-pressed='true']::after {
-  transform: scaleX(1);
-  opacity: 1;
+  min-height: 0;
 }
 
 .f1-film-side-info[hidden],
@@ -672,7 +713,7 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
 
 .f1-film-side-info {
   flex: none;
-  padding: 16px 18px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--glass-border);
   background: transparent;
   color: var(--ptv-text);
@@ -806,21 +847,9 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
 .f1-episode-workspace .f1-episode-tabs {
   width: 100%;
   margin: 0;
-  padding: 0;
-  gap: 0;
+  padding: 10px 12px 4px;
   background: transparent;
-  border-bottom: 1px solid var(--glass-border);
-}
-
-.f1-episode-workspace .f1-episode-tabs > button {
-  min-height: 42px;
-  padding: 10px 12px;
-  font-size: 13px;
-  border-radius: 0;
-}
-
-.f1-episode-workspace .f1-episode-tabs > button[aria-pressed='true'] {
-  background: var(--glass-focus-row);
+  border-bottom: 0;
 }
 
 .f1-episode-workspace button {
@@ -828,7 +857,7 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
 }
 
 .f1-film-side-episodes .f1-episode-workspace > .ptv-content-in {
-  padding: 12px 14px;
+  padding: 10px 12px 12px;
   margin-top: 0;
 }
 
@@ -995,12 +1024,9 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
   height: 32px;
 }
 .f1-cinema-page .f1-film-side-actions button:not([data-glass-host], .apex-btn) { min-height: 36px; padding: 7px 11px; gap: 6px; border-radius: 7px; font-size: 12px; background: var(--glass-inner-bg); border-color: var(--glass-border); }
-.f1-film-side-episodes .f1-episode-tabs { margin: 0; padding: 12px 12px 0; gap: 4px; border-bottom: 0; background: transparent; }
-.f1-film-side-episodes .f1-episode-tabs > button:not([data-glass-host], .apex-btn) { min-height: 40px; border: 0; border-radius: 7px; background: var(--glass-inner-bg); color: var(--ptv-muted); font-size: 13px; font-weight: 600; transition: background-color 160ms, color 160ms; }
-.f1-film-side-episodes .f1-episode-tabs > button:not([data-glass-host], .apex-btn):hover:not([aria-pressed='true']) { background: var(--glass-hover-row); color: var(--ptv-text); }
-.f1-film-side-episodes .f1-episode-tabs > button:not([data-glass-host], .apex-btn)[aria-pressed='true'] { background: var(--glass-focus-row); color: var(--ptv-accent); box-shadow: inset 0 0 0 1px var(--ptv-accent-on-clear-22); }
-.f1-film-side-episodes .f1-episode-workspace > .ptv-content-in { padding: 16px 12px 12px; }
-.f1-film-side-episodes .f1-episode-range { margin: 0 0 12px; padding: 0; border-bottom: 1px solid var(--glass-border); background: transparent; }
+.f1-film-side-episodes .f1-episode-tabs { margin: 0; padding: 10px 12px 4px; border-bottom: 0; background: transparent; }
+.f1-film-side-episodes .f1-episode-workspace > .ptv-content-in { padding: 10px 12px 12px; }
+.f1-film-side-episodes .f1-episode-range { margin: 0 0 10px; padding: 0; border-bottom: 1px solid var(--glass-border); background: transparent; }
 
 /* 影院侧栏和切换按钮与播放页使用同一个 1200px 断点。 */
 @media (max-width: 1199px) {
@@ -1030,11 +1056,22 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
 
 @media (min-width: 1200px) {
   .f1-cinema-page .f1-film-side-content {
+    overflow: hidden;
+  }
+
+  .f1-cinema-page .f1-film-side-info {
+    flex: 0 1 auto;
+    max-height: 45%;
     overflow-y: auto;
     overscroll-behavior-y: contain;
   }
 
-  .f1-cinema-page .f1-film-side-episodes { flex: 1 0 240px; }
+  .f1-cinema-page .f1-film-side-episodes {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
   .f1-cinema-page .f1-film-side-pane { overscroll-behavior-y: contain; }
 }
 
@@ -1052,12 +1089,16 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
 }
 
 @media (max-width: 1199px), (pointer: coarse), (hover: none) {
-  .ptv-page .ptv-play-page.f1-cinema-page :is(.f1-film-panel, .ptv-player-tools, .f1-film-summary, .f1-player-stage-bar) button,
-  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host],
+  .ptv-page .ptv-play-page.f1-cinema-page :is(.f1-film-panel, .ptv-player-tools, .f1-film-summary, .f1-player-stage-bar) button:not(.apex-btn-icon):not(.f1-compact-btn),
+  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host]:not(.apex-btn-icon),
   .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host].h-10 {
     min-width: 44px;
     min-height: 44px;
     height: auto;
+    touch-action: manipulation;
+  }
+
+  .ptv-page .ptv-play-page.f1-cinema-page :is(.f1-film-panel, .ptv-player-tools, .f1-film-summary, .f1-player-stage-bar) button:is(.apex-btn-icon, .f1-compact-btn) {
     touch-action: manipulation;
   }
 

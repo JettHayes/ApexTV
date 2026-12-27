@@ -21,7 +21,7 @@
 .ls-nav button[aria-current] { color: var(--ptv-accent); background: var(--glass-focus-row); font-weight: 650; }
 .ls-nav .ls-reset { font-size: 12px; }
 .ls-footer .ls-reset-mobile { display: none; }
-.ls-content { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px clamp(18px, 3vw, 32px) 32px; background: var(--glass-modal-content-bg); scrollbar-width: thin; scroll-padding-block: 20px; animation-duration: 160ms; }
+.ls-content { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px clamp(28px, 3.2vw, 36px) 32px; background: var(--glass-modal-content-bg); scrollbar-width: thin; scroll-padding-block: 20px; animation-duration: 160ms; }
 .ls-content-heading { margin-bottom: 28px; }
 .ls-content-heading h2 { margin: 0; color: var(--ptv-text); font-size: 21px; font-weight: 650; letter-spacing: -.025em; }
 .ls-content-heading p { margin: 7px 0 0; color: var(--ptv-muted); font-size: 12px; line-height: 1.6; }
@@ -139,7 +139,7 @@
   .ls-position:has(> .ls-panel) { padding: 0; }
   .ls-panel { height: 100%; max-height: 100%; border: 0; border-radius: 0; }
   .ls-header { padding: max(14px, env(safe-area-inset-top)) 16px 14px; }
-  .ls-content { padding: 18px 16px 28px; }
+  .ls-content { padding: 18px 28px 28px; }
   .ls-footer { padding: 10px 16px max(12px, env(safe-area-inset-bottom)); }
   .ls-row { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 10px; padding: 15px 0; }
   .ls-row-copy { flex: 0 0 auto; width: 100%; }

@@ -263,8 +263,13 @@ div[data-media-provider] video {
 
 
 /* TV 端遥控器焦点：深色选中 + 放大，而不是细边框 */
+@layer components {
+  :where(.tv-focusable) {
+    position: relative;
+  }
+}
+
 .tv-focusable {
-  position: relative;
   scroll-margin-top: 150px;
   scroll-margin-bottom: 96px;
   scroll-margin-left: 48px;
@@ -297,9 +302,14 @@ div[data-media-provider] video {
 .tv-focused {
   outline: none;
   scale: 1.055;
+  z-index: 30;
+}
+
+.tv-focusable:not(.apex-btn-primary, .apex-btn-media):focus,
+.tv-focusable:not(.apex-btn-primary, .apex-btn-media):focus-visible,
+.tv-focused:not(.apex-btn-primary, .apex-btn-media) {
   background-color: var(--ptv-selected);
   color: var(--ptv-text);
-  z-index: 30;
   --ptv-muted: var(--ptv-muted-on-soft);
   --apex-muted-rgb: var(--apex-muted-on-soft-rgb);
   --ptv-accent: var(--ptv-accent-on-soft);
@@ -312,13 +322,13 @@ div[data-media-provider] video {
   opacity: 1;
 }
 
-/* 焦点与选中分开：已选中的项聚焦时使用实色强调。 */
-.tv-focusable[data-selected='true']:focus,
-.tv-focusable[data-selected='true']:focus-visible,
-.tv-focusable[data-selected='true'].tv-focused,
-.tv-focusable[aria-pressed='true']:focus,
-.tv-focusable[aria-pressed='true']:focus-visible,
-.tv-focusable[aria-pressed='true'].tv-focused {
+/* 焦点与选中分开：已选中的项聚焦时使用实色强调（排除 WebGL 玻璃按钮以免文字反色隐身）。 */
+.tv-focusable[data-selected='true']:not(.apex-btn-surface):focus,
+.tv-focusable[data-selected='true']:not(.apex-btn-surface):focus-visible,
+.tv-focusable[data-selected='true']:not(.apex-btn-surface).tv-focused,
+.tv-focusable[aria-pressed='true']:not(.apex-btn-surface):focus,
+.tv-focusable[aria-pressed='true']:not(.apex-btn-surface):focus-visible,
+.tv-focusable[aria-pressed='true']:not(.apex-btn-surface).tv-focused {
   background-color: var(--ptv-action);
   color: var(--ptv-action-ink);
 }

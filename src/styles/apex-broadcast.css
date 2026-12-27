@@ -126,6 +126,10 @@
   container: broadcast / inline-size;
 }
 
+.ptv-live-page .f1-broadcast-workspace:has(.art-fullscreen-web) {
+  container-type: normal;
+}
+
 .ptv-live-page .f1-broadcast-page-heading h1 {
   max-width: 100%;
 }
@@ -230,6 +234,7 @@
 /* Override blanket 44px button floor for refined desktop inline controls & ApexButton hosts */
 .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) :is(
   button[data-glass-host],
+  button.apex-btn,
   .f1-tv-icon-btn,
   .f1-tv-pill-btn,
   .f1-tv-seg-btn,
@@ -244,8 +249,8 @@
   min-height: 0;
 }
 
-.ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-live-offline button[data-glass-host],
-.ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-bili-error-actions button[data-glass-host] {
+.ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-live-offline :is(button[data-glass-host], button.apex-btn),
+.ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-bili-error-actions :is(button[data-glass-host], button.apex-btn) {
   min-height: 40px;
   height: 40px;
   padding: 0 20px;
@@ -681,14 +686,21 @@ html[data-moontvplus].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f
     min-height: 44px;
     font-size: 16px;
   }
-  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-panel input { padding-right: 56px; }
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-panel input { padding-right: 40px; }
   .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) :is(
-    button[data-glass-host], .ptv-player-panel button, .f1-web-live-platform-tabs > button, .ptv-live-tabs a.ptv-live-tab,
-    .f1-tv-icon-btn, .f1-tv-pill-btn, .f1-tv-seg-btn, .f1-tv-fav-btn, .f1-tv-ext-btn, .f1-ext-player-summary, .ptv-live-help summary,
+    button[data-glass-host], button.apex-btn, .ptv-player-panel button:not(.f1-tv-icon-btn), .f1-web-live-platform-tabs > button, .ptv-live-tabs a.ptv-live-tab,
+    .f1-tv-pill-btn, .f1-tv-seg-btn, .f1-tv-fav-btn, .f1-tv-ext-btn, .f1-ext-player-summary, .ptv-live-help summary,
     .ptv-bili-diagnostics summary, .f1-tv-epg-card button
   ) {
     min-width: 44px;
     min-height: 44px;
+    touch-action: manipulation;
+  }
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .f1-tv-icon-btn {
+    min-width: 30px;
+    min-height: 30px;
+    width: 30px;
+    height: 30px;
     touch-action: manipulation;
   }
   .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-panel > div { min-height: 0; }

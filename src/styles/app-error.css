@@ -157,8 +157,8 @@
 
 .apex-error-actions > button:not([data-glass-host], .apex-btn),
 .apex-error-home:not([data-glass-host], .apex-btn),
-html[data-global-error='true'] .apex-error-actions > button,
-html[data-global-error='true'] .apex-error-home {
+html[data-global-error='true'] .apex-error-actions > button:not([data-glass-host], .apex-btn),
+html[data-global-error='true'] .apex-error-home:not([data-glass-host], .apex-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -181,8 +181,8 @@ html[data-global-error='true'] .apex-error-home {
 
 .apex-error-actions > button:not([data-glass-host], .apex-btn):hover,
 .apex-error-home:not([data-glass-host], .apex-btn):hover,
-html[data-global-error='true'] .apex-error-actions > button:hover,
-html[data-global-error='true'] .apex-error-home:hover {
+html[data-global-error='true'] .apex-error-actions > button:not([data-glass-host], .apex-btn):hover,
+html[data-global-error='true'] .apex-error-home:not([data-glass-host], .apex-btn):hover {
   background: var(--glass-hover-row, rgba(29, 29, 31, 0.06));
   border-color: rgb(var(--apex-accent-rgb, 0 101 204) / 0.45);
 }
@@ -191,10 +191,10 @@ html[data-global-error='true'] .apex-error-home:hover {
 .apex-global-error {
   position: fixed;
   z-index: 2000;
-  top: 18px;
+  top: 76px;
   right: 18px;
   width: min(392px, calc(100vw - 32px));
-  max-height: calc(100dvh - 36px);
+  max-height: calc(100dvh - 94px);
   overflow: auto;
   border: 1px solid var(--glass-border-strong);
   border-radius: var(--f1-card-radius);
@@ -362,8 +362,8 @@ html[data-global-error='true'] .apex-error-home:hover {
     padding-left: 0;
   }
 
-  .apex-error-actions > button,
-  .apex-error-home {
+  .apex-error-actions > button:not([data-glass-host], .apex-btn),
+  .apex-error-home:not([data-glass-host], .apex-btn) {
     min-height: 44px;
   }
 }

@@ -295,21 +295,27 @@ export default function AnimeSubscribeModal({
         className='absolute inset-0 ptv-modal-scrim ptv-scrim-in'
         onClick={onClose}
       />
-      <div className='ptv-modal-surface relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl ptv-modal-in'>
-        <div className='sticky top-0 z-10 flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'>
+      <div
+        role='dialog'
+        aria-modal='true'
+        aria-label='添加追番订阅'
+        className='ptv-modal-surface relative flex w-full max-w-lg max-h-[90dvh] flex-col overflow-hidden rounded-xl ptv-modal-in'
+      >
+        <div className='shrink-0 flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700'>
           <h3 className='text-base font-semibold text-gray-900 dark:text-white'>
             添加追番订阅
           </h3>
           <button
             type='button'
             onClick={onClose}
-            className='p-1 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200'
+            aria-label='关闭'
+            className='flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-gray-200 transition-colors'
           >
-            <X size={18} />
+            <X size={18} aria-hidden='true' />
           </button>
         </div>
 
-        <div className='p-4 space-y-3'>
+        <div className='min-h-0 flex-1 overflow-y-auto p-4 space-y-3'>
           <p className='text-xs text-gray-500 dark:text-gray-400'>
             将按番剧名在 ACG 源搜索，过滤后自动离线下载（仅管理员）。
           </p>
@@ -651,29 +657,29 @@ export default function AnimeSubscribeModal({
           {error ? (
             <p className='text-sm text-red-600 dark:text-red-400'>{error}</p>
           ) : null}
+        </div>
 
-          <div className='flex justify-end gap-2 pt-1'>
-            <ApexButton
-              tone='surface'
-              size='md'
-              pull={false}
-              onClick={onClose}
-              disabled={loading}
-            >
-              取消
-            </ApexButton>
-            <ApexButton
-              tone='primary'
-              size='md'
-              pull={false}
-              onClick={handleSubmit}
-              disabled={loading}
-              icon={loading ? <Loader2 size={16} className='animate-spin' aria-hidden='true' /> : undefined}
-              iconPosition='start'
-            >
-              添加订阅
-            </ApexButton>
-          </div>
+        <div className='shrink-0 flex justify-end gap-2 border-t border-gray-200 px-4 py-3 dark:border-gray-700'>
+          <ApexButton
+            tone='surface'
+            size='md'
+            pull={false}
+            onClick={onClose}
+            disabled={loading}
+          >
+            取消
+          </ApexButton>
+          <ApexButton
+            tone='primary'
+            size='md'
+            pull={false}
+            onClick={handleSubmit}
+            disabled={loading}
+            icon={loading ? <Loader2 size={16} className='animate-spin' aria-hidden='true' /> : undefined}
+            iconPosition='start'
+          >
+            添加订阅
+          </ApexButton>
         </div>
       </div>
     </div>,

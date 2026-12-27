@@ -2648,7 +2648,7 @@ function LivePageClient() {
             </h1>
           </div>
 
-          <div className='f1-broadcast-view-toggle hidden lg:flex flex-shrink-0'>
+          <div className='f1-broadcast-view-toggle hidden min-[1200px]:flex flex-shrink-0'>
             <ApexButton
               tone={isChannelListCollapsed || isPanelClosing ? 'primary' : 'surface'}
               size='sm'

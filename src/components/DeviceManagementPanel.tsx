@@ -61,10 +61,10 @@ export function DeviceManagementPanel({
             </h3>
             <button
               onClick={onClose}
-              className='w-8 h-8 p-1 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
+              className='flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
               aria-label='Close'
             >
-              <X className='w-full h-full' />
+              <X className='w-5 h-5' aria-hidden='true' />
             </button>
           </div>
 

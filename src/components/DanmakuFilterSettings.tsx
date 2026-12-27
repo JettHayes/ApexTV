@@ -3,6 +3,7 @@
 
 import { Plus, ToggleLeft, ToggleRight,Trash2, X } from 'lucide-react';
 import { useEffect, useRef,useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { ApexButton } from '@/components/ui/ApexButton';
 import { getDanmakuFilterConfig, saveDanmakuFilterConfig } from '@/lib/db.client';
@@ -30,6 +31,12 @@ export default function DanmakuFilterSettings({
   const [isAnimating, setIsAnimating] = useState(false);
   const [inputKey, setInputKey] = useState(0); // 用于强制重新渲染输入框
   const inputRef = useRef<HTMLInputElement>(null); // 用于直接操作输入框 DOM
+  const [mounted, setMounted] = useState(false);
+
+  // 确保组件在客户端挂载后才渲染 Portal
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // 控制动画状态
   useEffect(() => {
@@ -211,9 +218,9 @@ export default function DanmakuFilterSettings({
     }));
   };
 
-  if (!isVisible) return null;
+  if (!isVisible || !mounted) return null;
 
-  return (
+  const content = (
     <div
       className="fixed inset-0 z-[2000] flex items-end justify-center"
       onTouchMove={(e) => {
@@ -248,13 +255,13 @@ export default function DanmakuFilterSettings({
 
       {/* 弹窗主体 */}
       <div
-        className="ptv-modal-surface relative w-full rounded-t-3xl transition-all duration-300 ease-out max-h-[85vh]"
+        className="ptv-modal-surface relative flex w-full flex-col overflow-hidden rounded-t-3xl transition-[transform,opacity] duration-300 ease-out max-h-[85dvh]"
         onTouchMove={(e) => {
           // 允许弹窗内部滚动，阻止事件冒泡到外层
           e.stopPropagation();
         }}
         style={{
-          marginBottom: 'calc(0rem + env(safe-area-inset-bottom))',
+          paddingBottom: 'env(safe-area-inset-bottom)',
           willChange: 'transform, opacity',
           backfaceVisibility: 'hidden', // 避免闪烁
           transform: isAnimating
@@ -265,14 +272,14 @@ export default function DanmakuFilterSettings({
         }}
       >
         {/* 顶部拖拽指示器 */}
-        <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 pt-3 pb-2">
+        <div className="shrink-0 pt-3 pb-2">
           <div className="flex justify-center">
             <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full"></div>
           </div>
         </div>
 
         {/* 头部 */}
-        <div className="flex items-center justify-between px-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+        <div className="shrink-0 flex items-center justify-between px-4 pb-3 border-b border-gray-100 dark:border-gray-800">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
             弹幕关键字屏蔽设置
           </h2>
@@ -285,7 +292,7 @@ export default function DanmakuFilterSettings({
         </div>
 
         {/* 内容区域 */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-4">
           {/* 添加规则 */}
           <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 space-y-3">
             <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -432,7 +439,7 @@ export default function DanmakuFilterSettings({
         </div>
 
         {/* 底部按钮 */}
-        <div className="sticky bottom-0 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 px-4 py-4">
+        <div className="shrink-0 border-t border-gray-100 dark:border-gray-800 px-4 py-4">
           <div className="flex gap-3">
             <ApexButton
               tone="surface"
@@ -465,4 +472,6 @@ export default function DanmakuFilterSettings({
       </div>
     </div>
   );
+
+  return createPortal(content, document.body);
 }
