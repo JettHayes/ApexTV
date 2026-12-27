@@ -315,7 +315,7 @@ html[data-moontvplus].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f
   overflow: hidden;
 }
 
-/* Harmonized external player bar & disclosure menu (shared by /live and /web-live) */
+/* Harmonized external player bar (shared by /live and /web-live) */
 .f1-ext-player-bar {
   display: flex;
   flex-wrap: wrap;
@@ -330,9 +330,17 @@ html[data-moontvplus].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   min-width: 0;
   flex: 1 1 auto;
+}
+
+.f1-ext-player-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background-color: rgb(var(--apex-line-rgb) / 0.85);
+  flex-shrink: 0;
 }
 
 .f1-ext-player-menu {

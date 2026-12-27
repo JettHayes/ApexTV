@@ -4,7 +4,7 @@
 
 import { formatAppError, reportAppError } from '@/lib/app-error';
 
-import { readThemeColorAsHex } from '@/lib/theme-colors';
+import { readThemeColor, readThemeColorAsHex } from '@/lib/theme-colors';
 import { motionDuration } from '@/lib/motion';
 import { AlertCircle, AlertTriangle, ArrowLeft, Calendar, Check, ChevronDown, Cloud, FileText, Film, Heart, Keyboard, Link2, Loader2, Play, RefreshCw, Router, Search, Sparkles, Star, Tv, Users, X } from 'lucide-react';
 import Link from 'next/link';
@@ -87,6 +87,12 @@ import {
   EPISODE_TITLE_CORRECTION_EVENT,
   getEpisodeTitleCorrection,
 } from '@/lib/episode-title-correction';
+import {
+  EXTERNAL_PLAYERS,
+  type ExternalPlayerId,
+  launchExternalPlayer,
+  shouldUseM3u8AdBlockProxy,
+} from '@/lib/external-player';
 import {
   createAdFilteringHlsLoader,
   loadCustomAdFilterCode,
@@ -4798,23 +4804,24 @@ function PlayPageClient() {
     setExternalPlayerAdBlock(!externalPlayerAdBlock);
   };
 
-  const launchExternal = (toHref: (url: string) => string, appName: string) => {
+  const launchExternal = (playerId: ExternalPlayerId) => {
     let urlToUse = videoUrl;
     if (sourceProxyMode && detail?.episodes && currentEpisodeIndex < detail.episodes.length) {
       urlToUse = detail.episodes[currentEpisodeIndex];
     }
     const tokenParam = proxyToken ? `&token=${encodeURIComponent(proxyToken)}` : '';
-    const playbackUrl = externalPlayerAdBlock
-      ? `${window.location.origin}/api/proxy-m3u8?url=${encodeURIComponent(urlToUse)}&source=${encodeURIComponent(currentSource)}${tokenParam}`
-      : urlToUse;
-    const link = document.createElement('a');
-    link.href = toHref(playbackUrl);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    const playbackUrl =
+      externalPlayerAdBlock && shouldUseM3u8AdBlockProxy(urlToUse)
+        ? `${window.location.origin}/api/proxy-m3u8?url=${encodeURIComponent(urlToUse)}&source=${encodeURIComponent(currentSource)}${tokenParam}`
+        : urlToUse;
+    const result = launchExternalPlayer(playerId, playbackUrl, {
+      title: videoTitle || detail?.title || '视频播放',
+    });
     setToast({
-      message: `已交给${appName}。需要本机已安装该软件，否则页面不会再有变化。`,
-      type: 'success',
+      message: result.description
+        ? `${result.title}\n${result.description}`
+        : result.title,
+      type: result.status,
       onClose: () => setToast(null),
     });
   };
@@ -9552,62 +9559,84 @@ function PlayPageClient() {
                 const progressRatio = duration > 0 ? currentTime / duration : 0;
                 const progressX = progressRatio * width;
 
-                // 绘制未播放部分的曲线
-                ctx.beginPath();
-                ctx.moveTo(0, height);
-
-                heatmapData.forEach((value: number, index: number) => {
-                  const x = (index / heatmapData.length) * width;
-                  const y = height - (value * height);
-
-                  if (index === 0) {
-                    ctx.lineTo(x, y);
-                  } else {
-                    // 使用二次贝塞尔曲线使线条平滑
-                    const prevX = ((index - 1) / heatmapData.length) * width;
-                    const prevY = height - (heatmapData[index - 1] * height);
-                    const cpX = (prevX + x) / 2;
-                    const cpY = (prevY + y) / 2;
-                    ctx.quadraticCurveTo(prevX, prevY, cpX, cpY);
-                    ctx.lineTo(x, y);
+                // 构建平滑弹幕高能曲线路径（复用路径避免重复循环）
+                const buildHeatmapPath = (closeToBottom: boolean) => {
+                  ctx.beginPath();
+                  if (closeToBottom) {
+                    ctx.moveTo(0, height);
                   }
-                });
-
-                ctx.lineTo(width, height);
-                ctx.closePath();
-                ctx.fillStyle = "var(--ptv-media-bg-alpha-30)";
-                ctx.fill();
-
-                // 绘制已播放部分的曲线（深色）
-                if (progressRatio > 0) {
-                  ctx.save();
-                  ctx.beginPath();
-                  ctx.rect(0, 0, progressX, height);
-                  ctx.clip();
-
-                  ctx.beginPath();
-                  ctx.moveTo(0, height);
-
                   heatmapData.forEach((value: number, index: number) => {
                     const x = (index / heatmapData.length) * width;
-                    const y = height - (value * height);
+                    const y = Math.max(2, height - value * (height - 4));
 
                     if (index === 0) {
-                      ctx.lineTo(x, y);
+                      if (closeToBottom) {
+                        ctx.lineTo(x, y);
+                      } else {
+                        ctx.moveTo(x, y);
+                      }
                     } else {
                       const prevX = ((index - 1) / heatmapData.length) * width;
-                      const prevY = height - (heatmapData[index - 1] * height);
+                      const prevY = Math.max(
+                        2,
+                        height - heatmapData[index - 1] * (height - 4)
+                      );
                       const cpX = (prevX + x) / 2;
                       const cpY = (prevY + y) / 2;
                       ctx.quadraticCurveTo(prevX, prevY, cpX, cpY);
                       ctx.lineTo(x, y);
                     }
                   });
+                  if (closeToBottom) {
+                    ctx.lineTo(width, height);
+                    ctx.closePath();
+                  }
+                };
 
-                  ctx.lineTo(width, height);
-                  ctx.closePath();
-                  ctx.fillStyle = "var(--ptv-media-bg-alpha-60)";
+                // 解析主题强调色 RGB（Canvas 2D 不支持 CSS var()，需转为具体颜色值）
+                const actionRgbRaw = readThemeColor('--apex-action-rgb');
+                const actionChannels = actionRgbRaw.match(/\d+/g);
+                const actionRgb =
+                  actionChannels && actionChannels.length >= 3
+                    ? `${actionChannels[0]}, ${actionChannels[1]}, ${actionChannels[2]}`
+                    : '0, 113, 227';
+
+                // 1. 未播放部分：通透乳白渐变填充 + 细山脊描边（不遮挡视频画面）
+                const unplayedFill = ctx.createLinearGradient(0, 0, 0, height);
+                unplayedFill.addColorStop(0, 'rgba(255, 255, 255, 0.30)');
+                unplayedFill.addColorStop(1, 'rgba(255, 255, 255, 0.04)');
+
+                buildHeatmapPath(true);
+                ctx.fillStyle = unplayedFill;
+                ctx.fill();
+
+                buildHeatmapPath(false);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.lineWidth = 1.25;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+
+                // 2. 已播放部分：随主题强调色高亮渐变 + 清晰山脊高光
+                if (progressRatio > 0) {
+                  ctx.save();
+                  ctx.beginPath();
+                  ctx.rect(0, 0, progressX, height);
+                  ctx.clip();
+                  ctx.clearRect(0, 0, progressX, height);
+
+                  const playedFill = ctx.createLinearGradient(0, 0, 0, height);
+                  playedFill.addColorStop(0, `rgba(${actionRgb}, 0.56)`);
+                  playedFill.addColorStop(1, `rgba(${actionRgb}, 0.10)`);
+
+                  buildHeatmapPath(true);
+                  ctx.fillStyle = playedFill;
                   ctx.fill();
+
+                  buildHeatmapPath(false);
+                  ctx.strokeStyle = `rgba(${actionRgb}, 0.88)`;
+                  ctx.lineWidth = 1.5;
+                  ctx.lineJoin = 'round';
+                  ctx.stroke();
 
                   ctx.restore();
                 }
@@ -11241,9 +11270,10 @@ function PlayPageClient() {
                             }
                             // 使用代理 URL（与外部播放器逻辑一致）
                             const tokenParam = proxyToken ? `&token=${encodeURIComponent(proxyToken)}` : '';
-                            const proxyUrl = externalPlayerAdBlock
-                              ? `${window.location.origin}/api/proxy-m3u8?url=${encodeURIComponent(urlToUse)}&source=${encodeURIComponent(currentSource)}${tokenParam}`
-                              : urlToUse;
+                            const proxyUrl =
+                              externalPlayerAdBlock && shouldUseM3u8AdBlockProxy(urlToUse)
+                                ? `${window.location.origin}/api/proxy-m3u8?url=${encodeURIComponent(urlToUse)}&source=${encodeURIComponent(currentSource)}${tokenParam}`
+                                : urlToUse;
 
                             // 如果链接是相对路径，补充完整的 base URL
                             let finalUrl = proxyUrl;
@@ -11529,158 +11559,32 @@ function PlayPageClient() {
                       <div data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'} className={`ptv-tool-row ptv-tool-external ${showMoreMobileTools ? '' : 'hidden md:flex'}`}>
                         <span className='ptv-tool-label'>用其他软件打开</span>
 
-                        {/* PotPlayer */}
-                        <ApexButton
-                          tone='surface'
-                          size='sm'
-                          pull={false}
-                          touchExpand
-                          onClick={(e) => {
-                            e.preventDefault();
-                            launchExternal((url) => `potplayer://${url}`, 'PotPlayer');
-                          }}
-                          className='!px-2 lg:!px-2.5'
-                          icon={
-                            <img
-                              src='/players/potplayer.png'
-                              alt=''
-                              className='w-4 h-4 flex-shrink-0'
-                            />
-                          }
-                          iconPosition='start'
-                          title='PotPlayer'
-                          aria-label='使用 PotPlayer 打开'
-                        >
-                          <span className='hidden lg:inline whitespace-nowrap'>PotPlayer</span>
-                        </ApexButton>
-
-                        {/* VLC */}
-                        <ApexButton
-                          tone='surface'
-                          size='sm'
-                          pull={false}
-                          touchExpand
-                          onClick={(e) => {
-                            e.preventDefault();
-                            launchExternal((url) => `vlc://${url}`, 'VLC');
-                          }}
-                          className='!px-2 lg:!px-2.5'
-                          icon={
-                            <img
-                              src='/players/vlc.png'
-                              alt=''
-                              className='w-4 h-4 flex-shrink-0'
-                            />
-                          }
-                          iconPosition='start'
-                          title='VLC'
-                          aria-label='使用 VLC 打开'
-                        >
-                          <span className='hidden lg:inline whitespace-nowrap'>VLC</span>
-                        </ApexButton>
-
-                        {/* MPV */}
-                        <ApexButton
-                          tone='surface'
-                          size='sm'
-                          pull={false}
-                          touchExpand
-                          onClick={(e) => {
-                            e.preventDefault();
-                            launchExternal((url) => `mpv://${url}`, 'MPV');
-                          }}
-                          className='!px-2 lg:!px-2.5'
-                          icon={
-                            <img
-                              src='/players/mpv.png'
-                              alt=''
-                              className='w-4 h-4 flex-shrink-0'
-                            />
-                          }
-                          iconPosition='start'
-                          title='MPV'
-                          aria-label='使用 MPV 打开'
-                        >
-                          <span className='hidden lg:inline whitespace-nowrap'>MPV</span>
-                        </ApexButton>
-
-                        {/* MX Player */}
-                        <ApexButton
-                          tone='surface'
-                          size='sm'
-                          pull={false}
-                          touchExpand
-                          onClick={(e) => {
-                            e.preventDefault();
-                            launchExternal(
-                              (url) => `intent://${url}#Intent;package=com.mxtech.videoplayer.ad;S.title=${encodeURIComponent(videoTitle)};end`,
-                              'MX Player'
-                            );
-                          }}
-                          className='!px-2 lg:!px-2.5'
-                          icon={
-                            <img
-                              src='/players/mxplayer.png'
-                              alt=''
-                              className='w-4 h-4 flex-shrink-0'
-                            />
-                          }
-                          iconPosition='start'
-                          title='MX Player'
-                          aria-label='使用 MX Player 打开'
-                        >
-                          <span className='hidden lg:inline whitespace-nowrap'>MX Player</span>
-                        </ApexButton>
-
-                        {/* nPlayer */}
-                        <ApexButton
-                          tone='surface'
-                          size='sm'
-                          pull={false}
-                          touchExpand
-                          onClick={(e) => {
-                            e.preventDefault();
-                            launchExternal((url) => `nplayer-${url}`, 'nPlayer');
-                          }}
-                          className='!px-2 lg:!px-2.5'
-                          icon={
-                            <img
-                              src='/players/nplayer.png'
-                              alt=''
-                              className='w-4 h-4 flex-shrink-0'
-                            />
-                          }
-                          iconPosition='start'
-                          title='nPlayer'
-                          aria-label='使用 nPlayer 打开'
-                        >
-                          <span className='hidden lg:inline whitespace-nowrap'>nPlayer</span>
-                        </ApexButton>
-
-                        {/* IINA */}
-                        <ApexButton
-                          tone='surface'
-                          size='sm'
-                          pull={false}
-                          touchExpand
-                          onClick={(e) => {
-                            e.preventDefault();
-                            launchExternal((url) => `iina://weblink?url=${encodeURIComponent(url)}`, 'IINA');
-                          }}
-                          className='!px-2 lg:!px-2.5'
-                          icon={
-                            <img
-                              src='/players/iina.png'
-                              alt=''
-                              className='w-4 h-4 flex-shrink-0'
-                            />
-                          }
-                          iconPosition='start'
-                          title='IINA'
-                          aria-label='使用 IINA 打开'
-                        >
-                          <span className='hidden lg:inline whitespace-nowrap'>IINA</span>
-                        </ApexButton>
+                        {EXTERNAL_PLAYERS.map((player) => (
+                          <ApexButton
+                            key={player.id}
+                            tone='surface'
+                            size='sm'
+                            pull={false}
+                            touchExpand
+                            onClick={(e) => {
+                              e.preventDefault();
+                              launchExternal(player.id);
+                            }}
+                            className='!px-2 lg:!px-2.5'
+                            icon={
+                              <img
+                                src={player.icon}
+                                alt=''
+                                className='w-4 h-4 flex-shrink-0'
+                              />
+                            }
+                            iconPosition='start'
+                            title={`使用 ${player.name} 打开（${player.platformHint}）`}
+                            aria-label={`使用 ${player.name} 打开`}
+                          >
+                            <span className='hidden lg:inline whitespace-nowrap'>{player.name}</span>
+                          </ApexButton>
+                        ))}
 
                         <span className='f1-tool-inline-divider hidden md:inline-block' aria-hidden='true' />
 

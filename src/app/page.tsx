@@ -625,7 +625,10 @@ function HomeClient() {
                 </ApexButton>
               }
               filters={
-                <div ref={bangumiTabsRef} className='max-w-full overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3'>
+                <div
+                  ref={bangumiTabsRef}
+                  className='max-w-[calc(100%+1.5rem)] overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3 md:max-w-full md:overflow-visible md:p-0 md:m-0'
+                >
                   <GlassTabs
                     size='sm'
                     aria-label='新番放送星期切换'
@@ -951,7 +954,7 @@ function HomeClient() {
                 }
                 filters={
                   availableRankings.length > 1 ? (
-                    <div className='max-w-full overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3'>
+                    <div className='max-w-[calc(100%+1.5rem)] overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3 md:max-w-full md:overflow-visible md:p-0 md:m-0'>
                       <GlassTabs<HomeRankingTab>
                         size='sm'
                         aria-label='榜单分类切换'
@@ -1017,8 +1020,8 @@ function HomeClient() {
             <section className='f1-home-section f1-ai-curator-banner ptv-content-in' aria-label='AI 观影领航员'>
               <div className='f1-ai-curator-copy'>
                 <span className='f1-section-kicker'>AI NAVIGATOR</span>
-                <h3>不知道今晚看什么？让「观影领航员」为你定制片单</h3>
-                <p>结合你的观影口味、可用时间与实时口碑精准选片，默认防剧透，支持多端云同步历史记录。</p>
+                <h3>片荒不知道看什么？让 AI 问片为你精选片单</h3>
+                <p>告诉我你的心情、片长或偏好，即时匹配高分好片，默认防剧透并跨端同步记录。</p>
               </div>
               <div className='f1-ai-curator-actions'>
                 <ApexButton

@@ -366,7 +366,7 @@ const GlassCapsuleSwitch: React.FC<CapsuleSwitchProps> = ({
   return (
     <div
       ref={scrollContainerRef}
-      className='inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3'
+      className='inline-flex items-center min-w-0 max-w-[calc(100%+1.5rem)] overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3'
       style={{
         scrollbarWidth: 'none',
         msOverflowStyle: 'none',

@@ -1234,7 +1234,8 @@ html.dark .f1-home-hero .f1-hero-scrim {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-width: 64ch;
+  min-width: 0;
+  max-width: min(100%, 76ch);
 }
 
 .f1-ai-curator-copy h3 {

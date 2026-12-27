@@ -427,7 +427,7 @@ export default function SearchDiscovery({
             </div>
             {availableCategories.length > 1 ? (
               <div
-                className='inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3'
+                className='inline-flex items-center min-w-0 max-w-[calc(100%+1.5rem)] overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3 md:max-w-full md:overflow-visible md:p-0 md:m-0'
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
               >
                 <GlassTabs<DiscoveryTab>

@@ -23,6 +23,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useWebLiveSync } from '@/hooks/useWebLiveSync';
 import { useYouTubeLiveRefresh } from '@/hooks/useYouTubeLiveRefresh';
 import { useWebLiveRecovery } from '@/hooks/useWebLiveRecovery';
+import {
+  EXTERNAL_PLAYERS,
+  type ExternalPlayerId,
+  launchExternalPlayer,
+} from '@/lib/external-player';
 import { motionDuration } from '@/lib/motion';
 import { getWebLiveRoomUrl, isManagedWebLivePlatform, webLiveSourceLabel, type WebLivePlayback, type WebLiveRoomInfo, type WebLiveSource, type WebLiveVariant, webLivePlatformName } from '@/lib/web-live';
 import { chooseVariant, formatName, qualityName, qualityOptions, resolveVariant, variantFormat, type WebLivePreference } from '@/lib/web-live-variants';
@@ -38,6 +43,7 @@ import WebLivePlayer, { type WebLivePlayerState } from '@/components/WebLivePlay
 import WebLivePlatformIcon from '@/components/WebLivePlatformIcon';
 import TwitchLivePlayer from '@/components/TwitchLivePlayer';
 import OfficialLiveFrame from '@/components/OfficialLiveFrame';
+import { toast as glassToast } from '@/components/liquid-glass/glass-toast';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 
@@ -738,14 +744,14 @@ export default function WebLivePage() {
                     <WebLiveRoomDetails source={currentSource} info={streamInfo} loading={isVideoLoading} error={!!errorMessage} playerState={managedStream ? playerState : undefined} />
                   )}
 
-                  {/* 外部播放器栏 - 与电视直播保持一致 */}
+                  {/* 外部播放器栏 - 直接平铺展示全部外部播放器 */}
                   {currentSource && playback?.kind === 'stream' && originalVideoUrl && !webLiveSync.isInRoom && (
                     <div className='f1-ext-player-bar'>
                       <span className='text-[11px] font-medium tracking-wide text-apex-muted flex-shrink-0'>
                         外部播放
                       </span>
                       <div className='f1-ext-player-actions'>
-                        {/* 网页打开（主操作） */}
+                        {/* 网页打开（原平台直播间） */}
                         <ApexButton
                           tone='surface'
                           size='sm'
@@ -756,7 +762,7 @@ export default function WebLivePage() {
                             e.preventDefault();
                             const roomUrl = getRoomUrl(currentSource);
                             if (roomUrl) {
-                              window.open(roomUrl, '_blank');
+                              window.open(roomUrl, '_blank', 'noopener,noreferrer');
                             }
                           }}
                           title='在原平台网页打开'
@@ -764,129 +770,46 @@ export default function WebLivePage() {
                           网页打开
                         </ApexButton>
 
-                        <details className='ptv-player-more f1-ext-player-menu'>
-                          <summary className='f1-ext-player-summary'>
-                            <span>更多播放器</span>
-                            <ChevronDown className='f1-ext-player-chevron h-3.5 w-3.5' aria-hidden='true' />
-                          </summary>
-                          <div className='ptv-player-more-options'>
-                            {/* PotPlayer */}
-                            <ApexButton
-                              tone='surface'
-                              size='sm'
-                              pull={false}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                if (originalVideoUrl) {
-                                  window.open(`potplayer://${originalVideoUrl}`, '_blank');
-                                }
-                              }}
-                              icon={<img src='/players/potplayer.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
-                              iconPosition='start'
-                              title='PotPlayer'
-                            >
-                              PotPlayer
-                            </ApexButton>
+                        <span className='f1-ext-player-divider hidden sm:inline-block' aria-hidden='true' />
 
-                            {/* VLC */}
-                            <ApexButton
-                              tone='surface'
-                              size='sm'
-                              pull={false}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                if (originalVideoUrl) {
-                                  window.open(`vlc://${originalVideoUrl}`, '_blank');
-                                }
-                              }}
-                              icon={<img src='/players/vlc.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
-                              iconPosition='start'
-                              title='VLC'
-                            >
-                              VLC
-                            </ApexButton>
-
-                            {/* MPV */}
-                            <ApexButton
-                              tone='surface'
-                              size='sm'
-                              pull={false}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                if (originalVideoUrl) {
-                                  window.open(`mpv://${originalVideoUrl}`, '_blank');
-                                }
-                              }}
-                              icon={<img src='/players/mpv.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
-                              iconPosition='start'
-                              title='MPV'
-                            >
-                              MPV
-                            </ApexButton>
-
-                            {/* MX Player */}
-                            <ApexButton
-                              tone='surface'
-                              size='sm'
-                              pull={false}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                if (originalVideoUrl) {
-                                  window.open(
-                                    `intent://${originalVideoUrl}#Intent;package=com.mxtech.videoplayer.ad;S.title=${encodeURIComponent(
-                                      currentSource?.name || '直播'
-                                    )};end`,
-                                    '_blank'
-                                  );
-                                }
-                              }}
-                              icon={<img src='/players/mxplayer.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
-                              iconPosition='start'
-                              title='MX Player'
-                            >
-                              MX Player
-                            </ApexButton>
-
-                            {/* nPlayer */}
-                            <ApexButton
-                              tone='surface'
-                              size='sm'
-                              pull={false}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                if (originalVideoUrl) {
-                                  window.open(`nplayer-${originalVideoUrl}`, '_blank');
-                                }
-                              }}
-                              icon={<img src='/players/nplayer.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
-                              iconPosition='start'
-                              title='nPlayer'
-                            >
-                              nPlayer
-                            </ApexButton>
-
-                            {/* IINA */}
-                            <ApexButton
-                              tone='surface'
-                              size='sm'
-                              pull={false}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                if (originalVideoUrl) {
-                                  window.open(
-                                    `iina://weblink?url=${encodeURIComponent(originalVideoUrl)}`,
-                                    '_blank'
-                                  );
-                                }
-                              }}
-                              icon={<img src='/players/iina.png' alt='' className='h-3.5 w-3.5 flex-shrink-0' />}
-                              iconPosition='start'
-                              title='IINA'
-                            >
-                              IINA
-                            </ApexButton>
-                          </div>
-                        </details>
+                        {EXTERNAL_PLAYERS.map((player) => (
+                          <ApexButton
+                            key={player.id}
+                            tone='surface'
+                            size='sm'
+                            pull={false}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              const result = launchExternalPlayer(
+                                player.id as ExternalPlayerId,
+                                originalVideoUrl,
+                                { title: streamInfo?.title || currentSource?.name || '网络直播' }
+                              );
+                              const notify =
+                                result.status === 'error'
+                                  ? glassToast.error
+                                  : result.status === 'info'
+                                    ? glassToast.info
+                                    : glassToast.success;
+                              notify(result.title, {
+                                description: result.description,
+                                duration: 3200,
+                              });
+                            }}
+                            icon={
+                              <img
+                                src={player.icon}
+                                alt=''
+                                className='h-3.5 w-3.5 flex-shrink-0'
+                              />
+                            }
+                            iconPosition='start'
+                            title={`使用 ${player.name} 打开（${player.platformHint}）`}
+                            aria-label={`使用 ${player.name} 打开`}
+                          >
+                            <span className='whitespace-nowrap'>{player.name}</span>
+                          </ApexButton>
+                        ))}
                       </div>
                     </div>
                   )}
