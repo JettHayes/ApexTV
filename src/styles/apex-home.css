@@ -899,7 +899,7 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
 }
 
 /* ==========================================================================
-   3. WIDESCREEN 16:9 CONTINUE WATCHING (decoupled from .f1-home-content so /under keeps identical fidelity)
+   3. WIDESCREEN 16:9 CONTINUE WATCHING (Pure Frame + Frosted Info Base)
    ========================================================================== */
 .f1-continue {
   margin-top: 0;
@@ -911,17 +911,177 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
 
 .f1-continue .f1-continue-item {
   flex: none;
-  width: clamp(240px, calc((min(100vw, 1920px) - 2 * var(--ptv-gutter) - 54px) / 4), 420px);
-  min-width: clamp(240px, calc((min(100vw, 1920px) - 2 * var(--ptv-gutter) - 54px) / 4), 420px);
+  width: clamp(248px, calc((min(100vw, 1920px) - 2 * var(--ptv-gutter) - 64px) / 4.5), 328px);
+  min-width: clamp(248px, calc((min(100vw, 1920px) - 2 * var(--ptv-gutter) - 64px) / 4.5), 328px);
 }
 
-.f1-continue .f1-poster-art {
+.f1-continue .ptv-video-card.f1-poster-card {
+  border-radius: 16px;
+  background-color: var(--glass-surface-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-l2);
+  transition:
+    transform 220ms var(--f1-ease-enter),
+    border-color 180ms var(--f1-ease-standard),
+    box-shadow 220ms var(--f1-ease-enter);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-continue .ptv-video-card.f1-poster-card {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
+}
+
+.f1-continue .ptv-video-card .f1-poster-art {
   aspect-ratio: 16 / 9;
-  border-radius: 14px;
+  border-radius: 15px 15px 0 0;
+  overflow: hidden;
+  background: var(--ptv-media-bg);
 }
 
-.f1-continue .ptv-video-card {
-  border-radius: 14px;
+.f1-cw-play-pill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--palette-white-rgb) / 0.36);
+  background: rgb(var(--apex-media-bg-rgb) / 0.56);
+  color: var(--ptv-media-text);
+  box-shadow: 0 10px 24px -6px rgb(var(--palette-black-rgb) / 0.65);
+  transform: translate(-50%, -50%) scale(0.88);
+  opacity: 0;
+  transition:
+    opacity 180ms var(--f1-ease-enter),
+    transform 200ms var(--f1-ease-enter),
+    background-color 160ms var(--f1-ease-standard);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-cw-play-pill {
+    backdrop-filter: blur(12px) saturate(160%);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+  }
+}
+
+.f1-cw-time-chip {
+  position: absolute;
+  right: 8px;
+  bottom: 9px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgb(var(--palette-white-rgb) / 0.18);
+  background: rgb(var(--apex-media-bg-rgb) / 0.72);
+  color: rgb(var(--palette-white-rgb) / 0.94);
+  font-family: var(--f1-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.f1-cw-time-chip--live {
+  background: rgb(var(--apex-error-rgb) / 0.88);
+  border-color: rgb(var(--palette-white-rgb) / 0.25);
+}
+
+.f1-cw-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  height: 3px;
+  background: rgb(var(--palette-white-rgb) / 0.22);
+}
+
+.f1-cw-progress-fill {
+  height: 100%;
+  border-radius: 0 999px 999px 0;
+  background: var(--ptv-action);
+  box-shadow: 0 0 10px rgb(var(--apex-action-rgb) / 0.7);
+  transition: width 300ms var(--f1-ease-enter);
+}
+
+.f1-cw-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px 11px;
+  min-width: 0;
+}
+
+.f1-cw-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ptv-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.f1-cw-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.f1-cw-sub {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ptv-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.f1-cw-source {
+  flex: 0 1 auto;
+  max-width: 46%;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--glass-border);
+  background: rgb(var(--apex-soft-rgb) / 0.7);
+  color: var(--ptv-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.f1-cw-source--accent {
+  border-color: rgb(var(--apex-accent-rgb) / 0.3);
+  color: var(--ptv-accent);
+}
+
+.f1-cw-source--info {
+  border-color: rgb(var(--apex-info-rgb) / 0.35);
+}
+
+.f1-cw-source--amber {
+  border-color: rgb(245 158 11 / 0.38);
+}
+
+.f1-cw-source--live {
+  border-color: rgb(var(--apex-error-rgb) / 0.38);
+  color: var(--ptv-danger-fill);
 }
 
 .f1-continue .ptv-video-card-title {
@@ -932,14 +1092,14 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
 
 .f1-continue .ptv-video-card-menu {
   inset: 8px 8px auto auto;
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  min-height: 34px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
   padding: 0;
-  border: 1px solid rgb(var(--palette-white-rgb) / 0.18);
+  border: 1px solid rgb(var(--palette-white-rgb) / 0.22);
   border-radius: 50%;
-  background: rgb(var(--apex-media-bg-rgb) / 0.84);
+  background: rgb(var(--apex-media-bg-rgb) / 0.72);
   color: var(--ptv-media-text);
   box-shadow: none;
   transition: opacity 160ms ease, background-color 160ms ease;
@@ -1183,35 +1343,50 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
 }
 
 /* ==========================================================================
-   5. TOP 10 CUTOUT-NUMERAL RANKING ROW
+   5. TOP 10 COMPACT RANKING RAIL (6–7 Columns + Gold / Silver / Bronze Numerals)
    ========================================================================== */
+.f1-home-content .f1-top10-section .apex-paged-rail > .apex-rail-track {
+  --rail-columns: 6;
+  --rail-gap: 14px;
+}
+
+@media (min-width: 1536px) {
+  .f1-home-content .f1-top10-section .apex-paged-rail > .apex-rail-track {
+    --rail-columns: 7;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .f1-home-content .f1-top10-section .apex-paged-rail > .apex-rail-track {
+    --rail-columns: 4;
+  }
+}
+
 .f1-rank-card {
   position: relative;
   flex: 0 0 auto;
   display: flex;
   align-items: flex-end;
-  padding-left: 52px;
-  width: clamp(216px, 16vw, 256px);
-  min-width: clamp(216px, 16vw, 256px);
+  padding-left: 36px;
 }
 
 .f1-rank-card:has(.f1-rank-num[data-rank='10']) {
-  padding-left: 60px;
+  padding-left: 44px;
 }
 
 .f1-rank-num {
   position: absolute;
-  left: 4px;
-  bottom: 20px;
+  left: 2px;
+  bottom: 14px;
   z-index: 1;
   font-family: var(--f1-display);
   font-style: normal;
-  font-size: clamp(74px, 6.2vw, 96px);
+  font-size: clamp(58px, 4.4vw, 76px);
   font-weight: 900;
   line-height: 0.82;
   letter-spacing: -0.07em;
   color: rgb(var(--apex-text-rgb) / 0.08);
-  -webkit-text-stroke: 2px rgb(var(--apex-text-rgb) / 0.34);
+  -webkit-text-stroke: 1.75px rgb(var(--apex-text-rgb) / 0.32);
   user-select: none;
   pointer-events: none;
   transition:
@@ -1219,9 +1394,37 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
     -webkit-text-stroke-color 200ms var(--f1-ease-standard);
 }
 
+/* Top 1 / 2 / 3 专属金、银、铜微光泽渐变大数字 */
+.f1-rank-num[data-rank='1'] {
+  background: linear-gradient(180deg, #ffe08a 0%, #f5b935 55%, #b8790f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(217 154 26 / 0.72);
+  filter: drop-shadow(0 8px 18px rgb(245 185 53 / 0.32));
+}
+
+.f1-rank-num[data-rank='2'] {
+  background: linear-gradient(180deg, #f3f6fa 0%, #b9c5d4 58%, #6d7c8f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(138 152 170 / 0.65);
+  filter: drop-shadow(0 8px 16px rgb(148 163 184 / 0.28));
+}
+
+.f1-rank-num[data-rank='3'] {
+  background: linear-gradient(180deg, #f7c59f 0%, #d4834c 58%, #8f4d22 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(194 114 60 / 0.66);
+  filter: drop-shadow(0 8px 16px rgb(212 131 76 / 0.28));
+}
+
 .f1-rank-num[data-rank='10'] {
-  left: 0;
-  font-size: clamp(64px, 5.2vw, 80px);
+  left: -2px;
+  font-size: clamp(50px, 3.8vw, 64px);
   letter-spacing: -0.09em;
 }
 
@@ -1232,14 +1435,402 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
   min-width: 0;
 }
 
+.f1-top10-section .f1-poster-art {
+  border: 1px solid rgb(var(--apex-line-rgb) / 0.45);
+  box-shadow: 0 12px 26px -14px rgb(var(--palette-black-rgb) / 0.34);
+  transition:
+    transform 240ms var(--f1-ease-enter),
+    border-color 180ms var(--f1-ease-standard),
+    box-shadow 240ms var(--f1-ease-enter);
+}
+
 /* ==========================================================================
-   6. BANGUMI WEEKDAY INDICATOR & MULTI-CHANNEL POSTER RAILS
+   6. BANGUMI GLASS SCHEDULE GRID & UPCOMING CINEMA TIMELINE TICKETS
    ========================================================================== */
 .f1-weekday-dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: var(--ptv-action);
+}
+
+.f1-bangumi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1199px) {
+  .f1-bangumi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 767px) {
+  .f1-bangumi-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+.f1-bangumi-card {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 10px 14px 10px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  background-color: var(--glass-surface-bg);
+  box-shadow: var(--glass-shadow-l2);
+  text-decoration: none;
+  transition:
+    transform 200ms var(--f1-ease-enter),
+    border-color 180ms var(--f1-ease-standard),
+    background-color 180ms var(--f1-ease-standard),
+    box-shadow 200ms var(--f1-ease-enter);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-bangumi-card {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
+}
+
+.f1-bangumi-cover {
+  width: 66px;
+  height: 94px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ptv-soft);
+  box-shadow: 0 8px 18px -10px rgb(var(--palette-black-rgb) / 0.45);
+  flex-shrink: 0;
+}
+
+.f1-bangumi-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 280ms var(--f1-ease-enter);
+}
+
+.f1-bangumi-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  align-self: stretch;
+  justify-content: center;
+}
+
+.f1-bangumi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.f1-bangumi-air {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(var(--apex-accent-rgb) / 0.1);
+  color: var(--ptv-accent);
+  font-family: var(--f1-mono);
+  font-size: 10.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.f1-bangumi-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgb(245 158 11 / 0.14);
+  color: #d97706;
+  font-family: var(--f1-mono);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+html.dark .f1-bangumi-score {
+  color: #fbbf24;
+  background: rgb(251 191 36 / 0.16);
+}
+
+.f1-bangumi-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--ptv-text);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.f1-bangumi-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.f1-bangumi-orig {
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--ptv-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.f1-bangumi-arrow {
+  flex-shrink: 0;
+  color: var(--ptv-muted);
+  opacity: 0.55;
+  transform: translateX(0);
+  transition:
+    opacity 180ms var(--f1-ease-standard),
+    transform 200ms var(--f1-ease-enter),
+    color 180ms var(--f1-ease-standard);
+}
+
+/* 即将上映：顶部发光电影档期时间轴 + 4 列宽幅剧照票根卡 */
+.f1-home-content .f1-upcoming-section .apex-paged-rail > .apex-rail-track {
+  --rail-columns: 4;
+  --rail-gap: 16px;
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .f1-home-content .f1-upcoming-section .apex-paged-rail > .apex-rail-track {
+    --rail-columns: 3;
+  }
+}
+
+.f1-upcoming-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.f1-upcoming-timeline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 2px 0;
+}
+
+.f1-upcoming-timeline::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--apex-accent-rgb) / 0.35) 0%,
+    rgb(var(--apex-line-rgb) / 0.55) 100%
+  );
+}
+
+.f1-upcoming-node {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ptv-accent);
+  box-shadow: 0 0 0 3px rgb(var(--apex-accent-rgb) / 0.18);
+  flex-shrink: 0;
+  transition:
+    transform 200ms var(--f1-ease-enter),
+    box-shadow 200ms var(--f1-ease-enter);
+}
+
+.f1-upcoming-timeline[data-soon='true'] .f1-upcoming-node {
+  background: var(--ptv-action);
+  box-shadow: 0 0 0 4px rgb(var(--apex-action-rgb) / 0.24), 0 0 12px rgb(var(--apex-action-rgb) / 0.65);
+}
+
+.f1-upcoming-date {
+  font-family: var(--f1-mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ptv-text);
+  white-space: nowrap;
+}
+
+.f1-upcoming-countdown {
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: rgb(var(--apex-soft-rgb) / 0.9);
+  border: 1px solid var(--glass-border);
+  color: var(--ptv-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.f1-upcoming-timeline[data-soon='true'] .f1-upcoming-countdown {
+  background: rgb(var(--apex-action-rgb) / 0.14);
+  border-color: rgb(var(--apex-action-rgb) / 0.32);
+  color: var(--ptv-accent);
+}
+
+.f1-upcoming-ticket {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background-color: var(--glass-surface-bg);
+  box-shadow: var(--glass-shadow-l2);
+  text-decoration: none;
+  transition:
+    transform 220ms var(--f1-ease-enter),
+    border-color 180ms var(--f1-ease-standard),
+    box-shadow 220ms var(--f1-ease-enter);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-upcoming-ticket {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
+}
+
+.f1-upcoming-stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  background: var(--ptv-media-bg);
+}
+
+.f1-upcoming-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  transition: transform 340ms var(--f1-ease-enter);
+}
+
+.f1-upcoming-backdrop--blur {
+  filter: blur(14px) brightness(0.68) saturate(1.2);
+  transform: scale(1.16);
+}
+
+.f1-upcoming-poster-fallback {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  height: 82%;
+  width: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid rgb(var(--palette-white-rgb) / 0.25);
+  box-shadow: 0 10px 24px -6px rgb(var(--palette-black-rgb) / 0.72);
+  z-index: 1;
+}
+
+.f1-upcoming-type {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--palette-white-rgb) / 0.24);
+  background: rgb(var(--apex-media-bg-rgb) / 0.62);
+  color: var(--ptv-media-text);
+  font-size: 10.5px;
+  font-weight: 650;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.f1-upcoming-rate {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--palette-white-rgb) / 0.22);
+  background: rgb(var(--apex-media-bg-rgb) / 0.68);
+  color: #fbbf24;
+  font-family: var(--f1-mono);
+  font-size: 11px;
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* 电影票根虚线分隔 */
+.f1-upcoming-divider {
+  position: relative;
+  height: 1px;
+  margin-inline: 12px;
+  border-top: 1px dashed rgb(var(--apex-line-rgb) / 0.75);
+}
+
+.f1-upcoming-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px 12px;
+}
+
+.f1-upcoming-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 750;
+  line-height: 1.3;
+  color: var(--ptv-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.f1-upcoming-overview {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ptv-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 36px;
+}
+
+.f1-upcoming-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ptv-accent);
 }
 
 .f1-home-rail-section .apex-rail-item {
@@ -1440,9 +2031,63 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
     transform: scale(1.05);
   }
 
+  .f1-continue .ptv-video-card:hover {
+    transform: translateY(-3px);
+    border-color: rgb(var(--apex-accent-rgb) / 0.42);
+    box-shadow: var(--glass-shadow-l1);
+  }
+
+  .f1-continue .ptv-video-card:hover .f1-cw-play-pill {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    background: rgb(var(--apex-action-rgb) / 0.88);
+    border-color: rgb(var(--palette-white-rgb) / 0.5);
+  }
+
   .f1-rank-card:hover .f1-rank-num {
-    transform: translateX(-4px) scale(1.04);
+    transform: translateX(-3px) scale(1.04);
+  }
+
+  .f1-rank-card:hover .f1-rank-num:not([data-rank='1']):not([data-rank='2']):not([data-rank='3']) {
     -webkit-text-stroke-color: var(--ptv-accent);
+  }
+
+  .f1-rank-card:hover .f1-poster-art {
+    transform: translateY(-4px);
+    border-color: rgb(var(--apex-accent-rgb) / 0.45);
+    box-shadow: 0 18px 34px -14px rgb(var(--palette-black-rgb) / 0.44);
+  }
+
+  .f1-bangumi-card:hover {
+    transform: translateY(-2px);
+    border-color: rgb(var(--apex-accent-rgb) / 0.45);
+    background-color: var(--glass-floating-bg);
+    box-shadow: var(--glass-shadow-l1);
+  }
+
+  .f1-bangumi-card:hover .f1-bangumi-cover img {
+    transform: scale(1.06);
+  }
+
+  .f1-bangumi-card:hover .f1-bangumi-arrow {
+    opacity: 1;
+    color: var(--ptv-accent);
+    transform: translateX(3px);
+  }
+
+  .f1-upcoming-slot:hover .f1-upcoming-node {
+    transform: scale(1.28);
+    box-shadow: 0 0 0 5px rgb(var(--apex-action-rgb) / 0.24), 0 0 14px rgb(var(--apex-action-rgb) / 0.72);
+  }
+
+  .f1-upcoming-slot:hover .f1-upcoming-ticket {
+    transform: translateY(-3px);
+    border-color: rgb(var(--apex-accent-rgb) / 0.45);
+    box-shadow: var(--glass-shadow-l1);
+  }
+
+  .f1-upcoming-slot:hover .f1-upcoming-backdrop:not(.f1-upcoming-backdrop--blur) {
+    transform: scale(1.05);
   }
 
   .f1-home-rail-section .ptv-video-card-menu,
@@ -1939,6 +2584,11 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
     width: 158px;
   }
 
+  .f1-home-content .f1-upcoming-section .apex-paged-rail > .apex-rail-track > * {
+    flex: 0 0 282px;
+    width: 282px;
+  }
+
   .f1-rank-card {
     padding-left: 32px;
     width: 158px;
@@ -1967,8 +2617,8 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
   }
 
   .f1-continue .f1-continue-item {
-    width: 224px;
-    min-width: 224px;
+    width: 246px;
+    min-width: 246px;
   }
 
   .f1-ai-curator-banner {

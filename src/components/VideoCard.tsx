@@ -8,6 +8,7 @@ import {
   Link,
   ListPlus,
   MoreHorizontal,
+  Play,
   PlayCircleIcon,
   Radio,
   Sparkles,
@@ -1836,259 +1837,50 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                 );
               })()}
 
-            {/* 横向模式：标题和进度条在海报上 */}
+            {/* 横向模式（继续观看）：纯净 16:9 剧照 + 悬停播放圆钮 + 右下角微时长胶囊 + 底边细进度条 */}
             {orientation === 'horizontal' && (
               <>
-                {/* 顶部轻遮罩 - 保持画幅通透同时确保标题可读 */}
-                <div
-                  className='ptv-poster-heading absolute top-0 left-0 right-0 rounded-t-xl bg-gradient-to-b from-black/70 via-black/25 to-transparent pt-2.5 pb-6 px-2.5'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
-                >
-                  {/* 标题 */}
-                  <div
-                    className='mb-1'
-                    style={
-                      {
-                        WebkitUserSelect: 'none',
-                        userSelect: 'none',
-                        WebkitTouchCallout: 'none',
-                      } as React.CSSProperties
-                    }
-                  >
-                    <span
-                      className='block text-sm font-bold truncate text-white'
-                      style={
-                        {
-                          WebkitUserSelect: 'none',
-                          userSelect: 'none',
-                          WebkitTouchCallout: 'none',
-                        } as React.CSSProperties
-                      }
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        return false;
-                      }}
-                      title={actualTitle}
-                    >
-                      {actualTitle}
+                <div className='f1-cw-play-pill pointer-events-none' aria-hidden='true'>
+                  <Play size={16} className='fill-current translate-x-[1px]' />
+                </div>
+
+                {/* 右下角轻时长 / 直播状态胶囊 */}
+                {origin === 'live' ? (
+                  <span className='f1-cw-time-chip f1-cw-time-chip--live pointer-events-none'>
+                    <Radio size={10} aria-hidden='true' />
+                    <span>直播</span>
+                  </span>
+                ) : (
+                  from === 'playrecord' &&
+                  playTime !== undefined &&
+                  totalTime !== undefined && (
+                    <span className='f1-cw-time-chip pointer-events-none'>
+                      {(() => {
+                        const formatClock = (seconds: number) => {
+                          const s = Math.max(0, Math.floor(seconds));
+                          const hrs = Math.floor(s / 3600);
+                          const mins = Math.floor((s % 3600) / 60);
+                          const secs = s % 60;
+                          if (hrs > 0) {
+                            return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                          }
+                          return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                        };
+                        return formatClock(playTime);
+                      })()}
                     </span>
+                  )
+                )}
+
+                {/* 紧贴剧照底边的 3px 主题色发光进度条 */}
+                {config.showProgress && progress !== undefined && origin !== 'live' && (
+                  <div className='f1-cw-progress-track pointer-events-none' aria-hidden='true'>
+                    <div
+                      className='f1-cw-progress-fill'
+                      style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+                    />
                   </div>
-
-                  {/* 集数信息 - 只有超过1集时才显示 */}
-                  {currentEpisode && actualEpisodes && actualEpisodes > 1 && (
-                    <div
-                      className='text-xs text-white/90'
-                      style={
-                        {
-                          WebkitUserSelect: 'none',
-                          userSelect: 'none',
-                          WebkitTouchCallout: 'none',
-                        } as React.CSSProperties
-                      }
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        return false;
-                      }}
-                    >
-                      第{currentEpisode}集 · 共{actualEpisodes}集
-                    </div>
-                  )}
-
-                  {/* 直链地址 */}
-                  {isDirectPlaySource && directLinkUrl && (
-                    <div
-                      className='text-[10px] text-white/75 truncate'
-                      style={
-                        {
-                          WebkitUserSelect: 'none',
-                          userSelect: 'none',
-                          WebkitTouchCallout: 'none',
-                        } as React.CSSProperties
-                      }
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        return false;
-                      }}
-                      title={directLinkUrl}
-                    >
-                      {directLinkUrl}
-                    </div>
-                  )}
-                </div>
-
-                {/* 底部进度条渐变遮罩 */}
-                <div
-                  className='absolute bottom-0 left-0 right-0 rounded-b-xl bg-gradient-to-t from-black/85 via-black/45 to-transparent pt-7 pb-2.5 px-2.5'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
-                >
-                  {/* 进度条 */}
-                  {config.showProgress &&
-                    progress !== undefined &&
-                    origin !== 'live' && (
-                      <div
-                        style={
-                          {
-                            WebkitUserSelect: 'none',
-                            userSelect: 'none',
-                            WebkitTouchCallout: 'none',
-                          } as React.CSSProperties
-                        }
-                      >
-                        {/* 来源和时长显示 - 在进度条上方 */}
-                        <div className='flex items-center justify-between mb-1'>
-                          {/* 时长显示 - 左侧 */}
-                          {from === 'playrecord' &&
-                            playTime !== undefined &&
-                            totalTime !== undefined && (
-                              <div
-                                className='text-[11px] font-medium tabular-nums text-white/85'
-                                style={
-                                  {
-                                    WebkitUserSelect: 'none',
-                                    userSelect: 'none',
-                                    WebkitTouchCallout: 'none',
-                                  } as React.CSSProperties
-                                }
-                                onContextMenu={(e) => {
-                                  e.preventDefault();
-                                  return false;
-                                }}
-                              >
-                                {(() => {
-                                  const formatTime = (seconds: number) => {
-                                    const mins = Math.floor(seconds / 60);
-                                    const secs = Math.floor(seconds % 60);
-                                    // 0分钟时不显示分钟
-                                    if (mins === 0) {
-                                      return `${secs}秒`;
-                                    }
-                                    return `${mins}分${secs}秒`;
-                                  };
-                                  return formatTime(playTime);
-                                })()}
-                              </div>
-                            )}
-
-                          {/* 来源 - 右侧 */}
-                          {config.showSourceName && source_name && !cmsData && (
-                            <span
-                              className={`inline-block rounded-md border px-1.5 py-0.5 text-[11px] leading-tight text-white/95 bg-black/80 ${
-                                actualSource === 'xiaoya'
-                                  ? 'border-apex-info/70'
-                                  : isNetdiskSource(actualSource)
-                                  ? 'border-apex-accent/80'
-                                  : actualSource === 'openlist' ||
-                                    actualSource === 'emby' ||
-                                    actualSource?.startsWith('emby_')
-                                  ? 'border-amber-400/75'
-                                  : 'border-white/30'
-                              }`}
-                              style={
-                                {
-                                  WebkitUserSelect: 'none',
-                                  userSelect: 'none',
-                                  WebkitTouchCallout: 'none',
-                                } as React.CSSProperties
-                              }
-                              onContextMenu={(e) => {
-                                e.preventDefault();
-                                return false;
-                              }}
-                            >
-                              {source_name}
-                            </span>
-                          )}
-                        </div>
-                        <div
-                          className='h-1 w-full bg-white/20 rounded-full overflow-hidden'
-                          style={
-                            {
-                              WebkitUserSelect: 'none',
-                              userSelect: 'none',
-                              WebkitTouchCallout: 'none',
-                            } as React.CSSProperties
-                          }
-                          onContextMenu={(e) => {
-                            e.preventDefault();
-                            return false;
-                          }}
-                        >
-                          <div
-                            className='h-full rounded-full bg-apex-action transition-[width] duration-300 ease-[cubic-bezier(.16,1,.3,1)]'
-                            style={
-                              {
-                                width: `${progress}%`,
-                                WebkitUserSelect: 'none',
-                                userSelect: 'none',
-                                WebkitTouchCallout: 'none',
-                              } as React.CSSProperties
-                            }
-                            onContextMenu={(e) => {
-                              e.preventDefault();
-                              return false;
-                            }}
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                  {/* 直播时只显示来源 */}
-                  {origin === 'live' &&
-                    config.showSourceName &&
-                    source_name &&
-                    !cmsData && (
-                      <div className='flex items-center justify-end'>
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-tight text-white/95 bg-black/80 ${
-                            origin === 'live'
-                              ? 'border-apex-error/80'
-                              : actualSource === 'openlist' ||
-                                actualSource === 'emby' ||
-                                actualSource?.startsWith('emby_')
-                              ? 'border-amber-400/75'
-                              : 'border-white/30'
-                          }`}
-                          style={
-                            {
-                              WebkitUserSelect: 'none',
-                              userSelect: 'none',
-                              WebkitTouchCallout: 'none',
-                            } as React.CSSProperties
-                          }
-                          onContextMenu={(e) => {
-                            e.preventDefault();
-                            return false;
-                          }}
-                        >
-                          <Radio
-                            size={8}
-                            className='inline-block text-white/90 mr-0.5'
-                          />
-                          {source_name}
-                        </span>
-                      </div>
-                    )}
-                </div>
+                )}
               </>
             )}
             {posterCaption && (
@@ -2097,6 +1889,61 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               </div>
             )}
           </div>
+
+          {/* 横向模式独立毛玻璃信息底座：彻底把片名、集数与来源请下剧照，高对比度清晰可读 */}
+          {orientation === 'horizontal' && (
+            <div
+              className='f1-cw-body'
+              style={
+                {
+                  WebkitUserSelect: 'none',
+                  userSelect: 'none',
+                  WebkitTouchCallout: 'none',
+                } as React.CSSProperties
+              }
+              onContextMenu={(e) => {
+                e.preventDefault();
+                return false;
+              }}
+            >
+              <div className='f1-cw-title' title={actualTitle}>
+                {actualTitle}
+              </div>
+              <div className='f1-cw-meta'>
+                <span className='f1-cw-sub'>
+                  {currentEpisode && actualEpisodes && actualEpisodes > 1
+                    ? `第${currentEpisode}集 · 共${actualEpisodes}集`
+                    : isDirectPlaySource && directLinkUrl
+                      ? directLinkUrl
+                      : progress !== undefined && origin !== 'live'
+                        ? `已观看 ${Math.round(progress)}%`
+                        : origin === 'live'
+                          ? '电视/网络直播'
+                          : '点击继续播放'}
+                </span>
+                {config.showSourceName && source_name && !cmsData && (
+                  <span
+                    className={`f1-cw-source ${
+                      origin === 'live'
+                        ? 'f1-cw-source--live'
+                        : actualSource === 'xiaoya'
+                          ? 'f1-cw-source--info'
+                          : isNetdiskSource(actualSource)
+                            ? 'f1-cw-source--accent'
+                            : actualSource === 'openlist' ||
+                                actualSource === 'emby' ||
+                                actualSource?.startsWith('emby_')
+                              ? 'f1-cw-source--amber'
+                              : ''
+                    }`}
+                    title={source_name}
+                  >
+                    {source_name}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* 竖向模式：进度条和标题在海报下方 */}
           {orientation === 'vertical' && (

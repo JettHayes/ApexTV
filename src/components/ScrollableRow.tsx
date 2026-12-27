@@ -19,7 +19,7 @@ export default function ScrollableRow({
   scrollDistance = 1000,
   bottomPadding = 'pb-12 sm:pb-14',
   pageSize,
-  arrowsOnHover = false,
+  arrowsOnHover = true,
 }: ScrollableRowProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [showLeftScroll, setShowLeftScroll] = useState(false);

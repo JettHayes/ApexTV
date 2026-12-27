@@ -5,7 +5,7 @@
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 import { DEFAULT_HOME_MODULES, readLocalSetting } from '@/lib/local-settings';
-import { ChevronDown, ChevronRight, Play, Sparkles, Star, X } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronRight, Play, Sparkles, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -51,6 +51,35 @@ const BANGUMI_WEEKDAYS = [
   { en: 'Sat', label: '周六' },
   { en: 'Sun', label: '周日' },
 ] as const;
+
+function formatUpcomingSchedule(releaseDate?: string): {
+  dateLabel: string;
+  countdown: string;
+  soon: boolean;
+} {
+  if (!releaseDate) {
+    return { dateLabel: '档期待定', countdown: '敬请期待', soon: false };
+  }
+  const parts = releaseDate.split('-').map((n) => parseInt(n, 10));
+  if (parts.length < 3 || parts.some((n) => Number.isNaN(n))) {
+    return { dateLabel: releaseDate, countdown: '即将公映', soon: false };
+  }
+  const [y, m, d] = parts;
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const targetStart = new Date(y, m - 1, d).getTime();
+  const diffDays = Math.round((targetStart - todayStart) / 86400000);
+  const sameYear = y === now.getFullYear();
+  const dateLabel = sameYear ? `${m}月${d}日` : `${y}.${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')}`;
+
+  if (diffDays === 0) return { dateLabel, countdown: '今日上映', soon: true };
+  if (diffDays > 0 && diffDays <= 30) return { dateLabel, countdown: `${diffDays} 天后`, soon: true };
+  if (diffDays > 30 && diffDays <= 180) {
+    return { dateLabel, countdown: `约 ${Math.max(1, Math.round(diffDays / 30))} 个月后`, soon: false };
+  }
+  if (diffDays > 180) return { dateLabel, countdown: `${y} 档期`, soon: false };
+  return { dateLabel, countdown: '近期已映', soon: false };
+}
 
 const getTodayWeekdayEn = (): string => {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -608,8 +637,10 @@ function HomeClient() {
           bangumiCalendarData
             .find((item) => item.weekday.en === selectedBangumiDay)
             ?.items.filter((anime) => anime.images) || [];
+        const selectedDayLabel =
+          BANGUMI_WEEKDAYS.find((d) => d.en === selectedBangumiDay)?.label || '今日';
         return (
-          <section key='bangumiCalendar' className='f1-home-section f1-home-rail-section ptv-content-in'>
+          <section key='bangumiCalendar' className='f1-home-section f1-bangumi-section ptv-content-in'>
             <HomeSectionHeader
               kicker='ANIME SCHEDULE'
               title='番剧时刻表'
@@ -671,46 +702,87 @@ function HomeClient() {
               }
             />
             {loading ? (
-              <ScrollableRow pageSize={5}>
-                {Array.from({ length: 8 }).map((_, index) => (
-                  <div key={index} className='apex-rail-item'>
-                    <div className='apex-skeleton aspect-[2/3] rounded-xl mb-2' />
-                    <div className='apex-skeleton h-4 rounded w-3/4' />
+              <div className='f1-bangumi-grid'>
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <div key={index} className='f1-bangumi-card f1-bangumi-card--skeleton'>
+                    <div className='apex-skeleton f1-bangumi-cover' />
+                    <div className='flex flex-1 flex-col gap-2 py-1'>
+                      <div className='apex-skeleton h-3.5 w-20 rounded-full' />
+                      <div className='apex-skeleton h-4 w-4/5 rounded' />
+                      <div className='apex-skeleton h-3 w-3/5 rounded' />
+                    </div>
                   </div>
                 ))}
-              </ScrollableRow>
+              </div>
             ) : dayAnimes.length === 0 ? (
               <div className='f1-home-empty' role='status'>
-                <strong>今日暂无新番更新</strong>
+                <strong>{selectedDayLabel}暂无新番更新</strong>
                 <p>可以点击上方其他星期查看本周放送排期。</p>
               </div>
             ) : (
-              <ScrollableRow key={selectedBangumiDay} pageSize={5}>
-                {dayAnimes.slice(0, 10).map((anime, index) => (
-                  <div
-                    key={`${anime.id}-${index}`}
-                    className='ptv-fade-in apex-rail-item'
-                    style={staggerIn(index)}
-                  >
-                    <VideoCard
-                      from='douban'
-                      title={anime.name_cn || anime.name}
-                      poster={
-                        anime.images?.large ||
-                        anime.images?.common ||
-                        anime.images?.medium ||
-                        anime.images?.small ||
-                        anime.images?.grid ||
-                        ''
-                      }
-                      douban_id={anime.id}
-                      rate={anime.rating?.score?.toFixed(1) || ''}
-                      year={anime.air_date?.split('-')?.[0] || ''}
-                      isBangumi={true}
-                    />
-                  </div>
-                ))}
-              </ScrollableRow>
+              <div key={selectedBangumiDay} className='f1-bangumi-grid'>
+                {dayAnimes.slice(0, 9).map((anime, index) => {
+                  const displayTitle = anime.name_cn || anime.name;
+                  const originalName =
+                    anime.name && anime.name !== displayTitle ? anime.name : '';
+                  const year = anime.air_date?.split('-')?.[0] || '';
+                  const score = anime.rating?.score ? anime.rating.score.toFixed(1) : '';
+                  const poster =
+                    anime.images?.large ||
+                    anime.images?.common ||
+                    anime.images?.medium ||
+                    anime.images?.small ||
+                    anime.images?.grid ||
+                    '';
+                  const playHref = `/play?title=${encodeURIComponent(displayTitle.trim())}${
+                    year ? `&year=${encodeURIComponent(year)}` : ''
+                  }&stype=tv`;
+
+                  return (
+                    <Link
+                      key={`${anime.id}-${index}`}
+                      href={playHref}
+                      className='f1-bangumi-card ptv-fade-in'
+                      style={staggerIn(index)}
+                    >
+                      <div className='f1-bangumi-cover'>
+                        <ProxyImage
+                          originalSrc={processImageUrl(poster)}
+                          alt={displayTitle}
+                          loading='lazy'
+                        />
+                      </div>
+                      <div className='f1-bangumi-info'>
+                        <div className='f1-bangumi-top'>
+                          <span className='f1-bangumi-air'>
+                            <Calendar size={11} aria-hidden='true' />
+                            <span>{anime.air_date || `${selectedDayLabel}放送`}</span>
+                          </span>
+                          {score && (
+                            <span className='f1-bangumi-score'>
+                              <Star size={11} className='fill-current' aria-hidden='true' />
+                              <span>{score}</span>
+                            </span>
+                          )}
+                        </div>
+                        <h4 className='f1-bangumi-title' title={displayTitle}>
+                          {displayTitle}
+                        </h4>
+                        <div className='f1-bangumi-foot'>
+                          <span className='f1-bangumi-orig' title={originalName || undefined}>
+                            {originalName || `${selectedDayLabel}放送 · Bangumi`}
+                          </span>
+                          <ChevronRight
+                            size={14}
+                            className='f1-bangumi-arrow'
+                            aria-hidden='true'
+                          />
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
             )}
           </section>
         );
@@ -728,32 +800,93 @@ function HomeClient() {
           );
         }
         return (
-          <section key='upcomingContent' className='f1-home-section f1-home-rail-section ptv-content-in'>
+          <section key='upcomingContent' className='f1-home-section f1-upcoming-section ptv-content-in'>
             <HomeSectionHeader kicker='COMING SOON' title='即将上映' />
-            <ScrollableRow pageSize={5}>
-              {upcomingContent.slice(0, 10).map((item, index) => (
-                <div
-                  key={`${item.media_type}-${item.id}`}
-                  className='ptv-fade-in apex-rail-item'
-                  style={staggerIn(index)}
-                >
-                  <VideoCard
-                    title={item.title}
-                    poster={processImageUrl(getTMDBImageUrl(item.poster_path))}
-                    year={item.release_date?.split('-')?.[0] || ''}
-                    rate={
-                      item.vote_average && item.vote_average > 0
-                        ? item.vote_average.toFixed(1)
-                        : ''
-                    }
-                    type={item.media_type === 'tv' ? 'tv' : 'movie'}
-                    from='douban'
-                    tmdb_id={item.id}
-                    releaseDate={item.release_date}
-                    isUpcoming={true}
-                  />
-                </div>
-              ))}
+            <ScrollableRow pageSize={4}>
+              {upcomingContent.slice(0, 10).map((item, index) => {
+                const schedule = formatUpcomingSchedule(item.release_date);
+                const backdropUrl = item.backdrop_path
+                  ? processImageUrl(getTMDBImageUrl(item.backdrop_path, 'w780'))
+                  : '';
+                const posterUrl = item.poster_path
+                  ? processImageUrl(getTMDBImageUrl(item.poster_path, 'w500'))
+                  : '';
+                const searchHref = `/search?q=${encodeURIComponent(item.title)}`;
+
+                return (
+                  <div
+                    key={`${item.media_type}-${item.id}`}
+                    className='f1-upcoming-slot ptv-fade-in'
+                    style={staggerIn(index)}
+                  >
+                    {/* 顶部档期时间轴节点 */}
+                    <div
+                      className='f1-upcoming-timeline'
+                      data-soon={schedule.soon ? 'true' : undefined}
+                    >
+                      <span className='f1-upcoming-node' aria-hidden='true' />
+                      <span className='f1-upcoming-date'>{schedule.dateLabel}</span>
+                      <span className='f1-upcoming-countdown'>{schedule.countdown}</span>
+                    </div>
+
+                    {/* 电影档期宽幅剧照票根卡 */}
+                    <Link href={searchHref} className='f1-upcoming-ticket'>
+                      <div className='f1-upcoming-stage'>
+                        {backdropUrl ? (
+                          <ProxyImage
+                            originalSrc={backdropUrl}
+                            alt={item.title}
+                            className='f1-upcoming-backdrop'
+                            loading='lazy'
+                          />
+                        ) : (
+                          <>
+                            {posterUrl && (
+                              <ProxyImage
+                                originalSrc={posterUrl}
+                                alt=''
+                                aria-hidden='true'
+                                className='f1-upcoming-backdrop f1-upcoming-backdrop--blur'
+                                loading='lazy'
+                              />
+                            )}
+                            {posterUrl && (
+                              <ProxyImage
+                                originalSrc={posterUrl}
+                                alt={item.title}
+                                className='f1-upcoming-poster-fallback'
+                                loading='lazy'
+                              />
+                            )}
+                          </>
+                        )}
+                        <span className='f1-upcoming-type'>
+                          {item.media_type === 'tv' ? '剧集' : '电影'}
+                        </span>
+                        {item.vote_average > 0 && (
+                          <span className='f1-upcoming-rate'>
+                            <Star size={11} className='fill-current' aria-hidden='true' />
+                            <span>{item.vote_average.toFixed(1)}</span>
+                          </span>
+                        )}
+                      </div>
+                      <div className='f1-upcoming-divider' aria-hidden='true' />
+                      <div className='f1-upcoming-body'>
+                        <h4 className='f1-upcoming-title' title={item.title}>
+                          {item.title}
+                        </h4>
+                        <p className='f1-upcoming-overview'>
+                          {item.overview?.trim() || '档期已定，点击搜索查看预告与片源动态。'}
+                        </p>
+                        <div className='f1-upcoming-action'>
+                          <span>查看片源</span>
+                          <ChevronRight size={13} aria-hidden='true' />
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+                );
+              })}
             </ScrollableRow>
           </section>
         );
@@ -1010,7 +1143,7 @@ function HomeClient() {
                 }
               />
 
-              {top10Items.length > 0 ? <ScrollableRow key={activeRanking.id} pageSize={5}>
+              {top10Items.length > 0 ? <ScrollableRow key={activeRanking.id} pageSize={6}>
                 {top10Items.map((item, index) => (
                   <div
                     key={`${activeRanking.id}-${item.source || ''}-${item.id}`}
