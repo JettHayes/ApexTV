@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 
-const CURRENT_VERSION = '3.11.6';
+const CURRENT_VERSION = '3.11.7';
 
 // 导出当前版本号供其他地方使用
 export { CURRENT_VERSION };

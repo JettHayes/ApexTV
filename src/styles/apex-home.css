@@ -1709,9 +1709,17 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
       );
   }
 
+  /* 手机端单行底栏：左「播放 / 详情」主按钮 + 右「序号 / 暂停」轻控制，释放人物画幅 */
   .f1-home-hero .f1-hero-inner {
-    padding: 20px 16px 18px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'copy copy'
+      'actions controls'
+      'picker picker';
+    align-items: center;
+    column-gap: 10px;
     row-gap: 14px;
+    padding: 20px 16px 16px;
   }
 
   .f1-home-hero .ptv-hero:has(.f1-hero-mute-slot) .f1-hero-inner {
@@ -1724,31 +1732,47 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
   }
 
   .f1-home-hero .ptv-hero-content {
-    max-width: 100%;
-    gap: 10px;
+    display: contents;
   }
 
   .f1-home-hero .f1-hero-copy {
+    grid-area: copy;
+    min-width: 0;
     gap: 7px;
   }
 
   .f1-home-hero .f1-hero-actions {
-    gap: 10px;
-    margin-top: 6px;
+    grid-area: actions;
+    gap: 8px;
+    margin-top: 0;
+    flex-wrap: nowrap;
   }
 
-  /* 手机端按钮分层：主操作 38px 清晰利落，底部分页/暂停收轻至 30px 微胶囊并通过伪元素保持 44px 点击热区 */
+  /* 手机端按钮分层：左侧主操作 36px 利落稳重，右侧序号/暂停 32px 轻巧贴齐右缘并通过伪元素保持 44px 触控热区 */
   .f1-home-hero .f1-hero-actions .apex-btn {
-    min-height: 38px;
-    height: 38px;
-    padding-inline: 18px;
-    font-size: 14px;
+    position: relative;
+    min-height: 36px;
+    height: 36px;
+    padding-inline: 15px;
+    font-size: 13.5px;
+  }
+
+  .f1-home-hero .f1-hero-actions .apex-btn::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
   }
 
   .f1-home-hero .f1-hero-control-row {
-    min-height: 32px;
+    grid-area: controls;
+    min-height: 36px;
     grid-template-columns: minmax(0, 1fr) 32px;
-    gap: 10px;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .f1-home-hero .f1-hero-track-slot {
+    justify-content: flex-end;
   }
 
   .f1-home-hero .f1-hero-pause-spacer {
@@ -1756,31 +1780,35 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
     height: 32px;
   }
 
+  .f1-home-hero .f1-hero-compact-pager {
+    gap: 6px;
+  }
+
   .f1-home-hero .f1-hero-compact-pager .apex-btn,
   .f1-home-hero .f1-hero-counter-pill {
     position: relative;
-    min-height: 30px;
-    height: 30px;
-    min-width: 60px;
-    padding-inline: 11px;
+    min-height: 32px;
+    height: 32px;
+    min-width: 56px;
+    padding-inline: 10px;
     font-size: 11.5px;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
   }
 
   .f1-home-hero .f1-hero-pause-slot .apex-btn,
   .f1-home-hero .f1-hero-pause-slot .apex-btn-icon {
     position: relative;
-    min-width: 30px;
-    width: 30px;
-    min-height: 30px;
-    height: 30px;
+    min-width: 32px;
+    width: 32px;
+    min-height: 32px;
+    height: 32px;
   }
 
   .f1-home-hero .f1-hero-compact-pager .apex-btn::after,
   .f1-home-hero .f1-hero-pause-slot .apex-btn::after {
     content: '';
     position: absolute;
-    inset: -7px;
+    inset: -6px;
   }
 
   .f1-hero-eyebrow,
@@ -1979,6 +2007,18 @@ html[data-moontvplus].dark .f1-home-mobile-select select {
 @media (max-width: 359px) {
   .f1-home-hero .ptv-hero {
     min-block-size: clamp(324px, 46svh, 384px);
+  }
+
+  .f1-home-hero .f1-hero-actions .apex-btn {
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+
+  .f1-home-hero .f1-hero-compact-pager .apex-btn,
+  .f1-home-hero .f1-hero-counter-pill {
+    min-width: 50px;
+    padding-inline: 8px;
+    font-size: 11px;
   }
 
   .f1-editorial-lead-poster {
