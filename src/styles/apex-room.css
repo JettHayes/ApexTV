@@ -553,6 +553,7 @@
 @media (max-width: 767px) {
   .apex-room-page {
     gap: 16px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
 
   .apex-room-page > .overflow-x-auto button {
@@ -686,6 +687,12 @@
     padding-inline: 16px;
   }
 
+  .apex-room-page .f1-room-now-playing {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    margin: 0 16px 12px;
+  }
+
   .apex-room-page .f1-room-list-heading {
     flex-wrap: wrap;
   }
@@ -693,6 +700,10 @@
   .f1-room-music .f1-shared-listening-stage {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 24px;
+  }
+
+  .f1-room-music > section {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 }
 
@@ -724,6 +735,7 @@
 
   .apex-room-page :is(input:not([type='checkbox']):not([type='radio']), textarea, select),
   .f1-room-chat input,
+  .f1-room-info-dialog input,
   .f1-screen-reference :is(input, select) {
     min-height: 44px;
     font-size: 16px;
@@ -776,6 +788,78 @@
   .f1-room-music .f1-shared-listening-title {
     flex-basis: 100%;
     text-align: left;
+  }
+}
+
+@media (max-width: 380px) {
+  .f1-room-music .f1-shared-listening-vinyl {
+    width: 232px;
+    height: 232px;
+    margin-top: 38px;
+    margin-bottom: 14px;
+  }
+
+  .f1-room-music .f1-shared-listening-needle {
+    top: -46px;
+    width: 90px;
+    height: 118px;
+  }
+
+  .f1-room-music .f1-shared-listening-disc {
+    width: 206px;
+    height: 206px;
+  }
+
+  .f1-room-music .f1-shared-listening-cover {
+    width: 132px;
+    height: 132px;
+  }
+}
+
+@media (max-height: 520px) and (max-width: 1023px) {
+  .f1-room-music > section {
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  .f1-room-music .f1-shared-listening-header {
+    min-height: 48px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+  }
+
+  .f1-room-music .f1-shared-listening-stage {
+    padding-top: 10px;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .f1-room-music .f1-shared-listening-vinyl {
+    width: 176px;
+    height: 176px;
+    margin-top: 28px;
+    margin-bottom: 10px;
+  }
+
+  .f1-room-music .f1-shared-listening-needle {
+    top: -36px;
+    width: 72px;
+    height: 92px;
+  }
+
+  .f1-room-music .f1-shared-listening-disc {
+    width: 156px;
+    height: 156px;
+  }
+
+  .f1-room-music .f1-shared-listening-cover {
+    width: 100px;
+    height: 100px;
+  }
+
+  .f1-room-music .f1-shared-listening-lyrics {
+    height: calc(100dvh - 120px);
+    max-height: calc(100dvh - 120px);
   }
 }
 

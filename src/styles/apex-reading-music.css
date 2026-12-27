@@ -120,7 +120,8 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
 .f1-reader-settings-overlay .f1-reader-settings > div:first-child { margin-bottom: 24px; }
 @media (max-width: 640px) {
   .f1-reader-settings-overlay { align-items: flex-end; }
-  .f1-reader-settings-overlay .f1-reader-settings { width: 100%; max-width: none; height: auto; max-height: 85vh; max-height: 85dvh; border-radius: var(--f1-radius-lg) var(--f1-radius-lg) 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); }
+  .f1-reader-settings-overlay .f1-reader-settings { width: 100%; max-width: none; height: auto; max-height: 85vh; max-height: 85dvh; border-radius: var(--f1-radius-lg) var(--f1-radius-lg) 0 0; padding: 20px 20px 0; }
+  .f1-reader-settings-overlay .f1-reader-settings-footer { padding: 12px 0 max(16px, env(safe-area-inset-bottom)); }
   .f1-reader-settings-overlay .f1-reader-settings.ptv-drawer-in { animation: ptv-sheet 240ms var(--f1-ease-enter, var(--ptv-ease)) backwards; }
   .f1-reader-settings-overlay .f1-reader-settings.ptv-drawer-out { animation: ptv-sheet-out 170ms var(--f1-ease-exit, ease-in) forwards; pointer-events: none; }
   .f1-continue-reading-card { gap: 12px; padding: 14px; }
@@ -209,11 +210,12 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
     height: 100%;
     max-height: 100dvh;
     border-radius: var(--f1-radius-lg) 0 0 var(--f1-radius-lg);
-    padding: max(14px, var(--safe-top, 0px)) max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) 16px;
+    padding: max(14px, var(--safe-top, 0px)) max(16px, env(safe-area-inset-right)) 0 16px;
   }
-  .f1-reader-settings-overlay .f1-reader-settings > div:first-child { margin-bottom: 12px; padding-bottom: 10px; }
+  .f1-reader-settings-overlay .f1-reader-settings > div:first-child { margin-bottom: 10px; padding-bottom: 10px; }
+  .f1-reader-settings-body { gap: 0.75rem; }
   .f1-reader-settings-body > div:not(.f1-reader-settings-footer) { padding-bottom: 12px; }
-  .f1-reader-settings-footer { bottom: 0; padding: 10px 0 4px; }
+  .f1-reader-settings-footer { bottom: 0; padding: 10px 0 max(10px, env(safe-area-inset-bottom)); }
   .f1-comic-controls {
     bottom: max(8px, env(safe-area-inset-bottom));
     width: min(calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)), 640px);
@@ -222,21 +224,21 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
   .f1-comic-controls > button:not(.f1-comic-progress):not([data-glass-host], .apex-btn) {
     flex-direction: row;
     gap: 5px;
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 5px 9px;
     font-size: 11px;
   }
   .f1-comic-controls > .apex-btn {
     flex-direction: row;
     gap: 0;
-    min-width: 40px;
-    min-height: 40px;
-    height: 40px;
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
     padding: 0 8px;
     font-size: 11px;
   }
-  .f1-comic-progress { min-height: 36px; padding: 5px 8px; }
+  .f1-comic-progress { min-height: 44px; padding: 5px 8px; }
 }
 
 /* Ranking Discovery Feature — Editorial F1 surface with balanced contrast */
@@ -299,6 +301,9 @@ html[data-moontvplus] .f1-music-root .f1-music-dock-surface {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   box-shadow: none;
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+ .f1-music-ranking-quick > div:last-child { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media(max-width:767px) {
  .f1-music-ranking-quick > div:last-child { display:flex; overflow-x:auto; padding-bottom:4px; }

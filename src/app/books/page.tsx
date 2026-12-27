@@ -223,16 +223,16 @@ export default function BooksHomePage() {
 
         {error ? <EmptyState tone='error' description={error} /> : null}
 
-        {!loading && sources.length > 0 && <div className='grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]'>
+        {!loading && sources.length > 0 && <div className='grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_12rem] sm:gap-3'>
           <label className='min-w-0'>
-            <span className={cn('mb-2 block text-xs', LIBRARY_MUTED)}>查找书源</span>
+            <span className={cn('sr-only sm:not-sr-only sm:mb-2 sm:block text-xs', LIBRARY_MUTED)}>查找书源</span>
             <input aria-label='筛选书源名称' placeholder='按书源名称筛选' value={filter}
               onChange={(event) => { setFilter(event.target.value); setPage(1); }} className={cn(LIBRARY_FIELD, 'min-h-11 text-base')} />
           </label>
-          <label>
-            <span className={cn('mb-2 block text-xs', LIBRARY_MUTED)}>规则类型</span>
+          <label className='min-w-0'>
+            <span className={cn('sr-only sm:not-sr-only sm:mb-2 sm:block text-xs', LIBRARY_MUTED)}>规则类型</span>
             <select aria-label='筛选书源规则类型' value={capability} onChange={(event) => { setCapability(event.target.value); setPage(1); }}
-              className={cn(LIBRARY_FIELD, 'min-h-11 text-base')}>
+              className={cn(LIBRARY_FIELD, 'min-h-11 w-[7.75rem] sm:w-full text-base')}>
               <option value='all'>全部书源</option><option value='search'>已配置搜索</option><option value='catalog'>已配置目录</option>
             </select>
           </label>

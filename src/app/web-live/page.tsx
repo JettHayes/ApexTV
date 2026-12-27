@@ -744,10 +744,10 @@ export default function WebLivePage() {
                     <WebLiveRoomDetails source={currentSource} info={streamInfo} loading={isVideoLoading} error={!!errorMessage} playerState={managedStream ? playerState : undefined} />
                   )}
 
-                  {/* 外部播放器栏 - 直接平铺展示全部外部播放器 */}
+                  {/* 外部播放器栏 - PC/平板(>=768px)平铺全部液态按钮，手机(<768px)收纳为紧凑选择器 */}
                   {currentSource && playback?.kind === 'stream' && originalVideoUrl && !webLiveSync.isInRoom && (
                     <div className='f1-ext-player-bar'>
-                      <span className='text-[11px] font-medium tracking-wide text-apex-muted flex-shrink-0'>
+                      <span className='hidden md:inline text-[11px] font-medium tracking-wide text-apex-muted flex-shrink-0'>
                         外部播放
                       </span>
                       <div className='f1-ext-player-actions'>
@@ -770,18 +770,18 @@ export default function WebLivePage() {
                           网页打开
                         </ApexButton>
 
-                        <span className='f1-ext-player-divider hidden sm:inline-block' aria-hidden='true' />
+                        <span className='f1-ext-player-divider hidden md:inline-block' aria-hidden='true' />
 
-                        {EXTERNAL_PLAYERS.map((player) => (
-                          <ApexButton
-                            key={player.id}
-                            tone='surface'
-                            size='sm'
-                            pull={false}
-                            onClick={(e) => {
-                              e.preventDefault();
+                        {/* 手机端(<768px)紧凑外部播放器选择器 */}
+                        <div className='f1-ext-player-select-wrap md:hidden'>
+                          <select
+                            aria-label='选择外部播放器'
+                            value=''
+                            onChange={(e) => {
+                              const playerId = e.target.value as ExternalPlayerId;
+                              if (!playerId) return;
                               const result = launchExternalPlayer(
-                                player.id as ExternalPlayerId,
+                                playerId,
                                 originalVideoUrl,
                                 { title: streamInfo?.title || currentSource?.name || '网络直播' }
                               );
@@ -796,20 +796,60 @@ export default function WebLivePage() {
                                 duration: 3200,
                               });
                             }}
-                            icon={
-                              <img
-                                src={player.icon}
-                                alt=''
-                                className='h-3.5 w-3.5 flex-shrink-0'
-                              />
-                            }
-                            iconPosition='start'
-                            title={`使用 ${player.name} 打开（${player.platformHint}）`}
-                            aria-label={`使用 ${player.name} 打开`}
                           >
-                            <span className='whitespace-nowrap'>{player.name}</span>
-                          </ApexButton>
-                        ))}
+                            <option value='' disabled>
+                              外部播放器...
+                            </option>
+                            {EXTERNAL_PLAYERS.map((player) => (
+                              <option key={player.id} value={player.id}>
+                                {player.name}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className='f1-ext-player-select-icon' aria-hidden='true' />
+                        </div>
+
+                        {/* PC / 平板(>=768px)保持 6 个液态外部播放器平铺 */}
+                        <div className='hidden md:contents'>
+                          {EXTERNAL_PLAYERS.map((player) => (
+                            <ApexButton
+                              key={player.id}
+                              tone='surface'
+                              size='sm'
+                              pull={false}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                const result = launchExternalPlayer(
+                                  player.id as ExternalPlayerId,
+                                  originalVideoUrl,
+                                  { title: streamInfo?.title || currentSource?.name || '网络直播' }
+                                );
+                                const notify =
+                                  result.status === 'error'
+                                    ? glassToast.error
+                                    : result.status === 'info'
+                                      ? glassToast.info
+                                      : glassToast.success;
+                                notify(result.title, {
+                                  description: result.description,
+                                  duration: 3200,
+                                });
+                              }}
+                              icon={
+                                <img
+                                  src={player.icon}
+                                  alt=''
+                                  className='h-3.5 w-3.5 flex-shrink-0'
+                                />
+                              }
+                              iconPosition='start'
+                              title={`使用 ${player.name} 打开（${player.platformHint}）`}
+                              aria-label={`使用 ${player.name} 打开`}
+                            >
+                              <span className='whitespace-nowrap'>{player.name}</span>
+                            </ApexButton>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -918,7 +958,7 @@ export default function WebLivePage() {
                           size='sm'
                           pull={false}
                           onClick={clearPlatformFilter}
-                          className='!h-7 !px-2.5 !text-[11px]'
+                          className='f1-compact-btn !h-7 !px-2.5 !text-[11px]'
                           icon={<X className='h-3 w-3' aria-hidden='true' />}
                           iconPosition='start'
                           title='清除平台筛选'

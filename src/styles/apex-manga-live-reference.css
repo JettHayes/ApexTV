@@ -444,25 +444,38 @@
     margin-top: 18px;
   }
   .f1-comic-discover .f1-comic-browser {
-    gap: 10px 12px;
+    flex-wrap: nowrap;
+    gap: 8px;
   }
   .f1-manga-source-control {
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    gap: 8px;
   }
   .f1-manga-source-control select {
     flex: 1;
     min-width: 0;
-    width: auto;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 30px 8px 10px;
   }
   .f1-manga-sort-control {
     margin-left: 0;
+    flex: none;
+    padding: 3px;
+  }
+  .f1-manga-sort-control button {
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 12px;
   }
   .f1-manga-reference-hero {
-    min-height: 210px;
+    min-height: 200px;
   }
   .f1-manga-reference-hero-copy {
-    max-width: 85%;
-    padding: 20px;
+    max-width: 100%;
+    padding: 18px 56px 18px 18px;
   }
   .f1-manga-card-action {
     min-height: 44px;
@@ -471,14 +484,20 @@
   .f1-comic-detail .f1-manga-detail-tabs {
     flex-wrap: wrap;
   }
+  .f1-comic-detail .f1-manga-detail-tabs button {
+    min-height: 44px;
+  }
 }
 @media (max-width: 479px) {
-  .f1-manga-sort-control {
-    width: 100%;
+  .f1-manga-reference-hero {
+    min-height: 176px;
+  }
+  .f1-manga-reference-hero-copy {
+    padding: 16px 52px 16px 16px;
   }
   .f1-manga-sort-control button {
-    flex: 1;
     min-height: 40px;
+    padding: 6px 9px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -721,9 +740,12 @@
   }
 }
 @media (max-width: 767px) {
+  .f1-manga-dock-space {
+    height: 112px;
+  }
   .f1-manga-reading-dock {
     left: max(12px, env(safe-area-inset-left));
-    bottom: calc(4rem + env(safe-area-inset-bottom) + 12px);
+    bottom: calc(var(--apex-nav-mobile, 56px) + env(safe-area-inset-bottom) + 10px);
     width: calc(100% - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right)));
     transform: none;
   }
@@ -779,7 +801,7 @@
 }
 @media (max-width: 767px) and (orientation: landscape) and (max-height: 500px) {
   .f1-manga-reading-dock {
-    bottom: calc(4rem + env(safe-area-inset-bottom) + 8px);
+    bottom: calc(var(--apex-nav-mobile, 48px) + env(safe-area-inset-bottom) + 6px);
   }
 }
 @media (pointer: coarse) {

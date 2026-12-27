@@ -38,8 +38,8 @@ function QrLoginClient() {
   const cancel = () => perform('cancel');
 
   return (
-    <main className='f1-standalone f1-qr-login px-4 py-10 sm:px-5'>
-      <section className='f1-surface mx-auto w-full max-w-md p-6 sm:p-7'>
+    <main className='f1-standalone f1-qr-login px-4 py-8 sm:px-5 sm:py-10'>
+      <section className='f1-surface mx-auto w-full max-w-md p-5 sm:p-7'>
         <h1 className='text-2xl font-bold tracking-tight text-apex-text sm:text-3xl'>
           确认登录电视端
         </h1>

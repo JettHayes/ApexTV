@@ -127,13 +127,17 @@
    overflow-wrap: anywhere;
  }
  .f1-comic-stage > button { min-width: 44px; min-height: 44px; }
+ .f1-comic-page-hud { min-width: 44px; min-height: 44px; height: auto; }
 }
 @media (max-width: 640px) {
  .f1-comic-controls > button:not(.f1-comic-progress):not([data-glass-host], .apex-btn) { padding-inline: 4px; }
  .f1-comic-controls > .apex-btn { padding: 4px 6px; }
- .f1-comic-controls .f1-comic-progress { flex-shrink: 1; }
+ .f1-comic-controls .f1-comic-progress { flex-shrink: 1; font-variant-numeric: tabular-nums; }
  .f1-reading-detail-copy h1 { overflow-wrap: anywhere; }
  .f1-reading-detail-actions :is(a, button) { min-height: 44px; }
+}
+@media (max-width: 390px) {
+ .f1-comic-controls .f1-comic-progress-track { min-width: 14px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
  .f1-comic-controls > button:not(.f1-comic-progress):not([data-glass-host], .apex-btn) > span,
@@ -142,8 +146,11 @@
    flex-direction: row;
    gap: 0;
    min-width: 44px;
-   min-height: 40px;
-   height: 40px;
+   min-height: 44px;
+   height: 44px;
    padding: 0 8px;
+ }
+ .f1-comic-page-hud-wrap {
+   bottom: calc(0.5rem + env(safe-area-inset-bottom));
  }
 }

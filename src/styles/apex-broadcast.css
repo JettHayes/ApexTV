@@ -343,6 +343,52 @@ html[data-moontvplus].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f
   flex-shrink: 0;
 }
 
+/* Mobile (<768px) compact external player native selector */
+.f1-ext-player-select-wrap {
+  position: relative;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.f1-ext-player-select-wrap select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  min-height: 38px;
+  margin: 0;
+  padding: 0 32px 0 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 9999px;
+  background-color: var(--glass-inner-bg);
+  color: var(--ptv-text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 36px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-overflow: ellipsis;
+}
+
+.f1-ext-player-select-wrap select:focus-visible {
+  outline: 2px solid var(--ptv-accent);
+  outline-offset: 1px;
+  border-color: var(--ptv-accent);
+}
+
+.f1-ext-player-select-icon {
+  position: absolute;
+  inset-inline-end: 11px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  color: var(--ptv-muted);
+  pointer-events: none;
+}
+
 .f1-ext-player-menu {
   flex: 1 1 auto;
   min-width: 0;
@@ -607,18 +653,80 @@ html[data-moontvplus].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f
     }
   }
 }
+@media (min-width: 768px) and (max-width: 1199px) {
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-grid > .ptv-player-panel {
+    height: clamp(340px, 50dvh, 520px);
+  }
+}
 @media (max-width: 767px) {
-  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) { --broadcast-gap: 12px; }
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) {
+    --broadcast-gap: 10px;
+    padding-top: 12px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .f1-web-live-page .f1-network-reference-main { gap: 10px; }
   .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-grid { border-radius: var(--f1-radius); }
-  .ptv-live-page .f1-broadcast-page-heading h1 { max-width: 100%; font-size: 16px; }
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-grid > .ptv-player-stage { gap: 10px; }
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-grid > .ptv-player-panel {
+    height: clamp(300px, 52dvh, 440px);
+    min-height: 280px;
+  }
+  .ptv-live-page .f1-broadcast-page-heading h1 { max-width: 100%; font-size: 15px; }
   .ptv-live-page .ptv-player-canvas:has(.art-fullscreen-web) { z-index: 100; }
-  .ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-  .ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs > button { height: 34px; min-height: 34px; padding: 0 10px; font-size: 12px; }
+  .ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .ptv-live-page.f1-web-live-page .f1-web-live-platform-tabs > button {
+    height: 36px;
+    min-height: 36px;
+    min-width: auto;
+    padding: 0 10px;
+    font-size: 12px;
+  }
   .ptv-live-page:is(.f1-tv-live-page, .f1-live-page) .f1-tv-epg-card,
-  .f1-web-live-page .f1-broadcast-console { padding: 14px; border-radius: 14px; }
+  .f1-web-live-page .f1-broadcast-console { padding: 12px 14px; border-radius: 14px; }
   .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .f1-tv-channel-bar { border-radius: 14px; }
-  .f1-ext-player-bar { padding: 10px 14px; }
-  .f1-web-live-page .f1-room-identity { padding: 14px; }
+  .f1-ext-player-bar { padding: 8px 12px; }
+  .f1-ext-player-bar .f1-ext-player-actions { flex-wrap: nowrap; gap: 8px; }
+  .f1-web-live-page .f1-room-identity { padding: 12px 14px; }
+  .f1-web-live-page .f1-broadcast-console .f1-broadcast-console-heading { margin-bottom: 10px; }
+  .f1-web-live-page .f1-broadcast-console .ptv-live-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
+  }
+  .f1-web-live-page .f1-broadcast-console .ptv-live-field { flex: none; min-width: 0; }
+  .f1-web-live-page .f1-broadcast-console .ptv-live-select select {
+    min-height: 40px;
+    padding: 8px 32px 8px 10px;
+    font-size: 16px;
+  }
+  .f1-web-live-page .f1-broadcast-console .ptv-live-select > svg { inset-inline-end: 10px; }
+  .f1-web-live-page .f1-broadcast-console .ptv-live-readonly {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .f1-web-live-page .f1-broadcast-console .ptv-live-advanced-toggle {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-left: 0;
+  }
+  .f1-web-live-page .ptv-live-help { margin-top: 10px; }
+  .f1-web-live-page .ptv-live-help summary { min-height: 36px; padding-block: 6px; }
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page) .f1-tv-epg-card .f1-epg-list {
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page) .f1-tv-epg-card [class*='max-h-[420px]'] {
+    max-height: min(50dvh, 340px);
+    overscroll-behavior-y: contain;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ptv-live-page .f1-broadcast-room,
@@ -688,27 +796,49 @@ html[data-moontvplus].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f
 .ptv-embed-notice button:not([data-glass-host], .apex-btn) { flex: none; padding: 8px 12px; border: 1px solid var(--ptv-media-line); border-radius: 6px; color: var(--ptv-media-text); }
 .ptv-embed-notice button:focus-visible { outline: 2px solid var(--ptv-action); outline-offset: 2px; }
 
-/* Keep touch targets and nested scrolling usable throughout tablet widths. */
+/* Keep touch targets and nested scrolling usable throughout tablet & touch devices without bloating compact pills. */
 @media (max-width: 1199px), (pointer: coarse), (hover: none) {
   .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) :is(.ptv-player-panel input, .ptv-live-select select) {
-    min-height: 44px;
+    min-height: 40px;
     font-size: 16px;
   }
   .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-panel input { padding-right: 40px; }
   .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) :is(
-    button[data-glass-host], button.apex-btn, .ptv-player-panel button:not(.f1-tv-icon-btn), .f1-web-live-platform-tabs > button, .ptv-live-tabs a.ptv-live-tab,
-    .f1-tv-pill-btn, .f1-tv-seg-btn, .f1-tv-fav-btn, .f1-tv-ext-btn, .f1-ext-player-summary, .ptv-live-help summary,
-    .ptv-bili-diagnostics summary, .f1-tv-epg-card button
+    .ptv-player-panel button:not(.f1-tv-icon-btn):not(.f1-tv-pill-btn):not(.f1-compact-btn),
+    .ptv-live-tabs a.ptv-live-tab,
+    .f1-tv-seg-btn,
+    .ptv-bili-diagnostics summary
   ) {
     min-width: 44px;
     min-height: 44px;
     touch-action: manipulation;
   }
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) :is(
+    button[data-glass-host]:not(.f1-compact-btn),
+    button.apex-btn:not(.f1-compact-btn),
+    .f1-web-live-platform-tabs > button,
+    .f1-tv-pill-btn,
+    .f1-tv-fav-btn,
+    .f1-tv-ext-btn,
+    .f1-ext-player-summary,
+    .ptv-live-help summary,
+    .f1-tv-epg-card button
+  ) {
+    min-height: 36px;
+    touch-action: manipulation;
+  }
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .f1-ext-player-bar button[data-glass-host] {
+    min-height: 38px;
+    height: 38px;
+  }
+  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .f1-compact-btn {
+    touch-action: manipulation;
+  }
   .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .f1-tv-icon-btn {
-    min-width: 30px;
-    min-height: 30px;
-    width: 30px;
-    height: 30px;
+    min-width: 32px;
+    min-height: 32px;
+    width: 32px;
+    height: 32px;
     touch-action: manipulation;
   }
   .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-panel > div { min-height: 0; }

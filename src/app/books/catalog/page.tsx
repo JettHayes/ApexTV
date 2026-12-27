@@ -1,6 +1,6 @@
 'use client';
 
-import { BookX, Compass, Loader2, RefreshCw, Search } from 'lucide-react';
+import { BookX, Compass, Loader2, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -43,6 +43,7 @@ export default function BooksCatalogPage() {
   const href = params.get('href') || '';
   const [sources, setSources] = useState<BookSource[]>([]);
   const [filter, setFilter] = useState('');
+  const [showMobileFilter, setShowMobileFilter] = useState(false);
   const [data, setData] = useState<BookCatalogResult | null>(null);
   const [navigation, setNavigation] = useState<BookCatalogResult['navigation']>(
     []
@@ -320,41 +321,62 @@ export default function BooksCatalogPage() {
             </ApexButton>
           )}
         </div>
-        <div className='mt-4 grid gap-3 sm:grid-cols-[minmax(10rem,1fr)_2fr]'>
-          <label className='min-w-0'>
-            <span className={cn('mb-2 block text-xs', LIBRARY_MUTED)}>
+        <div className='mt-3 sm:mt-4 grid gap-2.5 sm:gap-3 sm:grid-cols-[minmax(10rem,1fr)_2fr]'>
+          <div className='flex items-end gap-2 sm:contents'>
+            <label className='min-w-0 flex-1 sm:order-2'>
+              <span className={cn('sr-only sm:not-sr-only sm:mb-2 sm:block text-xs', LIBRARY_MUTED)}>
+                切换书源
+              </span>
+              <select
+                value={sourceId}
+                aria-label='切换目录书源'
+                onChange={(event) => navigate(event.target.value)}
+                className={cn(LIBRARY_FIELD, 'min-h-11 truncate text-base')}
+              >
+                <option value=''>请选择书源</option>
+                {sourceId && !selected && (
+                  <option value={sourceId}>
+                    {data?.sourceName || '当前书源'}
+                  </option>
+                )}
+                {visibleSources.map((source) => (
+                  <option key={source.id} value={source.id}>
+                    {source.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <ApexButton
+              type='button'
+              tone={showMobileFilter || filter.trim() ? 'primary' : 'surface'}
+              size='md'
+              iconOnly
+              pull={false}
+              touchExpand
+              aria-label='按名称筛选书源'
+              aria-expanded={showMobileFilter}
+              onClick={() => setShowMobileFilter((prev) => !prev)}
+              className='h-11 w-11 shrink-0 sm:hidden'
+            >
+              <SlidersHorizontal className='h-4 w-4' aria-hidden='true' />
+            </ApexButton>
+          </div>
+          <label
+            className={cn(
+              'min-w-0 sm:order-1',
+              showMobileFilter || filter.trim() ? 'block' : 'hidden sm:block'
+            )}
+          >
+            <span className={cn('sr-only sm:not-sr-only sm:mb-2 sm:block text-xs', LIBRARY_MUTED)}>
               查找书源
             </span>
             <input
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
               aria-label='筛选目录书源'
-              placeholder='按名称筛选'
+              placeholder='按名称筛选书源'
               className={cn(LIBRARY_FIELD, 'min-h-11 text-base')}
             />
-          </label>
-          <label className='min-w-0'>
-            <span className={cn('mb-2 block text-xs', LIBRARY_MUTED)}>
-              切换书源
-            </span>
-            <select
-              value={sourceId}
-              aria-label='切换目录书源'
-              onChange={(event) => navigate(event.target.value)}
-              className={cn(LIBRARY_FIELD, 'min-h-11 truncate text-base')}
-            >
-              <option value=''>请选择书源</option>
-              {sourceId && !selected && (
-                <option value={sourceId}>
-                  {data?.sourceName || '当前书源'}
-                </option>
-              )}
-              {visibleSources.map((source) => (
-                <option key={source.id} value={source.id}>
-                  {source.name}
-                </option>
-              ))}
-            </select>
           </label>
         </div>
         {sourceError && (
@@ -385,7 +407,7 @@ export default function BooksCatalogPage() {
         ) : (
           <nav
             aria-label='书籍分类'
-            className='flex gap-1 overflow-x-auto border-b border-library-edge pb-px dark:border-library-night-edge'
+            className='scrollbar-hide flex gap-1 overflow-x-auto border-b border-library-edge pb-px dark:border-library-night-edge'
           >
             {navigationItems.map((item) => (
               <Link
@@ -398,7 +420,7 @@ export default function BooksCatalogPage() {
                 aria-current={item.href === href ? 'page' : undefined}
                 className={cn(
                   SPINE_TAB,
-                  'min-h-11',
+                  'min-h-11 shrink-0 whitespace-nowrap',
                   item.href === href ? SPINE_TAB_ACTIVE : SPINE_TAB_IDLE
                 )}
               >

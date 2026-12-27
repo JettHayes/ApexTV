@@ -3,7 +3,7 @@
 
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
-import { ChevronUp, Loader2, RefreshCw, Search } from 'lucide-react';
+import { ChevronDown, ChevronUp, Loader2, RefreshCw, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import {
   Suspense,
@@ -470,6 +470,21 @@ function SourceSearchPageClient() {
       )
     : apiSites;
 
+  // 手机端原生分类下拉框切换：两级分类自动反推一级类型
+  const handleMobileCategorySelect = (value: string) => {
+    if (isHierarchical) {
+      const matched = categories.find((item) => item.id === value);
+      if (matched?.pid) {
+        setSelectedParentCategory(matched.pid);
+        handleCategoryChange(value);
+      } else {
+        handleParentCategoryChange(value);
+      }
+      return;
+    }
+    handleCategoryChange(value);
+  };
+
   return (
     <PageLayout activePath='/source-search'>
       <div className='apex-page f1-source-search-page overflow-visible'>
@@ -513,8 +528,98 @@ function SourceSearchPageClient() {
 
         {/* 源选择、搜索框与分类选择分组（窄屏纵向堆叠时搜索框置顶） */}
         <div className='f1-source-toolbar f1-source-search-toolbar mb-8'>
-          {/* 源选择 CapsuleSwitch */}
-          <div className='f1-source-search-group f1-source-search-source-group relative'>
+          {/* 手机端（<768px）紧凑单行下拉：视频源 + 分类，避免多行胶囊芯片占满首屏 */}
+          <div className='f1-source-search-group md:hidden'>
+            <div
+              className={`grid gap-2 ${
+                selectedSource && viewMode === 'browse'
+                  ? 'grid-cols-2'
+                  : 'grid-cols-1'
+              }`}
+            >
+              <div className='f1-mobile-select-wrap f1-mobile-select-wrap--full'>
+                <select
+                  aria-label='选择视频源'
+                  value={selectedSource}
+                  disabled={isLoadingSources || apiSites.length === 0}
+                  onChange={(e) => {
+                    setSelectedSource(e.target.value);
+                    handleBackToBrowse();
+                  }}
+                  className='f1-mobile-select f1-mobile-select--full'
+                >
+                  {isLoadingSources && apiSites.length === 0 ? (
+                    <option value=''>加载视频源中...</option>
+                  ) : apiSites.length === 0 ? (
+                    <option value=''>{sourceError || '暂无可用源'}</option>
+                  ) : (
+                    apiSites.map((site) => (
+                      <option key={site.key} value={site.key}>
+                        {site.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <ChevronDown
+                  className='f1-mobile-select-chevron'
+                  size={15}
+                  aria-hidden='true'
+                />
+              </div>
+
+              {selectedSource && viewMode === 'browse' && (
+                <div className='f1-mobile-select-wrap f1-mobile-select-wrap--full'>
+                  <select
+                    aria-label='选择视频分类'
+                    value={selectedCategory}
+                    disabled={isLoadingCategories || categories.length === 0}
+                    onChange={(e) => handleMobileCategorySelect(e.target.value)}
+                    className='f1-mobile-select f1-mobile-select--full'
+                  >
+                    {isLoadingCategories && categories.length === 0 ? (
+                      <option value=''>加载分类中...</option>
+                    ) : categories.length === 0 ? (
+                      <option value=''>{categoryError || '暂无分类'}</option>
+                    ) : isHierarchical ? (
+                      parentCategories.map((parent) => {
+                        const children = getChildCategories(categories, parent.id);
+                        if (children.length === 0) {
+                          return (
+                            <option key={parent.id} value={parent.id}>
+                              {parent.name}
+                            </option>
+                          );
+                        }
+                        return (
+                          <optgroup key={parent.id} label={parent.name}>
+                            {children.map((child) => (
+                              <option key={child.id} value={child.id}>
+                                {child.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        );
+                      })
+                    ) : (
+                      categories.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <ChevronDown
+                    className='f1-mobile-select-chevron'
+                    size={15}
+                    aria-hidden='true'
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 桌面端与平板端（>=768px）：源选择 CapsuleSwitch */}
+          <div className='hidden md:block f1-source-search-group f1-source-search-source-group relative'>
             <div className='flex items-center justify-between gap-3 mb-3'>
               <label className='block text-sm font-medium text-gray-700 dark:text-gray-300'>
                 选择视频源
@@ -643,9 +748,9 @@ function SourceSearchPageClient() {
             </div>
           )}
 
-          {/* 分类选择：两级源为「类型 → 分类」联动，平铺源仅显示分类 */}
+          {/* 桌面端与平板端（>=768px）：分类选择（两级源为「类型 → 分类」联动，平铺源仅显示分类） */}
           {selectedSource && viewMode === 'browse' && (
-            <div className='f1-source-search-group f1-source-search-divider relative space-y-5'>
+            <div className='hidden md:block f1-source-search-group f1-source-search-divider relative space-y-5'>
               {isLoadingCategories && categories.length === 0 ? (
                 <div className='flex items-center justify-center h-12 bg-gray-50/80 rounded-lg border border-gray-200/50 dark:bg-gray-800 dark:border-gray-700'>
                   <Loader2 className='h-5 w-5 animate-spin text-gray-400' />

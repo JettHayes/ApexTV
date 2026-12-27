@@ -2,6 +2,7 @@
 
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { GlassTabs } from '@/components/liquid-glass';
@@ -126,6 +127,7 @@ interface DoubanSelectorProps {
   type: 'movie' | 'tv' | 'show' | 'anime';
   primarySelection?: string;
   secondarySelection?: string;
+  selectedWeekday?: string;
   onPrimaryChange: (value: string) => void;
   onSecondaryChange: (value: string) => void;
   onMultiLevelChange?: (values: Record<string, string>) => void;
@@ -135,10 +137,21 @@ interface DoubanSelectorProps {
   onViewModeChange?: (viewMode: 'grid' | 'schedule') => void;
 }
 
+const WEEKDAY_OPTIONS: SelectorOption[] = [
+  { value: 'Mon', label: '周一' },
+  { value: 'Tue', label: '周二' },
+  { value: 'Wed', label: '周三' },
+  { value: 'Thu', label: '周四' },
+  { value: 'Fri', label: '周五' },
+  { value: 'Sat', label: '周六' },
+  { value: 'Sun', label: '周日' },
+];
+
 const DoubanSelector: React.FC<DoubanSelectorProps> = ({
   type,
   primarySelection,
   secondarySelection,
+  selectedWeekday,
   onPrimaryChange,
   onSecondaryChange,
   onMultiLevelChange,
@@ -231,13 +244,43 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
     />
   );
 
+  // 手机端紧凑原生下拉框（<768px 使用，替代第二行平铺胶囊，减少首屏占用）
+  const renderMobileSelect = (
+    options: SelectorOption[],
+    activeValue: string | undefined,
+    onChange: (value: string) => void,
+    ariaLabel: string,
+    prefixLabel?: string
+  ) => {
+    const resolved = activeValue ?? options[0]?.value ?? '';
+    return (
+      <div className='f1-mobile-select-wrap md:hidden'>
+        <select
+          aria-label={ariaLabel}
+          value={resolved}
+          onChange={(e) => onChange(e.target.value)}
+          className='f1-mobile-select'
+        >
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {prefixLabel && opt.value === options[0]?.value && opt.label === '全部'
+                ? `${prefixLabel}·全部`
+                : opt.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className='f1-mobile-select-chevron' size={15} aria-hidden='true' />
+      </div>
+    );
+  };
+
   return (
     <div className='f1-filter-rows'>
       {/* 电影类型 - 显示两级选择器 */}
       {type === 'movie' && (
-        <div className='f1-filter-rows'>
+        <div className='f1-filter-rows f1-filter-rows--pair'>
           {/* 一级选择器 */}
-          <div className='f1-filter-row'>
+          <div className='f1-filter-row f1-filter-row--primary'>
             <span className='f1-filter-label'>分类</span>
             <FilterScrollTrack activeKey={`movie-p-${primarySelection || moviePrimaryOptions[0].value}`}>
               {renderCapsuleSelector(
@@ -251,20 +294,29 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
 
           {/* 二级选择器 - 只在非"全部"时显示 */}
           {primarySelection !== '全部' ? (
-            <div className='f1-filter-row'>
+            <div className='f1-filter-row f1-filter-row--secondary'>
               <span className='f1-filter-label'>地区</span>
-              <FilterScrollTrack activeKey={`movie-s-${secondarySelection || movieSecondaryOptions[0].value}`}>
-                {renderCapsuleSelector(
-                  movieSecondaryOptions,
-                  secondarySelection || movieSecondaryOptions[0].value,
-                  onSecondaryChange,
-                  '电影地区'
-                )}
-              </FilterScrollTrack>
+              {renderMobileSelect(
+                movieSecondaryOptions,
+                secondarySelection || movieSecondaryOptions[0].value,
+                onSecondaryChange,
+                '电影地区',
+                '地区'
+              )}
+              <div className='hidden md:block min-w-0'>
+                <FilterScrollTrack activeKey={`movie-s-${secondarySelection || movieSecondaryOptions[0].value}`}>
+                  {renderCapsuleSelector(
+                    movieSecondaryOptions,
+                    secondarySelection || movieSecondaryOptions[0].value,
+                    onSecondaryChange,
+                    '电影地区'
+                  )}
+                </FilterScrollTrack>
+              </div>
             </div>
           ) : (
             /* 多级选择器 - 只在选中"全部"时显示 */
-            <div className='f1-filter-row'>
+            <div className='f1-filter-row f1-filter-row--secondary'>
               <span className='f1-filter-label'>筛选</span>
               <FilterScrollTrack activeKey={`movie-m-${primarySelection}`}>
                 <MultiLevelSelector
@@ -280,9 +332,9 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
 
       {/* 电视剧类型 - 显示两级选择器 */}
       {type === 'tv' && (
-        <div className='f1-filter-rows'>
+        <div className='f1-filter-rows f1-filter-rows--pair'>
           {/* 一级选择器 */}
-          <div className='f1-filter-row'>
+          <div className='f1-filter-row f1-filter-row--primary'>
             <span className='f1-filter-label'>分类</span>
             <FilterScrollTrack activeKey={`tv-p-${primarySelection || tvPrimaryOptions[1].value}`}>
               {renderCapsuleSelector(
@@ -296,20 +348,29 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
 
           {/* 二级选择器 - 只在选中"最近热门"时显示，选中"全部"时显示多级选择器 */}
           {(primarySelection || tvPrimaryOptions[1].value) === '最近热门' ? (
-            <div className='f1-filter-row'>
+            <div className='f1-filter-row f1-filter-row--secondary'>
               <span className='f1-filter-label'>类型</span>
-              <FilterScrollTrack activeKey={`tv-s-${secondarySelection || tvSecondaryOptions[0].value}`}>
-                {renderCapsuleSelector(
-                  tvSecondaryOptions,
-                  secondarySelection || tvSecondaryOptions[0].value,
-                  onSecondaryChange,
-                  '电视剧类型'
-                )}
-              </FilterScrollTrack>
+              {renderMobileSelect(
+                tvSecondaryOptions,
+                secondarySelection || tvSecondaryOptions[0].value,
+                onSecondaryChange,
+                '电视剧类型',
+                '类型'
+              )}
+              <div className='hidden md:block min-w-0'>
+                <FilterScrollTrack activeKey={`tv-s-${secondarySelection || tvSecondaryOptions[0].value}`}>
+                  {renderCapsuleSelector(
+                    tvSecondaryOptions,
+                    secondarySelection || tvSecondaryOptions[0].value,
+                    onSecondaryChange,
+                    '电视剧类型'
+                  )}
+                </FilterScrollTrack>
+              </div>
             </div>
           ) : (primarySelection || tvPrimaryOptions[1].value) === '全部' ? (
             /* 多级选择器 - 只在选中"全部"时显示 */
-            <div className='f1-filter-row'>
+            <div className='f1-filter-row f1-filter-row--secondary'>
               <span className='f1-filter-label'>筛选</span>
               <FilterScrollTrack activeKey={`tv-m-${primarySelection}`}>
                 <MultiLevelSelector
@@ -325,8 +386,8 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
 
       {/* 动漫类型 - 显示一级选择器和多级选择器 */}
       {type === 'anime' && (
-        <div className='f1-filter-rows'>
-          <div className='f1-filter-row'>
+        <div className='f1-filter-rows f1-filter-rows--pair'>
+          <div className='f1-filter-row f1-filter-row--primary'>
             <span className='f1-filter-label'>分类</span>
             <FilterScrollTrack
               activeKey={`anime-p-${
@@ -356,15 +417,26 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
 
           {/* 筛选部分 - 根据一级选择器显示不同内容 */}
           {(primarySelection || animePrimaryOptions[0].value) === '每日放送' ? (
-            <div className='f1-filter-row'>
+            <div className='f1-filter-row f1-filter-row--secondary'>
               <span className='f1-filter-label'>星期</span>
-              <FilterScrollTrack activeKey={`anime-weekday-${primarySelection}`}>
-                <WeekdaySelector onWeekdayChange={onWeekdayChange} />
-              </FilterScrollTrack>
+              {renderMobileSelect(
+                WEEKDAY_OPTIONS,
+                selectedWeekday || WEEKDAY_OPTIONS[0].value,
+                onWeekdayChange,
+                '星期选择'
+              )}
+              <div className='hidden md:block min-w-0'>
+                <FilterScrollTrack activeKey={`anime-weekday-${primarySelection}`}>
+                  <WeekdaySelector
+                    value={selectedWeekday}
+                    onWeekdayChange={onWeekdayChange}
+                  />
+                </FilterScrollTrack>
+              </div>
             </div>
           ) : (
             // 其他分类下显示原有的筛选功能
-            <div className='f1-filter-row'>
+            <div className='f1-filter-row f1-filter-row--secondary'>
               <span className='f1-filter-label'>筛选</span>
               <FilterScrollTrack activeKey={`anime-m-${primarySelection}`}>
                 {(primarySelection || animePrimaryOptions[0].value) ===
@@ -389,9 +461,9 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
 
       {/* 综艺类型 - 显示两级选择器 */}
       {type === 'show' && (
-        <div className='f1-filter-rows'>
+        <div className='f1-filter-rows f1-filter-rows--pair'>
           {/* 一级选择器 */}
-          <div className='f1-filter-row'>
+          <div className='f1-filter-row f1-filter-row--primary'>
             <span className='f1-filter-label'>分类</span>
             <FilterScrollTrack activeKey={`show-p-${primarySelection || showPrimaryOptions[1].value}`}>
               {renderCapsuleSelector(
@@ -405,20 +477,29 @@ const DoubanSelector: React.FC<DoubanSelectorProps> = ({
 
           {/* 二级选择器 - 只在选中"最近热门"时显示，选中"全部"时显示多级选择器 */}
           {(primarySelection || showPrimaryOptions[1].value) === '最近热门' ? (
-            <div className='f1-filter-row'>
+            <div className='f1-filter-row f1-filter-row--secondary'>
               <span className='f1-filter-label'>类型</span>
-              <FilterScrollTrack activeKey={`show-s-${secondarySelection || showSecondaryOptions[0].value}`}>
-                {renderCapsuleSelector(
-                  showSecondaryOptions,
-                  secondarySelection || showSecondaryOptions[0].value,
-                  onSecondaryChange,
-                  '综艺类型'
-                )}
-              </FilterScrollTrack>
+              {renderMobileSelect(
+                showSecondaryOptions,
+                secondarySelection || showSecondaryOptions[0].value,
+                onSecondaryChange,
+                '综艺类型',
+                '类型'
+              )}
+              <div className='hidden md:block min-w-0'>
+                <FilterScrollTrack activeKey={`show-s-${secondarySelection || showSecondaryOptions[0].value}`}>
+                  {renderCapsuleSelector(
+                    showSecondaryOptions,
+                    secondarySelection || showSecondaryOptions[0].value,
+                    onSecondaryChange,
+                    '综艺类型'
+                  )}
+                </FilterScrollTrack>
+              </div>
             </div>
           ) : (primarySelection || showPrimaryOptions[1].value) === '全部' ? (
             /* 多级选择器 - 只在选中"全部"时显示 */
-            <div className='f1-filter-row'>
+            <div className='f1-filter-row f1-filter-row--secondary'>
               <span className='f1-filter-label'>筛选</span>
               <FilterScrollTrack activeKey={`show-m-${primarySelection}`}>
                 <MultiLevelSelector

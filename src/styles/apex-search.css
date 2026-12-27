@@ -253,8 +253,9 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 .f1-discovery-kind { position: absolute; top: 8px; left: 8px; padding: 2px 7px; border: 1px solid rgb(var(--apex-media-text-rgb) / .2); border-radius: 6px; background: rgb(var(--apex-media-bg-rgb) / .68); color: var(--ptv-media-text); font-size: 10px; font-weight: 600; }
 .f1-discovery-action { position: absolute; inset: auto 8px 8px; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; border-radius: 8px; background: var(--ptv-action); color: var(--ptv-action-ink); font-size: 12px; font-weight: 600; opacity: 0; transform: translateY(5px); transition: opacity 160ms var(--f1-ease-enter), transform 160ms var(--f1-ease-enter); }
 .f1-discovery-card > strong { display: block; margin-top: 8px; color: var(--ptv-text); font-size: 13px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.f1-discovery-meta { display: flex; justify-content: space-between; gap: 6px; margin-top: 3px; color: var(--ptv-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.f1-discovery-meta > span { color: var(--ptv-accent); font-weight: 600; }
+.f1-discovery-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 3px; color: var(--ptv-muted); font-size: 11px; font-variant-numeric: tabular-nums; min-width: 0; }
+.f1-discovery-year { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.f1-discovery-meta > .f1-discovery-rate { flex-shrink: 0; color: var(--ptv-accent); font-weight: 600; }
 .f1-discovery-card:focus-visible .f1-discovery-action { opacity: 1; transform: translateY(0); }
 .f1-discovery-skeleton { aspect-ratio: 2 / 3; border-radius: 11px; }
 /* Right Bento Rail: Trending Picks + Channel Shortcuts */
@@ -389,31 +390,38 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-page[data-search-state='results'] .f1-search-console { grid-template-columns: minmax(0, 1fr); }
   .f1-search-page[data-search-state='results'] .f1-search-source-tabs { grid-column: 1; }
 }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .f1-discovery-aside .f1-shortcut-grid { grid-template-columns: minmax(0, 1fr); }
+  .f1-discovery-tabs [role='radio'] { min-height: 36px; padding-inline: 11px; }
+}
 @media (max-width: 767px) {
   .f1-search-page { --search-sticky-top: calc(var(--apex-nav-mobile) + var(--safe-top)); }
   .f1-search-page[data-search-state='idle'] .f1-search-console { margin-top: 8px; padding: 14px 14px 14px; }
-  .f1-search-page[data-search-state='results'] .f1-search-console { display: block; padding: 10px 12px 12px; }
-  .f1-search-intro { margin-bottom: 12px; font-size: 9px; }
+  /* 手机端搜索结果态取消整体吸顶，避免多行控制台 + 底栏锁死半屏视口 */
+  .f1-search-page[data-search-state='results'] .f1-search-console { position: relative; top: auto; display: block; padding: 10px 12px 12px; border-radius: var(--f1-card-radius); }
+  .f1-search-page[data-search-state='results'] .f1-search-console::before { border-top: 1px solid var(--glass-border); }
+  .f1-search-intro { margin-bottom: 10px; font-size: 9px; }
   .f1-search-intro-hint { display: none; }
   html[data-moontvplus] .f1-search-field > input { min-height: 48px; height: 48px; padding: 11px 42px 11px 40px; border-radius: var(--f1-cta-radius); }
   .f1-search-mode-bar { gap: 8px; margin-top: 10px; align-items: center; }
-  .f1-search-page .f1-search-source-tabs { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+  .f1-search-page .f1-search-source-tabs { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .f1-search-page .f1-search-source-tabs::-webkit-scrollbar { display: none; }
   .f1-search-recent-strip { margin-top: 10px; padding-top: 10px; gap: 8px; }
   .f1-search-recent-label > span { display: none; }
   .f1-search-mode-bar > .f1-search-mode-controls { flex: 0 0 auto; margin-left: auto; }
   .f1-search-mode-bar > .f1-search-mode-controls:not(.apex-search-options) { flex-basis: 100%; margin-left: 0; justify-content: flex-start; }
   .f1-search-mode-bar > .f1-search-mode-controls:not(.apex-search-options) > div { justify-content: flex-start; }
-  .f1-search-source-tabs :is(.apex-segmented, [role='radiogroup']) { width: 100%; }
-  .f1-search-source-tabs :is(.apex-segmented button, [role='radiogroup'] [role='radio']) { flex: 1; min-height: 40px; padding: 7px 10px; font-size: 12px; }
+  .f1-search-source-tabs :is(.apex-segmented, [role='radiogroup']) { width: auto; max-width: 100%; }
+  .f1-search-source-tabs :is(.apex-segmented button, [role='radiogroup'] [role='radio']) { flex: 0 0 auto; min-height: 38px; padding: 6px 10px; gap: 4px; font-size: 12px; }
   .f1-search-page[data-search-state='results'] .f1-search-mode-bar { margin-top: 8px; }
-  .f1-search-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .f1-search-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .f1-search-results-head > div:first-child { order: 1; flex: 1 1 auto; min-width: 0; }
   .f1-search-results-head h2 { gap: 0; font-size: 12px; }
   .f1-search-results-head h2 > span:first-child { display: none; }
   .f1-search-term { display: none; }
   .f1-search-results-head h2 > span:last-child { font-size: 11px; }
-  .f1-search-result-actions { order: 2; flex: 0 0 auto; margin-left: auto; gap: 8px; }
-  .f1-search-refinements { order: 3; flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-left: 0; padding-top: 4px; }
+  .f1-search-result-actions { order: 2; flex: 0 0 auto; margin-left: auto; gap: 6px; }
+  .f1-search-refinements { order: 3; flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 8px; margin-left: 0; padding-top: 2px; }
   .f1-search-view-tabs [role='radio'] { padding-inline: 8px; gap: 0; }
   .f1-search-view-tabs [role='radio'] > span:last-child { display: none; }
   .f1-search-result-actions > button:not([data-glass-host], .apex-btn) { min-height: 36px; padding: 8px; }
@@ -423,7 +431,9 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-filter-buttons { display: none; }
   .f1-filter-mobile-trigger { display: inline-flex; min-height: 36px; }
   .f1-filter-mobile-trigger:not([data-glass-host], .apex-btn) { padding: 6px 10px; font-size: 12px; }
-  .f1-search-filter-chips { order: 4; flex-basis: 100%; }
+  .f1-search-filter-chips { order: 4; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .f1-search-filter-chips::-webkit-scrollbar { display: none; }
+  .f1-search-filter-chips button { flex: none; }
   .f1-search-source-progress { order: 5; flex-basis: 100%; }
   .f1-filter-panel--sheet > header { padding: 12px 16px; }
   .f1-filter-panel--sheet > header button { min-height: 40px; min-width: 40px; }
@@ -433,29 +443,44 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
   .f1-search-history-dropdown, .f1-search-suggestions { padding: 8px; max-height: min(44dvh, 320px); }
   .f1-search-history-dropdown ul { grid-template-columns: minmax(0, 1fr); }
   .f1-search-history-dropdown :is(.f1-history-query, .f1-history-remove), .f1-suggestion-option { min-height: 44px; }
-  .f1-search-discovery { margin-top: 16px; }
-  .f1-discovery-card-shell { padding: 16px 14px 18px; }
-  .f1-discovery-aside { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .f1-search-discovery { margin-top: 14px; }
+  .f1-discovery-card-shell { padding: 14px 12px 16px; }
+  .f1-discovery-aside { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .f1-search-discovery-heading { gap: 10px; margin-bottom: 10px; }
   .f1-search-discovery-heading > span { display: none; }
-  .f1-discovery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
+  .f1-discovery-tabs [role='radio'] { min-height: 36px; padding-inline: 10px; }
+  .f1-discovery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
   .f1-discovery-action { display: none; }
-  .f1-discovery-queries { gap: 6px; margin-bottom: 14px; }
-  .f1-discovery-queries button { min-height: 34px; max-width: 46%; }
+  /* 手机端「试试」热词改为单行横向轻滑，避免换行成 3 排按钮挤占海报首屏 */
+  .f1-discovery-queries { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 6px; margin-bottom: 12px; padding-bottom: 2px; }
+  .f1-discovery-queries::-webkit-scrollbar { display: none; }
+  .f1-discovery-queries > span { flex: none; white-space: nowrap; }
+  .f1-discovery-queries button { flex: none; min-height: 34px; max-width: 156px; }
   .f1-search-list-row { padding: 12px; }
-  .f1-search-list-main { align-items: flex-start; gap: 12px; }
-  .f1-search-list-content { gap: 12px; }
-  .f1-search-list-poster { width: 66px; height: 94px; }
+  .f1-search-list-main { align-items: flex-start; gap: 10px; }
+  .f1-search-list-content { gap: 10px; }
+  .f1-search-list-poster { width: 64px; height: 92px; }
   .f1-search-list-content h3 { font-size: 15px; }
   .f1-search-list-play { min-width: 36px; min-height: 36px; padding: 8px; font-size: 0; gap: 0; }
   .f1-search-list-play svg { width: 17px; height: 17px; }
-  .f1-search-list-row > div { margin-left: 78px; }
+  /* 手机端来源标签行铺满行宽且允许横滑，避免 +N 按钮被 overflow-hidden 裁切 */
+  .f1-search-list-row > div { margin-left: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .f1-search-list-row > div::-webkit-scrollbar { display: none; }
+  .f1-search-list-row > div button { min-height: 32px; }
+}
+@media (max-width: 430px) {
+  .f1-discovery-grid { gap: 14px 8px; }
+  .f1-discovery-meta { font-size: 10.5px; gap: 4px; }
+  .f1-shortcut-tile { padding: 9px; gap: 8px; min-height: 50px; }
+  .f1-shortcut-icon { width: 28px; height: 28px; border-radius: 8px; }
 }
 @media (max-width: 359px) {
   .f1-discovery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
   .f1-shortcut-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse), (hover: none) {
-  .f1-discovery-action { opacity: 1; transform: none; }
+  /* 触屏平板/手机直接点击整张卡片即可搜索，不在海报底部常驻遮挡条 */
+  .f1-discovery-action { display: none; }
   .f1-filter-mobile-trigger,
   .f1-search-filter-buttons .apex-btn,
   .f1-search-advanced-trigger,
@@ -501,12 +526,13 @@ html[data-moontvplus] .f1-search-page[data-search-state='results'] .f1-search-fi
 @media (pointer: coarse), (hover: none) {
   .f1-search-recent-query { min-height: 44px; }
   .f1-search-recent-chip { padding-left: 8px; }
-  .f1-search-page :is(.f1-search-recent-more, .f1-search-recent-clear, .f1-discovery-queries button, .f1-search-filter-chips button, .f1-history-query, .f1-history-expand, .f1-search-history-dropdown header > button) { min-height: 44px; }
+  .f1-search-page :is(.f1-search-recent-more, .f1-search-recent-clear, .f1-search-filter-chips button, .f1-history-query, .f1-history-expand, .f1-search-history-dropdown header > button) { min-height: 40px; }
+  .f1-search-page .f1-discovery-queries button { min-height: 36px; }
   .f1-search-source-tabs :is(.apex-segmented button:not([data-glass-host], .apex-btn), [role='radiogroup'] [role='radio']),
   .f1-search-filter-buttons > div > button:not([data-glass-host], .apex-btn),
   .f1-search-mode-bar .apex-search-options > div > button:not([data-glass-host], .apex-btn),
   .f1-search-mode-bar .apex-search-options > button:not([data-glass-host], .apex-btn),
-  .f1-filter-panel button { min-height: 44px; }
+  .f1-filter-panel button { min-height: 40px; }
   .f1-filter-panel > header button { min-width: 44px; min-height: 44px; flex: none; }
   .f1-search-page .ptv-search-clear { display: grid; place-items: center; width: 44px; height: 44px; right: 2px; }
   .f1-search-advanced-panel label { min-height: 44px; }

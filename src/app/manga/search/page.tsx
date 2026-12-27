@@ -445,8 +445,8 @@ export default function MangaSearchPage() {
         className={cn(LIBRARY_PANEL, 'f1-reading-search-panel p-4 sm:p-6')}
         onSubmit={handleSearch}
       >
-        <div className='grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_14rem_auto]'>
-          <div className='min-w-0 sm:col-span-2 lg:col-span-1'>
+        <div className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 sm:gap-3 lg:grid-cols-[minmax(0,1fr)_14rem_auto]'>
+          <div className='col-span-2 min-w-0 lg:col-span-1'>
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -478,7 +478,7 @@ export default function MangaSearchPage() {
             touchExpand
             icon={<Search aria-hidden='true' />}
             iconPosition='start'
-            className='w-full sm:w-auto sm:min-w-[6.5rem]'
+            className='min-w-[5.25rem] sm:min-w-[6.5rem]'
           >
             搜索
           </ApexButton>
@@ -556,7 +556,7 @@ export default function MangaSearchPage() {
                     }
                   />
                   {group.items.length > 1 && (
-                    <div className='mt-1.5 flex flex-wrap gap-1' role='group' aria-label={`${selected.title} 的来源`}>
+                    <div className='scrollbar-hide mt-1.5 flex flex-nowrap gap-1 overflow-x-auto sm:flex-wrap sm:overflow-visible' role='group' aria-label={`${selected.title} 的来源`}>
                       {group.items.map((option) => {
                         const optionKey = mangaSearchItemKey(option);
                         const active = optionKey === key;
@@ -566,7 +566,7 @@ export default function MangaSearchPage() {
                             type='button'
                             aria-pressed={active}
                             className={cn(
-                              'min-h-7 max-w-full truncate rounded px-2 py-1 text-[11px]',
+                              'min-h-8 shrink-0 max-w-full truncate rounded px-2 py-1 text-[11px]',
                               LIBRARY_FOCUS,
                               active
                                 ? 'bg-library-action text-library-action-ink'

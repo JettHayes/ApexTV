@@ -134,9 +134,7 @@ export default function BannerCarousel({
     const shortLandscape = window.matchMedia(
       '(orientation: landscape) and (max-height: 500px)'
     );
-    const desktop = window.matchMedia(
-      '(min-width: 1280px) and (hover: hover) and (pointer: fine)'
-    );
+    const desktop = window.matchMedia('(min-width: 1280px)');
     const measure = () => {
       const available = slot.clientWidth;
       const dotWidth = Number.parseFloat(
@@ -990,6 +988,7 @@ export default function BannerCarousel({
                       size='sm'
                       aria-label='上一张'
                       title='上一张'
+                      className='f1-hero-pager-step'
                       icon={<ChevronLeft aria-hidden='true' />}
                       onClick={(event) => {
                         event.stopPropagation();
@@ -1017,6 +1016,7 @@ export default function BannerCarousel({
                       size='sm'
                       aria-label='下一张'
                       title='下一张'
+                      className='f1-hero-pager-step'
                       icon={<ChevronRight aria-hidden='true' />}
                       onClick={(event) => {
                         event.stopPropagation();

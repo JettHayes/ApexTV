@@ -313,8 +313,8 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
   position:absolute; top:7px; left:50%; transform: translateX(-50%);
   width:38px; height:4px; border-radius:999px; background: var(--line);
 }
-#djplayer .drawer .dtitle { font-size:15px; font-weight:800; }
-#djplayer .drawer .dsub { font-size:12px; color: var(--muted); margin-left:auto; font-variant-numeric: tabular-nums; }
+#djplayer .drawer .dtitle { font-size:15px; font-weight:800; flex:none; }
+#djplayer .drawer .dsub { font-size:12px; color: var(--muted); margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric: tabular-nums; }
 #djplayer .drawer .dbody { overflow-y:auto; padding:14px 16px 22px; }
 #djplayer .rail-item {
   position:relative; display:grid; place-items:center; gap:4px; width:52px; color:var(--media-ctrl-ink);
@@ -341,7 +341,7 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
   margin-left:auto; display:inline-grid; place-items:center; width:30px; height:30px; flex:none;
   border-radius:50%; border:none; cursor:pointer; background: var(--surface-2); color: var(--fg);
 }
-@media (min-width: 821px) {
+@media (min-width: 900px) {
   #djplayer .drawer {
     inset: 0 var(--col-x) 0 auto; width: min(380px, var(--col-w)); max-height:none;
     /* 关闭位必须「挪出视口」，不是「挪出自己的宽度」：抽屉右边缘是缩进 --col-x 的，
@@ -1796,7 +1796,7 @@ function DuanjuPlayClient() {
             size='sm'
             iconOnly
             pull={false}
-            className='!h-9 !w-9'
+            className='!h-11 !w-11 lg:!h-9 lg:!w-9'
             title='返回'
             aria-label='返回'
             onClick={goBack}
@@ -1812,7 +1812,7 @@ function DuanjuPlayClient() {
             size='sm'
             iconOnly
             pull={false}
-            className='!h-9 !w-9'
+            className='!h-11 !w-11 lg:!h-9 lg:!w-9'
             title='更多'
             aria-label='更多'
             aria-haspopup='menu'
@@ -1997,6 +1997,7 @@ function DuanjuPlayClient() {
               size='md'
               iconOnly
               pull={false}
+              className='max-lg:!h-11 max-lg:!w-11'
               title={clean ? '退出清屏' : '清屏'}
               aria-label={clean ? '退出清屏' : '清屏'}
               aria-pressed={clean}
@@ -2022,6 +2023,7 @@ function DuanjuPlayClient() {
               size='md'
               iconOnly
               pull={false}
+              className='max-lg:!h-11 max-lg:!w-11'
               title={isFullscreen ? '退出全屏' : '全屏'}
               aria-label={isFullscreen ? '退出全屏' : '全屏'}
               aria-pressed={isFullscreen}

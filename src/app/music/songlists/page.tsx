@@ -265,10 +265,10 @@ export default function MusicSongListsPage() {
         />
       }
     >
-      <div className='f1-music-filterbar mb-5 flex flex-wrap items-center justify-between gap-3'>
-        <div className='flex min-w-0 max-w-full flex-wrap items-center gap-2.5'>
+      <div className='f1-music-filterbar mb-5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3'>
+        <div className='flex w-full min-w-0 max-w-full flex-nowrap items-center gap-2 sm:w-auto sm:flex-wrap sm:gap-2.5'>
           {/* 两个选项：摊开比收进下拉少一次点击，也不用记"现在选的是哪个"。 */}
-          <div className='inline-flex items-center gap-1.5' role='group' aria-label='排序'>
+          <div className='inline-flex shrink-0 items-center gap-1.5' role='group' aria-label='排序'>
             {sortOptions.map((item) => {
               const active = activeSortId === item.id;
               return (
@@ -290,7 +290,7 @@ export default function MusicSongListsPage() {
             })}
           </div>
 
-          <div className='relative max-w-full min-w-0'>
+          <div className='relative min-w-0 max-w-full flex-1 sm:flex-none'>
             <ApexButton
               asChild
               tone='surface'
@@ -371,7 +371,7 @@ export default function MusicSongListsPage() {
                     </div>
                   </div>
 
-                  <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain p-4'>
+                  <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4'>
                     {loadingTags ? (
                       <p className={cn(MUSIC_LABEL, 'py-6 text-center')}>正在取分类…</p>
                     ) : tagError ? (

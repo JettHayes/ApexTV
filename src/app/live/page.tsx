@@ -2751,7 +2751,7 @@ function LivePageClient() {
               {(currentChannel || (videoUrl && !liveSync.isInRoom)) && (
                 <section className='f1-tv-channel-bar' aria-label='当前频道与快捷播放'>
                   {currentChannel && (
-                    <div className='flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5'>
+                    <div className='flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-3.5'>
                       <div className='flex items-center gap-3.5 min-w-0 flex-1'>
                         <div className='flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-apex-line/70 bg-apex-soft p-1.5'>
                           {currentChannel.logo ? (
@@ -2828,10 +2828,10 @@ function LivePageClient() {
                     </div>
                   )}
 
-                  {/* 外部播放器栏 - 观影室同步状态下隐藏，平铺展示全部外部播放器 */}
+                  {/* 外部播放器栏 - 观影室同步状态下隐藏；PC/平板(>=768px)平铺全部液态按钮，手机(<768px)收纳为紧凑选择器 */}
                   {videoUrl && !liveSync.isInRoom && (
                     <div className='f1-ext-player-bar'>
-                      <span className='text-[11px] font-medium tracking-wide text-apex-muted flex-shrink-0'>
+                      <span className='hidden md:inline text-[11px] font-medium tracking-wide text-apex-muted flex-shrink-0'>
                         外部播放
                       </span>
                       <div className='f1-ext-player-actions'>
@@ -2859,18 +2859,18 @@ function LivePageClient() {
                           网页播放
                         </ApexButton>
 
-                        <span className='f1-ext-player-divider hidden sm:inline-block' aria-hidden='true' />
+                        <span className='f1-ext-player-divider hidden md:inline-block' aria-hidden='true' />
 
-                        {EXTERNAL_PLAYERS.map((player) => (
-                          <ApexButton
-                            key={player.id}
-                            tone='surface'
-                            size='sm'
-                            pull={false}
-                            onClick={(e) => {
-                              e.preventDefault();
+                        {/* 手机端(<768px)紧凑外部播放器选择器 */}
+                        <div className='f1-ext-player-select-wrap md:hidden'>
+                          <select
+                            aria-label='选择外部播放器'
+                            value=''
+                            onChange={(e) => {
+                              const playerId = e.target.value as ExternalPlayerId;
+                              if (!playerId) return;
                               const result = launchExternalPlayer(
-                                player.id as ExternalPlayerId,
+                                playerId,
                                 videoUrl,
                                 { title: currentChannel?.name || '电视直播' }
                               );
@@ -2885,20 +2885,60 @@ function LivePageClient() {
                                 duration: 3200,
                               });
                             }}
-                            icon={
-                              <img
-                                src={player.icon}
-                                alt=''
-                                className='h-3.5 w-3.5 flex-shrink-0'
-                              />
-                            }
-                            iconPosition='start'
-                            title={`使用 ${player.name} 打开（${player.platformHint}）`}
-                            aria-label={`使用 ${player.name} 打开`}
                           >
-                            <span className='whitespace-nowrap'>{player.name}</span>
-                          </ApexButton>
-                        ))}
+                            <option value='' disabled>
+                              外部播放器...
+                            </option>
+                            {EXTERNAL_PLAYERS.map((player) => (
+                              <option key={player.id} value={player.id}>
+                                {player.name}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className='f1-ext-player-select-icon' aria-hidden='true' />
+                        </div>
+
+                        {/* PC / 平板(>=768px)保持 6 个液态外部播放器平铺 */}
+                        <div className='hidden md:contents'>
+                          {EXTERNAL_PLAYERS.map((player) => (
+                            <ApexButton
+                              key={player.id}
+                              tone='surface'
+                              size='sm'
+                              pull={false}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                const result = launchExternalPlayer(
+                                  player.id as ExternalPlayerId,
+                                  videoUrl,
+                                  { title: currentChannel?.name || '电视直播' }
+                                );
+                                const notify =
+                                  result.status === 'error'
+                                    ? glassToast.error
+                                    : result.status === 'info'
+                                      ? glassToast.info
+                                      : glassToast.success;
+                                notify(result.title, {
+                                  description: result.description,
+                                  duration: 3200,
+                                });
+                              }}
+                              icon={
+                                <img
+                                  src={player.icon}
+                                  alt=''
+                                  className='h-3.5 w-3.5 flex-shrink-0'
+                                />
+                              }
+                              iconPosition='start'
+                              title={`使用 ${player.name} 打开（${player.platformHint}）`}
+                              aria-label={`使用 ${player.name} 打开`}
+                            >
+                              <span className='whitespace-nowrap'>{player.name}</span>
+                            </ApexButton>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -2976,7 +3016,7 @@ function LivePageClient() {
                           onChange={(e) => handleSearch(e.target.value)}
                           placeholder='搜索频道名称...'
                           disabled={isSwitchingSource}
-                          className={`w-full rounded-xl border border-apex-field-line bg-apex-soft/70 py-2 pl-9 pr-8 text-xs sm:text-sm text-apex-text placeholder:text-apex-muted transition-colors focus:border-apex-accent focus:bg-apex-surface focus:outline-none focus:ring-2 focus:ring-apex-accent/20 ${
+                          className={`w-full rounded-xl border border-apex-field-line bg-apex-soft/70 py-2 pl-9 pr-8 text-base md:text-sm text-apex-text placeholder:text-apex-muted transition-colors focus:border-apex-accent focus:bg-apex-surface focus:outline-none focus:ring-2 focus:ring-apex-accent/20 ${
                             isSwitchingSource ? 'cursor-not-allowed opacity-50' : ''
                           }`}
                         />

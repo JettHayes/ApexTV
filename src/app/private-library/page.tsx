@@ -8,10 +8,12 @@ import {
   ArrowDownWideNarrow,
   ArrowLeft,
   ArrowUpNarrowWide,
+  ChevronDown,
   Film,
   LayoutGrid,
   List,
   Search,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -106,6 +108,7 @@ export default function PrivateLibraryPage() {
   const xiaoyaBreadcrumbRef = useRef<HTMLDivElement>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   // OpenList 分类筛选（PathMeta 完全匹配后的 category）
   const [openlistCategory, setOpenlistCategory] = useState<string>('all');
   const [openlistCategories, setOpenlistCategories] = useState<string[]>([]);
@@ -272,6 +275,7 @@ export default function PrivateLibraryPage() {
     setError('');
     setSelectedView('all');
     setOpenlistCategory('all');
+    setMobileFiltersOpen(false);
     setLoading(false);
     setLoadingMore(false);
     isFetchingRef.current = false;
@@ -622,6 +626,54 @@ export default function PrivateLibraryPage() {
     };
   }, [hasMore, loadingMore, loading, page, error]);
 
+  const hasSecondaryFilters =
+    (sourceType === 'openlist' && openlistCategories.length > 0) ||
+    sourceType === 'emby';
+
+  const mobileFilterSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (sourceType === 'openlist') {
+      parts.push(openlistCategory === 'all' ? '全部分类' : openlistCategory);
+    } else if (sourceType === 'emby') {
+      if (embySourceOptions.length > 1) {
+        const curServer = embySourceOptions.find((o) => o.key === embyKey)?.name;
+        if (curServer) parts.push(curServer);
+      }
+      if (selectedView !== 'all') {
+        const curView = embyViews.find((v) => v.id === selectedView)?.name;
+        if (curView) parts.push(curView);
+      } else {
+        parts.push('全部分类');
+      }
+      parts.push(
+        `${getSortDisplayText()}${sortOrder === 'Ascending' ? '↑' : '↓'}`
+      );
+    }
+    return parts.join(' · ');
+  }, [
+    sourceType,
+    openlistCategory,
+    embySourceOptions,
+    embyKey,
+    selectedView,
+    embyViews,
+    sortBy,
+    sortOrder,
+  ]);
+
+  const activeMobileFilterCount = useMemo(() => {
+    if (sourceType === 'openlist') {
+      return openlistCategory !== 'all' ? 1 : 0;
+    }
+    if (sourceType === 'emby') {
+      let count = 0;
+      if (selectedView !== 'all') count += 1;
+      if (!isDefaultSort()) count += 1;
+      return count;
+    }
+    return 0;
+  }, [sourceType, openlistCategory, selectedView, sortBy, sortOrder]);
+
   return (
     <PageLayout activePath='/private-library'>
       <div className='ptv-library-page f1-private-library'>
@@ -651,7 +703,7 @@ export default function PrivateLibraryPage() {
 
         {/* 第一级：源类型选择（OpenList / Emby / 小雅） */}
         {mounted && (
-          <div className='ptv-library-tools f1-library-toolbar mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+          <div className='ptv-library-tools f1-library-toolbar mb-4 md:mb-6 flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-center sm:justify-between'>
             <CapsuleSwitch
               ariaLabel='选择私人影库来源'
               options={[
@@ -676,7 +728,8 @@ export default function PrivateLibraryPage() {
                   <Search aria-hidden='true' />
                   <input
                     ref={librarySearchInputRef}
-                    type='text'
+                    type='search'
+                    enterKeyHint='search'
                     value={librarySearchInput}
                     onChange={(event) => setLibrarySearchInput(event.target.value)}
                     onCompositionStart={() => { isComposingSearchRef.current = true; }}
@@ -708,181 +761,222 @@ export default function PrivateLibraryPage() {
         )}
 
         {sourceType !== 'xiaoya' && (
-          <div aria-live='polite' className='ptv-library-status mb-5 text-sm text-gray-500 dark:text-gray-400'>
-            {loading
-              ? (librarySearchQuery ? '搜索中…' : '加载中…')
-              : error
-              ? (videos.length ? '后续内容加载失败，已加载的视频仍可播放' : '列表加载失败，请重试')
-              : librarySearchQuery
-              ? '“' + librarySearchQuery + '” · 找到 ' + (libraryTotal ?? videos.length) + ' 个条目'
-              : '已加载 ' + videos.length + ' / 共 ' + (libraryTotal ?? videos.length) + ' 个条目'}
+          <div className='mb-3 md:mb-5 flex flex-wrap items-center justify-between gap-2'>
+            <div aria-live='polite' className='ptv-library-status !mb-0 text-sm text-gray-500 dark:text-gray-400'>
+              {loading
+                ? (librarySearchQuery ? '搜索中…' : '加载中…')
+                : error
+                ? (videos.length ? '后续内容加载失败，已加载的视频仍可播放' : '列表加载失败，请重试')
+                : librarySearchQuery
+                ? '“' + librarySearchQuery + '” · 找到 ' + (libraryTotal ?? videos.length) + ' 个条目'
+                : '已加载 ' + videos.length + ' / 共 ' + (libraryTotal ?? videos.length) + ' 个条目'}
+            </div>
+            {mounted && hasSecondaryFilters && (
+              <button
+                type='button'
+                aria-expanded={mobileFiltersOpen}
+                aria-controls='private-library-mobile-filters'
+                onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                className={`md:hidden inline-flex max-w-full min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
+                  mobileFiltersOpen || activeMobileFilterCount > 0
+                    ? 'border-apex-accent/50 bg-apex-selected text-apex-accent'
+                    : 'border-apex-line bg-apex-panel text-apex-text'
+                }`}
+              >
+                <SlidersHorizontal className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
+                <span className='truncate max-w-[200px]'>{mobileFilterSummary}</span>
+                {activeMobileFilterCount > 0 && (
+                  <span className='inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-apex-action px-1 text-[10px] font-bold text-apex-action-ink'>
+                    {activeMobileFilterCount}
+                  </span>
+                )}
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                    mobileFiltersOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden='true'
+                />
+              </button>
+            )}
           </div>
         )}
 
-        {/* 第二级：Emby源选择（仅当选择Emby且有多个源时显示） */}
-        {sourceType === 'emby' && embySourceOptions.length > 1 && (
-          <div className='mb-6'>
-            <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-4'>
-              服务
-            </div>
-            <div className='relative'>
-              <div {...categoryScrollProps}>
-                <div className='flex gap-2 px-4 py-1 min-w-min'>
-                  {embySourceOptions.map((option) => (
-                    <ApexButton
-                      key={option.key}
-                      tone={embyKey === option.key ? 'primary' : 'surface'}
-                      size='sm'
-                      pull={false}
-                      aria-pressed={embyKey === option.key}
-                      onClick={() => setEmbyKey(option.key)}
-                    >
-                      {option.name}
-                    </ApexButton>
-                  ))}
+        {/* 移动端次要筛选/排序收纳进折叠面板，平板与桌面端（>=768px）保持原有展开布局 */}
+        {hasSecondaryFilters && (
+          <div
+            id='private-library-mobile-filters'
+            className={
+              mobileFiltersOpen
+                ? 'mb-4 block rounded-xl border border-apex-line/80 bg-apex-panel/70 p-3 md:mb-0 md:rounded-none md:border-0 md:bg-transparent md:p-0'
+                : 'hidden md:block'
+            }
+          >
+            {/* 第二级：Emby源选择（仅当选择Emby且有多个源时显示） */}
+            {sourceType === 'emby' && embySourceOptions.length > 1 && (
+              <div className='mb-4 last:mb-0 md:mb-6'>
+                <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-0 md:px-4'>
+                  服务
                 </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* OpenList 分类筛选（PathMeta） */}
-        {sourceType === 'openlist' && openlistCategories.length > 0 && (
-          <div className='mb-6'>
-            <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-4'>
-              分类
-            </div>
-            <div className='relative'>
-              <div {...categoryScrollProps}>
-                <div className='flex gap-2 px-4 py-1 min-w-min'>
-                  <ApexButton
-                    tone={openlistCategory === 'all' ? 'primary' : 'surface'}
-                    size='sm'
-                    pull={false}
-                    aria-pressed={openlistCategory === 'all'}
-                    onClick={() => setOpenlistCategory('all')}
-                  >
-                    全部
-                  </ApexButton>
-                  {openlistCategories.map((cat) => (
-                    <ApexButton
-                      key={cat}
-                      tone={openlistCategory === cat ? 'primary' : 'surface'}
-                      size='sm'
-                      pull={false}
-                      aria-pressed={openlistCategory === cat}
-                      onClick={() => setOpenlistCategory(cat)}
-                    >
-                      {cat}
-                    </ApexButton>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 第三级：Emby 媒体库分类选择器 */}
-        {sourceType === 'emby' && (
-          <div className='mb-6'>
-            <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-4'>
-              分类
-            </div>
-            {loadingViews ? (
-              <div className='flex justify-center'>
-                <div className='w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin' />
-              </div>
-            ) : embyViews.length > 0 ? (
-              <div className='relative'>
-                <div {...categoryScrollProps}>
-                  <div className='flex gap-2 px-4 py-1 min-w-min'>
-                    <ApexButton
-                      tone={selectedView === 'all' ? 'primary' : 'surface'}
-                      size='sm'
-                      pull={false}
-                      aria-pressed={selectedView === 'all'}
-                      onClick={() => setSelectedView('all')}
-                    >
-                      全部
-                    </ApexButton>
-                    {embyViews.map((view) => (
-                      <ApexButton
-                        key={view.id}
-                        tone={selectedView === view.id ? 'primary' : 'surface'}
-                        size='sm'
-                        pull={false}
-                        aria-pressed={selectedView === view.id}
-                        onClick={() => setSelectedView(view.id)}
-                      >
-                        {view.name}
-                      </ApexButton>
-                    ))}
+                <div className='relative'>
+                  <div {...categoryScrollProps}>
+                    <div className='flex gap-2 px-0 md:px-4 py-1 min-w-min'>
+                      {embySourceOptions.map((option) => (
+                        <ApexButton
+                          key={option.key}
+                          tone={embyKey === option.key ? 'primary' : 'surface'}
+                          size='sm'
+                          pull={false}
+                          aria-pressed={embyKey === option.key}
+                          onClick={() => setEmbyKey(option.key)}
+                        >
+                          {option.name}
+                        </ApexButton>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
-            ) : null}
-          </div>
-        )}
+            )}
 
-        {/* Emby 排序选择器 */}
-        {sourceType === 'emby' && (
-          <div className='mb-6'>
-            <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-4'>
-              排序
-            </div>
-            <div className='px-4'>
-              <div className='f1-library-sort relative inline-flex rounded-full p-0.5 sm:p-1 bg-transparent gap-1.5 sm:gap-2'>
-                {/* 排序字段选择 */}
-                <div className='relative'>
-                  <ApexButton
-                    ref={sortButtonRef}
-                    tone={showSortDropdown || !isDefaultSort() ? 'primary' : 'surface'}
-                    size='sm'
-                    pull={false}
-                    onClick={handleSortButtonClick}
-                    aria-expanded={showSortDropdown}
-                    aria-controls={showSortDropdown ? 'library-sort-options' : undefined}
-                    aria-label={`排序方式：${getSortDisplayText()}`}
-                    icon={
-                      <svg
-                        className={`w-3 h-3 transition-transform duration-200 ${
-                          showSortDropdown ? 'rotate-180' : ''
-                        }`}
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                        aria-hidden='true'
-                      >
-                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 9l-7 7-7-7' />
-                      </svg>
-                    }
-                    iconPosition='end'
-                  >
-                    {getSortDisplayText()}
-                  </ApexButton>
+            {/* OpenList 分类筛选（PathMeta） */}
+            {sourceType === 'openlist' && openlistCategories.length > 0 && (
+              <div className='mb-4 last:mb-0 md:mb-6'>
+                <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-0 md:px-4'>
+                  分类
                 </div>
-
-                {/* 排序方向切换 */}
                 <div className='relative'>
-                  <ApexButton
-                    tone={isDefaultSort() ? 'surface' : 'primary'}
-                    size='sm'
-                    iconOnly
-                    pull={false}
-                    onClick={toggleSortOrder}
-                    aria-label={sortOrder === 'Ascending' ? '切换为降序（当前升序）' : '切换为升序（当前降序）'}
-                    title={sortOrder === 'Ascending' ? '当前升序，点击切换降序' : '当前降序，点击切换升序'}
-                    icon={
-                      sortOrder === 'Ascending' ? (
-                        <ArrowUpNarrowWide className='w-4 h-4' aria-hidden='true' />
-                      ) : (
-                        <ArrowDownWideNarrow className='w-4 h-4' aria-hidden='true' />
-                      )
-                    }
-                  />
+                  <div {...categoryScrollProps}>
+                    <div className='flex gap-2 px-0 md:px-4 py-1 min-w-min'>
+                      <ApexButton
+                        tone={openlistCategory === 'all' ? 'primary' : 'surface'}
+                        size='sm'
+                        pull={false}
+                        aria-pressed={openlistCategory === 'all'}
+                        onClick={() => setOpenlistCategory('all')}
+                      >
+                        全部
+                      </ApexButton>
+                      {openlistCategories.map((cat) => (
+                        <ApexButton
+                          key={cat}
+                          tone={openlistCategory === cat ? 'primary' : 'surface'}
+                          size='sm'
+                          pull={false}
+                          aria-pressed={openlistCategory === cat}
+                          onClick={() => setOpenlistCategory(cat)}
+                        >
+                          {cat}
+                        </ApexButton>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
+
+            {/* 第三级：Emby 媒体库分类选择器 */}
+            {sourceType === 'emby' && (
+              <div className='mb-4 last:mb-0 md:mb-6'>
+                <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-0 md:px-4'>
+                  分类
+                </div>
+                {loadingViews ? (
+                  <div className='flex justify-center'>
+                    <div className='w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin' />
+                  </div>
+                ) : embyViews.length > 0 ? (
+                  <div className='relative'>
+                    <div {...categoryScrollProps}>
+                      <div className='flex gap-2 px-0 md:px-4 py-1 min-w-min'>
+                        <ApexButton
+                          tone={selectedView === 'all' ? 'primary' : 'surface'}
+                          size='sm'
+                          pull={false}
+                          aria-pressed={selectedView === 'all'}
+                          onClick={() => setSelectedView('all')}
+                        >
+                          全部
+                        </ApexButton>
+                        {embyViews.map((view) => (
+                          <ApexButton
+                            key={view.id}
+                            tone={selectedView === view.id ? 'primary' : 'surface'}
+                            size='sm'
+                            pull={false}
+                            aria-pressed={selectedView === view.id}
+                            onClick={() => setSelectedView(view.id)}
+                          >
+                            {view.name}
+                          </ApexButton>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {/* Emby 排序选择器 */}
+            {sourceType === 'emby' && (
+              <div className='mb-0 md:mb-6'>
+                <div className='text-xs text-gray-500 dark:text-gray-400 mb-2 px-0 md:px-4'>
+                  排序
+                </div>
+                <div className='px-0 md:px-4'>
+                  <div className='f1-library-sort relative inline-flex rounded-full p-0.5 sm:p-1 bg-transparent gap-1.5 sm:gap-2'>
+                    {/* 排序字段选择 */}
+                    <div className='relative'>
+                      <ApexButton
+                        ref={sortButtonRef}
+                        tone={showSortDropdown || !isDefaultSort() ? 'primary' : 'surface'}
+                        size='sm'
+                        pull={false}
+                        onClick={handleSortButtonClick}
+                        aria-expanded={showSortDropdown}
+                        aria-controls={showSortDropdown ? 'library-sort-options' : undefined}
+                        aria-label={`排序方式：${getSortDisplayText()}`}
+                        icon={
+                          <svg
+                            className={`w-3 h-3 transition-transform duration-200 ${
+                              showSortDropdown ? 'rotate-180' : ''
+                            }`}
+                            fill='none'
+                            stroke='currentColor'
+                            viewBox='0 0 24 24'
+                            aria-hidden='true'
+                          >
+                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 9l-7 7-7-7' />
+                          </svg>
+                        }
+                        iconPosition='end'
+                      >
+                        {getSortDisplayText()}
+                      </ApexButton>
+                    </div>
+
+                    {/* 排序方向切换 */}
+                    <div className='relative'>
+                      <ApexButton
+                        tone={isDefaultSort() ? 'surface' : 'primary'}
+                        size='sm'
+                        iconOnly
+                        pull={false}
+                        onClick={toggleSortOrder}
+                        aria-label={sortOrder === 'Ascending' ? '切换为降序（当前升序）' : '切换为升序（当前降序）'}
+                        title={sortOrder === 'Ascending' ? '当前升序，点击切换降序' : '当前降序，点击切换升序'}
+                        icon={
+                          sortOrder === 'Ascending' ? (
+                            <ArrowUpNarrowWide className='w-4 h-4' aria-hidden='true' />
+                          ) : (
+                            <ArrowDownWideNarrow className='w-4 h-4' aria-hidden='true' />
+                          )
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -960,47 +1054,56 @@ export default function PrivateLibraryPage() {
         ) : sourceType === 'xiaoya' ? (
           // 小雅浏览模式
           <div className='f1-library-folders space-y-4'>
-            {/* 搜索框 */}
-            <div className='flex justify-center md:justify-end'>
-              <div className='relative w-full md:max-w-md'>
-                <input
-                  type='text'
-                  aria-label='搜索小雅目录视频'
-                  placeholder='搜索视频...'
-                  value={xiaoyaSearchKeyword}
-                  onChange={(e) => setXiaoyaSearchKeyword(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && xiaoyaSearchKeyword.trim()) {
-                      handleXiaoyaSearch();
-                    }
-                  }}
-                  className="w-full min-h-[44px] px-4 py-2 pr-11 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
-                />
-                {xiaoyaSearchKeyword ? (
-                  <button
-                    type='button'
-                    aria-label='清空小雅搜索'
-                    onClick={() => {
-                      setXiaoyaSearchKeyword('');
-                      setXiaoyaSearchResults([]);
-                    }}
-                    className='absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-apex-muted hover:text-apex-text'
-                  >
-                    <X className='w-4 h-4' aria-hidden='true' />
-                  </button>
-                ) : (
-                  <button
-                    type='button'
-                    aria-label='搜索小雅资源'
-                    onClick={handleXiaoyaSearch}
-                    disabled={!xiaoyaSearchKeyword.trim() || isSearching}
-                    className='absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-md text-apex-muted hover:text-apex-accent disabled:opacity-50 disabled:cursor-not-allowed'
-                  >
-                    <Search className='w-4 h-4' aria-hidden='true' />
-                  </button>
-                )}
+            {/* 搜索框：保留明确提交按钮，避免移动端输入后无法点击搜索 */}
+            <form
+              role='search'
+              aria-label='搜索小雅目录视频'
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (xiaoyaSearchKeyword.trim() && !isSearching) {
+                  handleXiaoyaSearch();
+                }
+              }}
+              className='flex justify-center md:justify-end'
+            >
+              <div className='flex w-full items-center gap-2 md:max-w-md'>
+                <div className='relative min-w-0 flex-1'>
+                  <input
+                    type='search'
+                    enterKeyHint='search'
+                    aria-label='搜索小雅目录视频'
+                    placeholder='搜索视频...'
+                    value={xiaoyaSearchKeyword}
+                    onChange={(e) => setXiaoyaSearchKeyword(e.target.value)}
+                    className='w-full min-h-[44px] px-4 py-2 pr-11 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent'
+                  />
+                  {xiaoyaSearchKeyword && (
+                    <button
+                      type='button'
+                      aria-label='清空小雅搜索'
+                      onClick={() => {
+                        setXiaoyaSearchKeyword('');
+                        setXiaoyaSearchResults([]);
+                      }}
+                      className='absolute right-0.5 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-md text-apex-muted hover:text-apex-text'
+                    >
+                      <X className='w-4 h-4' aria-hidden='true' />
+                    </button>
+                  )}
+                </div>
+                <ApexButton
+                  type='submit'
+                  tone='primary'
+                  size='md'
+                  disabled={!xiaoyaSearchKeyword.trim() || isSearching}
+                  icon={<Search className='w-4 h-4' aria-hidden='true' />}
+                  iconPosition='start'
+                  className='shrink-0'
+                >
+                  搜索
+                </ApexButton>
               </div>
-            </div>
+            </form>
 
             {/* 搜索结果 */}
             {xiaoyaSearchResults.length > 0 ? (
@@ -1125,8 +1228,12 @@ export default function PrivateLibraryPage() {
                 </div>
               </nav>
 
-              <div className='flex shrink-0 items-center justify-between gap-2 border-t border-apex-line/70 pt-2.5 sm:justify-end sm:border-t-0 sm:pt-0'>
-                {xiaoyaPath !== '/' ? (
+              <div
+                className={`${
+                  xiaoyaPath === '/' ? 'hidden sm:flex' : 'flex'
+                } shrink-0 items-center justify-between gap-2 border-t border-apex-line/70 pt-2.5 sm:justify-end sm:border-t-0 sm:pt-0`}
+              >
+                {xiaoyaPath !== '/' && (
                   <ApexButton
                     tone='surface'
                     size='sm'
@@ -1145,14 +1252,12 @@ export default function PrivateLibraryPage() {
                   >
                     返回上级
                   </ApexButton>
-                ) : (
-                  <span className='text-xs text-apex-muted sm:hidden'>目录视图</span>
                 )}
 
                 <div
                   role='group'
                   aria-label='切换目录视图'
-                  className='inline-flex items-center gap-1.5'
+                  className='hidden sm:inline-flex items-center gap-1.5'
                 >
                   <ApexButton
                     tone={xiaoyaViewMode === 'grid' ? 'primary' : 'surface'}

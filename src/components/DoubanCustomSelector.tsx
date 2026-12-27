@@ -2,6 +2,7 @@
 
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { GlassTabs } from '@/components/liquid-glass';
@@ -419,9 +420,9 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
   return (
     <div className='f1-filter-rows'>
       {/* 两级选择器包装 */}
-      <div className='f1-filter-rows'>
+      <div className='f1-filter-rows f1-filter-rows--pair'>
         {/* 一级选择器 */}
-        <div className='f1-filter-row'>
+        <div className='f1-filter-row f1-filter-row--primary'>
           <span className='f1-filter-label'>类型</span>
           <div
             className='f1-filter-track-wrap'
@@ -446,10 +447,25 @@ const DoubanCustomSelector: React.FC<DoubanCustomSelectorProps> = ({
 
         {/* 二级选择器 */}
         {secondaryOptions.length > 0 && (
-          <div className='f1-filter-row'>
+          <div className='f1-filter-row f1-filter-row--secondary'>
             <span className='f1-filter-label'>片单</span>
+            <div className='f1-mobile-select-wrap md:hidden'>
+              <select
+                aria-label='自定义片单'
+                value={secondarySelection || secondaryOptions[0]?.value || ''}
+                onChange={(e) => onSecondaryChange(e.target.value)}
+                className='f1-mobile-select'
+              >
+                {secondaryOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className='f1-mobile-select-chevron' size={15} aria-hidden='true' />
+            </div>
             <div
-              className='f1-filter-track-wrap'
+              className='hidden md:block f1-filter-track-wrap'
               data-has-more-left={secondaryScrollCue.left ? 'true' : 'false'}
               data-has-more-right={secondaryScrollCue.right ? 'true' : 'false'}
             >

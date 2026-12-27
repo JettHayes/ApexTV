@@ -273,7 +273,7 @@ export default function MangaDetailPage() {
         {/* 封面立起来：外层投影 + 覆盖层书脊，和书墙上的卡片同一套。 */}
         <div
           className={cn(
-            'f1-reading-detail-cover relative aspect-[3/4] overflow-hidden rounded-md bg-library-ochre-tint dark:bg-library-night-ochre-tint',
+            'f1-reading-detail-cover relative col-start-1 row-start-1 aspect-[3/4] overflow-hidden rounded-md bg-library-ochre-tint dark:bg-library-night-ochre-tint sm:row-span-2',
             BOOK_COVER_LIFT
           )}
         >
@@ -298,31 +298,31 @@ export default function MangaDetailPage() {
             </div>
           )}
         </div>
-        <div className='f1-reading-detail-copy space-y-4'>
-          <div>
-            <h1
-              className={cn(
-                'text-2xl font-semibold sm:text-3xl',
-                LIBRARY_TEXT,
-                LIBRARY_SERIF
-              )}
-            >
-              {detail.title}
-            </h1>
-            <div
-              className={cn('mt-3 flex flex-wrap gap-2 text-xs', LIBRARY_MUTED)}
-            >
-              <span className='rounded-sm bg-library-ochre-tint px-2.5 py-1 text-library-ochre dark:bg-library-night-ochre-tint dark:text-library-night-ochre'>
-                {detail.sourceName}
-              </span>
-              {detail.author && (
-                <span className={META_PILL}>{detail.author}</span>
-              )}
-              {detail.status && (
-                <span className={META_PILL}>{detail.status}</span>
-              )}
-            </div>
+        <div className='f1-reading-detail-copy col-start-2 row-start-1 min-w-0'>
+          <h1
+            className={cn(
+              'text-2xl font-semibold sm:text-3xl',
+              LIBRARY_TEXT,
+              LIBRARY_SERIF
+            )}
+          >
+            {detail.title}
+          </h1>
+          <div
+            className={cn('mt-2.5 sm:mt-3 flex flex-wrap gap-2 text-xs', LIBRARY_MUTED)}
+          >
+            <span className='rounded-sm bg-library-ochre-tint px-2.5 py-1 text-library-ochre dark:bg-library-night-ochre-tint dark:text-library-night-ochre'>
+              {detail.sourceName}
+            </span>
+            {detail.author && (
+              <span className={META_PILL}>{detail.author}</span>
+            )}
+            {detail.status && (
+              <span className={META_PILL}>{detail.status}</span>
+            )}
           </div>
+        </div>
+        <div className='f1-reading-detail-copy col-span-2 min-w-0 space-y-4 sm:col-span-1 sm:col-start-2'>
           {detail.description && (
             <p className='text-sm leading-7 text-library-ink/80 dark:text-library-night-ink/80'>
               {detail.description}

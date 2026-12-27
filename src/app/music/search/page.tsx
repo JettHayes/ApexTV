@@ -519,7 +519,7 @@ export default function MusicSearchPage() {
       </form>
 
       <div className='f1-music-search-controls'>
-        <div className='f1-music-search-types gap-2!' role='group' aria-label='搜索类型'>
+        <div className='f1-music-search-types gap-2! py-1.5! sm:py-2.5!' role='group' aria-label='搜索类型'>
           {searchTypeOptions.map((option) => {
             const active = selectedType === option.key;
             return (

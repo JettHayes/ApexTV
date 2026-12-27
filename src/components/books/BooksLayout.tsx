@@ -184,7 +184,7 @@ export default function BooksLayout({
                   new CustomEvent('books-read-toggle-settings')
                 );
               }}
-              className={LIBRARY_MENU_ITEM}
+              className={cn(LIBRARY_MENU_ITEM, 'min-h-[44px]')}
             >
               <Settings2 className='h-4 w-4' />
               设置
@@ -196,7 +196,7 @@ export default function BooksLayout({
                 setReadMenuOpen(false);
                 window.dispatchEvent(new CustomEvent('books-read-toggle-tts'));
               }}
-              className={LIBRARY_MENU_ITEM}
+              className={cn(LIBRARY_MENU_ITEM, 'min-h-[44px]')}
             >
               <Headphones className='h-4 w-4' />
               听书

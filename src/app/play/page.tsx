@@ -10838,7 +10838,7 @@ function PlayPageClient() {
       {/* 弹幕源选择对话框 */}
       {showDanmakuSourceSelector && danmakuMatches.length > 0 && typeof document !== 'undefined' && createPortal(
         <div
-          className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center p-4'
+          className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
           onClick={() => {
             setShowDanmakuSourceSelector(false);
             setDanmakuMatches([]);
@@ -10848,11 +10848,11 @@ function PlayPageClient() {
             role='dialog'
             aria-modal='true'
             aria-label='选择弹幕源'
-            className='ptv-dialog ptv-modal-in relative w-full max-w-2xl max-h-[82vh] overflow-hidden flex flex-col'
+            className='ptv-dialog ptv-modal-in relative w-full max-w-2xl max-h-[84dvh] overflow-hidden flex flex-col'
             onClick={(e) => e.stopPropagation()}
           >
             {/* 标题栏 */}
-            <div className='sticky top-0 z-10 border-b border-apex-line bg-apex-elevated px-6 py-4'>
+            <div className='sticky top-0 z-10 border-b border-apex-line bg-apex-elevated px-4 sm:px-6 py-3.5 sm:py-4'>
               <h3 className='text-lg font-bold text-apex-text flex items-center gap-2.5'>
                 <span className='inline-flex h-8 w-8 items-center justify-center rounded-lg bg-apex-selected text-apex-accent'>
                   <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -10955,7 +10955,7 @@ function PlayPageClient() {
             </div>
 
             {/* 底部操作栏 */}
-            <div className='sticky bottom-0 z-10 bg-apex-elevated border-t border-apex-line px-6 py-3.5'>
+            <div className='sticky bottom-0 z-10 bg-apex-elevated border-t border-apex-line px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
               <ApexButton
                 tone='surface'
                 size='md'
@@ -11142,7 +11142,7 @@ function PlayPageClient() {
 
                 {/* 统一右上角非重叠状态胶囊栈（链接刷新 + 弹幕加载） */}
                 {(isRefreshingUrl || danmakuLoading) && (
-                  <div className='f1-player-status-stack absolute top-3 right-3 z-20 flex flex-col items-end gap-2 pointer-events-none'>
+                  <div className='f1-player-status-stack absolute top-2 right-2 sm:top-3 sm:right-3 z-20 flex max-w-[calc(100%-1rem)] flex-col items-end gap-1.5 sm:gap-2 pointer-events-none'>
                     {isRefreshingUrl && (
                       <div className='ptv-fade-in flex items-center gap-2 rounded-lg border border-apex-action/35 bg-black/[0.82] px-3 py-1.5 text-xs font-medium text-white shadow-lg'>
                         <Loader2 className='h-3.5 w-3.5 animate-spin text-apex-action' aria-hidden='true' />
@@ -11414,7 +11414,7 @@ function PlayPageClient() {
                           PC客户端
                         </ApexButton>
 
-                        {/* 创建观影室（观影室开启且未加入房间时显示） */}
+                        {/* 创建观影室（观影室开启且未加入房间时显示；手机端默认收纳在更多工具中） */}
                         {watchRoomContext?.isEnabled && watchRoomContext.isConnected && (
                           <ApexButton
                             tone='surface'
@@ -11427,6 +11427,8 @@ function PlayPageClient() {
                             }}
                             disabled={isCreatingRoom}
                             data-state={isCreatingRoom ? 'loading' : undefined}
+                            data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
+                            className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
                             icon={
                               isCreatingRoom ? (
                                 <Loader2 className='w-4 h-4 flex-shrink-0 animate-spin' aria-hidden='true' />
@@ -11453,6 +11455,8 @@ function PlayPageClient() {
                             }}
                             disabled={isTranscoding}
                             data-state={isTranscoding ? 'loading' : undefined}
+                            data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
+                            className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
                             icon={
                               isTranscoding ? (
                                 <Loader2 className='w-4 h-4 flex-shrink-0 animate-spin' aria-hidden='true' />
@@ -11570,7 +11574,7 @@ function PlayPageClient() {
                               e.preventDefault();
                               launchExternal(player.id);
                             }}
-                            className='!px-2 lg:!px-2.5'
+                            className='!px-2.5 md:!px-2 lg:!px-2.5'
                             icon={
                               <img
                                 src={player.icon}
@@ -11582,7 +11586,7 @@ function PlayPageClient() {
                             title={`使用 ${player.name} 打开（${player.platformHint}）`}
                             aria-label={`使用 ${player.name} 打开`}
                           >
-                            <span className='hidden lg:inline whitespace-nowrap'>{player.name}</span>
+                            <span className='inline md:hidden lg:inline whitespace-nowrap'>{player.name}</span>
                           </ApexButton>
                         ))}
 
@@ -12131,7 +12135,7 @@ function PlayPageClient() {
 
             {/* 豆瓣评论区域 */}
             {videoDoubanId !== 0 && enableComments && (
-              <div className='mt-6 -mx-3 md:mx-0 md:px-4'>
+              <div className='mt-6 mx-0 md:px-4'>
                 <div className='bg-white/90 dark:bg-gray-800/90 rounded-xl border border-gray-200/50 dark:border-gray-700/50 overflow-hidden'>
                   {/* 标题 */}
                   <div className='px-3 md:px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
@@ -12153,7 +12157,7 @@ function PlayPageClient() {
 
             {/* AI评论区域 */}
             {videoTitle && enableAIComments && (
-              <div className='mt-6 -mx-3 md:mx-0 md:px-4'>
+              <div className='mt-6 mx-0 md:px-4'>
                 <div className='bg-white/90 dark:bg-gray-800/90 rounded-xl border border-blue-200/50 dark:border-blue-700/50 overflow-hidden'>
                   {/* 标题 */}
                   <div className='px-3 md:px-6 py-4 border-b border-blue-200 dark:border-blue-700'>
@@ -12233,7 +12237,7 @@ function PlayPageClient() {
       {/* 快捷键说明弹窗 */}
       {showShortcutDialog && typeof document !== 'undefined' && createPortal(
         <div
-          className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6'
+          className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center px-3 sm:px-4 py-4 sm:py-6 pb-[max(1rem,env(safe-area-inset-bottom))]'
           onClick={() => setShowShortcutDialog(false)}
         >
           <div
@@ -12245,7 +12249,7 @@ function PlayPageClient() {
             aria-labelledby='shortcut-dialog-title'
           >
             <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-br from-apex-media-panel/15 via-apex-media-high/10 to-transparent pointer-events-none" />
-            <div className='relative flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 dark:border-gray-700'>
+            <div className='relative flex items-start justify-between gap-4 border-b border-gray-200 px-4 sm:px-5 py-3.5 sm:py-4 dark:border-gray-700'>
               <div className='flex items-center gap-3'>
                 <div className='flex h-10 w-10 items-center justify-center rounded-xl border border-green-500/30 bg-green-500/10 text-green-600 dark:text-green-300'>
                   <Keyboard className='h-5 w-5' />
@@ -12267,7 +12271,7 @@ function PlayPageClient() {
               />
             </div>
 
-            <div className='relative max-h-[70vh] overflow-y-auto px-5 py-4'>
+            <div className='relative max-h-[72dvh] overflow-y-auto overscroll-contain px-4 sm:px-5 py-4'>
               <div className='grid gap-3'>
                 {PLAY_SHORTCUT_GROUPS.map((group) => (
                   <section
@@ -12329,14 +12333,14 @@ function PlayPageClient() {
       )}
       {!isLargeScreen && showPansouDialog && typeof document !== 'undefined' && createPortal(
           <div
-            className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center'
+            className='ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
             onClick={() => setShowPansouDialog(false)}
           >
             <div
               role='dialog'
               aria-modal='true'
               aria-label='搜索网盘资源'
-              className='ptv-modal-in ptv-dialog f1-resource-dialog relative w-full max-w-4xl max-h-[88dvh] flex flex-col overflow-hidden m-3'
+              className='ptv-modal-in ptv-dialog f1-resource-dialog relative w-full max-w-4xl max-h-[86dvh] flex flex-col overflow-hidden'
               onClick={(e) => e.stopPropagation()}
             >
               {/* 弹窗头部 */}
@@ -12356,7 +12360,7 @@ function PlayPageClient() {
               </div>
 
               {/* 弹窗内容 */}
-              <div className='flex-1 min-h-0 overflow-y-auto overscroll-contain p-4'>
+              <div className='flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))]'>
                 <PansouSearch
                   keyword={detail?.title || ''}
                   triggerSearch={showPansouDialog}

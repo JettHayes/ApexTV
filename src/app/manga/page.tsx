@@ -264,8 +264,9 @@ export default function MangaRecommendPage() {
             aria-label='漫画来源与排序'
           >
             <label className='f1-manga-source-control'>
-              <span>漫画来源</span>
+              <span className='sr-only sm:not-sr-only'>漫画来源</span>
               <select
+                aria-label='漫画来源'
                 value={sourceId}
                 onChange={(event) => setSourceId(event.target.value)}
               >

@@ -3,7 +3,14 @@
 
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
-import { ArrowLeft, ChevronUp, Loader2, RefreshCw } from 'lucide-react';
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  RefreshCw,
+  SlidersHorizontal,
+} from 'lucide-react';
 import Link from 'next/link';
 import {
   Suspense,
@@ -103,6 +110,7 @@ function DuanjuPageClient() {
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   // 快照读取完成前不发请求，避免覆盖恢复的数据
   const [restoreChecked, setRestoreChecked] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -462,6 +470,14 @@ function DuanjuPageClient() {
     }
   };
 
+  const selectedSourceName =
+    sources.find((item) => item.key === selectedSource)?.name || '选择服务';
+  const selectedCategoryName =
+    categories.find((item) => item.id === selectedCategory)?.name || '';
+  const mobileFilterSummary = selectedCategoryName
+    ? `${selectedSourceName} · ${selectedCategoryName}`
+    : selectedSourceName;
+
   return (
     <PageLayout activePath='/duanju'>
       <div className='apex-page f1-duanju-page overflow-visible'>
@@ -508,7 +524,7 @@ function DuanjuPageClient() {
         )}
 
         <div
-          className='f1-source-toolbar f1-duanju-toolbar mb-8'
+          className='f1-source-toolbar f1-duanju-toolbar mb-5 md:mb-8'
           onFocusCapture={(event) => {
             const target = event.target;
             if (!(target instanceof HTMLElement) ||
@@ -532,6 +548,41 @@ function DuanjuPageClient() {
             }
           }}
         >
+          {!isLoadingSources && sources.length > 0 && (
+            <button
+              type='button'
+              aria-expanded={mobileFiltersOpen}
+              aria-controls='duanju-mobile-filter-panel'
+              onClick={() => setMobileFiltersOpen((prev) => !prev)}
+              className='f1-duanju-mobile-toggle md:hidden flex w-full min-h-[44px] items-center justify-between gap-2 text-left'
+            >
+              <span className='flex min-w-0 items-center gap-2 text-sm font-semibold text-apex-text'>
+                <SlidersHorizontal
+                  className='h-4 w-4 shrink-0 text-apex-accent'
+                  aria-hidden='true'
+                />
+                <span className='truncate'>{mobileFilterSummary}</span>
+              </span>
+              <span className='inline-flex shrink-0 items-center gap-1 text-xs font-medium text-apex-muted'>
+                {mobileFiltersOpen ? '收起' : '筛选'}
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform duration-200 ${
+                    mobileFiltersOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden='true'
+                />
+              </span>
+            </button>
+          )}
+
+          <div
+            id='duanju-mobile-filter-panel'
+            className={
+              isLoadingSources || sources.length === 0 || mobileFiltersOpen
+                ? 'f1-duanju-filter-body flex flex-col gap-[14px] md:gap-[18px]'
+                : 'f1-duanju-filter-body hidden md:flex flex-col gap-[18px]'
+            }
+          >
           <div className='f1-duanju-filter-group relative'>
             <div className='f1-duanju-filter-label'>服务</div>
             {isLoadingSources ? (
@@ -668,6 +719,7 @@ function DuanjuPageClient() {
               )}
             </div>
           )}
+          </div>
         </div>
 
         {selectedSource && !selectedCategory && (
@@ -678,7 +730,7 @@ function DuanjuPageClient() {
 
         {selectedSource && selectedCategory && (
           <div className='f1-duanju-results'>
-            <div className='mb-4'>
+            <div className='hidden md:block mb-4'>
               <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
                 短剧列表
               </h2>

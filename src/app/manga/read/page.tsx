@@ -1196,12 +1196,12 @@ export default function MangaReadPage() {
             aria-label='章节目录'
             tabIndex={-1}
             className={cn(
-              'ptv-modal-surface f1-reader-drawer absolute right-0 top-0 flex h-screen w-full max-w-sm flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]',
+              'ptv-modal-surface f1-reader-drawer absolute right-0 top-0 flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]',
               chapterListPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
             )}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className='f1-reader-drawer-heading shrink-0 px-4 pt-[calc(1rem+var(--safe-top))] pr-[max(1rem,env(safe-area-inset-right))]'>
+            <div className='f1-reader-drawer-heading shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[calc(1rem+var(--safe-top))]'>
               <h2>章节目录</h2>
               <div className='flex items-center gap-1.5'>
                 <ApexButton
@@ -1269,7 +1269,7 @@ export default function MangaReadPage() {
       )}
 
       <div
-        className='f1-comic-stage relative min-h-[calc(100vh-5rem)] supports-[height:100dvh]:min-h-[calc(100dvh-5rem)] select-none px-0 py-3 sm:px-3'
+        className='f1-comic-stage relative min-h-[calc(100vh-5rem)] supports-[height:100dvh]:min-h-[calc(100dvh-5rem)] select-none pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] py-3 sm:px-3'
         onClick={handleReaderClick}
       >
         {chapterCompletePresence.mounted && (
@@ -1427,7 +1427,7 @@ export default function MangaReadPage() {
         {pages.length > 0 && (
           <div
             className={cn(
-              'fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 transition-opacity duration-200',
+              'f1-comic-page-hud-wrap fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 transition-opacity duration-200',
               controlsVisible ? 'pointer-events-none opacity-0' : 'opacity-100'
             )}
           >
@@ -1445,7 +1445,7 @@ export default function MangaReadPage() {
                 openJumpDialog();
               }}
               className={cn(
-                'h-8 px-3 text-xs font-medium tabular-nums',
+                'f1-comic-page-hud h-8 px-3 text-xs font-medium tabular-nums',
                 pages.length > 1 ? 'cursor-pointer' : 'pointer-events-none'
               )}
             >

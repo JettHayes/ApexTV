@@ -52,42 +52,78 @@ html #djplayer .toast { max-width:calc(100% - 24px); white-space:normal; overflo
 
 @media (max-width:1279px), (hover:none), (pointer:coarse) {
   html #djplayer :is(.iconbtn,.clearbtn,.fsbtn,.dclose:not(.apex-btn),.flip) { width:44px; height:44px; }
-  html #djplayer :is(.eplab,.mrow,.speeds button,.ranges button,.epcell,.retest,.reference-actions button:not(.apex-btn),.vt,.desc) { min-height:44px; }
+  html #djplayer :is(.eplab,.mrow,.speeds button,.ranges button,.epcell,.retest,.reference-actions button:not(.apex-btn)) { min-height:44px; }
+  html #djplayer .vt { min-height:36px; }
+  html #djplayer .desc { min-height:0; padding-block:4px; }
   html #djplayer :is(.speeds button,.ranges button,.epcell,.retest,.reference-actions button:not(.apex-btn)) { min-width:44px; }
   html #djplayer .reference-sidebar :is(.epcell,.ranges button,.reference-actions button:not(.apex-btn)) { min-height:44px; min-width:44px; }
-  html #djplayer .seek { min-height:44px; display:flex; align-items:center; }
+  html #djplayer .seek { min-height:40px; display:flex; align-items:center; }
   html #djplayer .seek .bar { width:100%; }
   html #djplayer .top { padding-inline:max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
   html #djplayer .bottom { padding-inline:max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
-  html #djplayer .rail { right:max(10px, env(safe-area-inset-right)); bottom:calc(210px + env(safe-area-inset-bottom)); gap:10px; }
-  html #djplayer .menu { top:calc(66px + env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); }
+  html #djplayer .bottom .info { padding-right:64px; }
+  html #djplayer .rail { right:max(10px, env(safe-area-inset-right)); bottom:calc(156px + env(safe-area-inset-bottom)); gap:10px; }
+  html #djplayer .menu { top:calc(64px + env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); z-index:10; }
   html #djplayer button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 }
 
+/* Tablet landscape (900px–1199px): keep safe-area insets on the outer stage and avoid duplicating sidebar controls over the video. */
+@media (min-width:900px) and (max-width:1199px) {
+  html #djplayer.f1-duanju-player {
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    --col-w: min(calc((100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom))) * var(--col-num)), calc(100vw - min(360px, 38vw) - 56px));
+  }
+  html #djplayer .touchguard,
+  html #djplayer .reference-sidebar {
+    height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+  }
+  html #djplayer .reference-sidebar { width: min(360px, 38vw); }
+  html #djplayer .top { padding: 12px 14px 10px; }
+  html #djplayer .bottom { padding: 24px 14px 14px; }
+  html #djplayer .bottom .info { padding-right: 0; }
+  html #djplayer .rail,
+  html #djplayer .bottom .desc,
+  html #djplayer .eplab-glass { display: none; }
+  html #djplayer .epblock { justify-content: flex-end; margin-top: 6px; }
+  html #djplayer .menu { top: 60px; right: 12px; }
+}
+@media (min-width:900px) and (max-width:1024px) {
+  html #djplayer .drawer-episodes .epgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 @media (max-width:899px) {
-  html #djplayer .drawer { inset:auto 0 0; width:min(100%,540px); margin-inline:auto; max-height:calc(100dvh - env(safe-area-inset-top) - 12px); transform:translateY(101%); visibility:hidden; pointer-events:none; }
+  html #djplayer .drawer { inset:auto 0 0; width:min(100%,540px); margin-inline:auto; max-height:min(78dvh, calc(100dvh - env(safe-area-inset-top) - 56px)); transform:translateY(101%); visibility:hidden; pointer-events:none; }
   html #djplayer .drawer.on { transform:translateY(0); visibility:visible; pointer-events:auto; }
   html #djplayer .drawer .dbody { padding-bottom:calc(22px + env(safe-area-inset-bottom)); padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right)); }
   html #djplayer .drawer .dhead { padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right)); }
 }
+@media (max-width:899px) and (max-height:700px) {
+  html #djplayer .bottom { padding-top:20px; }
+  html #djplayer .rail { bottom:calc(144px + env(safe-area-inset-bottom)); gap:8px; }
+}
 
 @media (max-height:500px) and (orientation:landscape) and (max-width:1279px),
        (max-height:500px) and (orientation:landscape) and (pointer:coarse) {
-  html #djplayer.f1-duanju-player { --col-w:min(100vw, max(360px, calc(100dvh * var(--col-num)))); padding:0; gap:0; }
+  html #djplayer.f1-duanju-player { --col-w:min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)), max(360px, calc(100dvh * var(--col-num)))); padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left); gap:0; }
   html #djplayer .touchguard { height:100dvh; border-radius:0; }
   html #djplayer .eslot video { object-fit:contain; }
   html #djplayer .reference-sidebar { display:contents; }
   html #djplayer .reference-summary { display:none; }
-  html #djplayer .top { padding-top:max(4px, env(safe-area-inset-top)); padding-bottom:4px; }
-  html #djplayer .bottom { padding-top:8px; padding-bottom:max(4px, env(safe-area-inset-bottom)); }
+  html #djplayer .top { padding:max(4px, env(safe-area-inset-top)) 12px 4px; }
+  html #djplayer .bottom { padding:8px 12px max(4px, env(safe-area-inset-bottom)); }
+  html #djplayer .bottom .info { padding-right:0; }
+  html #djplayer .bottom .vt { min-height:32px; }
   html #djplayer .bottom .desc { display:none; }
-  html #djplayer .epblock { margin-top:0; }
-  html #djplayer .rail { flex-direction:row; gap:4px; top:calc(56px + env(safe-area-inset-top)); bottom:auto; }
+  html #djplayer .seek { min-height:34px; margin-top:0; padding:6px 0; }
+  html #djplayer .epblock { margin-top:0; justify-content:flex-start; }
+  html #djplayer .eplab-glass { display:inline-flex; }
+  html #djplayer .rail { display:flex; flex-direction:row; gap:6px; top:calc(52px + env(safe-area-inset-top)); right:10px; bottom:auto; }
   html #djplayer .railbtn,
   html #djplayer .rail-item { width:48px; gap:0; }
   html #djplayer .railbtn .bubble { width:44px; height:44px; }
   html #djplayer .railbtn .lab,
   html #djplayer .rail-item .lab { display:none; }
+  html #djplayer .menu { top:calc(50px + env(safe-area-inset-top)); right:10px; z-index:10; max-height:calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   html #djplayer .reference-sidebar .drawer { position:absolute; inset:0 0 0 auto; z-index:41; width:min(100%,420px); margin:0; height:100%; max-height:100dvh; border-radius:0; transform:translateX(101%); visibility:hidden; pointer-events:none; background:var(--surface); }
   html #djplayer .reference-sidebar .drawer.on { transform:none; visibility:visible; pointer-events:auto; }
   html #djplayer .drawer-episodes .dclose { display:inline-grid; }
@@ -138,9 +174,19 @@ html #djplayer .toast { max-width:calc(100% - 24px); white-space:normal; overflo
 }
 
 @media (max-width: 767px) {
+  .f1-duanju-page .f1-duanju-heading {
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+
   .f1-duanju-page .f1-duanju-toolbar {
-    gap: 14px;
-    padding: 16px;
+    gap: 12px;
+    padding: 10px 14px;
+  }
+
+  .f1-duanju-page .f1-duanju-mobile-toggle + .f1-duanju-filter-body {
+    padding-top: 10px;
+    border-top: 1px solid var(--glass-border);
   }
 
   .f1-duanju-page .f1-duanju-categories {
@@ -149,7 +195,7 @@ html #djplayer .toast { max-width:calc(100% - 24px); white-space:normal; overflo
   }
 
   .f1-duanju-page .f1-duanju-results {
-    margin-top: 20px;
+    margin-top: 14px;
   }
 }
 
@@ -159,7 +205,7 @@ html #djplayer .toast { max-width:calc(100% - 24px); white-space:normal; overflo
   }
 
   .f1-duanju-page .f1-duanju-toolbar {
-    padding: 14px 12px;
+    padding: 8px 12px;
   }
 }
 

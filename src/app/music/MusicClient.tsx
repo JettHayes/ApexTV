@@ -2692,15 +2692,15 @@ export default function MusicClient({ children: _children }: { children?: React.
                 />
               </div>
 
-              <div className="f1-music-dock-row flex items-center justify-between gap-2 sm:gap-4 mt-1">
+              <div className="f1-music-dock-row flex items-center justify-between gap-2 md:gap-4 mt-1">
                 {/* Song Info */}
-                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                  <button
-                    type="button"
-                    aria-label="打开歌词"
-                    className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-zinc-800 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
-                    onClick={() => setShowLyrics(true)}
-                  >
+                <button
+                  type="button"
+                  aria-label={`展开播放器：${currentSong.name} - ${currentSong.artist}`}
+                  onClick={() => setShowLyrics(true)}
+                  className="f1-music-dock-info flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left cursor-pointer hover:opacity-90 transition-opacity rounded-lg"
+                >
+                  <span className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-zinc-800 overflow-hidden shrink-0 flex items-center justify-center">
                     {currentSong.pic ? (
                       <img
                         src={currentSong.pic}
@@ -2716,20 +2716,20 @@ export default function MusicClient({ children: _children }: { children?: React.
                         <path d="M18 3a1 1 0 00-1.196-.98l-10 2A1 1 0 006 5v9.114A4.369 4.369 0 005 14c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V7.82l8-1.6v5.894A4.37 4.37 0 0015 12c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V3z" />
                       </svg>
                     )}
-                  </button>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <div className="min-w-0 truncate text-sm font-bold text-white">{currentSong.name}</div>
-                      <SourcePill source={currentSong.platform} variant="accent" className="hidden sm:inline-flex" />
-                    </div>
-                    <div className="flex min-w-0 items-center gap-2">
+                  </span>
+                  <span className="min-w-0 flex-1 block">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="min-w-0 truncate text-sm font-bold text-white">{currentSong.name}</span>
+                      <SourcePill source={currentSong.platform} variant="accent" className="hidden md:inline-flex" />
+                    </span>
+                    <span className="flex min-w-0 items-center gap-2">
                       <span className="truncate text-xs text-zinc-500">{currentSong.artist}</span>
                       {showStreamBuffering && (
                         <span className="music-dock-buffering" role="status">缓冲中</span>
                       )}
-                    </div>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </button>
 
                 {/* Controls */}
                 <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2" role="group" aria-label="播放控制">
@@ -2741,6 +2741,7 @@ export default function MusicClient({ children: _children }: { children?: React.
                     touchExpand
                     onClick={playPrev}
                     aria-label="上一首"
+                    className="hidden md:inline-flex"
                     icon={<SkipBack className="fill-current" aria-hidden="true" />}
                     iconPosition="start"
                   />
@@ -2773,11 +2774,23 @@ export default function MusicClient({ children: _children }: { children?: React.
                     icon={<SkipForward className="fill-current" aria-hidden="true" />}
                     iconPosition="start"
                   />
+                  <ApexButton
+                    tone="surface"
+                    size="md"
+                    iconOnly
+                    pull={false}
+                    touchExpand
+                    onClick={() => setShowPlaylist(true)}
+                    aria-label={`播放列表（${playlist.length} 首）`}
+                    className="md:hidden"
+                    icon={<ListMusic aria-hidden="true" />}
+                    iconPosition="start"
+                  />
                 </div>
 
                 {/* Right Controls */}
-                <div className="f1-music-dock-extra hidden sm:flex shrink-0 items-center gap-1">
-                  <div className="hidden sm:flex items-center gap-2">
+                <div className="f1-music-dock-extra hidden md:flex shrink-0 items-center gap-1">
+                  <div className="f1-music-dock-volume hidden md:flex items-center gap-2">
                     <input
                       type="range"
                       aria-label="音量"
@@ -3245,7 +3258,7 @@ export default function MusicClient({ children: _children }: { children?: React.
                       value={progress}
                       onChange={handleProgressChange}
                       aria-label="播放进度"
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      className="absolute inset-x-0 -top-4 h-9 w-full opacity-0 cursor-pointer"
                     />
                   </div>
                   <span>{formatTime(duration)}</span>
@@ -3332,7 +3345,7 @@ export default function MusicClient({ children: _children }: { children?: React.
             </div>
 
             {/* Playlist */}
-            <div className={MUSIC_QUEUE_BODY}>
+            <div className={cn(MUSIC_QUEUE_BODY, 'pb-[calc(1rem+env(safe-area-inset-bottom))] md:pb-5')}>
               {playlist.length > 0 ? (
                 <DndContext
                   sensors={playlistSensors}
@@ -3564,7 +3577,7 @@ export default function MusicClient({ children: _children }: { children?: React.
               onClick={(e) => e.stopPropagation()}
             >
               <div className="shrink-0 p-5 border-b border-white/10 flex items-center justify-between"><div><h3 className="text-lg font-bold text-white">均衡器与音效调节</h3></div><button onClick={() => setShowAudioEffectsMenu(false)} className="w-8 h-8 rounded-lg text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink hover:bg-music-card-2 dark:hover:bg-music-night-card-2">✕</button></div>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5"><div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"><div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8">
               <section><div className="flex items-center justify-between mb-4"><div><h4 className="text-sm font-bold text-white">10 段均衡器</h4></div><label className="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={equalizerEnabled} onChange={(e) => setEqualizerEnabled(e.target.checked)} className="h-4 w-4 accent-music-accent dark:accent-music-night-accent" />启用 EQ</label></div>
                 <div className="rounded-xl border border-white/5 p-4 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]"><div className="min-w-[760px] grid grid-cols-10 gap-3 items-end h-56 sm:h-64">{EQ_BANDS.map((band, index) => (<div key={band.frequency} className="h-full min-w-0 flex flex-col items-center gap-2"><span className="text-[10px] font-mono text-zinc-500">{(eqGains[index] || 0) > 0 ? '+' : ''}{(eqGains[index] || 0).toFixed(1)}</span><div className="flex-1 w-full min-h-0 flex items-center justify-center"><input type="range" min="-12" max="12" step="0.5" value={eqGains[index] || 0} onChange={(e) => { setEqPreset('自定义'); const value = Number(e.target.value); setEqGains(current => current.map((gain, i) => i === index ? value : gain)); }} disabled={!equalizerEnabled} className="w-40 sm:w-52 h-5 -rotate-90 accent-music-accent dark:accent-music-night-accent [direction:rtl] disabled:opacity-40" /></div><span className="text-[10px] font-mono text-zinc-400">{band.label}</span></div>))}</div></div>
                 <div className="mt-5"><div className="flex items-center justify-between mb-3"><h4 className="text-sm font-bold text-white">预设</h4><button onClick={() => applyEqPreset('Flat')} className="text-xs text-music-accent dark:text-music-night-accent hover:text-music-accent dark:hover:text-music-night-accent">Flat 重置</button></div><div className="flex flex-wrap gap-2">{Object.keys(EQ_PRESETS).map(name => (<button key={name} onClick={() => applyEqPreset(name)} className={`px-3 py-1.5 rounded-lg text-xs transition-colors ${eqPreset === name ? 'bg-music-theme/20 dark:bg-music-night-theme/20 text-music-accent dark:text-music-night-accent border border-music-theme/50 dark:border-music-night-theme/50' : 'bg-music-card dark:bg-music-night-card text-music-ink-soft dark:text-music-night-ink-soft border border-white/10 hover:bg-music-card-2 dark:hover:bg-music-night-card-2'}`}>{name}</button>))}</div></div>

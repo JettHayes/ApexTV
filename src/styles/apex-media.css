@@ -574,7 +574,7 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
   overflow: visible;
 }
 
-@media (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   .f1-cinema-page .ptv-tool-external button[data-glass-host]:has(img) {
     gap: 0;
   }
@@ -1049,8 +1049,14 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
   .f1-cinema-page .ptv-player-panel > .f1-film-side-content { height: auto; }
   .f1-cinema-page .f1-film-side-episodes {
     flex: none;
-    height: clamp(300px, 55dvh, 460px);
+    height: clamp(320px, 52dvh, 480px);
     min-height: 0;
+  }
+  .f1-cinema-page .apex-play-content {
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .f1-episode-workspace .f1-episode-range > div:first-child {
+    overscroll-behavior-x: contain;
   }
 }
 
@@ -1076,33 +1082,82 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
 }
 
 @media (max-width: 767px) {
+  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools {
+    margin-top: 10px;
+    padding: 8px 10px;
+  }
+
   .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools [data-mobile-extra='closed'] {
+    display: none;
+  }
+
+  .f1-cinema-page .ptv-tool-primary > .f1-tool-inline-divider {
     display: none;
   }
 
   .f1-cinema-page .ptv-tool-external {
     width: 100%;
     margin-inline-start: 0;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--glass-border);
+    gap: 6px;
   }
 
   .f1-cinema-page .ptv-tool-external::before { display: none; }
+
+  .f1-cinema-page .ptv-tool-external .ptv-tool-label {
+    display: block;
+    flex: 0 0 100%;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ptv-muted);
+    margin-bottom: 2px;
+  }
+
+  .f1-cinema-page .f1-film-side-info {
+    padding: 12px 14px;
+  }
+
+  .f1-cinema-page .f1-film-side-info h2 {
+    font-size: 17px;
+  }
+
+  .f1-cinema-page .f1-film-side-episodes {
+    height: clamp(280px, 50dvh, 420px);
+  }
 }
 
 @media (max-width: 1199px), (pointer: coarse), (hover: none) {
-  .ptv-page .ptv-play-page.f1-cinema-page :is(.f1-film-panel, .ptv-player-tools, .f1-film-summary, .f1-player-stage-bar) button:not(.apex-btn-icon):not(.f1-compact-btn),
-  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host]:not(.apex-btn-icon),
-  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host].h-10 {
+  .ptv-page .ptv-play-page.f1-cinema-page :is(.f1-film-panel, .f1-film-summary, .f1-player-stage-bar) button:not([data-glass-host]):not(.apex-btn-icon):not(.f1-compact-btn) {
     min-width: 44px;
-    min-height: 44px;
-    height: auto;
+    min-height: 40px;
     touch-action: manipulation;
+  }
+
+  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host]:not(.apex-btn-icon),
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-film-side-actions button[data-glass-host]:not(.apex-btn-icon),
+  .ptv-page .ptv-play-page.f1-cinema-page .f1-film-summary button[data-glass-host]:not(.apex-btn-icon) {
+    min-width: 0;
+    min-height: 36px;
+    height: 36px;
+    touch-action: manipulation;
+  }
+
+  .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools button[data-glass-host].h-10 {
+    min-height: 40px;
+    height: 40px;
   }
 
   .ptv-page .ptv-play-page.f1-cinema-page :is(.f1-film-panel, .ptv-player-tools, .f1-film-summary, .f1-player-stage-bar) button:is(.apex-btn-icon, .f1-compact-btn) {
     touch-action: manipulation;
   }
 
-  .ptv-page .f1-cinema-page :is(input, textarea, select) { font-size: 16px; }
+  .ptv-page .f1-cinema-page :is(input, textarea, select),
+  .f1-resource-dialog :is(input, textarea, select),
+  .ptv-dialog :is(input, textarea, select) {
+    font-size: 16px;
+  }
 }
 
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1199px) {
@@ -1348,7 +1403,59 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
 
 @media (max-width: 640px) {
   .art-video-player .apex-side-tools {
-    right: max(10px, env(safe-area-inset-right));
+    top: 46%;
+    right: max(10px, calc(env(safe-area-inset-right) + 4px));
+    gap: 8px;
+  }
+
+  .art-video-player .apex-side-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .art-video-player .apex-side-btn::after {
+    inset: -4px;
+  }
+
+  .art-video-player .apex-side-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Inline 16:9 mobile player (~202px tall): compact right-edge stack lifted clear of progress bar */
+  .art-video-player:not(.art-fullscreen):not(.art-fullscreen-web) .apex-side-tools {
+    top: 42%;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .art-video-player:not(.art-fullscreen):not(.art-fullscreen-web) .apex-side-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .art-video-player:not(.art-fullscreen):not(.art-fullscreen-web) .apex-side-btn::after {
+    inset: -6px;
+  }
+
+  .art-video-player:not(.art-fullscreen):not(.art-fullscreen-web) .apex-side-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .art-video-player .seek-button.seek-forward {
+    right: calc(max(10px, env(safe-area-inset-right) + 4px) + 52px) !important;
+  }
+
+  .art-video-player:not(.art-fullscreen):not(.art-fullscreen-web) .seek-button.seek-forward {
+    right: 48px !important;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .art-video-player .apex-side-tools {
+    top: 45%;
+    right: max(12px, calc(env(safe-area-inset-right) + 8px));
     gap: 8px;
   }
 
@@ -1367,7 +1474,7 @@ html[data-moontvplus].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-t
   }
 
   .art-video-player .seek-button.seek-forward {
-    right: calc(max(10px, env(safe-area-inset-right)) + 52px) !important;
+    right: calc(max(12px, env(safe-area-inset-right) + 8px) + 52px) !important;
   }
 }
 

@@ -166,30 +166,38 @@
   border-color: rgb(var(--apex-accent-rgb) / 0.24);
 }
 
-/* 音源切换器及工具栏窄屏分行 */
+/* 音源切换器及工具栏窄屏紧凑排布：标题与音源切换同行，导航独占下一行 */
 @media (max-width: 639px) {
   .apex-music-toolbar {
-    align-items: stretch;
-    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
   }
   .apex-music-heading {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .apex-music-heading h1 {
     max-width: 100%;
   }
   .apex-music-actions {
-    width: 100%;
-    flex: 1 1 100%;
+    width: auto;
+    flex: 0 1 auto;
     min-width: 0;
   }
   .f1-music-switch {
     max-width: 100%;
   }
   .f1-music-switch-menu {
+    right: 0;
+    left: auto;
+    max-width: calc(100vw - 2rem);
+  }
+  .f1-music-search-meta .f1-music-switch-menu {
     left: 0;
     right: auto;
-    max-width: calc(100vw - 2rem);
   }
 }
 
@@ -236,9 +244,20 @@
     justify-content: flex-end;
   }
 }
-@media (max-width: 419px) {
+@media (max-width: 479px) {
+  .f1-song-row {
+    gap: 4px;
+    padding: 6px;
+  }
   .f1-song-play-trigger {
+    grid-template-columns: 34px minmax(0, 1fr);
     gap: 8px;
+  }
+  .f1-song-play-trigger > span:first-child {
+    display: none;
+  }
+  .f1-song-actions {
+    gap: 0;
   }
 }
 
@@ -369,7 +388,10 @@
 
 .f1-music-switch-menu { max-height: min(60dvh, 24rem); overflow-y: auto; overscroll-behavior: contain; }
 .f1-music-dock-surface { container: music-dock / inline-size; }
-@container music-dock (max-width: 640px) {
+@container music-dock (max-width: 560px) {
+  .f1-music-dock-surface .f1-music-dock-volume { display: none; }
+}
+@container music-dock (max-width: 460px) {
   .f1-music-dock-surface .f1-music-dock-row { flex-wrap: wrap; }
   .f1-music-dock-surface .f1-music-dock-extra { flex: 1 0 100%; justify-content: flex-end; }
 }

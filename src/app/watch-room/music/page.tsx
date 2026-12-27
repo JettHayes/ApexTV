@@ -251,9 +251,9 @@ const VINYL_NEEDLE_SVG = "url('/vinyl-needle.svg')";
 
 function VinylTurntable({ song, isPlaying }: { song: MusicQueueItem; isPlaying: boolean }) {
   return (
-    <div className="relative mx-auto mt-12 mb-5 flex h-[280px] w-[280px] items-center justify-center md:mt-16 md:mb-8 lg:h-[340px] lg:w-[340px]">
+    <div className="f1-shared-listening-vinyl relative mx-auto mt-12 mb-5 flex h-[280px] w-[280px] items-center justify-center md:mt-16 md:mb-8 lg:h-[340px] lg:w-[340px]">
       <div
-        className="pointer-events-none absolute left-1/2 top-[-54px] z-20 h-[140px] w-[108px] drop-shadow-xl transition-transform duration-500"
+        className="f1-shared-listening-needle pointer-events-none absolute left-1/2 top-[-54px] z-20 h-[140px] w-[108px] drop-shadow-xl transition-transform duration-500"
         style={{
           marginLeft: '-20px',
           backgroundImage: VINYL_NEEDLE_SVG,
@@ -264,7 +264,7 @@ function VinylTurntable({ song, isPlaying }: { song: MusicQueueItem; isPlaying: 
         }}
       />
       <div
-        className="relative flex h-[246px] w-[246px] items-center justify-center overflow-hidden rounded-full lg:h-[300px] lg:w-[300px]"
+        className="f1-shared-listening-disc relative flex h-[246px] w-[246px] items-center justify-center overflow-hidden rounded-full lg:h-[300px] lg:w-[300px]"
         style={{
           background: "var(--ptv-vinyl-texture)",
           boxShadow: "var(--ptv-record-shadow)",
@@ -279,7 +279,7 @@ function VinylTurntable({ song, isPlaying }: { song: MusicQueueItem; isPlaying: 
           }}
         />
         <div className="pointer-events-none absolute left-[18%] top-[10%] h-[42%] w-[22%] rotate-[-28deg] rounded-full bg-white/10 blur-md" />
-        <div className="relative z-10 flex h-[158px] w-[158px] items-center justify-center overflow-hidden rounded-full border-[5px] border-black bg-zinc-800 lg:h-[192px] lg:w-[192px]">
+        <div className="f1-shared-listening-cover relative z-10 flex h-[158px] w-[158px] items-center justify-center overflow-hidden rounded-full border-[5px] border-black bg-zinc-800 lg:h-[192px] lg:w-[192px]">
           {song.pic ? (
             <img src={song.pic} alt={song.name} className="h-full w-full rounded-full object-cover" />
           ) : (
@@ -581,7 +581,7 @@ export default function WatchRoomMusicPage() {
   const lyricIdleClass = isDark ? 'text-zinc-600 opacity-80' : 'text-zinc-500 opacity-80';
 
   return (
-    <main className={`f1-room-music relative min-h-screen overflow-hidden transition-colors ${themeRootClass}`}>
+    <main className={`f1-room-music relative min-h-[100dvh] overflow-x-clip transition-colors ${themeRootClass}`}>
       <style>{`
         @keyframes music-room-vinyl-spin {
           from { transform: rotate(0deg); }
@@ -595,7 +595,7 @@ export default function WatchRoomMusicPage() {
       )}
       <div className={`absolute inset-0 ${isDark ? 'bg-zinc-950/80' : 'bg-white/75'}`} />
 
-      <section className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col px-5 py-6">
+      <section className="relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl flex-col px-5 py-6">
         <header className={`f1-shared-listening-header mb-4 flex flex-wrap items-center justify-between gap-3 text-sm ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>
           <div className="f1-shared-listening-actions flex shrink-0 items-center gap-2">
             <ApexButton
@@ -862,7 +862,7 @@ export default function WatchRoomMusicPage() {
       </section>
 
       {needsActivation && song && (
-        <div className={`fixed inset-0 z-50 flex items-center justify-center backdrop-blur ${isDark ? 'bg-black/70' : 'bg-white/60'}`}>
+        <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur ${isDark ? 'bg-black/70' : 'bg-white/60'}`}>
           <ApexButton
             type="button"
             tone="primary"

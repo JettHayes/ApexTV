@@ -70,7 +70,7 @@ export default function BookShelfPage() {
           <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-sm', LIBRARY_MUTED)}>
             <BookmarkCheck className={cn('h-4 w-4', LIBRARY_ACCENT_ICON)} />共{' '}
             {items.length} 本电子书
-            <span className='text-xs'>· 可长按封面或点下方按钮移出</span>
+            <span className='hidden text-xs sm:inline'>· 可长按封面或点下方按钮移出</span>
           </div>
 
           <input

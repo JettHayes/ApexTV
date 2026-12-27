@@ -301,7 +301,7 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 @media (max-width: 1023px) {
   .ptv-auth.f1-auth-split {
     justify-content: flex-start;
-    padding: max(68px, calc(env(safe-area-inset-top) + 56px)) 16px max(48px, calc(env(safe-area-inset-bottom) + 32px));
+    padding: max(68px, calc(env(safe-area-inset-top) + 56px)) max(16px, env(safe-area-inset-right)) max(48px, calc(env(safe-area-inset-bottom) + 32px)) max(16px, env(safe-area-inset-left));
   }
   .f1-auth-split .ptv-auth-panel {
     width: min(100%, 440px);
@@ -314,7 +314,7 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    padding: max(64px, calc(env(safe-area-inset-top) + 48px)) 16px max(48px, calc(env(safe-area-inset-bottom) + 32px));
+    padding: max(64px, calc(env(safe-area-inset-top) + 48px)) max(16px, env(safe-area-inset-right)) max(48px, calc(env(safe-area-inset-bottom) + 32px)) max(16px, env(safe-area-inset-left));
   }
   .f1-auth-split .f1-auth-brand {
     display: none;
@@ -440,8 +440,10 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .f1-task-dialog > div:nth-child(3) > .space-y-3 > div { border-color: var(--glass-border); background: var(--glass-inner-bg); transition: background-color var(--f1-fast) var(--f1-ease-standard); }
 .f1-task-dialog > div:nth-child(3) > .space-y-3 > div:hover { background: var(--glass-hover-row); }
 .f1-task-dialog input[type='checkbox'] { accent-color: var(--ptv-accent); }
-@media (max-width: 479px) {
+@media (max-width: 1023px) {
   .ptv-account-menu { right: max(8px, env(safe-area-inset-right)); }
+}
+@media (max-width: 479px) {
   .ptv-personal-center > div, .ptv-remote-panel > div { padding: 16px; }
   .ptv-device-panel [data-panel-content] > div { padding-inline: 16px; }
 }
@@ -450,7 +452,10 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .ptv-offline-panel > div:nth-child(2) > div { background: var(--glass-inner-bg); border-color: var(--glass-border); transition: background-color var(--f1-fast) var(--f1-ease-standard); }
 .ptv-offline-panel > div:nth-child(2) > div:hover { background: var(--glass-hover-row); }
 .ptv-offline-panel > div:nth-child(2) img { width: 80px; height: 110px; object-fit: cover; }
-@media (max-width: 479px) { .ptv-offline-panel > div:nth-child(2) img { width: 64px; height: 88px; } .ptv-offline-panel .group button { opacity: 1; min-width: 36px; min-height: 36px; } }
+@media (max-width: 1023px), (hover: none), (pointer: coarse) {
+  .ptv-offline-panel .group button { opacity: 1; min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 479px) { .ptv-offline-panel > div:nth-child(2) img { width: 64px; height: 88px; } }
 
 .ptv-notification-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .ptv-notification-toolbar > .ptv-notification-config { flex: 1; min-width: 0; margin: 0; background: var(--glass-focus-row); border-color: var(--glass-border); }
@@ -478,8 +483,14 @@ html[data-moontvplus] .f1-auth-split .ptv-auth-panel { background-color: var(--g
 .ptv-offline-task .bg-gradient-to-r { background: var(--ptv-accent); }
 .ptv-offline-times { line-height: 1.5; }
 .ptv-offline-actions { justify-content: flex-end; }
+@media (max-width: 1023px), (hover: none), (pointer: coarse) {
+  .ptv-notification-row > .absolute:last-child button:not([data-glass-host], .apex-btn) { min-width: 40px; min-height: 40px; }
+}
+@media (max-width: 767px) {
+  .ptv-notification-row { padding-right: 44px; }
+}
 @media (max-width: 479px) {
-  .ptv-notification-toolbar { align-items: flex-start; }
+  .ptv-notification-toolbar { flex-wrap: wrap; align-items: flex-start; }
   .ptv-notification-toolbar > .ptv-notification-config { align-items: flex-start; }
   .ptv-device-row > div { align-items: flex-start; }
   .ptv-offline-header > div { width: 100%; justify-content: space-between; }

@@ -1,5 +1,6 @@
 'use client';
 
+import { SlidersHorizontal, X } from 'lucide-react';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -29,10 +30,13 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
 }) => {
   const selectorId = useId();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [mobileActiveTab, setMobileActiveTab] = useState<string>('');
   const [dropdownPosition, setDropdownPosition] = useState<React.CSSProperties>({});
   const [values, setValues] = useState<Record<string, string>>({});
   const categoryRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
 
   // 根据内容类型获取对应的类型选项
   const getTypeOptions = (
@@ -356,15 +360,8 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
   };
 
   // 处理选项选择
-  const handleOptionSelect = (categoryKey: string, optionValue: string) => {
-    // 更新本地状态
-    const newValues = {
-      ...values,
-      [categoryKey]: optionValue,
-    };
-
-    // 更新内部状态
-    setValues(newValues);
+  const emitSelection = (nextValues: Record<string, string>) => {
+    setValues(nextValues);
 
     // 构建传递给父组件的值，排序传递 value，其他传递 label
     const selectionsForParent: Record<string, string> = {
@@ -376,7 +373,7 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
       sort: 'T',
     };
 
-    Object.entries(newValues).forEach(([key, value]) => {
+    Object.entries(nextValues).forEach(([key, value]) => {
       if (value && value !== 'all' && (key !== 'sort' || value !== 'T')) {
         const category = categories.find((cat) => cat.key === key);
         if (category) {
@@ -390,14 +387,51 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
       }
     });
 
-    // 调用父组件的回调，传递处理后的选择值
     onChange(selectionsForParent);
-
-    setActiveCategory(null);
-    categoryRefs.current[categoryKey]
-      ?.querySelector<HTMLButtonElement>('button')
-      ?.focus({ preventScroll: true });
   };
+
+  const handleOptionSelect = (
+    categoryKey: string,
+    optionValue: string,
+    keepSheetOpen = false
+  ) => {
+    const newValues = {
+      ...values,
+      [categoryKey]: optionValue,
+    };
+
+    emitSelection(newValues);
+
+    if (!keepSheetOpen) {
+      setActiveCategory(null);
+      categoryRefs.current[categoryKey]
+        ?.querySelector<HTMLButtonElement>('button')
+        ?.focus({ preventScroll: true });
+    }
+  };
+
+  const handleResetAll = () => {
+    emitSelection({});
+  };
+
+  // 手机端抽屉开启时锁定页面滚动并支持 Escape 关闭
+  useEffect(() => {
+    if (!mobileSheetOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileSheetOpen(false);
+        mobileTriggerRef.current?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileSheetOpen]);
 
   // 获取显示文本
   const getDisplayText = (categoryKey: string) => {
@@ -424,6 +458,11 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
       !value || value === 'all' || (categoryKey === 'sort' && value === 'T')
     );
   };
+
+  const activeFilterCount = categories.reduce(
+    (count, cat) => count + (isDefaultValue(cat.key) ? 0 : 1),
+    0
+  );
 
   // 检查选项是否被选中
   const isOptionSelected = (categoryKey: string, optionValue: string) => {
@@ -538,10 +577,38 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
     options[next]?.focus();
   };
 
+  const currentMobileTab =
+    categories.some((cat) => cat.key === mobileActiveTab)
+      ? mobileActiveTab
+      : categories[0]?.key || '';
+
   return (
     <>
-      {/* 胶囊样式筛选栏 */}
-      <div className='relative inline-flex items-center gap-1.5 sm:gap-2 p-0.5'>
+      {/* 手机端（<768px）：收纳为单个「筛选」触发按钮，打开底部抽屉 */}
+      <div className='md:hidden inline-flex items-center'>
+        <ApexButton
+          ref={mobileTriggerRef}
+          type='button'
+          tone={activeFilterCount > 0 ? 'primary' : 'surface'}
+          size='sm'
+          pull={false}
+          onClick={() => {
+            setMobileActiveTab(currentMobileTab);
+            setMobileSheetOpen(true);
+          }}
+          aria-expanded={mobileSheetOpen}
+          aria-haspopup='dialog'
+          aria-label='筛选与排序'
+          className='f1-douban-mobile-filter-btn'
+          icon={<SlidersHorizontal aria-hidden='true' />}
+          iconPosition='start'
+        >
+          {activeFilterCount > 0 ? `筛选 · ${activeFilterCount}` : '筛选'}
+        </ApexButton>
+      </div>
+
+      {/* 桌面端与平板端（>=768px）：保持原有胶囊筛选栏 */}
+      <div className='hidden md:inline-flex relative items-center gap-1.5 sm:gap-2 p-0.5'>
         {categories.map((category) => {
           const isOpen = activeCategory === category.key;
           const isModified = !isDefaultValue(category.key);
@@ -590,7 +657,102 @@ const MultiLevelSelector: React.FC<MultiLevelSelectorProps> = ({
         })}
       </div>
 
-      {/* 展开的筛选选项 - 悬浮显示 */}
+      {/* 手机端底部筛选抽屉 */}
+      {mobileSheetOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <>
+            <div
+              className='f1-douban-sheet-scrim ptv-scrim-in'
+              onClick={() => setMobileSheetOpen(false)}
+              aria-hidden='true'
+            />
+            <div
+              role='dialog'
+              aria-modal='true'
+              aria-label='内容筛选与排序'
+              className='f1-douban-sheet ptv-sheet-in'
+            >
+              <header className='f1-douban-sheet-head'>
+                <strong>筛选与排序</strong>
+                <div className='flex items-center gap-1'>
+                  {activeFilterCount > 0 && (
+                    <button
+                      type='button'
+                      onClick={handleResetAll}
+                      className='f1-douban-sheet-reset'
+                    >
+                      重置
+                    </button>
+                  )}
+                  <button
+                    type='button'
+                    onClick={() => setMobileSheetOpen(false)}
+                    aria-label='关闭筛选'
+                    className='f1-douban-sheet-close'
+                  >
+                    <X size={18} aria-hidden='true' />
+                  </button>
+                </div>
+              </header>
+              <div className='f1-douban-sheet-tabs scrollbar-hide' role='tablist' aria-label='筛选维度'>
+                {categories.map((category) => {
+                  const isTabActive = currentMobileTab === category.key;
+                  const isModified = !isDefaultValue(category.key);
+                  return (
+                    <button
+                      key={category.key}
+                      type='button'
+                      role='tab'
+                      aria-selected={isTabActive}
+                      onClick={() => setMobileActiveTab(category.key)}
+                      className='f1-douban-sheet-tab'
+                      data-active={isTabActive ? 'true' : undefined}
+                    >
+                      <span>{category.label}</span>
+                      {isModified && <span className='f1-douban-sheet-dot' aria-hidden='true' />}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className='f1-douban-sheet-options'>
+                {categories
+                  .find((cat) => cat.key === currentMobileTab)
+                  ?.options.map((option) => {
+                    const selected = isOptionSelected(currentMobileTab, option.value);
+                    return (
+                      <button
+                        type='button'
+                        key={option.value}
+                        data-selected={selected ? 'true' : undefined}
+                        aria-pressed={selected}
+                        onClick={() =>
+                          handleOptionSelect(currentMobileTab, option.value, true)
+                        }
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+              </div>
+              <footer className='f1-douban-sheet-foot'>
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  className='w-full'
+                  onClick={() => setMobileSheetOpen(false)}
+                >
+                  完成
+                </ApexButton>
+              </footer>
+            </div>
+          </>,
+          document.body
+        )}
+
+      {/* 展开的筛选选项 - 桌面端与平板端悬浮显示 */}
       {activeCategory &&
         createPortal(
           <div

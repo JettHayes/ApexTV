@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { GlassTabs } from '@/components/liquid-glass';
 
 interface WeekdaySelectorProps {
+  value?: string;
   onWeekdayChange: (weekday: string) => void;
   className?: string;
 }
@@ -22,6 +23,7 @@ const weekdays = [
 ];
 
 const WeekdaySelector: React.FC<WeekdaySelectorProps> = ({
+  value,
   onWeekdayChange,
   className = '',
 }) => {
@@ -33,13 +35,16 @@ const WeekdaySelector: React.FC<WeekdaySelectorProps> = ({
     return weekdayMap[today];
   };
 
-  const [selectedWeekday, setSelectedWeekday] = useState<string>(
-    getTodayWeekday()
+  const [internalWeekday, setInternalWeekday] = useState<string>(
+    () => value || getTodayWeekday()
   );
+  const selectedWeekday = value || internalWeekday;
 
-  // 组件初始化时通知父组件默认选中的星期
+  // 组件初始化时仅在非受控模式下通知父组件默认选中的星期
   useEffect(() => {
-    onWeekdayChange(getTodayWeekday());
+    if (!value) {
+      onWeekdayChange(getTodayWeekday());
+    }
   }, []); // 只在组件挂载时执行一次
 
   return (
@@ -47,9 +52,9 @@ const WeekdaySelector: React.FC<WeekdaySelectorProps> = ({
       size='sm'
       aria-label='星期选择'
       value={selectedWeekday}
-      onValueChange={(value) => {
-        setSelectedWeekday(value);
-        onWeekdayChange(value);
+      onValueChange={(next) => {
+        setInternalWeekday(next);
+        onWeekdayChange(next);
       }}
       options={weekdays.map((weekday) => ({
         value: weekday.value,

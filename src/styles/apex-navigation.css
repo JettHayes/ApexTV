@@ -1164,9 +1164,7 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   }
 }
 
-@media (min-width: 768px) and (max-width: 1279px),
-  (min-width: 1280px) and (pointer: coarse),
-  (min-width: 1280px) and (hover: none) {
+@media (min-width: 768px) and (max-width: 1279px) {
   .f1-site-header:not([data-workspace='true']) .f1-site-header-inner {
     display: flex;
     gap: 10px;
@@ -1175,15 +1173,22 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   .f1-site-header:not([data-workspace='true']) .f1-site-navigation {
     flex: 1;
     width: auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .f1-site-header:not([data-workspace='true']) .f1-site-navigation::-webkit-scrollbar {
+    display: none;
   }
 
   .f1-site-header .f1-site-brand {
     min-width: 0;
-    max-width: 140px;
+    max-width: 136px;
     flex-shrink: 1;
   }
 
   .f1-site-header .f1-site-brand .ptv-brand-name {
+    font-size: 19px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -1191,15 +1196,6 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   .f1-site-header .f1-channel-actions {
     flex: none;
     gap: 6px;
-  }
-
-  .f1-site-dropdown[data-nav-menu='films'] {
-    position: static;
-  }
-
-  .f1-site-dropdown[data-nav-menu='films'] .f1-mega-panel {
-    inset: calc(100% + 10px) max(16px, env(safe-area-inset-right, 0px)) auto max(16px, env(safe-area-inset-left, 0px));
-    min-width: 0;
   }
 
   .f1-nav-search-label,
@@ -1222,16 +1218,44 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   }
 }
 
-@media (min-width: 768px) and (max-width: 920px) {
+/* 平板竖屏/紧凑视口：收起导航项前缀图标释放横向空间，避免 768–1023px 顶栏挤压 */
+@media (min-width: 768px) and (max-width: 1023px) {
   .f1-site-link .f1-nav-icon,
   .f1-site-trigger .f1-nav-icon {
     display: none;
+  }
+
+  .f1-mega-panel.f1-mega-panel--stretch .f1-mega-desc {
+    display: none;
+  }
+
+  .f1-mega-panel.f1-mega-panel--stretch .f1-mega-link {
+    min-height: 44px;
+    padding: 7px 10px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 899px) {
+  .f1-mega-panel.f1-mega-panel--stretch .f1-mega-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .f1-mega-panel.f1-mega-panel--stretch .f1-mega-col--divider {
+    padding-left: 0;
+    padding-top: 10px;
+    border-left: 0;
+    border-top: 1px solid var(--glass-border);
   }
 }
 
 @media (min-width: 768px) and (max-width: 840px) {
   .f1-site-brand .ptv-brand-name {
     display: none;
+  }
+
+  .f1-site-header:not([data-workspace='true']) .f1-site-header-inner {
+    gap: 6px;
   }
 
   .f1-site-link,
@@ -1242,7 +1266,7 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
 }
 
 /* 横屏安全区会减少可用宽度，按顶栏实际内容宽度收起装饰。 */
-@container apex-header (max-width: 890px) {
+@container apex-header (max-width: 920px) {
   .f1-site-navigation .f1-nav-icon {
     display: none;
   }
@@ -1304,14 +1328,6 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
 }
 
 @media (min-width: 768px) and (max-width: 1279px) {
-  .f1-site-header .f1-site-header-inner {
-    gap: 14px;
-  }
-
-  .f1-site-brand .ptv-brand-name {
-    font-size: 20px;
-  }
-
   .f1-site-extended {
     display: none;
   }
@@ -1319,24 +1335,19 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   .f1-site-overflow-channel {
     display: flex;
   }
-
-  .f1-site-link,
-  .f1-site-dropdown > summary {
-    padding-inline: 10px;
-  }
 }
 
 @media (min-width: 768px) and (max-width: 1199px) {
   .f1-site-header {
-    --f1-nav-font-size: 14px;
+    --f1-nav-font-size: 13.5px;
   }
 
   .f1-site-header[data-playback='true'] .f1-site-header-inner {
-    column-gap: 12px;
+    column-gap: 10px;
   }
 
   .f1-site-header[data-playback='true'] .f1-site-link,
-  .f1-site-header[data-playback='true'] .f1-site-dropdown > summary {
+  .f1-site-header[data-playback='true'] .f1-site-trigger {
     padding-inline: 10px;
   }
 }
@@ -1350,10 +1361,6 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   .f1-site-overflow-private {
     display: flex;
   }
-
-  .f1-site-header .f1-site-header-inner {
-    gap: 10px;
-  }
 }
 
 @media (min-width: 768px) and (max-width: 900px) {
@@ -1362,12 +1369,20 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   }
 
   .f1-site-navigation {
-    gap: 0;
+    gap: 2px;
   }
 
   .f1-site-link,
+  .f1-site-trigger,
   .f1-site-dropdown > summary {
     padding-inline: 8px;
+  }
+}
+
+/* 手机端沉浸式顶栏在深色 Hero 上同步反色品牌图标，保持可读对比度 */
+@media (max-width: 767px) {
+  html[data-moontvplus] .ptv-mobile-header[data-over-hero='true'][data-scrolled='false'] .ptv-brand-mark {
+    background: var(--ptv-media-accent);
   }
 }
 

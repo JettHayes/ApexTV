@@ -5,7 +5,7 @@
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 import { DEFAULT_HOME_MODULES, readLocalSetting } from '@/lib/local-settings';
-import { ChevronRight, Play, Sparkles, Star, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Play, Sparkles, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -614,20 +614,39 @@ function HomeClient() {
               kicker='ANIME SCHEDULE'
               title='番剧时刻表'
               actions={
-                <ApexButton
-                  asChild
-                  tone='surface'
-                  size='md'
-                  icon={<ChevronRight aria-hidden='true' />}
-                  iconPosition='end'
-                >
-                  <Link href='/douban?type=anime'>查看更多</Link>
-                </ApexButton>
+                <div className='inline-flex items-center gap-2'>
+                  {/* 手机端将 7 天星期胶囊收拢为原生下拉框，避免 7 个按钮横向溢出撑高头部 */}
+                  <div className='f1-home-mobile-select md:hidden'>
+                    <select
+                      aria-label='新番放送星期切换'
+                      value={selectedBangumiDay}
+                      onChange={(event) => setSelectedBangumiDay(event.target.value)}
+                    >
+                      {BANGUMI_WEEKDAYS.map((day) => (
+                        <option key={day.en} value={day.en}>
+                          {todayWeekdayEn === day.en ? `今天·${day.label}` : day.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className='f1-home-mobile-select-icon' aria-hidden='true' />
+                  </div>
+                  <ApexButton
+                    asChild
+                    tone='surface'
+                    size='md'
+                    icon={<ChevronRight aria-hidden='true' />}
+                    iconPosition='end'
+                  >
+                    <Link href='/douban?type=anime'>
+                      <span className='hidden sm:inline'>查看</span>更多
+                    </Link>
+                  </ApexButton>
+                </div>
               }
               filters={
                 <div
                   ref={bangumiTabsRef}
-                  className='max-w-[calc(100%+1.5rem)] overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3 md:max-w-full md:overflow-visible md:p-0 md:m-0'
+                  className='hidden md:block max-w-full overflow-x-auto scrollbar-hide lg:overflow-visible'
                 >
                   <GlassTabs
                     size='sm'
@@ -942,19 +961,40 @@ function HomeClient() {
                 kicker='TOP TRENDING'
                 title='今日热门榜单'
                 actions={
-                  <ApexButton
-                    asChild
-                    tone='surface'
-                    size='md'
-                    icon={<ChevronRight aria-hidden='true' />}
-                    iconPosition='end'
-                  >
-                    <Link href={activeRanking.href}>完整榜单</Link>
-                  </ApexButton>
+                  <div className='inline-flex items-center gap-2'>
+                    {availableRankings.length > 1 && (
+                      <div className='f1-home-mobile-select sm:hidden'>
+                        <select
+                          aria-label='榜单分类切换'
+                          value={activeRanking.id}
+                          onChange={(event) => setTop10Tab(event.target.value as HomeRankingTab)}
+                        >
+                          {availableRankings.map((group) => (
+                            <option key={group.id} value={group.id}>
+                              {group.label}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className='f1-home-mobile-select-icon' aria-hidden='true' />
+                      </div>
+                    )}
+                    <ApexButton
+                      asChild
+                      tone='surface'
+                      size='md'
+                      icon={<ChevronRight aria-hidden='true' />}
+                      iconPosition='end'
+                    >
+                      <Link href={activeRanking.href}>
+                        <span className='sm:hidden'>更多</span>
+                        <span className='hidden sm:inline'>完整榜单</span>
+                      </Link>
+                    </ApexButton>
+                  </div>
                 }
                 filters={
                   availableRankings.length > 1 ? (
-                    <div className='max-w-[calc(100%+1.5rem)] overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3 md:max-w-full md:overflow-visible md:p-0 md:m-0'>
+                    <div className='hidden sm:block max-w-full overflow-x-auto scrollbar-hide lg:overflow-visible'>
                       <GlassTabs<HomeRankingTab>
                         size='sm'
                         aria-label='榜单分类切换'
@@ -1126,7 +1166,7 @@ function HomeClient() {
                   }
                 }}
                 placeholder='https://example.com/video.m3u8'
-                className='w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-apex-field-line bg-apex-panel text-apex-text focus:outline-none focus:ring-2 focus:ring-apex-accent'
+                className='w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-apex-field-line bg-apex-panel text-base text-apex-text focus:outline-none focus:ring-2 focus:ring-apex-accent'
               />
               <div className='flex justify-end gap-2.5 pt-1'>
                 <ApexButton

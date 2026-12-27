@@ -46,10 +46,12 @@ import {
   FileText,
   FolderOpen,
   Globe,
+  Home,
   Info,
   Loader2,
   Mail,
   Monitor,
+  MoreHorizontal,
   Palette,
   Pencil,
   Plus,
@@ -69,6 +71,7 @@ import {
   X,
 } from 'lucide-react';
 import { GripVertical } from 'lucide-react';
+import Link from 'next/link';
 import {
   memo,
   Suspense,
@@ -308,7 +311,7 @@ const AlertModal = ({
         aria-modal='true'
         aria-labelledby={titleId}
         aria-describedby={message ? messageId : undefined}
-        className={`ptv-modal-surface apex-admin-feedback rounded-lg max-w-sm w-full border ${
+        className={`ptv-modal-surface apex-admin-feedback rounded-lg max-w-sm w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain border ${
           closing ? 'ptv-modal-out' : 'ptv-modal-in'
         }`}
       >
@@ -1509,9 +1512,9 @@ const UserConfig = ({
                   setSelectedUsers(new Set());
                   fetchUsersV2(1, trimmedUserSearch);
                 }}
-                className='ml-auto flex min-w-0 items-center gap-2'
+                className='ml-auto flex w-full min-w-0 items-center gap-2 sm:w-auto'
               >
-                <div className='relative w-44 sm:w-56'>
+                <div className='relative min-w-0 flex-1 sm:w-56 sm:flex-none'>
                   <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-apex-muted' />
                   <input
                     type='text'
@@ -9144,7 +9147,7 @@ const VideoSourceConfig = ({
             onClick={closeSpecialSourcesModal}
           >
             <div
-              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in flex max-h-[84vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in flex max-h-[min(84dvh,calc(100dvh-2rem))] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border'
               onClick={(e) => e.stopPropagation()}
             >
               <div className='shrink-0 flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-5 dark:border-gray-700'>
@@ -9288,7 +9291,7 @@ const VideoSourceConfig = ({
             onClick={closeClientAdSourcesModal}
           >
             <div
-              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in flex max-h-[84vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border'
+              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in flex max-h-[min(84dvh,calc(100dvh-2rem))] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border'
               onClick={(e) => e.stopPropagation()}
             >
               <div className='shrink-0 flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-5 dark:border-gray-700'>
@@ -9432,13 +9435,13 @@ const VideoSourceConfig = ({
             }}
           >
             <div
-              className='apex-admin-dialog-shell ptv-modal-in ptv-dialog flex w-full max-w-6xl max-h-[90dvh] flex-col overflow-hidden rounded-2xl border'
+              className='apex-admin-dialog-shell ptv-modal-in ptv-dialog flex w-full max-w-6xl max-h-[min(90dvh,calc(100dvh-2rem))] flex-col overflow-hidden rounded-2xl border'
               onClick={(e) => e.stopPropagation()}
               onTouchMove={(e) => e.stopPropagation()}
               onWheel={(e) => e.stopPropagation()}
               style={{ touchAction: 'auto' }}
             >
-              <div className='shrink-0 flex items-start justify-between gap-4 border-b border-gray-200 dark:border-gray-700 px-6 py-5'>
+              <div className='shrink-0 flex items-start justify-between gap-4 border-b border-gray-200 dark:border-gray-700 px-4 py-3.5 sm:px-6 sm:py-5'>
                 <div>
                   <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
                     视频源权重设置
@@ -9496,7 +9499,7 @@ const VideoSourceConfig = ({
                   </div>
                 </div>
 
-                <div className='px-6 pb-6'>
+                <div className='px-4 pb-4 sm:px-6 sm:pb-6'>
                   <div className='overflow-x-auto rounded-xl border border-apex-line bg-apex-panel'>
                     <div className='grid min-w-[820px] grid-cols-[88px_minmax(0,1fr)_112px_112px_220px] gap-3 border-b border-apex-line bg-apex-soft/60 px-4 py-3 text-xs font-medium uppercase tracking-wide text-apex-muted'>
                       <div>排序</div>
@@ -19971,6 +19974,8 @@ function AdminPageClient() {
   // 每次进入管理后台默认选中第一项「站点配置」，避免跨次停留在隐蔽靠下栏目
   const [activeKey, setActiveKey] = useState<string>('siteConfig');
   const [finderOpen, setFinderOpen] = useState(false);
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const mobileActionsRef = useRef<HTMLDivElement | null>(null);
   const finderViewportRef = useOverlayViewport();
   const finderPresence = usePresence(finderOpen, 150);
   const resetConfigPresence = usePresence(showResetConfigModal, 150);
@@ -20602,6 +20607,24 @@ function AdminPageClient() {
     closeFinder();
   };
 
+  useEffect(() => {
+    if (!mobileActionsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!mobileActionsRef.current?.contains(event.target as Node)) {
+        setMobileActionsOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileActionsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileActionsOpen]);
+
   return (
     <PageLayout activePath='/admin' navigationMode='workspace'>
       <div className='apex-admin-page'>
@@ -20612,12 +20635,14 @@ function AdminPageClient() {
               <div className='apex-admin-title-row'>
                 <h1 className='apex-admin-title'>控制台</h1>
                 <span className='apex-admin-role'>{role === 'owner' ? '站长' : '管理员'}</span>
-                <AppVersion variant='badge' />
+                <span className='apex-admin-version-badge'>
+                  <AppVersion variant='badge' />
+                </span>
               </div>
             </div>
             {config && (
               <div className='apex-admin-maintenance'>
-                <div className='apex-admin-maintenance-actions'>
+                <div className='apex-admin-maintenance-actions apex-admin-maintenance-desktop'>
                   <ApexButton
                     type='button'
                     tone='surface'
@@ -20666,6 +20691,93 @@ function AdminPageClient() {
                         {isLoading('reloadConfig') ? '重载中' : '重载配置'}
                       </ApexButton>
                     </>
+                  )}
+                </div>
+
+                {/* 移动端（<768px）紧凑工具栏：搜索按钮 + 折叠操作菜单，避免首屏堆叠多行按钮 */}
+                <div ref={mobileActionsRef} className='apex-admin-maintenance-mobile'>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    iconOnly
+                    pull={false}
+                    onClick={() => {
+                      setMobileActionsOpen(false);
+                      setFinderOpen(true);
+                    }}
+                    className='!h-11 !w-11 rounded-xl'
+                    aria-label='搜索配置项'
+                    title='搜索配置'
+                  >
+                    <Search size={17} aria-hidden='true' />
+                  </ApexButton>
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    iconOnly
+                    pull={false}
+                    onClick={() => setMobileActionsOpen((open) => !open)}
+                    className='!h-11 !w-11 rounded-xl'
+                    aria-label='更多控制台操作'
+                    aria-expanded={mobileActionsOpen}
+                    aria-haspopup='menu'
+                    title='更多操作'
+                  >
+                    <MoreHorizontal size={18} aria-hidden='true' />
+                  </ApexButton>
+
+                  {mobileActionsOpen && (
+                    <div
+                      role='menu'
+                      aria-label='控制台快捷操作'
+                      className='ptv-menu ptv-pop-in apex-admin-mobile-menu'
+                    >
+                      {role === 'owner' && (
+                        <>
+                          <button
+                            type='button'
+                            role='menuitem'
+                            className='apex-admin-mobile-menu-item apex-admin-mobile-menu-item--primary'
+                            disabled={isLoading('reloadConfig')}
+                            onClick={() => {
+                              setMobileActionsOpen(false);
+                              handleReloadConfig().catch(() => {});
+                            }}
+                          >
+                            <RefreshCw
+                              size={16}
+                              aria-hidden='true'
+                              className={isLoading('reloadConfig') ? 'animate-spin' : undefined}
+                            />
+                            <span>{isLoading('reloadConfig') ? '重载中…' : '重载配置'}</span>
+                          </button>
+                          <button
+                            type='button'
+                            role='menuitem'
+                            className='apex-admin-mobile-menu-item apex-admin-mobile-menu-item--danger'
+                            disabled={isLoading('resetConfig')}
+                            onClick={() => {
+                              setMobileActionsOpen(false);
+                              handleResetConfig();
+                            }}
+                          >
+                            <RotateCcw size={16} aria-hidden='true' />
+                            <span>重置配置</span>
+                          </button>
+                        </>
+                      )}
+                      <Link
+                        href='/'
+                        role='menuitem'
+                        className='apex-admin-mobile-menu-item'
+                        onClick={() => setMobileActionsOpen(false)}
+                      >
+                        <Home size={16} aria-hidden='true' />
+                        <span>返回站点</span>
+                      </Link>
+                    </div>
                   )}
                 </div>
               </div>
@@ -20873,20 +20985,28 @@ function AdminPageClient() {
                 ))}
               </div>
               <div className='apex-admin-navigation-mobile'>
-                <label htmlFor='admin-section-select'>设置分类</label>
-                <select
-                  id='admin-section-select'
-                  value={activeItem.key}
-                  onChange={(event) => selectSection(event.target.value)}
-                >
-                  {navigationGroups.map((group) => (
-                    <optgroup key={group.title} label={group.title}>
-                      {group.items.map((item) => (
-                        <option key={item.key} value={item.key}>{item.title}</option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                <label htmlFor='admin-section-select' className='apex-admin-mobile-select-label'>
+                  设置分类
+                </label>
+                <div className='apex-admin-mobile-select-wrap'>
+                  <span className='apex-admin-mobile-select-icon' aria-hidden='true'>
+                    {activeItem.icon}
+                  </span>
+                  <select
+                    id='admin-section-select'
+                    value={activeItem.key}
+                    onChange={(event) => selectSection(event.target.value)}
+                  >
+                    {navigationGroups.map((group) => (
+                      <optgroup key={group.title} label={group.title}>
+                        {group.items.map((item) => (
+                          <option key={item.key} value={item.key}>{`${group.title} · ${item.title}`}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} className='apex-admin-mobile-select-chevron' aria-hidden='true' />
+                </div>
               </div>
             </nav>
 
@@ -20935,11 +21055,11 @@ function AdminPageClient() {
             <div
               role='dialog'
               aria-modal='true'
-              className={`ptv-dialog ${resetConfigPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} max-w-2xl w-full`}
+              className={`apex-admin-dialog-shell ptv-dialog ${resetConfigPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} flex max-h-[calc(100dvh-2rem)] max-w-2xl w-full flex-col overflow-hidden`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className='p-6'>
-                <div className='flex flex-wrap items-center justify-between gap-3 mb-6'>
+              <div className='flex min-h-0 flex-1 flex-col p-5 sm:p-6'>
+                <div className='shrink-0 flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-6'>
                   <h3 className='text-xl font-semibold text-apex-text'>
                     确认重置配置
                   </h3>
@@ -20965,8 +21085,8 @@ function AdminPageClient() {
                   </button>
                 </div>
 
-                <div className='mb-6'>
-                  <div className='bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-4 mb-4'>
+                <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain mb-4 sm:mb-6'>
+                  <div className='bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-4'>
                     <div className='flex items-center space-x-2 mb-2'>
                       <svg
                         className='w-5 h-5 text-yellow-600 dark:text-yellow-400'
@@ -20992,7 +21112,7 @@ function AdminPageClient() {
                 </div>
 
                 {/* 操作按钮 */}
-                <div className='flex justify-end space-x-3'>
+                <div className='shrink-0 flex justify-end space-x-3'>
                   <ApexButton
                     type='button'
                     tone='surface'

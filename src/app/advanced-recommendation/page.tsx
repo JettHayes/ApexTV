@@ -2,7 +2,7 @@
 
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
-import { Blend, Loader2, RefreshCw } from 'lucide-react';
+import { Blend, ChevronDown, Loader2, RefreshCw } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -161,14 +161,35 @@ export default function AdvancedRecommendationPage() {
 
         <div className='space-y-6'>
           <section className='f1-source-toolbar' aria-label='脚本源选择'>
-            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='flex items-center justify-between gap-3'>
               <span className='block text-xs sm:text-sm font-semibold text-apex-muted shrink-0'>
                 选择脚本源
               </span>
               {!isLoadingSources && sources.length === 1 && (
-                <span className='inline-flex items-center self-start sm:self-auto rounded-full border border-apex-accent/30 bg-apex-selected px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-apex-accent'>
+                <span className='inline-flex items-center rounded-full border border-apex-accent/30 bg-apex-selected px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-apex-accent'>
                   {sources[0].name}
                 </span>
+              )}
+              {!isLoadingSources && sources.length > 1 && (
+                <div className='f1-mobile-select-wrap f1-mobile-select-wrap--full md:hidden flex-1 min-w-0 max-w-[220px]'>
+                  <select
+                    aria-label='选择推荐脚本源'
+                    value={selectedSource}
+                    onChange={(e) => setSelectedSource(e.target.value)}
+                    className='f1-mobile-select f1-mobile-select--full'
+                  >
+                    {sources.map((item) => (
+                      <option key={item.key} value={item.key}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className='f1-mobile-select-chevron'
+                    size={15}
+                    aria-hidden='true'
+                  />
+                </div>
               )}
             </div>
             {isLoadingSources ? (
@@ -183,7 +204,7 @@ export default function AdvancedRecommendationPage() {
                 <span>暂无可用的视频源脚本</span>
               </div>
             ) : sources.length > 1 ? (
-              <div className='mt-3 flex min-w-0 max-w-full justify-start'>
+              <div className='hidden md:flex mt-3 min-w-0 max-w-full justify-start'>
                 <CapsuleSwitch
                   ariaLabel='选择推荐脚本源'
                   options={sources.map((item) => ({

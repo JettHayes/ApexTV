@@ -46,23 +46,36 @@
 .my-history-resume { position:absolute; right:16px; bottom:16px; display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--glass-border); border-radius:50%; color:var(--ptv-accent); background:var(--glass-inner-bg); transition:background-color 150ms var(--f1-ease-standard, cubic-bezier(.2,0,0,1)),border-color 150ms var(--f1-ease-standard, cubic-bezier(.2,0,0,1)),color 150ms var(--f1-ease-standard, cubic-bezier(.2,0,0,1)),transform 150ms var(--f1-ease-standard, cubic-bezier(.2,0,0,1)); }
 .my-history-resume:active { transform:scale(.98); }
 @media(max-width:767px) {
-  .my-plan-states { flex-wrap:nowrap; overflow-x:auto; padding-bottom:5px; scrollbar-width:thin; }
-  .my-plan-states button { min-height:44px; padding-inline:12px; }
+  .f1-personal-library .my-heading { padding-bottom:12px; margin-bottom:12px; }
+  .f1-personal-library .my-heading > div > p:last-child { margin-top:4px; font-size:12px; line-height:1.5; }
+  .f1-personal-library .my-collections { margin-block:4px 0; scrollbar-width:none; -ms-overflow-style:none; }
+  .f1-personal-library .my-collections::-webkit-scrollbar { display:none; }
+  .f1-personal-library .my-collections button { padding:6px 12px; font-size:12.5px; }
+  .my-plan-states { flex-wrap:nowrap; overflow-x:auto; margin:12px 0; padding-bottom:2px; scrollbar-width:none; -ms-overflow-style:none; }
+  .my-plan-states::-webkit-scrollbar { display:none; }
+  .my-plan-states button { min-height:44px; padding:7px 12px; font-size:12.5px; }
+  .f1-personal-library .my-active-list { margin-top:12px; gap:8px; }
+  .f1-personal-library .my-toolbar { margin-top:10px; gap:8px; }
+  .f1-personal-library .my-filter select { padding:8px 28px 8px 10px; }
   .f1-personal-library[data-view='history'] .my-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
-  .f1-personal-library[data-view='history'] .my-video { grid-template-columns:112px minmax(0,1fr); gap:4px 12px; padding:14px; }
+  .f1-personal-library[data-view='history'] .my-video { grid-template-columns:112px minmax(0,1fr); min-height:0; gap:4px 12px; padding:12px 14px; }
   .f1-personal-library[data-view='history'] .my-video-title { padding-right:0; }
   .f1-personal-library[data-view='history'] .my-video-title > a { font-size:14px; }
   .f1-personal-library[data-view='history'] .my-video-title > .my-icon-button { position:static; width:44px; min-width:44px; min-height:44px; margin-left:auto; padding:6px; background:transparent; }
   .f1-personal-library[data-view='history'] .my-video-title > .my-icon-button > span { display:none; }
-  .f1-personal-library[data-view='history'] .my-card-actions { grid-column:1 / -1; padding-right:48px; margin-top:8px; }
+  .f1-personal-library[data-view='history'] .my-history-progress { padding-top:2px; }
+  .f1-personal-library[data-view='history'] .my-card-actions { grid-column:1 / -1; padding-right:52px; margin-top:6px; }
   .f1-personal-library[data-view='history'] .my-card-actions .my-text-button { min-height:44px; }
-  .my-history-resume { right:14px; bottom:14px; min-height:44px; min-width:44px; }
-  .f1-personal-library .my-summary { flex-wrap:wrap; gap:8px 12px; }
+  .my-history-resume { right:14px; bottom:12px; min-height:44px; min-width:44px; }
+  .f1-personal-library .my-summary { flex-wrap:wrap; padding:10px 0 14px; gap:6px 10px; }
 }
 @media(max-width:479px) {
-  .f1-personal-library .my-heading { flex-direction:column; align-items:flex-start; gap:12px; }
-  .f1-personal-library .my-summary > span:nth-child(2) { margin-left:0; }
-  .f1-personal-library .my-summary > .my-text-button { margin-left:auto; }
+  .f1-personal-library .my-heading { flex-direction:row; flex-wrap:nowrap; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .f1-personal-library .my-heading h1 { font-size:22px; }
+  .f1-personal-library .my-active-list h2 { flex:1 1 100%; font-size:16px; }
+  .f1-personal-library .my-summary > span:nth-child(2) { display:none; }
+  .f1-personal-library .my-summary > .my-text-button,
+  .f1-personal-library .my-summary > .apex-btn { margin-left:auto; }
 }
 @media(max-width:399px) {
   .f1-personal-library[data-view='history'] .my-video { grid-template-columns:96px minmax(0,1fr); gap:4px 10px; padding:12px; }
@@ -101,17 +114,27 @@
   .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 24px 16px; }
   .f1-personal-library .my-summary { flex-wrap: wrap; }
 }
+@media (min-width: 768px) and (max-width: 1199px) {
+  .f1-personal-library[data-view='history'] .my-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .f1-personal-library[data-view='history'] .my-video { grid-template-columns: 120px minmax(0, 1fr); min-height: 132px; padding: 14px; gap: 4px 12px; }
+}
 @media (max-width: 767px) {
-  .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px; }
+  .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; }
+  .f1-personal-library:not([data-view='history']) .my-card-actions { flex-wrap: nowrap; gap: 4px; margin-top: 4px; }
+  .f1-personal-library:not([data-view='history']) .my-card-actions .my-text-button { min-height: 40px; padding: 6px; gap: 4px; font-size: 11.5px; white-space: nowrap; }
+  .f1-personal-library:not([data-view='history']) .my-video-title > .my-icon-button { margin-right: -6px; }
   .f1-personal-library .my-toolbar { padding: 0; }
-  .f1-personal-library .my-filter { flex: 1 1 120px; }
+  .f1-personal-library .my-filter { flex: 1 1 calc(50% - 4px); }
   .f1-personal-library .my-pagination { flex-wrap: wrap; gap: 12px; }
   .f1-personal-library .my-pagination > span { flex-shrink: 0; }
+}
+@media (max-width: 559px) {
+  .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
 }
 @media (max-width: 479px) {
   .f1-personal-library:not([data-view='history']) .my-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .f1-personal-library[data-view='history'] .my-video-title { grid-column: 1 / -1; }
-  .f1-personal-library[data-view='history'] .my-video-title > a { padding-block: 6px; }
+  .f1-personal-library[data-view='history'] .my-video-title > a { padding-block: 4px; }
   .f1-personal-library[data-view='history'] .my-poster { grid-row: 2 / span 3; }
   .f1-personal-library[data-view='history'] .my-card-actions { grid-column: 1 / -1; }
 }

@@ -1262,7 +1262,7 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
 
   .f1-ai-overlay[data-mode='dialog'] .f1-ai-reference {
     width: 100%;
-    height: calc(100dvh - 16px);
+    height: 100%;
     border-radius: 16px;
   }
 
@@ -1285,6 +1285,38 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
   .f1-ai-table td:first-child {
     white-space: normal;
     min-width: 72px;
+  }
+}
+
+@media (max-height: 540px) and (max-width: 1199px) {
+  .f1-ai-overlay[data-mode='dialog'] {
+    --ai-inset: 8px;
+  }
+
+  .f1-ai-overlay[data-mode='dialog'] .f1-ai-reference {
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+  }
+
+  .f1-ai-header {
+    padding: 8px 14px;
+  }
+
+  .f1-ai-suggestions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .f1-ai-composer {
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 479px) {
+  .f1-ai-overlay[data-mode='drawer'] .f1-ai-reference {
+    width: 100%;
+    border-radius: 0;
+    padding-left: env(safe-area-inset-left);
   }
 }
 
@@ -1356,7 +1388,7 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
     -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
   }
 }
-.f1-download-heading { display: flex; justify-content: space-between; gap: 16px; padding: 20px; border-bottom: 1px solid var(--glass-border); background: transparent; }
+.f1-download-heading { display: flex; flex: 0 0 auto; justify-content: space-between; gap: 16px; padding: 20px; border-bottom: 1px solid var(--glass-border); background: transparent; }
 .f1-download-heading h2 { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 650; }
 .f1-download-heading h2 svg { color: var(--ptv-accent); }
 .f1-download-heading p { margin-top: 6px; font-size: 12px; color: var(--ptv-muted); }
@@ -1401,7 +1433,7 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
 .f1-download-episode-grid > button[data-current='true'] { box-shadow: inset 0 -2px var(--ptv-accent); }
 .f1-download-check { display: inline-grid; flex: none; place-items: center; width: 14px; height: 14px; border: 1px solid var(--ptv-field-line); border-radius: 4px; }
 .f1-download-check[data-checked='true'] { border-color: var(--ptv-action); background: var(--ptv-action); color: var(--ptv-action-ink); }
-.f1-download-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--glass-border); background: var(--glass-inner-bg); }
+.f1-download-footer { display: flex; flex: 0 0 auto; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--glass-border); background: var(--glass-inner-bg); }
 .f1-download-footer > div { flex: 1; min-width: 120px; display: grid; gap: 6px; }
 .f1-download-footer strong { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 650; }
 .f1-download-footer small { color: var(--ptv-muted); font-size: 11px; }
@@ -1413,7 +1445,40 @@ html[data-moontvplus] .f1-ai-input-shell textarea:is(:focus, :focus-visible),
 .f1-download-cancel:not([data-glass-host], .apex-btn):hover { background: var(--glass-hover-row); color: var(--ptv-text); }
 .f1-download-reference :is(button,section):focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 3px; }
 .f1-download-empty { padding: 24px 0; font-size: 13px; color: var(--ptv-muted); }
-@media (max-width:479px) { .f1-download-overlay { padding: 10px; } .f1-download-reference { max-height: calc(100dvh - 20px); } .f1-download-heading,.f1-download-body { padding: 16px; } .f1-download-episode-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .f1-download-footer { padding: 14px 16px max(16px,env(safe-area-inset-bottom)); } }
+@media (max-width:479px) { .f1-download-overlay { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); } .f1-download-reference { max-height: calc(100dvh - max(20px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px)); } .f1-download-heading,.f1-download-body { padding: 16px; } .f1-download-episode-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .f1-download-footer { padding: 14px 16px max(16px,env(safe-area-inset-bottom)); } }
+@media (max-width: 1023px), (max-height: 560px) {
+  .f1-download-overlay {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .f1-download-reference {
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px));
+  }
+  .ptv-modal-scrim.items-center:not(.f1-listening-scrim) {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  :is(.ptv-dialog, .ptv-modal-surface):not(.ptv-dialog-edge) {
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px));
+    overscroll-behavior: contain;
+  }
+  :is(.ptv-dialog, .ptv-modal-surface):not(.ptv-dialog-edge):not(.flex-col) {
+    overflow-y: auto;
+  }
+}
+@media (max-height: 560px) {
+  .f1-download-heading { padding: 12px 16px; gap: 10px; }
+  .f1-download-heading p { display: none; }
+  .f1-download-body { padding: 12px 16px; }
+  .f1-download-film { gap: 10px; margin-bottom: 12px; }
+  .f1-download-cover { width: 72px; height: 48px; }
+  .f1-download-offline { margin-top: 12px; padding: 10px 0; }
+  .f1-download-selection-heading { margin: 12px 0 8px; }
+  .f1-download-footer { padding: 10px 16px max(10px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 1199px), (pointer: coarse), (hover: none) {
+  :is(.ptv-dialog, .ptv-modal-surface, .f1-download-reference, .f1-ai-reference) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
+    font-size: 16px;
+  }
+}
 @media (pointer:coarse) { .f1-download-heading > button,.f1-download-pages button,.f1-download-selection-heading button,.f1-download-episode-grid > button { min-height: 44px; } }
 
 .f1-download-offline [role='switch'] { position: relative; }

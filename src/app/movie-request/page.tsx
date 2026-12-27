@@ -55,6 +55,8 @@ export default function MovieRequestPage() {
   const [loadingMyRequests, setLoadingMyRequests] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [isFeatureEnabled, setIsFeatureEnabled] = useState(true);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [requestFilter, setRequestFilter] = useState<'all' | 'pending' | 'fulfilled'>('all');
 
   // 检查求片功能是否启用
   useEffect(() => {
@@ -69,6 +71,7 @@ export default function MovieRequestPage() {
     if (!searchKeyword.trim()) return;
 
     setIsSearching(true);
+    setHasSearched(false);
     try {
       const response = await fetch(`/api/tmdb/search?query=${encodeURIComponent(searchKeyword)}`);
       const data = await readJsonResponse<any>(response, "内容操作");
@@ -78,6 +81,7 @@ export default function MovieRequestPage() {
       } else {
         setSearchResults([]);
       }
+      setHasSearched(true);
     } catch (err) {
       reportAppError(err, "搜索失败");
       setAlertModal({ isOpen: true, type: 'error', title: '搜索失败', message: '请稍后重试' });
@@ -220,9 +224,16 @@ export default function MovieRequestPage() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [showSeasonDialog, alertModal.isOpen, submitting]);
 
+  const filteredMyRequests =
+    requestFilter === 'all'
+      ? myRequests
+      : myRequests.filter((item) => item.status === requestFilter);
+  const pendingCount = myRequests.filter((item) => item.status === 'pending').length;
+  const fulfilledCount = myRequests.length - pendingCount;
+
   return (
     <PageLayout activePath='/movie-request'>
-      <div className='apex-page apex-request-page f1-request-page'>
+      <div className='apex-page apex-request-page f1-request-page pl-[max(var(--ptv-gutter),env(safe-area-inset-left))] pr-[max(var(--ptv-gutter),env(safe-area-inset-right))]'>
         <div className='apex-page-heading f1-media-heading'>
           <h1 className='text-2xl font-bold text-gray-900 dark:text-gray-100'>
             求片
@@ -241,7 +252,7 @@ export default function MovieRequestPage() {
           </div>
         )}
 
-        {/* 搜索框 - 仅在功能启用时显示（移动端输入独立一行） */}
+        {/* 搜索框 - 仅在功能启用时显示（移动端输入与按钮保持单行紧凑排布） */}
         {isFeatureEnabled && (
           <form
             role='search'
@@ -252,15 +263,23 @@ export default function MovieRequestPage() {
             }}
             className='f1-request-search mb-6'
           >
-            <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
+            <div className='flex flex-row items-center gap-2 sm:gap-3'>
               <div className='relative w-full min-w-0 flex-1'>
                 <input
-                  type='text'
+                  type='search'
+                  enterKeyHint='search'
                   aria-label='搜索影片名称'
                   placeholder='搜索影片名称...'
                   value={searchKeyword}
-                  onChange={(e) => setSearchKeyword(e.target.value)}
-                  className='w-full min-h-[44px] rounded-lg border border-gray-300 bg-white px-4 py-2.5 pr-10 text-gray-900 focus:outline-none focus:ring-2 focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100'
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setSearchKeyword(next);
+                    if (!next.trim()) {
+                      setSearchResults([]);
+                      setHasSearched(false);
+                    }
+                  }}
+                  className='w-full min-h-[44px] rounded-lg border border-gray-300 bg-white px-3.5 sm:px-4 py-2.5 pr-11 text-gray-900 focus:outline-none focus:ring-2 focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100'
                 />
                 {searchKeyword && (
                   <button
@@ -269,8 +288,9 @@ export default function MovieRequestPage() {
                     onClick={() => {
                       setSearchKeyword('');
                       setSearchResults([]);
+                      setHasSearched(false);
                     }}
-                    className='absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-apex-muted transition-colors hover:text-apex-text'
+                    className='absolute right-0.5 top-1/2 flex h-10 w-10 max-md:h-11 max-md:w-11 -translate-y-1/2 items-center justify-center rounded-md text-apex-muted transition-colors hover:text-apex-text'
                   >
                     <X className='h-4 w-4' aria-hidden='true' />
                   </button>
@@ -283,7 +303,7 @@ export default function MovieRequestPage() {
                 icon={<Search aria-hidden='true' />}
                 iconPosition='start'
                 disabled={!searchKeyword.trim() || isSearching}
-                className='w-full sm:w-auto shrink-0'
+                className='shrink-0'
               >
                 {isSearching ? '搜索中...' : '搜索'}
               </ApexButton>
@@ -292,11 +312,47 @@ export default function MovieRequestPage() {
         )}
 
         {/* 我的求片列表 */}
-        {searchResults.length === 0 && (
+        {searchResults.length === 0 && !hasSearched && (
           <div className='mb-8'>
-            <h2 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4'>
-              我的求片
-            </h2>
+            <div className='mb-4 flex flex-wrap items-center justify-between gap-2.5'>
+              <h2 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
+                我的求片
+                {myRequests.length > 0 && (
+                  <span className='ml-2 text-xs font-normal text-apex-muted tabular-nums'>
+                    {myRequests.length}
+                  </span>
+                )}
+              </h2>
+              {myRequests.length > 0 && (
+                <div
+                  role='group'
+                  aria-label='筛选求片状态'
+                  className='inline-flex items-center gap-1.5 overflow-x-auto scrollbar-hide max-w-full'
+                >
+                  {(
+                    [
+                      { key: 'all', label: `全部 ${myRequests.length}` },
+                      { key: 'pending', label: `待处理 ${pendingCount}` },
+                      { key: 'fulfilled', label: `已上架 ${fulfilledCount}` },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.key}
+                      type='button'
+                      aria-pressed={requestFilter === tab.key}
+                      onClick={() => setRequestFilter(tab.key)}
+                      className={`shrink-0 min-h-[36px] max-md:min-h-[40px] rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                        requestFilter === tab.key
+                          ? 'border-apex-accent/50 bg-apex-selected text-apex-accent'
+                          : 'border-apex-line bg-apex-panel/70 text-apex-muted hover:text-apex-text'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             {loadingMyRequests ? (
               <div className='flex justify-center py-8'>
                 <div className='w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin' />
@@ -305,12 +361,16 @@ export default function MovieRequestPage() {
               <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
                 暂无求片记录
               </div>
+            ) : filteredMyRequests.length === 0 ? (
+              <div className='text-center py-8 text-sm text-gray-500 dark:text-gray-400'>
+                当前状态下暂无求片记录
+              </div>
             ) : (
               <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4'>
-                {myRequests.map((request) => (
+                {filteredMyRequests.map((request) => (
                   <div
                     key={request.id}
-                    className='flex flex-col rounded-xl border border-apex-line/80 bg-apex-surface overflow-hidden shadow-sm transition-shadow hover:shadow-md'
+                    className='flex min-w-0 flex-col rounded-xl border border-apex-line/80 bg-apex-surface overflow-hidden shadow-sm transition-shadow hover:shadow-md'
                   >
                     {request.poster ? (
                       <img
@@ -323,11 +383,11 @@ export default function MovieRequestPage() {
                         <span className='text-xs text-gray-400'>无海报</span>
                       </div>
                     )}
-                    <div className='flex flex-1 flex-col p-2.5 sm:p-3'>
-                      <h3 className='text-sm font-semibold text-gray-900 dark:text-gray-100 line-clamp-2 mb-1'>
+                    <div className='flex min-w-0 flex-1 flex-col p-2.5 sm:p-3'>
+                      <h3 className='text-sm font-semibold text-gray-900 dark:text-gray-100 line-clamp-2 break-words mb-1'>
                         {request.title}
                       </h3>
-                      <p className='text-xs text-gray-500 dark:text-gray-400 mb-2'>
+                      <p className='text-xs text-gray-500 dark:text-gray-400 truncate mb-2'>
                         {request.year || '未知'} · {request.requestCount}人求片
                       </p>
                       <div className={`mt-auto text-xs font-medium px-2 py-1 rounded-md text-center ${
@@ -347,49 +407,86 @@ export default function MovieRequestPage() {
 
         {/* 搜索结果 */}
         {searchResults.length > 0 ? (
-          <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4'>
-            {searchResults.map((item) => (
-              <div
-                key={item.id}
-                className='flex flex-col rounded-xl border border-apex-line/80 bg-apex-surface shadow-sm transition-shadow hover:shadow-md'
+          <div className='mb-8'>
+            <div className='mb-4 flex flex-wrap items-center justify-between gap-2'>
+              <h2 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
+                搜索结果
+                <span className='ml-2 text-xs font-normal text-apex-muted tabular-nums'>
+                  {searchResults.length}
+                </span>
+              </h2>
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='sm'
+                pull={false}
+                onClick={() => {
+                  setSearchKeyword('');
+                  setSearchResults([]);
+                  setHasSearched(false);
+                }}
               >
-                {item.poster_path ? (
-                  <img
-                    src={processImageUrl(getTMDBImageUrl(item.poster_path, 'w500'))}
-                    alt={item.title || item.name}
-                    className='w-full aspect-[2/3] rounded-t-xl object-cover'
-                  />
-                ) : (
-                  <div className='w-full aspect-[2/3] rounded-t-xl bg-gray-200 dark:bg-gray-700 flex items-center justify-center'>
-                    <span className='text-xs text-gray-400'>无海报</span>
+                返回我的求片
+              </ApexButton>
+            </div>
+            <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4'>
+              {searchResults.map((item) => (
+                <div
+                  key={item.id}
+                  className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-apex-line/80 bg-apex-surface shadow-sm transition-shadow hover:shadow-md'
+                >
+                  {item.poster_path ? (
+                    <img
+                      src={processImageUrl(getTMDBImageUrl(item.poster_path, 'w500'))}
+                      alt={item.title || item.name}
+                      className='w-full aspect-[2/3] object-cover'
+                    />
+                  ) : (
+                    <div className='w-full aspect-[2/3] bg-gray-200 dark:bg-gray-700 flex items-center justify-center'>
+                      <span className='text-xs text-gray-400'>无海报</span>
+                    </div>
+                  )}
+                  <div className='flex min-w-0 flex-1 flex-col p-2.5 sm:p-3'>
+                    <h3 className='text-sm font-semibold text-gray-900 dark:text-gray-100 line-clamp-2 break-words mb-1'>
+                      {item.title || item.name}
+                    </h3>
+                    <p className='text-xs text-gray-500 dark:text-gray-400 truncate mb-2.5'>
+                      {(item.release_date || item.first_air_date)?.split('-')[0] || '未知'}
+                      {item.media_type === 'tv' ? ' · 剧集' : ' · 电影'}
+                    </p>
+                    <ApexButton
+                      type='button'
+                      tone='primary'
+                      size='sm'
+                      pull={false}
+                      touchExpand
+                      onClick={() => handleRequest(item)}
+                      disabled={submitting || !isFeatureEnabled}
+                      className='mt-auto w-full max-lg:min-h-[44px]'
+                    >
+                      {submitting ? '处理中...' : !isFeatureEnabled ? '功能已关闭' : '求片'}
+                    </ApexButton>
                   </div>
-                )}
-                <div className='flex flex-1 flex-col p-2.5 sm:p-3'>
-                  <h3 className='text-sm font-semibold text-gray-900 dark:text-gray-100 line-clamp-2 mb-1'>
-                    {item.title || item.name}
-                  </h3>
-                  <p className='text-xs text-gray-500 dark:text-gray-400 mb-2.5'>
-                    {(item.release_date || item.first_air_date)?.split('-')[0] || '未知'}
-                    {item.media_type === 'tv' ? ' · 剧集' : ' · 电影'}
-                  </p>
-                  <ApexButton
-                    type='button'
-                    tone='primary'
-                    size='sm'
-                    pull={false}
-                    onClick={() => handleRequest(item)}
-                    disabled={submitting || !isFeatureEnabled}
-                    className='mt-auto w-full'
-                  >
-                    {submitting ? '处理中...' : !isFeatureEnabled ? '功能已关闭' : '求片'}
-                  </ApexButton>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        ) : searchKeyword && !isSearching ? (
-          <div className='text-center py-12 text-gray-500 dark:text-gray-400'>
-            未找到相关影片
+        ) : hasSearched && !isSearching ? (
+          <div className='text-center py-12 space-y-3 text-gray-500 dark:text-gray-400'>
+            <p>未找到相关影片</p>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='sm'
+              pull={false}
+              onClick={() => {
+                setSearchKeyword('');
+                setSearchResults([]);
+                setHasSearched(false);
+              }}
+            >
+              返回我的求片
+            </ApexButton>
           </div>
         ) : null}
       </div>
@@ -397,7 +494,11 @@ export default function MovieRequestPage() {
       {/* 提示弹窗 */}
       {alertModal.isOpen && typeof window !== 'undefined' && createPortal(
         <div
-          className='ptv-scrim-in fixed inset-0 ptv-modal-scrim z-[1002] flex items-center justify-center p-4'
+          className='ptv-scrim-in fixed inset-0 ptv-modal-scrim z-[1002] flex items-center justify-center'
+          style={{
+            padding:
+              'max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))',
+          }}
           onClick={() => setAlertModal({ ...alertModal, isOpen: false })}
         >
           <div
@@ -405,7 +506,7 @@ export default function MovieRequestPage() {
             aria-modal='true'
             aria-labelledby='request-alert-title'
             onClick={(event) => event.stopPropagation()}
-            className='ptv-dialog ptv-modal-in max-w-sm w-full p-6'
+            className='ptv-dialog ptv-modal-in max-h-[calc(100dvh-32px)] max-w-sm w-full overflow-y-auto p-6'
           >
             <div className='flex justify-center mb-4'>
               {alertModal.type === 'success' ? (
@@ -440,7 +541,11 @@ export default function MovieRequestPage() {
       {/* 季度选择弹窗（头部信息 / 季度列表区 / 提交操作区分区排布） */}
       {showSeasonDialog && typeof window !== 'undefined' && createPortal(
         <div
-          className='ptv-scrim-in fixed inset-0 ptv-modal-scrim z-[1001] flex items-center justify-center p-4'
+          className='ptv-scrim-in fixed inset-0 ptv-modal-scrim z-[1001] flex items-center justify-center'
+          style={{
+            padding:
+              'max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))',
+          }}
           onClick={() => {
             if (!submitting) setShowSeasonDialog(false);
           }}
@@ -452,7 +557,7 @@ export default function MovieRequestPage() {
             onClick={(event) => event.stopPropagation()}
             className='ptv-dialog ptv-modal-in flex max-h-[min(84dvh,540px)] w-full max-w-md flex-col overflow-hidden'
           >
-            <header className='flex items-start justify-between gap-3 border-b border-apex-line px-5 py-4'>
+            <header className='flex items-start justify-between gap-3 border-b border-apex-line px-5 py-4 mobile-landscape:py-2.5'>
               <div className='min-w-0'>
                 <h3
                   id='season-dialog-title'
@@ -469,13 +574,13 @@ export default function MovieRequestPage() {
                 aria-label='关闭季度选择'
                 disabled={submitting}
                 onClick={() => setShowSeasonDialog(false)}
-                className='flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-apex-muted transition-colors hover:bg-apex-soft hover:text-apex-text'
+                className='flex h-11 w-11 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-lg text-apex-muted transition-colors hover:bg-apex-soft hover:text-apex-text'
               >
                 <X className='h-5 w-5' aria-hidden='true' />
               </button>
             </header>
 
-            <div className='min-h-0 flex-1 overflow-y-auto px-5 py-4'>
+            <div className='min-h-0 flex-1 overflow-y-auto px-5 py-4 mobile-landscape:py-3'>
               {loadingSeasons ? (
                 <div className='flex flex-col items-center justify-center gap-2 py-8 text-sm text-apex-muted'>
                   <div className='w-6 h-6 border-2 border-apex-accent border-t-transparent rounded-full animate-spin' />
@@ -516,7 +621,7 @@ export default function MovieRequestPage() {
               )}
             </div>
 
-            <footer className='flex items-center gap-3 border-t border-apex-line px-5 py-4'>
+            <footer className='flex items-center gap-3 border-t border-apex-line px-5 py-4 mobile-landscape:py-2.5'>
               <ApexButton
                 type='button'
                 tone='surface'

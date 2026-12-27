@@ -486,7 +486,7 @@ export default function BookHistoryPage() {
               className='ptv-modal-surface flex h-screen w-full max-w-lg flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]'
               onClick={(event) => event.stopPropagation()}
             >
-              <div className='shrink-0 border-b border-[var(--glass-border)] px-4 pb-3.5 pt-[calc(1rem+var(--safe-top))] sm:px-5'>
+              <div className='shrink-0 border-b border-[var(--glass-border)] pb-3.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[calc(1rem+var(--safe-top))] sm:px-5'>
                 <div className='flex items-start justify-between gap-3'>
                   <div className='min-w-0 flex-1'>
                     <h2
@@ -553,7 +553,7 @@ export default function BookHistoryPage() {
                 </div>
               </div>
 
-              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5'>
+              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-5'>
                 {cacheLoading ? (
                   <EmptyState description='正在读取缓存…' />
                 ) : null}
@@ -612,7 +612,7 @@ export default function BookHistoryPage() {
                 </div>
               </div>
 
-              <div className='shrink-0 border-t border-[var(--glass-border)] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-5'>
+              <div className='shrink-0 border-t border-[var(--glass-border)] pb-[calc(0.75rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3 sm:px-5'>
                 <div className='flex items-center justify-end gap-2'>
                   {cacheItems.length > 0 && (
                     <ApexButton

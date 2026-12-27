@@ -188,6 +188,17 @@
     width: min(768px, calc(100% - var(--ptv-sidebar-collapsed-width, 80px) - 2 * var(--ptv-gutter)));
   }
 }
+@media (min-width: 768px) and (max-width: 1199px) {
+  .ptv-page-main {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 1199px) and (pointer: coarse), (max-width: 767px) {
+  /* Portal 到 document.body 的对话框输入框统一 16px，避免 iOS / iPadOS Safari 自动放大 */
+  :is(.ptv-dialog, .ptv-modal-surface) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+    font-size: 16px;
+  }
+}
 @media (max-width: 767px) {
   html[data-moontvplus] { --ptv-page-top: 24px; --ptv-gutter: 16px; }
   .apex-segmented button { min-height: 44px; }

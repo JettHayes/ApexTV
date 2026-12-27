@@ -65,8 +65,18 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .f1-book-reader .f1-reader-tts-dock { bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
-  .f1-book-reader .f1-reader-tts-panel > div { padding: 0.75rem 1rem; }
+  .f1-book-reader .f1-reader-tts-dock {
+    bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    width: min(calc(100% - 1.5rem - env(safe-area-inset-left) - env(safe-area-inset-right)), 36rem);
+  }
+  .f1-book-reader .f1-reader-tts-bar > div > div:last-child {
+    padding-block: 0.375rem;
+  }
+  .f1-book-reader .f1-reader-tts-panel > div {
+    padding: 0.75rem 1rem;
+    max-height: calc(100vh - var(--book-header-height, 3.5rem) - 6.5rem - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - var(--book-header-height, 3.5rem) - 6.5rem - env(safe-area-inset-bottom));
+  }
 }
 
 @media (max-width: 1279px), (pointer: coarse), (hover: none), (max-height: 500px) {
@@ -74,13 +84,16 @@
     max-width: calc(100% - 1.5rem - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
   .f1-book-reader .f1-reader-tts-panel > div {
-    max-height: calc(100vh - var(--book-header-height, 3.5rem) - 10rem - env(safe-area-inset-bottom));
-    max-height: calc(100dvh - var(--book-header-height, 3.5rem) - 10rem - env(safe-area-inset-bottom));
+    max-height: calc(100vh - var(--book-header-height, 3.5rem) - 9.5rem - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - var(--book-header-height, 3.5rem) - 9.5rem - env(safe-area-inset-bottom));
     overscroll-behavior: contain;
   }
   .f1-book-reader--chapters:has(.f1-reader-tts-bar[data-visible='true']) > .h-full {
     scroll-padding-bottom: calc(10rem + env(safe-area-inset-bottom));
     padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+  }
+  .f1-book-reader--epub:has(.f1-reader-tts-bar[data-visible='true']) {
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
   }
   .f1-book-prose { overflow-wrap: anywhere; }
 }

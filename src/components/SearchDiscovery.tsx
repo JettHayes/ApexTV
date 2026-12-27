@@ -427,7 +427,7 @@ export default function SearchDiscovery({
             </div>
             {availableCategories.length > 1 ? (
               <div
-                className='inline-flex items-center min-w-0 max-w-[calc(100%+1.5rem)] overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3 md:max-w-full md:overflow-visible md:p-0 md:m-0'
+                className='f1-discovery-tabs inline-flex items-center min-w-0 max-w-[calc(100%+1.5rem)] overflow-x-auto scrollbar-hide px-3 -mx-3 py-3 -my-3 md:max-w-full md:overflow-visible md:p-0 md:m-0'
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
               >
                 <GlassTabs<DiscoveryTab>
@@ -496,8 +496,8 @@ export default function SearchDiscovery({
                     </div>
                     <strong>{item.title}</strong>
                     <span className='f1-discovery-meta'>
-                      {item.year || '年份待补充'}
-                      {Number(item.rate) > 0 && <span>★ {item.rate}</span>}
+                      <span className='f1-discovery-year'>{item.year || '热播'}</span>
+                      {Number(item.rate) > 0 && <span className='f1-discovery-rate'>★ {item.rate}</span>}
                     </span>
                   </button>
                 ))}

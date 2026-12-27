@@ -368,11 +368,11 @@ export default function BooksSearchPage() {
     <div className='f1-reading-search space-y-7 sm:space-y-9'>
       <section
         aria-labelledby='book-search-heading'
-        className='f1-reading-search-panel border-b border-library-edge pb-6 dark:border-library-night-edge sm:pb-8'
+        className='f1-reading-search-panel border-b border-library-edge pb-4 dark:border-library-night-edge sm:pb-8'
       >
         <p
           className={cn(
-            'mb-2 text-xs font-semibold tracking-[0.16em]',
+            'mb-1.5 sm:mb-2 text-xs font-semibold tracking-[0.16em]',
             LIBRARY_MUTED
           )}
         >
@@ -381,7 +381,7 @@ export default function BooksSearchPage() {
         <h1
           id='book-search-heading'
           className={cn(
-            'text-2xl font-semibold sm:text-3xl',
+            'text-xl font-semibold sm:text-3xl',
             LIBRARY_SERIF,
             LIBRARY_TEXT
           )}
@@ -393,11 +393,11 @@ export default function BooksSearchPage() {
             event.preventDefault();
             submit(q);
           }}
-          className='mt-6'
+          className='mt-3.5 sm:mt-6'
         >
-          <div className='grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(12rem,15rem)_auto]'>
+          <div className='grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2.5 sm:gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,15rem)_auto]'>
             <label className='col-span-full min-w-0 lg:col-span-1'>
-              <span className={cn('mb-2 block text-xs', LIBRARY_MUTED)}>
+              <span className={cn('sr-only sm:not-sr-only sm:mb-2 sm:block text-xs', LIBRARY_MUTED)}>
                 关键词
               </span>
               <span className='relative block'>
@@ -432,7 +432,7 @@ export default function BooksSearchPage() {
               </span>
             </label>
             <label className='min-w-0'>
-              <span className={cn('mb-2 block text-xs', LIBRARY_MUTED)}>
+              <span className={cn('sr-only sm:not-sr-only sm:mb-2 sm:block text-xs', LIBRARY_MUTED)}>
                 搜索范围{sourceFilter.trim() ? ' · 已筛选选项' : ''}
               </span>
               <select
@@ -594,8 +594,8 @@ export default function BooksSearchPage() {
             </div>
           </div>
         </details>
-        <div className='mt-3 flex flex-wrap items-center gap-2'>
-          <span className={cn('text-xs', LIBRARY_MUTED)}>试试</span>
+        <div className='scrollbar-hide mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible'>
+          <span className={cn('shrink-0 text-xs', LIBRARY_MUTED)}>试试</span>
           {QUICK_SEARCHES.map((keyword) => (
             <ApexButton
               key={keyword}
@@ -604,7 +604,7 @@ export default function BooksSearchPage() {
               pull={false}
               touchExpand
               onClick={() => submit(keyword)}
-              className='text-xs'
+              className='shrink-0 text-xs'
             >
               {keyword}
             </ApexButton>

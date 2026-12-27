@@ -301,6 +301,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
                     />
                     {record.new_episodes && record.new_episodes > 0 && (
                       <div
+                        className='f1-continue-new-badge'
                         style={{
                           position: 'absolute',
                           top: '-6px',

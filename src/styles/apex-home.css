@@ -440,7 +440,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
   display: none;
 }
 
-@media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 1280px) and (min-height: 501px) {
   .f1-hero-control-row,
   .f1-hero-quick-rail {
     display: none;
@@ -453,16 +453,16 @@ html.dark .f1-home-hero .f1-hero-scrim {
     align-items: flex-end;
     justify-self: end;
     gap: 10px;
-    --film-cols: 3;
+    --film-cols: 4;
     --film-gap: 10px;
-    --film-card-w: 118px;
+    --film-card-w: 124px;
     width: min(100%, calc(var(--film-cols) * var(--film-card-w) + (var(--film-cols) - 1) * var(--film-gap) + 4px));
     min-width: 0;
     pointer-events: auto;
   }
 
   .f1-hero-pause-slot {
-    bottom: calc(44px + 66.375px + 10px + 6px);
+    bottom: calc(44px + 69.75px + 10px + 6px);
     right: var(--ptv-gutter);
   }
 
@@ -551,38 +551,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .f1-home-hero .ptv-hero {
-    min-block-size: clamp(440px, 60svh, 620px);
-  }
-
-  .f1-home-hero .ptv-hero[data-scale='1.5'] {
-    min-block-size: clamp(500px, 68svh, 740px);
-  }
-
-  .f1-home-hero .ptv-hero[data-scale='2'] {
-    min-block-size: clamp(560px, 76svh, 860px);
-  }
-
-  .f1-home-hero .ptv-hero-content h2 {
-    font-size: clamp(32px, 3.6vw, 44px);
-  }
-
-  .f1-home-hero .f1-hero-overview {
-    -webkit-line-clamp: 2;
-  }
-}
-
-@media (min-width: 1280px) {
-  .f1-hero-filmstrip {
-    --film-cols: 4;
-    --film-card-w: 124px;
-  }
-
-  .f1-hero-pause-slot {
-    bottom: calc(44px + 69.75px + 10px + 6px);
-  }
-}
+/* (1024–1279px & 1280px+ 媒体查询统一归置于下方第 9 节，避免被后续断点覆盖) */
 
 /* ==========================================================================
    2. SHARED EDITORIAL SECTION HEADERS & RAIL CONTROLS
@@ -638,6 +607,51 @@ html.dark .f1-home-hero .f1-hero-scrim {
   flex-wrap: wrap;
 }
 
+/* 手机端区块标题内联下拉选择框（替代多枚平铺胶囊按钮，16px 防 iOS Safari 自动放大） */
+.f1-home-mobile-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.f1-home-mobile-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 999px;
+  background-color: var(--ptv-panel);
+  color: var(--ptv-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: var(--f1-shadow-xs);
+  cursor: pointer;
+}
+
+html[data-moontvplus].dark .f1-home-mobile-select select {
+  background-color: var(--ptv-surface);
+}
+
+.f1-home-mobile-select-icon {
+  position: absolute;
+  right: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--ptv-muted);
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .f1-home-mobile-select select {
+    min-height: 44px;
+    height: 44px;
+  }
+}
+
 @media (min-width: 1024px) {
   .f1-sh--has-filters {
     display: grid;
@@ -681,6 +695,16 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
   .f1-sh-top {
     align-items: center;
+    gap: 8px;
+  }
+
+  .f1-sh-actions {
+    gap: 6px;
+  }
+
+  .f1-sh-actions .apex-btn:not(.apex-btn-icon) {
+    padding-inline: 12px;
+    gap: 4px;
   }
 
   .f1-sh .f1-section-kicker {
@@ -688,11 +712,12 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   :is(.f1-home-content, .f1-continue) .f1-sh .f1-section-heading h2 {
-    font-size: clamp(18px, 4.8vw, 20px);
+    font-size: clamp(17px, 4.6vw, 20px);
+    gap: 7px;
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 639px) {
   .f1-continue-clear-btn .f1-clear-label {
     display: none;
   }
@@ -1361,7 +1386,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
 /* ==========================================================================
    9. RESPONSIVE BREAKPOINTS (1024px / 768px / 480px / 320px)
    ========================================================================== */
-@media (max-width: 1279px), (hover: none), (pointer: coarse), (orientation: landscape) and (max-height: 500px) {
+@media (max-width: 1279px), (orientation: landscape) and (max-height: 500px) {
   .f1-home-hero .ptv-hero {
     min-block-size: clamp(400px, 52svh, 560px);
   }
@@ -1477,19 +1502,70 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 }
 
+@media (min-width: 1024px) and (max-width: 1279px) and (min-height: 501px) {
+  .f1-home-hero .ptv-hero {
+    min-block-size: clamp(440px, 56svh, 580px);
+  }
+
+  .f1-home-hero .ptv-hero[data-scale='1.5'] {
+    min-block-size: clamp(500px, 64svh, 700px);
+  }
+
+  .f1-home-hero .ptv-hero[data-scale='2'] {
+    min-block-size: clamp(560px, 72svh, 820px);
+  }
+
+  .f1-home-hero .ptv-hero-content {
+    max-width: min(86%, 720px);
+  }
+
+  .f1-home-hero .ptv-hero-content h2 {
+    font-size: clamp(32px, 3.6vw, 44px);
+  }
+}
+
 @media (max-width: 1023px) {
   .f1-editorial-grid {
     grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+/* 平板竖屏（768–1023px）：将编辑精选右侧 3 张卡改为横向 3 列，消除宽屏拉长空洞并压低纵向高度 */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .f1-editorial-lead {
+    min-height: 256px;
+    padding: 24px;
+  }
+
+  .f1-editorial-side {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto;
+    gap: 12px;
+  }
+
+  .f1-editorial-mini {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .f1-editorial-mini-thumb {
+    width: 56px;
   }
 }
 
 @media (max-width: 767px) {
+  .f1-home-content[data-no-banner='true'] {
+    padding-top: 8px;
+  }
+
   .f1-home-hero.f1-home-hero--fullbleed {
-    margin-bottom: 24px;
+    margin-bottom: 20px;
   }
 
   .f1-home-hero .ptv-hero {
-    min-block-size: clamp(360px, 52svh, 460px);
+    min-block-size: clamp(330px, 46svh, 420px);
   }
 
   .f1-home-hero .ptv-hero.f1-hero-loading {
@@ -1497,11 +1573,11 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   .f1-home-hero .ptv-hero[data-scale='1.5'] {
-    min-block-size: clamp(410px, 60svh, 500px);
+    min-block-size: clamp(380px, 54svh, 470px);
   }
 
   .f1-home-hero .ptv-hero[data-scale='2'] {
-    min-block-size: clamp(450px, 68svh, 570px);
+    min-block-size: clamp(420px, 62svh, 530px);
   }
 
   .f1-hero-mute-slot {
@@ -1523,8 +1599,17 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   .f1-home-hero .f1-hero-inner {
-    padding: calc(var(--apex-nav-mobile, 56px) + var(--safe-top) + 12px) max(20px, env(safe-area-inset-right)) 28px max(20px, env(safe-area-inset-left));
-    gap: 12px;
+    padding: calc(var(--apex-nav-mobile, 56px) + var(--safe-top) + 12px) max(16px, env(safe-area-inset-right)) 22px max(16px, env(safe-area-inset-left));
+    gap: 10px;
+  }
+
+  .f1-home-hero .ptv-hero:has(.f1-hero-mute-slot) .f1-hero-inner {
+    padding-top: calc(var(--apex-nav-mobile, 56px) + var(--safe-top, 0px) + 52px);
+  }
+
+  /* 手机端已有原生左右滑屏切图，隐藏多余的上一张/下一张按钮，保留选片序号胶囊与暂停控制 */
+  .f1-home-hero .f1-hero-pager-step {
+    display: none;
   }
 
   .f1-home-hero .ptv-hero-content {
@@ -1539,7 +1624,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   .f1-home-hero .ptv-hero-content h2 {
-    font-size: clamp(26px, 6.4vw, 32px);
+    font-size: clamp(25px, 6.2vw, 30px);
   }
 
   .f1-home-hero .f1-hero-overview {
@@ -1551,9 +1636,10 @@ html.dark .f1-home-hero .f1-hero-scrim {
     justify-content: space-between;
   }
 
+  /* 手机端压低编辑精选主卡高度，并将 3 张精选卡改为横向滑轨，避免纵向堆叠占满整屏 */
   .f1-editorial-lead {
-    min-height: 260px;
-    padding: 20px;
+    min-height: 196px;
+    padding: 18px;
   }
 
   .f1-editorial-lead-poster {
@@ -1562,27 +1648,64 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
   .f1-editorial-lead-copy {
     max-width: 100%;
+    gap: 8px;
+  }
+
+  .f1-editorial-side {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .f1-editorial-side::-webkit-scrollbar {
+    display: none;
+  }
+
+  .f1-editorial-mini {
+    flex: 0 0 min(248px, 76vw);
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 10px;
+    padding: 9px 12px 9px 9px;
+    scroll-snap-align: start;
+  }
+
+  .f1-editorial-mini-thumb {
+    width: 56px;
+  }
+
+  /* 手机端固定横轨卡片宽度并露出一角引导滑动，根治 360px 下 Top 10 退化为单列巨型海报 */
+  .f1-home-content .apex-paged-rail > .apex-rail-track > * {
+    flex: 0 0 132px;
+    width: 132px;
+  }
+
+  .f1-home-content .f1-top10-section .apex-paged-rail > .apex-rail-track > * {
+    flex: 0 0 158px;
+    width: 158px;
   }
 
   .f1-rank-card {
-    padding-left: 40px;
-    width: 176px;
-    min-width: 176px;
+    padding-left: 32px;
+    width: 158px;
+    min-width: 158px;
   }
 
   .f1-rank-card:has(.f1-rank-num[data-rank='10']) {
-    padding-left: 46px;
+    padding-left: 38px;
   }
 
   .f1-rank-num {
     left: 2px;
-    font-size: 62px;
-    bottom: 18px;
+    font-size: 56px;
+    bottom: 16px;
   }
 
   .f1-rank-num[data-rank='10'] {
     left: -1px;
-    font-size: 52px;
+    font-size: 46px;
     letter-spacing: -0.09em;
   }
 
@@ -1597,7 +1720,8 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   .f1-ai-curator-banner {
-    padding: 20px;
+    padding: 18px;
+    gap: 14px;
   }
 
   .f1-ai-curator-actions {
@@ -1607,7 +1731,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
 @media (max-width: 479px) {
   .f1-home-hero .ptv-hero {
-    min-block-size: clamp(352px, 46svh, 430px);
+    min-block-size: clamp(310px, 42svh, 380px);
   }
 
   .f1-home-hero .f1-hero-inner {
@@ -1615,7 +1739,7 @@ html.dark .f1-home-hero .f1-hero-scrim {
   }
 
   .f1-home-hero .ptv-hero-content h2 {
-    font-size: clamp(24px, 6.2vw, 28px);
+    font-size: clamp(23px, 6vw, 27px);
   }
 
   .f1-home-hero .f1-hero-overview {
@@ -1630,11 +1754,11 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
 @media (max-width: 359px) {
   .f1-home-hero .ptv-hero {
-    min-block-size: clamp(332px, 48svh, 390px);
+    min-block-size: clamp(300px, 44svh, 360px);
   }
 
   .f1-home-hero .ptv-hero-content h2 {
-    font-size: clamp(22px, 6.8vw, 24px);
+    font-size: clamp(21px, 6.6vw, 24px);
   }
 
   .f1-home-hero .f1-hero-overview {
@@ -1697,6 +1821,11 @@ html.dark .f1-home-hero .f1-hero-scrim {
     scroll-snap-align: start;
   }
 
+  /* 触屏上放大 GlassTabs 选项高度，减少误触（不影响键鼠 PC 端） */
+  .f1-sh-filters [role='radio'] {
+    min-height: 36px;
+  }
+
   /* 触屏上留出完整卡片，键盘聚焦时仍能使用翻页按钮。 */
   :is(.f1-home-content, .f1-continue) .apex-rail-control:not(:focus-within) {
     opacity: 0;
@@ -1712,6 +1841,16 @@ html.dark .f1-home-hero .f1-hero-scrim {
     min-width: 44px;
   }
 
+  /* 避免继续观看横卡标题及新集角标与常驻右上角菜单按钮重叠 */
+  .f1-continue .ptv-poster-heading {
+    padding-right: 54px;
+  }
+
+  .f1-continue .f1-continue-new-badge {
+    right: 54px !important;
+    top: 8px !important;
+  }
+
   .f1-continue .ptv-video-card-menu,
   .f1-home-rail-section .ptv-video-card-menu,
   .f1-top10-section .ptv-video-card-menu {
@@ -1725,6 +1864,41 @@ html.dark .f1-home-hero .f1-hero-scrim {
     .ptv-video-card[data-has-rating='true'] .ptv-poster-score,
   :is(.f1-continue, .f1-home-rail-section, .f1-top10-section) .ptv-poster-episodes {
     right: 56px;
+  }
+}
+
+/* 触屏平板保留右侧窥视边，引导用户感知横向可滑动（顶层标准媒体查询，兼容旧版 WebKit） */
+@media (min-width: 768px) and (max-width: 1199px) and (hover: none),
+  (min-width: 768px) and (max-width: 1199px) and (pointer: coarse) {
+  .f1-home-content .apex-paged-rail > .apex-rail-track > * {
+    flex: 0 0 calc((100% - var(--rail-columns) * var(--rail-gap) - 24px) / var(--rail-columns));
+    width: calc((100% - var(--rail-columns) * var(--rail-gap) - 24px) / var(--rail-columns));
+  }
+}
+
+/* 手机窄卡片上将右上角菜单按钮视觉收紧为 34px 并通过透明伪元素保持 44px 触控热区，防止挤撞评分与集数角标 */
+@media (max-width: 767px) and (hover: none), (max-width: 767px) and (pointer: coarse) {
+  .f1-home-rail-section .ptv-video-card-menu,
+  .f1-top10-section .ptv-video-card-menu {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    top: 6px;
+    right: 6px;
+  }
+
+  .f1-home-rail-section .ptv-video-card-menu::after,
+  .f1-top10-section .ptv-video-card-menu::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+
+  :is(.f1-home-rail-section, .f1-top10-section)
+    .ptv-video-card[data-has-rating='true'] .ptv-poster-score,
+  :is(.f1-home-rail-section, .f1-top10-section) .ptv-poster-episodes {
+    right: 44px;
   }
 }
 
