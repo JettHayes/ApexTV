@@ -11242,11 +11242,21 @@ function PlayPageClient() {
 
       <div className='apex-page apex-play-content relative z-10 flex flex-col gap-3'>
         {/* 顶部播放舞台控制条（收起/展开选集面板，避免遮挡视频画面） */}
-        <div className='f1-player-stage-bar hidden min-[1200px]:flex items-center justify-between gap-3'>
-          <div className='f1-player-stage-title min-w-0 truncate text-sm font-semibold text-apex-text'>
-            <span>{videoTitle || '正在播放'}</span>
+        <div className='f1-player-stage-bar hidden min-[1200px]:flex items-center justify-between gap-4'>
+          <div className='f1-player-stage-title flex min-w-0 flex-1 items-center gap-3'>
+            <span
+              className='shrink-0 max-w-[45%] truncate text-xl font-bold tracking-tight leading-snug text-apex-text'
+              title={videoTitle || '正在播放'}
+            >
+              {videoTitle || '正在播放'}
+            </span>
             {shouldShowEpisodeLabel && (
-              <span className='ml-2 font-mono text-xs font-medium text-apex-muted'>{episodeLabel}</span>
+              <span
+                className='inline-flex min-w-0 max-w-full items-center rounded-full border border-apex-line/80 bg-apex-panel/75 backdrop-blur-md px-3 py-1 text-[13.5px] font-medium leading-tight tabular-nums text-apex-text/85 shadow-sm'
+                title={episodeLabel}
+              >
+                <span className='truncate'>{episodeLabel}</span>
+              </span>
             )}
           </div>
           <div className='f1-player-panel-toggle flex'>
