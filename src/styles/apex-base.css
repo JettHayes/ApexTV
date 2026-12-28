@@ -216,6 +216,15 @@ html[data-apextv] :is(.ptv-auth-panel, .ptv-library-tools) .ptv-field-control > 
 }
 .ptv-library-tools .ptv-field-control { flex: 1; min-width: 0; }
 .ptv-library-tools .ptv-field-control input { flex: 1; min-width: 0; height: 44px; min-height: 44px; padding: 0 4px 0 42px; border: 0; background: transparent; box-shadow: none; color: var(--ptv-text); font-size: 14px; }
+/* 全站 type="search" 均配自定义清空按钮，隐藏浏览器原生清除图标避免双叉子 */
+input[type='search']::-webkit-search-decoration,
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-results-button,
+input[type='search']::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
 .ptv-field-control input::placeholder { color: var(--ptv-muted); opacity: 1; }
 .ptv-field-toggle { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: 4px; border-radius: 10px; color: var(--ptv-muted); transition: color 160ms, background-color 160ms; }
 

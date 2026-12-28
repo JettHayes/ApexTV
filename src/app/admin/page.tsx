@@ -5252,8 +5252,8 @@ const OpenListConfigComponent = ({
         config?.OpenListConfig?.Username &&
         config?.OpenListConfig?.Password && (
           <div className='space-y-4'>
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <div>
+            <div className='apex-openlist-video-toolbar'>
+              <div className='apex-openlist-video-heading'>
                 <h3 className='text-lg font-medium text-gray-900 dark:text-gray-100'>
                   视频列表
                 </h3>
@@ -5274,126 +5274,123 @@ const OpenListConfigComponent = ({
                   </span>
                 </div>
               </div>
-              <div className='flex flex-wrap items-center gap-2 sm:gap-3'>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    void Promise.resolve(handleRefresh(true)).catch(() => {});
-                  }}
-                  disabled={refreshing || videosLoading || batchDeleting}
-                  className={adminBtnTone.warning}
-                >
-                  {refreshing ? '扫描中...' : '重新扫描'}
-                </ApexButton>
-                <ApexButton
-                  type='button'
-                  tone='primary'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    void Promise.resolve(handleRefresh(false)).catch(() => {});
-                  }}
-                  disabled={refreshing || videosLoading || batchDeleting}
-                >
-                  {refreshing ? '扫描中...' : '立即扫描'}
-                </ApexButton>
-              </div>
-            </div>
 
-            {/* 列表检索与批量清理工具栏 */}
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <form
-                onSubmit={handleVideoSearchSubmit}
-                className='flex w-full min-w-0 items-center gap-2 sm:w-auto'
-              >
-                <div
-                  data-glass-host
-                  className='apex-admin-glass-search flex-1 sm:w-72 md:w-80 sm:flex-none'
+              <div className='apex-openlist-video-controls'>
+                <form
+                  onSubmit={handleVideoSearchSubmit}
+                  className='apex-openlist-video-search-form'
                 >
-                  <GlassLayer material='tinted' swell={false} pull={false} />
-                  <Search
-                    className='relative z-[1] h-4 w-4 shrink-0 text-apex-muted'
-                    aria-hidden='true'
-                  />
-                  <input
-                    type='text'
-                    value={videoSearchInput}
-                    onChange={(e) => setVideoSearchInput(e.target.value)}
-                    placeholder='搜索片名或网盘目录路径...'
-                    aria-label='搜索 OpenList 视频列表'
-                    disabled={refreshing}
-                    className='apex-admin-glass-search-input'
-                  />
-                  {videoSearchInput && (
-                    <button
-                      type='button'
-                      onClick={handleClearVideoSearch}
+                  <div
+                    data-glass-host
+                    className='apex-admin-glass-search'
+                  >
+                    <GlassLayer material='tinted' swell={false} pull={false} />
+                    <Search
+                      className='relative z-[1] h-4 w-4 shrink-0 text-apex-muted'
+                      aria-hidden='true'
+                    />
+                    <input
+                      type='text'
+                      value={videoSearchInput}
+                      onChange={(e) => setVideoSearchInput(e.target.value)}
+                      placeholder='搜索片名或网盘目录路径...'
+                      aria-label='搜索 OpenList 视频列表'
                       disabled={refreshing}
-                      aria-label='清空搜索'
-                      title='清空'
-                      className='relative z-[1] inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-apex-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-apex-text transition-colors'
-                    >
-                      <X className='h-3.5 w-3.5' aria-hidden='true' />
-                    </button>
-                  )}
-                </div>
-                <ApexButton
-                  type='submit'
-                  tone='surface'
-                  size='md'
-                  iconOnly
-                  pull={false}
-                  disabled={refreshing || videosLoading}
-                  aria-label='搜索视频列表'
-                  title='搜索'
-                  icon={<Search className='h-4 w-4' aria-hidden='true' />}
-                />
-              </form>
+                      className='apex-admin-glass-search-input'
+                    />
+                    {videoSearchInput && (
+                      <button
+                        type='button'
+                        onClick={handleClearVideoSearch}
+                        disabled={refreshing}
+                        aria-label='清空搜索'
+                        title='清空'
+                        className='relative z-[1] inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-apex-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-apex-text transition-colors'
+                      >
+                        <X className='h-3.5 w-3.5' aria-hidden='true' />
+                      </button>
+                    )}
+                  </div>
+                  <ApexButton
+                    type='submit'
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    disabled={refreshing || videosLoading}
+                    aria-label='搜索视频列表'
+                    title='搜索'
+                    icon={<Search className='h-4 w-4' aria-hidden='true' />}
+                  />
+                </form>
 
-              <div className='flex flex-wrap items-center gap-2'>
-                {failedVideoIds.length > 0 && (
+                <div className='apex-openlist-video-actions'>
+                  {failedVideoIds.length > 0 && (
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='md'
+                      pull={false}
+                      onClick={handleSelectFailedVideos}
+                      disabled={refreshing || videosLoading || batchDeleting}
+                      className={adminBtnTone.warning}
+                    >
+                      选中失败项 ({failedVideoIds.length})
+                    </ApexButton>
+                  )}
+                  {selectedVideoIds.size > 0 && (
+                    <>
+                      <ApexButton
+                        type='button'
+                        tone='surface'
+                        size='md'
+                        pull={false}
+                        onClick={() => setSelectedVideoIds(new Set())}
+                        disabled={batchDeleting}
+                      >
+                        取消选择
+                      </ApexButton>
+                      <ApexButton
+                        type='button'
+                        tone='surface'
+                        size='md'
+                        pull={false}
+                        onClick={handleBatchDeleteVideos}
+                        disabled={refreshing || videosLoading || batchDeleting}
+                        className={adminBtnTone.danger}
+                      >
+                        {batchDeleting
+                          ? '删除中...'
+                          : `批量删除 (${selectedVideoIds.size})`}
+                      </ApexButton>
+                    </>
+                  )}
                   <ApexButton
                     type='button'
                     tone='surface'
                     size='md'
                     pull={false}
-                    onClick={handleSelectFailedVideos}
+                    onClick={() => {
+                      void Promise.resolve(handleRefresh(true)).catch(() => {});
+                    }}
                     disabled={refreshing || videosLoading || batchDeleting}
                     className={adminBtnTone.warning}
                   >
-                    选中失败项 ({failedVideoIds.length})
+                    {refreshing ? '扫描中...' : '重新扫描'}
                   </ApexButton>
-                )}
-                {selectedVideoIds.size > 0 && (
-                  <>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='md'
-                      pull={false}
-                      onClick={() => setSelectedVideoIds(new Set())}
-                      disabled={batchDeleting}
-                    >
-                      取消选择
-                    </ApexButton>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='md'
-                      pull={false}
-                      onClick={handleBatchDeleteVideos}
-                      disabled={refreshing || videosLoading || batchDeleting}
-                      className={adminBtnTone.danger}
-                    >
-                      {batchDeleting
-                        ? '删除中...'
-                        : `批量删除 (${selectedVideoIds.size})`}
-                    </ApexButton>
-                  </>
-                )}
+                  <ApexButton
+                    type='button'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    onClick={() => {
+                      void Promise.resolve(handleRefresh(false)).catch(() => {});
+                    }}
+                    disabled={refreshing || videosLoading || batchDeleting}
+                  >
+                    {refreshing ? '扫描中...' : '立即扫描'}
+                  </ApexButton>
+                </div>
               </div>
             </div>
 
