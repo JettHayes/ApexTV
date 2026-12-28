@@ -162,10 +162,11 @@ export async function GET(request: NextRequest) {
       }
 
       const qualityOrder: Record<string, number> = {
-        'FHD': 1,
-        'HD': 2,
-        'LD': 3,
-		'SD': 4,
+        'QHD': 1,
+        'FHD': 2,
+        'HD': 3,
+        'SD': 4,
+        'LD': 5,
       };
 
       const qualities = taskList

@@ -4855,13 +4855,11 @@ function PlayPageClient() {
       urlToUse = currentEpisodeUrl;
     }
 
-    // OpenList 若当前播放的是低清转码预览流（或未解析的站内懒加载地址），优先拉取原画直链交给外部播放器
+    // OpenList 交给外部播放器时统一拉取 OpenList 官方标准 /d/<path>?sign= 下载地址，
+    // 避免阿里云盘长直链含多个 & 被 potplayer:// 截断或缺少文件名扩展名
     const needsOpenListDirectResolve =
       currentSource === 'openlist' &&
-      currentEpisodeUrl.startsWith('/api/openlist/play') &&
-      (!urlToUse ||
-        urlToUse.startsWith('/api/openlist/play') ||
-        /video-preview|live_transcoding/i.test(urlToUse));
+      currentEpisodeUrl.startsWith('/api/openlist/play');
 
     if (!needsOpenListDirectResolve) {
       triggerExternalLaunch(playerId, urlToUse);

@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import {
+  buildOpenListDownloadUrl,
   is115OpenListProvider,
   resolveOpenListDirectPlayUrl,
 } from '@/lib/openlist-play-url';
@@ -102,6 +103,36 @@ async function getFinalUrl(url: string, maxRedirects = 5): Promise<string> {
   }
 
   return currentUrl;
+}
+
+/**
+ * 判断 OpenList 地址是否可能由用户本机外部播放器直接访问：
+ * 若为 Docker Compose 内部服务名（如 http://openlist:5244，无点号且非 IPv6）或容器回环地址，
+ * 外部客户端设备无法解析该主机名，此时应回退到网盘直链 raw_url。
+ */
+function isReachableExternalOpenListUrl(rawBaseUrl?: string): boolean {
+  const trimmed = (rawBaseUrl || '').trim();
+  if (!trimmed) return false;
+  try {
+    const { hostname } = new URL(trimmed);
+    const lower = hostname.toLowerCase();
+    if (
+      lower === 'localhost' ||
+      lower === '127.0.0.1' ||
+      lower === '0.0.0.0' ||
+      lower === '::1' ||
+      lower === 'host.docker.internal'
+    ) {
+      return false;
+    }
+    // 纯容器名（如 openlist / alist）不含点号且非 IPv6，外部设备无法解析
+    if (!lower.includes('.') && !lower.includes(':')) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function resolveDirectFilePlayUrl(
@@ -282,7 +313,7 @@ export async function GET(request: NextRequest) {
     if (openListConfig.DisableVideoPreview || forceDirect) {
       const fileResponse = await client.getFile(filePath);
 
-      if (fileResponse.code !== 200 || !fileResponse.data.raw_url) {
+      if (fileResponse.code !== 200 || !fileResponse.data) {
         console.error('[OpenList Play] 获取播放URL失败:', {
           fileName,
           code: fileResponse.code,
@@ -294,17 +325,30 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      const playUrl = await resolveDirectFilePlayUrl(
-        source.url,
-        filePath,
-        fileResponse.data,
-        format === 'json'
-      );
+      // 外部播放器（direct=true）优先返回 OpenList 官方标准 /d/<path>?sign= 下载地址：
+      // 1) 保留真实文件名与扩展名，避免长链 & 参数被 Windows potplayer:// 截断；
+      // 2) 自动遵循 OpenList 后台存储的「Web 代理 / 302」策略，解决阿里云盘直链缺 Referer 转圈。
+      const playUrl =
+        forceDirect && isReachableExternalOpenListUrl(source.url)
+          ? buildOpenListDownloadUrl(source.url, filePath, fileResponse.data.sign)
+          : await resolveDirectFilePlayUrl(
+              source.url,
+              filePath,
+              fileResponse.data,
+              format === 'json'
+            );
+
+      if (!playUrl) {
+        return NextResponse.json(
+          { error: '获取播放链接失败' },
+          { status: 500 }
+        );
+      }
 
       if (format === 'json') {
         return NextResponse.json({
           url: playUrl,
-          mediaType: await detectOpenListMediaType(playUrl),
+          mediaType: forceDirect ? 'file' : await detectOpenListMediaType(playUrl),
           refresh14m: pathMetaResolved.refresh14m,
           category: pathMetaResolved.category,
         });
@@ -323,10 +367,11 @@ export async function GET(request: NextRequest) {
       }
 
       const qualityOrder: Record<string, number> = {
-        'FHD': 1,
-        'HD': 2,
-        'LD': 3,
+        'QHD': 1,
+        'FHD': 2,
+        'HD': 3,
         'SD': 4,
+        'LD': 5,
       };
 
       const qualities = taskList
