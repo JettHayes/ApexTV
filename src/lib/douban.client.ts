@@ -126,7 +126,7 @@ async function fetchWithTimeout(
   proxyUrl: string
 ): Promise<Response> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(new Error('请求超时 (10s)')), 10000); // 10秒超时
+  const timeoutId = setTimeout(() => controller.abort(new Error('请求超时 (6s)')), 6000); // 6秒超时，快速切备用渠道
 
   // 检查是否使用代理
   const finalUrl =
@@ -261,24 +261,45 @@ async function requestDoubanWithFallback<T>(
   backup: { proxyType: DoubanProxyType; proxyUrl: string },
   runner: (requester: ReturnType<typeof buildDoubanRequester>) => Promise<T>
 ): Promise<T> {
-  const primaryRequester = buildDoubanRequester(primary.proxyType, primary.proxyUrl);
-  const backupRequester = buildDoubanRequester(backup.proxyType, backup.proxyUrl);
+  const candidates: Array<{ proxyType: DoubanProxyType; proxyUrl: string }> = [
+    primary,
+  ];
 
-  try {
-    return await runner(primaryRequester);
-  } catch (primaryError) {
-    const sameStrategy =
-      primary.proxyType === backup.proxyType && primary.proxyUrl === backup.proxyUrl;
-    if (sameStrategy) {
-      throw primaryError;
-    }
-
-    console.warn(
-      `[Douban] 主渠道失败，切换备用渠道: ${primary.proxyType} -> ${backup.proxyType}`,
-      primaryError
-    );
-    return runner(backupRequester);
+  // 当主渠道为腾讯云镜像且不可用时，优先自动补充阿里云镜像，再回退用户配置的备用渠道
+  if (
+    primary.proxyType === 'cmliussss-cdn-tencent' &&
+    backup.proxyType !== 'cmliussss-cdn-ali'
+  ) {
+    candidates.push({ proxyType: 'cmliussss-cdn-ali', proxyUrl: '' });
   }
+
+  const hasBackup = candidates.some(
+    (item) =>
+      item.proxyType === backup.proxyType && item.proxyUrl === backup.proxyUrl
+  );
+  if (!hasBackup) {
+    candidates.push(backup);
+  }
+
+  let lastError: unknown = null;
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    try {
+      return await runner(
+        buildDoubanRequester(candidate.proxyType, candidate.proxyUrl)
+      );
+    } catch (error) {
+      lastError = error;
+      if (i + 1 < candidates.length) {
+        console.warn(
+          `[Douban] 渠道失败，切换备用渠道: ${candidate.proxyType} -> ${candidates[i + 1].proxyType}`,
+          error
+        );
+      }
+    }
+  }
+
+  throw lastError;
 }
 
 function dispatchDoubanGlobalError(message: string) {
@@ -540,8 +561,21 @@ export async function getDoubanRecommends(
       { proxyType: backupProxyType, proxyUrl: backupProxyUrl },
       async ({ useDirectApi, requestProxyUrl, useTencentCDN, useAliCDN }) => {
         if (useDirectApi) {
+          const query = new URLSearchParams({
+            kind,
+            limit: String(pageLimit),
+            start: String(pageStart),
+          });
+          if (category) query.set('category', category);
+          if (format) query.set('format', format);
+          if (region) query.set('region', region);
+          if (year) query.set('year', year);
+          if (platform) query.set('platform', platform);
+          if (sort) query.set('sort', sort);
+          if (label) query.set('label', label);
+
           const response = await fetch(
-            `/api/douban/recommends?kind=${kind}&limit=${pageLimit}&start=${pageStart}&category=${category}&format=${format}&region=${region}&year=${year}&platform=${platform}&sort=${sort}&label=${label}`
+            `/api/douban/recommends?${query.toString()}`
           );
           if (!response.ok) {
             throw new Error(`HTTP error! Status: ${response.status}`);
