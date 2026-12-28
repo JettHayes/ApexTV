@@ -92,6 +92,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const now = Date.now();
+    metaInfo.last_refresh = now;
+
     // 保存到数据库
     const updatedMetainfoContent = JSON.stringify(metaInfo);
     await db.setGlobalValue('video.metainfo', updatedMetainfoContent);
@@ -100,10 +103,11 @@ export async function POST(request: NextRequest) {
     invalidateMetaInfoCache();
     setCachedMetaInfo(metaInfo);
 
-    // 更新配置中的资源数量
+    // 更新配置中的资源数量与刷新时间（通知跨实例缓存失效）
     const remainingCount = Object.keys(metaInfo.folders).length;
     if (config.OpenListConfig) {
       config.OpenListConfig.ResourceCount = remainingCount;
+      config.OpenListConfig.LastRefreshTime = now;
       await db.saveAdminConfig(config);
     }
 

@@ -3794,7 +3794,7 @@ const OpenListConfigComponent = ({
   }, [config]);
 
   const fetchVideos = async (
-    noCache = false,
+    noCache = true,
     page = videoPage,
     searchQuery = videoSearchQuery
   ): Promise<void> => {
@@ -3842,13 +3842,13 @@ const OpenListConfigComponent = ({
     e.preventDefault();
     const trimmed = videoSearchInput.trim();
     setVideoSearchQuery(trimmed);
-    void fetchVideos(false, 1, trimmed);
+    void fetchVideos(true, 1, trimmed);
   };
 
   const handleClearVideoSearch = () => {
     setVideoSearchInput('');
     setVideoSearchQuery('');
-    void fetchVideos(false, 1, '');
+    void fetchVideos(true, 1, '');
   };
 
   const handleSave = async () => {
@@ -5763,7 +5763,7 @@ const OpenListConfigComponent = ({
                     tone='surface'
                     size='sm'
                     pull={false}
-                    onClick={() => fetchVideos(false, videoPage - 1)}
+                    onClick={() => fetchVideos(true, videoPage - 1)}
                     disabled={refreshing || videosLoading || videoPage <= 1}
                     className={adminBtnTone.compact}
                   >
@@ -5774,7 +5774,7 @@ const OpenListConfigComponent = ({
                     tone='surface'
                     size='sm'
                     pull={false}
-                    onClick={() => fetchVideos(false, videoPage + 1)}
+                    onClick={() => fetchVideos(true, videoPage + 1)}
                     disabled={
                       refreshing || videosLoading || videoPage >= videoTotalPages
                     }

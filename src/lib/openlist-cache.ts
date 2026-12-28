@@ -1,4 +1,4 @@
-// metainfo.json 缓存 (7天)
+// metainfo.json 进程内短缓存（默认 30 秒，适配 Vercel Serverless 多实例；可通过 METAINFO_CACHE_SECONDS 覆写）
 interface MetaInfoCacheEntry {
   expiresAt: number;
   data: MetaInfo;
@@ -10,7 +10,14 @@ interface VideoInfoCacheEntry {
   data: VideoInfo;
 }
 
-const METAINFO_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7天
+const METAINFO_CACHE_SECONDS = parseInt(
+  process.env.METAINFO_CACHE_SECONDS || '30',
+  10
+);
+const METAINFO_CACHE_TTL_MS =
+  (Number.isFinite(METAINFO_CACHE_SECONDS) && METAINFO_CACHE_SECONDS >= 0
+    ? METAINFO_CACHE_SECONDS
+    : 30) * 1000;
 const VIDEOINFO_CACHE_TTL_MS = (parseInt(process.env.VIDEOINFO_CACHE_MINUTES || '1440', 10)) * 60 * 1000; // 默认1天
 
 const METAINFO_CACHE: Map<string, MetaInfoCacheEntry> = new Map();
@@ -52,7 +59,7 @@ export interface VideoInfo {
 // MetaInfo 缓存操作（使用固定键）
 const METAINFO_CACHE_KEY = 'openlist_meta';
 
-export function getCachedMetaInfo(): MetaInfo | null {
+export function getCachedMetaInfo(expectedRefreshTime?: number): MetaInfo | null {
   const entry = METAINFO_CACHE.get(METAINFO_CACHE_KEY);
   if (!entry) return null;
 
@@ -61,10 +68,24 @@ export function getCachedMetaInfo(): MetaInfo | null {
     return null;
   }
 
+  // 若外部配置记录的 LastRefreshTime 较内存缓存更新，立即判定跨实例缓存过期
+  if (
+    typeof expectedRefreshTime === 'number' &&
+    expectedRefreshTime > 0 &&
+    Number(entry.data.last_refresh || 0) < expectedRefreshTime
+  ) {
+    METAINFO_CACHE.delete(METAINFO_CACHE_KEY);
+    return null;
+  }
+
   return entry.data;
 }
 
 export function setCachedMetaInfo(data: MetaInfo): void {
+  if (METAINFO_CACHE_TTL_MS <= 0) {
+    METAINFO_CACHE.delete(METAINFO_CACHE_KEY);
+    return;
+  }
   METAINFO_CACHE.set(METAINFO_CACHE_KEY, {
     expiresAt: Date.now() + METAINFO_CACHE_TTL_MS,
     data,

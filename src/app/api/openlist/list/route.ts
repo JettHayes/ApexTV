@@ -64,11 +64,11 @@ export async function GET(request: NextRequest) {
     // 读取 metainfo (从数据库或缓存)
     let metaInfo: MetaInfo | null = null;
 
-    // 如果不使用缓存，直接从数据库读取
+    // 如果不使用缓存，直接从数据库读取；否则校验 LastRefreshTime 防止读到跨实例旧缓存
     if (noCache) {
       // noCache 模式：跳过缓存
     } else {
-      metaInfo = getCachedMetaInfo();
+      metaInfo = getCachedMetaInfo(openListConfig.LastRefreshTime);
     }
 
     if (!metaInfo) {
@@ -87,10 +87,8 @@ export async function GET(request: NextRequest) {
               throw new Error('metaInfo.folders 不存在或不是对象');
             }
 
-            // 只有在不是 noCache 模式时才更新缓存
-            if (!noCache) {
-              setCachedMetaInfo(metaInfo);
-            }
+            // 无论是否 noCache，从数据库读到最新数据后都刷新当前实例缓存，避免旧缓存残留
+            setCachedMetaInfo(metaInfo);
           } catch (parseError) {
             console.error('[OpenList List] JSON 解析或验证失败:', parseError);
             throw new Error(`JSON 解析失败: ${(parseError as Error).message}`);

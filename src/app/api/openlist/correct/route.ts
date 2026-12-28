@@ -7,7 +7,6 @@ import { getConfig } from '@/lib/config';
 import { requireFeaturePermission } from '@/lib/permissions';
 import { db } from '@/lib/db';
 import {
-  getCachedMetaInfo,
   invalidateMetaInfoCache,
   MetaInfo,
   setCachedMetaInfo,
@@ -67,24 +66,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 读取现有 metainfo (从数据库或缓存)
-    let metaInfo: MetaInfo | null = getCachedMetaInfo();
-
-    if (!metaInfo) {
-      try {
-        console.log('[OpenList Correct] 尝试从数据库读取 metainfo');
-        const metainfoJson = await db.getGlobalValue('video.metainfo');
-
-        if (metainfoJson) {
-          metaInfo = JSON.parse(metainfoJson);
-        }
-      } catch (error) {
-        console.error('[OpenList Correct] 从数据库读取 metainfo 失败:', error);
-        return NextResponse.json(
-          { error: 'metainfo 读取失败' },
-          { status: 500 }
-        );
+    // 写操作必须直读数据库最新 metainfo，避免 Serverless 跨实例旧缓存覆盖新扫描数据
+    let metaInfo: MetaInfo | null = null;
+    try {
+      const metainfoJson = await db.getGlobalValue('video.metainfo');
+      if (metainfoJson) {
+        metaInfo = JSON.parse(metainfoJson);
       }
+    } catch (error) {
+      console.error('[OpenList Correct] 从数据库读取 metainfo 失败:', error);
+      return NextResponse.json(
+        { error: 'metainfo 读取失败' },
+        { status: 500 }
+      );
     }
 
     if (!metaInfo) {
@@ -105,6 +99,7 @@ export async function POST(request: NextRequest) {
     // 保留原始文件夹名称
     const folderName = metaInfo.folders[key].folderName;
 
+    const now = Date.now();
     // 更新视频信息
     metaInfo.folders[key] = {
       folderName: folderName,
@@ -115,20 +110,26 @@ export async function POST(request: NextRequest) {
       overview: overview || '',
       vote_average: voteAverage || 0,
       media_type: mediaType,
-      last_updated: Date.now(),
+      last_updated: now,
       failed: false, // 纠错后标记为成功
       season_number: seasonNumber, // 季度编号(可选)
       season_name: seasonName, // 季度名称(可选)
     };
+    metaInfo.last_refresh = now;
 
     // 保存 metainfo 到数据库
     const metainfoContent = JSON.stringify(metaInfo);
 
     await db.setGlobalValue('video.metainfo', metainfoContent);
 
-    // 更新缓存
+    // 更新缓存并推进 LastRefreshTime 通知其他实例失效旧缓存
     invalidateMetaInfoCache();
     setCachedMetaInfo(metaInfo);
+
+    if (config.OpenListConfig) {
+      config.OpenListConfig.LastRefreshTime = now;
+      await db.saveAdminConfig(config);
+    }
 
     return NextResponse.json({
       success: true,
