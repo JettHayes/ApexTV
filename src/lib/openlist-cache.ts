@@ -28,6 +28,7 @@ export interface MetaInfo {
     [key: string]: {
       folderName: string; // 原始文件夹名称
       tmdb_id: number;
+      douban_id?: number; // 手动纠错填写的豆瓣 ID（可选）
       title: string;
       poster_path: string | null;
       release_date: string;

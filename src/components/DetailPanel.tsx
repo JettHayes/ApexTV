@@ -538,14 +538,13 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     return { searchTitle, extractedSeasonNumber };
   };
 
-  // 推断媒体类型：集数是更强的线索（单集大概率是电影，多集为剧集），
-  // 无集数信息时降级用调用方传入的 type
+  // 推断媒体类型：优先采用调用方提供的明确媒体类型（如 OpenList 扫描/纠错的 media_type 或目录类型），
+  // 避免电影目录存在多个清晰度版本文件时被集数误判为剧集
   const getMediaTypeHint = (): 'movie' | 'tv' | undefined => {
-    const episodesCount = cmsData?.episodes?.length;
-    if (typeof episodesCount === 'number' && episodesCount > 0) {
-      return episodesCount === 1 ? 'movie' : 'tv';
+    if (type === 'movie' || type === 'tv') {
+      return type;
     }
-    return type;
+    return undefined;
   };
 
   // 根据指定的搜索结果加载 TMDB 详情
@@ -555,7 +554,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     signal?: AbortSignal
   ) => {
     const detailId = result.id;
-    const mediaType = result.media_type || type;
+    const mediaType = result.media_type || type || 'movie';
 
     // 获取详情
     const detailResponse = await fetch(
@@ -720,7 +719,12 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
             const response = await fetch(`/api/douban/search?q=${encodeURIComponent(title)}`, { signal: controller.signal });
             const result = await readJsonResponse<{ data?: DoubanDetailCandidate[] }>(response, '匹配豆瓣详情');
             if (controller.signal.aborted) return;
-            id = matchDoubanDetailId(Array.isArray(result.data) ? result.data : [], title, year);
+            id = matchDoubanDetailId(
+              Array.isArray(result.data) ? result.data : [],
+              title,
+              year,
+              getMediaTypeHint()
+            );
           }
           if (!id) throw new AppRequestError({ code: 'DOUBAN_MATCH_NOT_FOUND', message: '未能按片名与年份唯一匹配豆瓣详情。' }, '匹配豆瓣详情');
           await loadDoubanData(id);

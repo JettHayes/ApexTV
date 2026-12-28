@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
         const { getCachedMetaInfo, setCachedMetaInfo } = await import('@/lib/openlist-cache');
         const { db } = await import('@/lib/db');
 
-        metaInfo = getCachedMetaInfo();
+        metaInfo = getCachedMetaInfo(openListConfig.LastRefreshTime);
 
         if (!metaInfo) {
           const metainfoJson = await db.getGlobalValue('video.metainfo');
@@ -219,12 +219,27 @@ export async function GET(request: NextRequest) {
       // 4. 从 metainfo 中获取元数据
       const { getTMDBImageUrl } = await import('@/lib/tmdb.search');
       const { resolvePathMetaForSource } = await import('@/lib/openlist-path-meta');
+      const { inferMediaTypeFromMetadata } = await import('@/lib/detail-source');
       // folderName 为 metainfo 完整路径，PathMeta 按「真实路径 + 源」匹配
       const pathMetaResolved = resolvePathMetaForSource(
         source.name,
         folderPath,
         openListConfig.PathMeta
       );
+      const resolvedMediaType = inferMediaTypeFromMetadata({
+        mediaType: folderMeta?.failed ? undefined : folderMeta?.media_type,
+        folderPath,
+        category: pathMetaResolved.category,
+        seasonNumber: folderMeta?.season_number,
+      });
+      const resolvedTmdbId =
+        Number.isInteger(Number(folderMeta?.tmdb_id)) && Number(folderMeta?.tmdb_id) > 0
+          ? Number(folderMeta.tmdb_id)
+          : undefined;
+      const resolvedDoubanId =
+        Number.isSafeInteger(Number(folderMeta?.douban_id)) && Number(folderMeta?.douban_id) > 0
+          ? Number(folderMeta.douban_id)
+          : 0;
 
       const result = {
         source: 'openlist',
@@ -233,7 +248,11 @@ export async function GET(request: NextRequest) {
         title: folderMeta?.title || folderName,
         poster: folderMeta?.poster_path ? getTMDBImageUrl(folderMeta.poster_path) : '',
         year: folderMeta?.release_date ? folderMeta.release_date.split('-')[0] : '',
-        douban_id: 0,
+        douban_id: resolvedDoubanId,
+        ...(resolvedTmdbId ? { tmdb_id: resolvedTmdbId } : {}),
+        ...(resolvedMediaType
+          ? { type_name: resolvedMediaType === 'movie' ? '电影' : '电视剧' }
+          : {}),
         desc: folderMeta?.overview || '',
         episodes: episodes.map((ep) => `/api/openlist/play?folder=${encodeURIComponent(folderName)}&fileName=${encodeURIComponent(ep.fileName)}`),
         episodes_titles: episodes.map((ep) => ep.title),

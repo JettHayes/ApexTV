@@ -98,6 +98,7 @@ import {
   loadCustomAdFilterCode,
 } from '@/lib/hls-ad-filter.client';
 import { getIndexedDBVideoPlaybackUrl } from '@/lib/indexeddb-video-cache';
+import { inferMediaTypeFromMetadata } from '@/lib/detail-source';
 import { smoothScrollBehavior } from '@/lib/motion';
 import { isNetdiskSource, normalizeNetdiskSource } from '@/lib/netdisk/source';
 import {
@@ -12247,7 +12248,11 @@ function PlayPageClient() {
                 subtitlePanelProps={{
                   videoYear: videoYear || detail?.year,
                   episodeFileName: detail?.episodes_titles?.[currentEpisodeIndex],
-                  mediaType: totalEpisodes > 1 ? 'tv' : 'movie',
+                  mediaType:
+                    inferMediaTypeFromMetadata({
+                      typeName: detail?.type_name,
+                      category: detail?.category,
+                    }) || (totalEpisodes > 1 ? 'tv' : 'movie'),
                   episodeNumber: totalEpisodes > 1 ? currentEpisodeIndex + 1 : undefined,
                   tmdbId: detail?.tmdb_id,
                   sourceSubtitles: (detail?.subtitles?.[currentEpisodeIndex] || []) as SourceSubtitleItem[],
@@ -12732,27 +12737,26 @@ function PlayPageClient() {
           title={detail.title}
           poster={detail.poster}
           doubanId={
-            // 特殊源使用 tmdb，其他使用 cms（通过 doubanId）
-            // 如果有豆瓣ID且不为0，传入doubanId
-            detail.source === 'openlist' ||
-              isNetdiskSource(detail.source) ||
-              detail.source?.startsWith('emby') ||
-              detail.source === 'xiaoya'
-              ? undefined
-              : detail.douban_id && detail.douban_id !== 0
-                ? detail.douban_id
-                : undefined
-          }
-          tmdbId={
-            // 特殊源使用 tmdb
-            detail.source === 'openlist' ||
-              isNetdiskSource(detail.source) ||
-              detail.source?.startsWith('emby') ||
-              detail.source === 'xiaoya'
-              ? detail.tmdb_id
+            // 优先使用有效 douban_id（含 OpenList 手动纠错填写的豆瓣 ID）
+            detail.douban_id && Number(detail.douban_id) > 0
+              ? Number(detail.douban_id)
               : undefined
           }
-          type={detail.type_name === '电影' ? 'movie' : 'tv'}
+          tmdbId={
+            // 特殊源优先使用已扫描/手动纠错保存的 tmdb_id
+            detail.source === 'openlist' ||
+              isNetdiskSource(detail.source) ||
+              detail.source?.startsWith('emby') ||
+              detail.source === 'xiaoya'
+              ? detail.tmdb_id && Number(detail.tmdb_id) > 0
+                ? Number(detail.tmdb_id)
+                : undefined
+              : undefined
+          }
+          type={inferMediaTypeFromMetadata({
+            typeName: detail.type_name,
+            category: detail.category,
+          })}
           year={detail.year}
           currentEpisode={currentEpisodeIndex + 1}
           cmsData={

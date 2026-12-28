@@ -96,20 +96,35 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 保留原始文件夹名称
-    const folderName = metaInfo.folders[key].folderName;
+    // 保留原始文件夹名称及已有可选字段
+    const prevFolder = metaInfo.folders[key];
+    const folderName = prevFolder.folderName;
+    const parsedTmdbId = Number(tmdbId);
+    const parsedDoubanId = Number(doubanId);
+    const normalizedMediaType: 'movie' | 'tv' =
+      mediaType === 'tv' || mediaType === 'movie'
+        ? mediaType
+        : prevFolder.media_type === 'tv'
+          ? 'tv'
+          : 'movie';
 
     const now = Date.now();
-    // 更新视频信息
+    // 更新视频信息（保留并写入合法的 tmdb_id 与 douban_id）
     metaInfo.folders[key] = {
       folderName: folderName,
-      tmdb_id: tmdbId || null,
+      tmdb_id:
+        Number.isInteger(parsedTmdbId) && parsedTmdbId > 0 ? parsedTmdbId : 0,
+      ...(Number.isSafeInteger(parsedDoubanId) && parsedDoubanId > 0
+        ? { douban_id: parsedDoubanId }
+        : doubanId === undefined && prevFolder.douban_id
+          ? { douban_id: prevFolder.douban_id }
+          : {}),
       title: title,
       poster_path: posterPath,
       release_date: releaseDate || '',
       overview: overview || '',
       vote_average: voteAverage || 0,
-      media_type: mediaType,
+      media_type: normalizedMediaType,
       last_updated: now,
       failed: false, // 纠错后标记为成功
       season_number: seasonNumber, // 季度编号(可选)
