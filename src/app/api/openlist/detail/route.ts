@@ -242,6 +242,22 @@ export async function GET(request: NextRequest) {
         return a.fileName.localeCompare(b.fileName);
       });
 
+    const {
+      collectOpenListSubtitleFiles,
+      matchOpenListSubtitlesForEpisodes,
+    } = await import('@/lib/openlist-subtitles');
+    const subtitleFiles = await collectOpenListSubtitleFiles(
+      client,
+      folderPath,
+      listResponse.data.content || []
+    );
+    const episodeSubtitles = matchOpenListSubtitlesForEpisodes(
+      folderName,
+      episodes,
+      subtitleFiles
+    );
+    const hasSubtitles = episodeSubtitles.some((list) => list.length > 0);
+
     const { resolvePathMetaForSource } = await import('@/lib/openlist-path-meta');
     const pathMetaResolved = resolvePathMetaForSource(
       source.name,
@@ -253,6 +269,7 @@ export async function GET(request: NextRequest) {
       success: true,
       folder: folderName,
       episodes,
+      ...(hasSubtitles ? { subtitles: episodeSubtitles } : {}),
       videoInfo,
       category: pathMetaResolved.category,
       refresh14m: pathMetaResolved.refresh14m,

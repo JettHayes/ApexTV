@@ -3690,8 +3690,6 @@ const OpenListConfigComponent = ({
   const [videosLoading, setVideosLoading] = useState(false);
   const [videoSearchInput, setVideoSearchInput] = useState('');
   const [videoSearchQuery, setVideoSearchQuery] = useState('');
-  const videoSearchInitRef = useRef(false);
-  const videoSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const videoRequestId = useRef(0);
   const videoTotalPages = Math.max(1, Math.ceil(videoTotal / videoPageSize));
   const [refreshing, setRefreshing] = useState(false);
@@ -3828,51 +3826,14 @@ const OpenListConfigComponent = ({
     }
   };
 
-  // 搜索关键词防抖同步，自动跨全库检索并回到第 1 页
-  useEffect(() => {
-    if (!videoSearchInitRef.current) {
-      videoSearchInitRef.current = true;
-      return;
-    }
-    if (
-      !config?.OpenListConfig?.URL ||
-      !config?.OpenListConfig?.Username ||
-      !config?.OpenListConfig?.Password
-    ) {
-      return;
-    }
-    const trimmed = videoSearchInput.trim();
-    if (trimmed === videoSearchQuery) {
-      return;
-    }
-    if (videoSearchTimerRef.current) {
-      clearTimeout(videoSearchTimerRef.current);
-    }
-    videoSearchTimerRef.current = setTimeout(() => {
-      setVideoSearchQuery(trimmed);
-      void fetchVideos(false, 1, trimmed);
-    }, trimmed ? 300 : 0);
-    return () => {
-      if (videoSearchTimerRef.current) {
-        clearTimeout(videoSearchTimerRef.current);
-      }
-    };
-  }, [videoSearchInput]);
-
   const handleVideoSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (videoSearchTimerRef.current) {
-      clearTimeout(videoSearchTimerRef.current);
-    }
     const trimmed = videoSearchInput.trim();
     setVideoSearchQuery(trimmed);
     void fetchVideos(false, 1, trimmed);
   };
 
   const handleClearVideoSearch = () => {
-    if (videoSearchTimerRef.current) {
-      clearTimeout(videoSearchTimerRef.current);
-    }
     setVideoSearchInput('');
     setVideoSearchQuery('');
     void fetchVideos(false, 1, '');

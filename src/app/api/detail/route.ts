@@ -214,7 +214,24 @@ export async function GET(request: NextRequest) {
           return a.episode !== b.episode ? a.episode - b.episode : a.fileName.localeCompare(b.fileName);
         });
 
-      // 3. 从 metainfo 中获取元数据
+      // 3. 收集并匹配同目录/子目录的外挂字幕
+      const {
+        collectOpenListSubtitleFiles,
+        matchOpenListSubtitlesForEpisodes,
+      } = await import('@/lib/openlist-subtitles');
+      const subtitleFiles = await collectOpenListSubtitleFiles(
+        client,
+        folderPath,
+        allFiles
+      );
+      const episodeSubtitles = matchOpenListSubtitlesForEpisodes(
+        folderName,
+        episodes,
+        subtitleFiles
+      );
+      const hasSubtitles = episodeSubtitles.some((list) => list.length > 0);
+
+      // 4. 从 metainfo 中获取元数据
       const { getTMDBImageUrl } = await import('@/lib/tmdb.search');
       const { resolvePathMetaForSource } = await import('@/lib/openlist-path-meta');
       // folderName 为 metainfo 完整路径，PathMeta 按「真实路径 + 源」匹配
@@ -235,6 +252,7 @@ export async function GET(request: NextRequest) {
         desc: folderMeta?.overview || '',
         episodes: episodes.map((ep) => `/api/openlist/play?folder=${encodeURIComponent(folderName)}&fileName=${encodeURIComponent(ep.fileName)}`),
         episodes_titles: episodes.map((ep) => ep.title),
+        ...(hasSubtitles ? { subtitles: episodeSubtitles } : {}),
         proxyMode: false, // openlist 源不使用代理模式
         category: pathMetaResolved.category || undefined,
         refresh14m: pathMetaResolved.refresh14m,
