@@ -112,6 +112,7 @@ import OpenListPathInput from '@/components/OpenListPathInput';
 import PageLayout from '@/components/PageLayout';
 import { RacingLoadingGraphic } from '@/components/RacingLoading';
 import { GlassTabs } from '@/components/liquid-glass';
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 import './admin.css';
@@ -3687,6 +3688,10 @@ const OpenListConfigComponent = ({
   const [videoPage, setVideoPage] = useState(1);
   const [videoTotal, setVideoTotal] = useState(0);
   const [videosLoading, setVideosLoading] = useState(false);
+  const [videoSearchInput, setVideoSearchInput] = useState('');
+  const [videoSearchQuery, setVideoSearchQuery] = useState('');
+  const videoSearchInitRef = useRef(false);
+  const videoSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const videoRequestId = useRef(0);
   const videoTotalPages = Math.max(1, Math.ceil(videoTotal / videoPageSize));
   const [refreshing, setRefreshing] = useState(false);
@@ -3697,6 +3702,11 @@ const OpenListConfigComponent = ({
   } | null>(null);
   const [correctDialogOpen, setCorrectDialogOpen] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<any | null>(null);
+  const [selectedVideoIds, setSelectedVideoIds] = useState<Set<string>>(
+    new Set()
+  );
+  const [batchDeleting, setBatchDeleting] = useState(false);
+  const selectAllCheckboxRef = useRef<HTMLInputElement | null>(null);
   const [extraSourcesDialogOpen, setExtraSourcesDialogOpen] = useState(false);
   const [extraSourceExpanded, setExtraSourceExpanded] = useState<Set<number>>(
     new Set()
@@ -3775,9 +3785,11 @@ const OpenListConfigComponent = ({
 
   const fetchVideos = async (
     noCache = false,
-    page = videoPage
+    page = videoPage,
+    searchQuery = videoSearchQuery
   ): Promise<void> => {
     const requestId = ++videoRequestId.current;
+    const normalizedQuery = searchQuery.trim();
     setVideosLoading(true);
     try {
       const params = new URLSearchParams({
@@ -3786,6 +3798,7 @@ const OpenListConfigComponent = ({
         includeFailed: 'true',
       });
       if (noCache) params.set('noCache', 'true');
+      if (normalizedQuery) params.set('q', normalizedQuery);
       const response = await fetch(`/api/openlist/list?${params}`);
       if (!response.ok) {
         throw new Error(`获取视频列表失败：${response.status}`);
@@ -3797,12 +3810,13 @@ const OpenListConfigComponent = ({
       if (requestId !== videoRequestId.current) return;
       const totalPages = Math.max(1, Math.ceil(data.total / videoPageSize));
       if (page > totalPages) {
-        await fetchVideos(noCache, totalPages);
+        await fetchVideos(noCache, totalPages, normalizedQuery);
         return;
       }
       setVideos(data.list);
       setVideoPage(page);
       setVideoTotal(data.total);
+      setSelectedVideoIds(new Set());
     } catch (error) {
       if (requestId !== videoRequestId.current) return;
       showError(
@@ -3812,6 +3826,56 @@ const OpenListConfigComponent = ({
     } finally {
       if (requestId === videoRequestId.current) setVideosLoading(false);
     }
+  };
+
+  // 搜索关键词防抖同步，自动跨全库检索并回到第 1 页
+  useEffect(() => {
+    if (!videoSearchInitRef.current) {
+      videoSearchInitRef.current = true;
+      return;
+    }
+    if (
+      !config?.OpenListConfig?.URL ||
+      !config?.OpenListConfig?.Username ||
+      !config?.OpenListConfig?.Password
+    ) {
+      return;
+    }
+    const trimmed = videoSearchInput.trim();
+    if (trimmed === videoSearchQuery) {
+      return;
+    }
+    if (videoSearchTimerRef.current) {
+      clearTimeout(videoSearchTimerRef.current);
+    }
+    videoSearchTimerRef.current = setTimeout(() => {
+      setVideoSearchQuery(trimmed);
+      void fetchVideos(false, 1, trimmed);
+    }, trimmed ? 300 : 0);
+    return () => {
+      if (videoSearchTimerRef.current) {
+        clearTimeout(videoSearchTimerRef.current);
+      }
+    };
+  }, [videoSearchInput]);
+
+  const handleVideoSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (videoSearchTimerRef.current) {
+      clearTimeout(videoSearchTimerRef.current);
+    }
+    const trimmed = videoSearchInput.trim();
+    setVideoSearchQuery(trimmed);
+    void fetchVideos(false, 1, trimmed);
+  };
+
+  const handleClearVideoSearch = () => {
+    if (videoSearchTimerRef.current) {
+      clearTimeout(videoSearchTimerRef.current);
+    }
+    setVideoSearchInput('');
+    setVideoSearchQuery('');
+    void fetchVideos(false, 1, '');
   };
 
   const handleSave = async () => {
@@ -4076,6 +4140,100 @@ const OpenListConfigComponent = ({
         return next;
       });
     }
+  };
+
+  const failedVideoIds = useMemo(
+    () => videos.filter((v) => v.failed && v.id).map((v) => String(v.id)),
+    [videos]
+  );
+
+  const allCurrentPageSelected =
+    videos.length > 0 &&
+    videos.every((v) => selectedVideoIds.has(String(v.id)));
+  const someCurrentPageSelected =
+    videos.some((v) => selectedVideoIds.has(String(v.id))) &&
+    !allCurrentPageSelected;
+
+  useEffect(() => {
+    if (selectAllCheckboxRef.current) {
+      selectAllCheckboxRef.current.indeterminate = someCurrentPageSelected;
+    }
+  }, [someCurrentPageSelected]);
+
+  const toggleSelectVideo = (id: string) => {
+    setSelectedVideoIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectAllCurrentPage = () => {
+    if (allCurrentPageSelected) {
+      setSelectedVideoIds(new Set());
+    } else {
+      setSelectedVideoIds(new Set(videos.map((v) => String(v.id))));
+    }
+  };
+
+  const handleSelectFailedVideos = () => {
+    if (failedVideoIds.length === 0) return;
+    setSelectedVideoIds(new Set(failedVideoIds));
+  };
+
+  const handleBatchDeleteVideos = () => {
+    const keys = videos
+      .filter((v) => selectedVideoIds.has(String(v.id)))
+      .map((v) => String(v.id));
+    if (keys.length === 0 || batchDeleting) return;
+
+    const previewTitles = videos
+      .filter((v) => selectedVideoIds.has(String(v.id)))
+      .slice(0, 3)
+      .map((v) => `「${v.title}」`)
+      .join('、');
+    const suffix = keys.length > 3 ? ` 等共 ${keys.length} 条记录` : ` 共 ${keys.length} 条记录`;
+
+    showAlert({
+      type: 'warning',
+      title: '确认批量删除',
+      message: `确定要删除 ${previewTitles}${suffix}吗？此操作不会删除网盘中的实际文件，只会从列表中移除。`,
+      showConfirm: true,
+      onConfirm: async () => {
+        setBatchDeleting(true);
+        try {
+          const response = await fetch('/api/openlist/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ keys }),
+          });
+
+          const data = await readJsonResponse<any>(response, '管理设置');
+          if (!response.ok) {
+            throw new Error(data.error || '批量删除失败');
+          }
+
+          setSelectedVideoIds(new Set());
+          showSuccess(
+            data.message || `已删除 ${data.deletedCount ?? keys.length} 条视频记录`,
+            showAlert
+          );
+          await fetchVideos(true);
+          void refreshConfig().catch(() => {});
+        } catch (error) {
+          showError(
+            error instanceof Error ? error.message : '批量删除失败',
+            showAlert
+          );
+        } finally {
+          setBatchDeleting(false);
+        }
+      },
+    });
   };
 
   const handleDeleteVideo = async (key: string, title: string) => {
@@ -5103,6 +5261,12 @@ const OpenListConfigComponent = ({
                   <span>
                     资源数: {config.OpenListConfig.ResourceCount || 0}
                   </span>
+                  {videoSearchQuery && (
+                    <>
+                      <span className='mx-2'>|</span>
+                      <span>匹配: {videoTotal} 条</span>
+                    </>
+                  )}
                   <span className='mx-2'>|</span>
                   <span>
                     上次更新:{' '}
@@ -5110,7 +5274,7 @@ const OpenListConfigComponent = ({
                   </span>
                 </div>
               </div>
-              <div className='flex flex-wrap gap-3'>
+              <div className='flex flex-wrap items-center gap-2 sm:gap-3'>
                 <ApexButton
                   type='button'
                   tone='surface'
@@ -5119,7 +5283,7 @@ const OpenListConfigComponent = ({
                   onClick={() => {
                     void Promise.resolve(handleRefresh(true)).catch(() => {});
                   }}
-                  disabled={refreshing || videosLoading}
+                  disabled={refreshing || videosLoading || batchDeleting}
                   className={adminBtnTone.warning}
                 >
                   {refreshing ? '扫描中...' : '重新扫描'}
@@ -5132,10 +5296,104 @@ const OpenListConfigComponent = ({
                   onClick={() => {
                     void Promise.resolve(handleRefresh(false)).catch(() => {});
                   }}
-                  disabled={refreshing || videosLoading}
+                  disabled={refreshing || videosLoading || batchDeleting}
                 >
                   {refreshing ? '扫描中...' : '立即扫描'}
                 </ApexButton>
+              </div>
+            </div>
+
+            {/* 列表检索与批量清理工具栏 */}
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+              <form
+                onSubmit={handleVideoSearchSubmit}
+                className='flex w-full min-w-0 items-center gap-2 sm:w-auto'
+              >
+                <div
+                  data-glass-host
+                  className='apex-admin-glass-search flex-1 sm:w-72 md:w-80 sm:flex-none'
+                >
+                  <GlassLayer material='tinted' swell={false} pull={false} />
+                  <Search
+                    className='relative z-[1] h-4 w-4 shrink-0 text-apex-muted'
+                    aria-hidden='true'
+                  />
+                  <input
+                    type='text'
+                    value={videoSearchInput}
+                    onChange={(e) => setVideoSearchInput(e.target.value)}
+                    placeholder='搜索片名或网盘目录路径...'
+                    aria-label='搜索 OpenList 视频列表'
+                    disabled={refreshing}
+                    className='apex-admin-glass-search-input'
+                  />
+                  {videoSearchInput && (
+                    <button
+                      type='button'
+                      onClick={handleClearVideoSearch}
+                      disabled={refreshing}
+                      aria-label='清空搜索'
+                      title='清空'
+                      className='relative z-[1] inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-apex-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-apex-text transition-colors'
+                    >
+                      <X className='h-3.5 w-3.5' aria-hidden='true' />
+                    </button>
+                  )}
+                </div>
+                <ApexButton
+                  type='submit'
+                  tone='surface'
+                  size='md'
+                  iconOnly
+                  pull={false}
+                  disabled={refreshing || videosLoading}
+                  aria-label='搜索视频列表'
+                  title='搜索'
+                  icon={<Search className='h-4 w-4' aria-hidden='true' />}
+                />
+              </form>
+
+              <div className='flex flex-wrap items-center gap-2'>
+                {failedVideoIds.length > 0 && (
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    onClick={handleSelectFailedVideos}
+                    disabled={refreshing || videosLoading || batchDeleting}
+                    className={adminBtnTone.warning}
+                  >
+                    选中失败项 ({failedVideoIds.length})
+                  </ApexButton>
+                )}
+                {selectedVideoIds.size > 0 && (
+                  <>
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='md'
+                      pull={false}
+                      onClick={() => setSelectedVideoIds(new Set())}
+                      disabled={batchDeleting}
+                    >
+                      取消选择
+                    </ApexButton>
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='md'
+                      pull={false}
+                      onClick={handleBatchDeleteVideos}
+                      disabled={refreshing || videosLoading || batchDeleting}
+                      className={adminBtnTone.danger}
+                    >
+                      {batchDeleting
+                        ? '删除中...'
+                        : `批量删除 (${selectedVideoIds.size})`}
+                    </ApexButton>
+                  </>
+                )}
               </div>
             </div>
 
@@ -5183,7 +5441,18 @@ const OpenListConfigComponent = ({
                 <table className='min-w-full divide-y divide-gray-200 dark:divide-gray-700'>
                   <thead className='bg-gray-50 dark:bg-gray-800 sticky top-0 z-10'>
                     <tr>
-                      <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
+                      <th className='w-12 pl-4 pr-2 py-3 text-center'>
+                        <input
+                          ref={selectAllCheckboxRef}
+                          type='checkbox'
+                          checked={allCurrentPageSelected}
+                          onChange={toggleSelectAllCurrentPage}
+                          disabled={batchDeleting}
+                          aria-label='全选当前页视频'
+                          className='h-4 w-4 rounded border-gray-300 dark:border-gray-600 cursor-pointer align-middle'
+                        />
+                      </th>
+                      <th className='px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                         标题
                       </th>
                       <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
@@ -5207,14 +5476,31 @@ const OpenListConfigComponent = ({
                     </tr>
                   </thead>
                   <tbody className='divide-y divide-gray-200 dark:divide-gray-700'>
-                    {videos.map((video) => (
+                    {videos.map((video) => {
+                      const videoKey = String(video.id);
+                      const isSelected = selectedVideoIds.has(videoKey);
+                      return (
                       <tr
                         key={video.id}
                         className={
-                          video.failed ? 'bg-red-50 dark:bg-red-900/10' : ''
+                          isSelected
+                            ? 'bg-blue-50/70 dark:bg-blue-900/20'
+                            : video.failed
+                              ? 'bg-red-50 dark:bg-red-900/10'
+                              : ''
                         }
                       >
-                        <td className='px-6 py-4 text-sm text-gray-900 dark:text-gray-100'>
+                        <td className='w-12 pl-4 pr-2 py-4 text-center'>
+                          <input
+                            type='checkbox'
+                            checked={isSelected}
+                            onChange={() => toggleSelectVideo(videoKey)}
+                            disabled={batchDeleting}
+                            aria-label={`选择 ${video.title}`}
+                            className='h-4 w-4 rounded border-gray-300 dark:border-gray-600 cursor-pointer align-middle'
+                          />
+                        </td>
+                        <td className='px-4 py-4 text-sm text-gray-900 dark:text-gray-100'>
                           <div className='apex-admin-url-cell' title={video.title}>
                             {video.title}
                           </div>
@@ -5308,13 +5594,29 @@ const OpenListConfigComponent = ({
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
-                暂无视频，请点击"立即扫描"扫描视频库
+              <div className='text-center py-8 text-gray-500 dark:text-gray-400 space-y-3'>
+                <p>
+                  {videoSearchQuery
+                    ? `未找到匹配「${videoSearchQuery}」的视频`
+                    : '暂无视频，请点击"立即扫描"扫描视频库'}
+                </p>
+                {videoSearchQuery && (
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='sm'
+                    pull={false}
+                    onClick={handleClearVideoSearch}
+                  >
+                    清空搜索
+                  </ApexButton>
+                )}
               </div>
             )}
             {videoTotal > 0 && (

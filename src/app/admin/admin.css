@@ -592,3 +592,58 @@ html[data-apextv] .apex-admin-section[data-section='themeConfig'] textarea.font-
   .apex-admin-toolbar { align-items: stretch; }
   .apex-admin-toolbar > :is(h3, h4) { flex-basis: 100%; }
 }
+
+/* OpenList 视频列表液态玻璃搜索胶囊 */
+html[data-apextv] .apex-admin-glass-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  min-width: 0;
+  padding: 0 12px 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface, rgba(255, 255, 255, 0.72));
+  color: var(--ptv-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+html[data-apextv].dark .apex-admin-glass-search {
+  background: var(--glass-surface, rgba(36, 36, 44, 0.72));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+html[data-apextv] .apex-admin-glass-search[data-glass-ready] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-apextv] .apex-admin-glass-search:focus-within {
+  box-shadow: 0 0 0 2px var(--ptv-accent);
+}
+html[data-apextv] .apex-admin-content input.apex-admin-glass-search-input {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--ptv-text);
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: none;
+  outline: none;
+}
+html[data-apextv] .apex-admin-content input.apex-admin-glass-search-input:focus-visible {
+  outline: none;
+}
+@media (max-width: 767px) {
+  html[data-apextv] .apex-admin-content input.apex-admin-glass-search-input {
+    font-size: 16px;
+  }
+}

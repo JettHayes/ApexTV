@@ -28,12 +28,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '未授权' }, { status: 401 });
     }
 
-    // 获取请求参数
+    // 获取请求参数（兼容单条 key 与批量 keys）
     const body = await request.json();
-    const { key } = body;
+    const { key, keys } = body || {};
 
-    if (!key) {
-      return NextResponse.json({ error: '缺少 key 参数' }, { status: 400 });
+    const rawKeys: unknown[] = Array.isArray(keys)
+      ? keys
+      : typeof key === 'string' && key
+        ? [key]
+        : [];
+    const targetKeys = Array.from(
+      new Set(
+        rawKeys
+          .filter((item): item is string => typeof item === 'string')
+          .map((item) => item.trim())
+          .filter(Boolean)
+      )
+    );
+
+    if (targetKeys.length === 0) {
+      return NextResponse.json({ error: '缺少 key 或 keys 参数' }, { status: 400 });
     }
 
     // 获取配置
@@ -62,16 +76,21 @@ export async function POST(request: NextRequest) {
 
     const metaInfo: MetaInfo = JSON.parse(metainfoContent);
 
-    // 检查 key 是否存在
-    if (!metaInfo.folders[key]) {
+    // 批量删除匹配的记录（一次读写原子完成，避免并发覆盖与多余写入）
+    let deletedCount = 0;
+    for (const targetKey of targetKeys) {
+      if (metaInfo.folders[targetKey]) {
+        delete metaInfo.folders[targetKey];
+        deletedCount += 1;
+      }
+    }
+
+    if (deletedCount === 0) {
       return NextResponse.json(
-        { error: '未找到该视频记录' },
+        { error: '未找到对应的视频记录' },
         { status: 404 }
       );
     }
-
-    // 删除记录
-    delete metaInfo.folders[key];
 
     // 保存到数据库
     const updatedMetainfoContent = JSON.stringify(metaInfo);
@@ -82,14 +101,17 @@ export async function POST(request: NextRequest) {
     setCachedMetaInfo(metaInfo);
 
     // 更新配置中的资源数量
+    const remainingCount = Object.keys(metaInfo.folders).length;
     if (config.OpenListConfig) {
-      config.OpenListConfig.ResourceCount = Object.keys(metaInfo.folders).length;
+      config.OpenListConfig.ResourceCount = remainingCount;
       await db.saveAdminConfig(config);
     }
 
     return NextResponse.json({
       success: true,
-      message: '删除成功',
+      deletedCount,
+      remainingCount,
+      message: deletedCount > 1 ? `已删除 ${deletedCount} 条视频记录` : '删除成功',
     });
   } catch (error) {
     console.error('删除视频记录失败:', error);
