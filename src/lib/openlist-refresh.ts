@@ -98,10 +98,35 @@ async function migrateToMultiRoot(openListConfig: NonNullable<AdminConfig['OpenL
   console.log('[OpenList Migration] 配置迁移完成');
 }
 
-/**
- * 启动 OpenList 刷新任务
- */
-export async function startOpenListRefresh(clearMetaInfo = false): Promise<{ taskId: string }> {
+export interface OpenListScanItem {
+  folderName: string;
+  fullFolderPath: string;
+}
+
+export interface OpenListScanPrepareResult {
+  totalFolders: number;
+  existingCount: number;
+  pendingItems: OpenListScanItem[];
+  allFolderPaths: string[];
+}
+
+export interface OpenListScanBatchResult {
+  processed: number;
+  new: number;
+  updated: number;
+  errors: number;
+  lastFolder?: string;
+}
+
+export interface OpenListScanFinalizeResult {
+  resourceCount: number;
+  pruned: number;
+}
+
+const MAX_BATCH_SIZE = 20;
+const BATCH_CONCURRENCY = 4;
+
+async function resolveOpenListRuntimeContext() {
   const config = await getConfig();
   const openListConfig = config.OpenListConfig;
 
@@ -126,17 +151,11 @@ export async function startOpenListRefresh(clearMetaInfo = false): Promise<{ tas
   // 检测是否需要迁移
   if (openListConfig.RootPath && !openListConfig.RootPaths) {
     await migrateToMultiRoot(openListConfig);
-    // 重新加载配置
     const newConfig = await getConfig();
     Object.assign(openListConfig, newConfig.OpenListConfig);
   }
 
-  cleanupOldTasks();
-  const taskId = createScanTask();
-
   const rootPaths = getRootPaths(openListConfig);
-
-  // 解析每个根目录的 (源, 真实路径)
   const roots: Array<{ source: ResolvedOpenListSource; path: string }> = [];
   for (const raw of rootPaths) {
     const resolved = resolveSourcePath(config, raw);
@@ -148,6 +167,366 @@ export async function startOpenListRefresh(clearMetaInfo = false): Promise<{ tas
   if (roots.length === 0) {
     throw new Error('没有可用的根目录');
   }
+
+  return {
+    config,
+    openListConfig,
+    roots,
+    tmdbApiKey,
+    tmdbProxy,
+    tmdbReverseProxy,
+    scanMode: (openListConfig.ScanMode || 'hybrid') as 'torrent' | 'name' | 'hybrid',
+  };
+}
+
+async function resolveFolderMetaInfo(params: {
+  folderName: string;
+  fullFolderPath: string;
+  tmdbApiKey: string;
+  tmdbProxy?: string;
+  tmdbReverseProxy?: string;
+  scanMode: 'torrent' | 'name' | 'hybrid';
+}): Promise<{ folderInfo: any; failed: boolean }> {
+  const {
+    folderName,
+    fullFolderPath,
+    tmdbApiKey,
+    tmdbProxy,
+    tmdbReverseProxy,
+    scanMode,
+  } = params;
+
+  try {
+    let searchQuery: string;
+    let seasonNumber: number | null = null;
+    let year: number | null = null;
+    let searchResult: any;
+
+    if (scanMode === 'torrent' || scanMode === 'hybrid') {
+      const torrentInfo = parseTorrentName(folderName);
+      searchQuery = torrentInfo.title || folderName;
+      seasonNumber = torrentInfo.season || null;
+      year = torrentInfo.year || null;
+
+      searchResult = await searchTMDB(
+        tmdbApiKey,
+        searchQuery,
+        tmdbProxy,
+        year || undefined,
+        tmdbReverseProxy
+      );
+    }
+
+    if (
+      scanMode === 'name' ||
+      (scanMode === 'hybrid' &&
+        (!searchResult || searchResult.code !== 200 || !searchResult.result))
+    ) {
+      const seasonInfo = parseSeasonFromTitle(folderName);
+      searchQuery = seasonInfo.cleanTitle || folderName;
+      seasonNumber = seasonInfo.seasonNumber;
+      year = seasonInfo.year;
+
+      searchResult = await searchTMDB(
+        tmdbApiKey,
+        searchQuery,
+        tmdbProxy,
+        year || undefined,
+        tmdbReverseProxy
+      );
+    }
+
+    if (searchResult?.code === 200 && searchResult.result) {
+      const result = searchResult.result;
+      const folderInfo: any = {
+        folderName: fullFolderPath,
+        tmdb_id: result.id,
+        title: result.title || result.name || folderName,
+        poster_path: result.poster_path,
+        release_date: result.release_date || result.first_air_date || '',
+        overview: result.overview,
+        vote_average: result.vote_average,
+        media_type: result.media_type,
+        last_updated: Date.now(),
+        failed: false,
+      };
+
+      if (result.media_type === 'tv' && seasonNumber) {
+        try {
+          const seasonDetails = await getTVSeasonDetails(
+            tmdbApiKey,
+            result.id,
+            seasonNumber,
+            tmdbProxy,
+            tmdbReverseProxy
+          );
+
+          if (seasonDetails.code === 200 && seasonDetails.season) {
+            folderInfo.season_number = seasonDetails.season.season_number;
+            folderInfo.season_name = seasonDetails.season.name;
+
+            if (seasonDetails.season.season_number > 1) {
+              folderInfo.title = `${folderInfo.title} ${seasonDetails.season.name}`;
+            }
+
+            if (seasonDetails.season.poster_path) {
+              folderInfo.poster_path = seasonDetails.season.poster_path;
+            }
+            if (seasonDetails.season.overview) {
+              folderInfo.overview = seasonDetails.season.overview;
+            }
+            if (seasonDetails.season.air_date) {
+              folderInfo.release_date = seasonDetails.season.air_date;
+            }
+          } else {
+            folderInfo.season_number = seasonNumber;
+          }
+        } catch (error) {
+          console.error(`[OpenList Refresh] 获取季度详情异常:`, error);
+          folderInfo.season_number = seasonNumber;
+        }
+      }
+
+      return { folderInfo, failed: false };
+    }
+  } catch (error) {
+    console.error(`[OpenList Refresh] 处理文件夹失败: ${folderName}`, error);
+  }
+
+  return {
+    folderInfo: {
+      folderName: fullFolderPath,
+      tmdb_id: 0,
+      title: folderName,
+      poster_path: null,
+      release_date: '',
+      overview: '',
+      vote_average: 0,
+      media_type: 'movie',
+      last_updated: Date.now(),
+      failed: true,
+    },
+    failed: true,
+  };
+}
+
+/**
+ * 分批扫描第 1 步：列举全部 OpenList 根目录并返回待扫描清单（适配 Vercel Serverless，无状态不依赖内存任务）
+ */
+export async function prepareOpenListScan(
+  clearMetaInfo = false
+): Promise<OpenListScanPrepareResult> {
+  const { roots } = await resolveOpenListRuntimeContext();
+  const existingMetaInfo = await loadMetaInfo(false);
+  const existingPathSet = new Set<string>(
+    Object.values(existingMetaInfo.folders).map((info) => info.folderName)
+  );
+
+  const clientCache = new Map<string, OpenListClient>();
+  const getClient = (source: ResolvedOpenListSource) => {
+    let client = clientCache.get(source.name);
+    if (!client) {
+      client = createClientForSource(source);
+      clientCache.set(source.name, client);
+    }
+    return client;
+  };
+
+  let succeededRoots = 0;
+  const allItems: OpenListScanItem[] = [];
+  const seenFullPaths = new Set<string>();
+
+  for (let i = 0; i < roots.length; i++) {
+    const { source, path: rootPath } = roots[i];
+    try {
+      const folders = await listRootFolders(getClient(source), rootPath);
+      succeededRoots++;
+      for (const folder of folders) {
+        const folderName = String(folder?.name || '').trim();
+        if (!folderName) continue;
+        const fullFolderPath = formatSourcePath(
+          source.name,
+          `${rootPath}${rootPath.endsWith('/') ? '' : '/'}${folderName}`
+        );
+        if (seenFullPaths.has(fullFolderPath)) continue;
+        seenFullPaths.add(fullFolderPath);
+        allItems.push({ folderName, fullFolderPath });
+      }
+    } catch (error) {
+      console.error(
+        `[OpenList Refresh] 根目录 [${source.name}] ${rootPath} 列举失败:`,
+        error
+      );
+    }
+  }
+
+  if (succeededRoots === 0) {
+    throw new Error('所有根目录列举失败，请检查 OpenList 连通性与路径配置');
+  }
+
+  const pendingItems = clearMetaInfo
+    ? allItems
+    : allItems.filter((item) => !existingPathSet.has(item.fullFolderPath));
+
+  return {
+    totalFolders: allItems.length,
+    existingCount: allItems.length - pendingItems.length,
+    pendingItems,
+    allFolderPaths: allItems.map((item) => item.fullFolderPath),
+  };
+}
+
+/**
+ * 分批扫描第 2 步：并发解析单批目录并立即增量写入数据库（单批 2~5 秒，避免 Serverless 超时与进度丢失）
+ */
+export async function processOpenListScanBatch(
+  rawItems: OpenListScanItem[],
+  options: { clearMetaInfo?: boolean } = {}
+): Promise<OpenListScanBatchResult> {
+  const { tmdbApiKey, tmdbProxy, tmdbReverseProxy, scanMode } =
+    await resolveOpenListRuntimeContext();
+
+  const items = rawItems
+    .filter(
+      (item) =>
+        item &&
+        typeof item.folderName === 'string' &&
+        typeof item.fullFolderPath === 'string' &&
+        item.folderName.trim() !== '' &&
+        item.fullFolderPath.trim() !== ''
+    )
+    .slice(0, MAX_BATCH_SIZE);
+
+  if (items.length === 0) {
+    return { processed: 0, new: 0, updated: 0, errors: 0 };
+  }
+
+  // 批内受控并发请求 TMDB，大幅缩短 700+ 目录总耗时同时避免触发限流
+  const resolvedList: Array<{
+    item: OpenListScanItem;
+    folderInfo: any;
+    failed: boolean;
+  }> = new Array(items.length);
+
+  let cursor = 0;
+  const workerCount = Math.min(BATCH_CONCURRENCY, items.length);
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (cursor < items.length) {
+        const idx = cursor++;
+        const item = items[idx];
+        const { folderInfo, failed } = await resolveFolderMetaInfo({
+          folderName: item.folderName,
+          fullFolderPath: item.fullFolderPath,
+          tmdbApiKey,
+          tmdbProxy,
+          tmdbReverseProxy,
+          scanMode,
+        });
+        resolvedList[idx] = { item, folderInfo, failed };
+      }
+    })
+  );
+
+  // 读取最新数据库元数据做增量合并（覆盖时复用既有 folderKey，不破坏收藏/进度绑定）
+  const metaInfo = await loadMetaInfo(false);
+  const existingKeys = new Set<string>(Object.keys(metaInfo.folders));
+  const folderNameToKey = new Map<string, string>();
+  for (const [key, info] of Object.entries(metaInfo.folders)) {
+    folderNameToKey.set(info.folderName, key);
+  }
+
+  let newCount = 0;
+  let updatedCount = 0;
+  let errorCount = 0;
+
+  for (const entry of resolvedList) {
+    if (!entry) continue;
+    const { item, folderInfo, failed } = entry;
+    const existingKey = folderNameToKey.get(item.fullFolderPath);
+
+    // 增量扫描模式下若已被其他并发任务写入则跳过
+    if (!options.clearMetaInfo && existingKey) {
+      continue;
+    }
+
+    const folderKey =
+      existingKey || generateFolderKey(item.fullFolderPath, existingKeys);
+    existingKeys.add(folderKey);
+    folderNameToKey.set(item.fullFolderPath, folderKey);
+    metaInfo.folders[folderKey] = folderInfo;
+
+    if (failed) {
+      errorCount++;
+    } else if (existingKey) {
+      updatedCount++;
+    } else {
+      newCount++;
+    }
+  }
+
+  metaInfo.last_refresh = Date.now();
+  await db.setGlobalValue('video.metainfo', JSON.stringify(metaInfo));
+  invalidateMetaInfoCache();
+  setCachedMetaInfo(metaInfo);
+
+  return {
+    processed: items.length,
+    new: newCount,
+    updated: updatedCount,
+    errors: errorCount,
+    lastFolder: items[items.length - 1]?.folderName,
+  };
+}
+
+/**
+ * 分批扫描第 3 步：收尾更新统计信息；全量重扫完成时按需清理 OpenList 中已移除的旧目录
+ */
+export async function finalizeOpenListScan(
+  options: { allFolderPaths?: string[]; pruneMissing?: boolean } = {}
+): Promise<OpenListScanFinalizeResult> {
+  const metaInfo = await loadMetaInfo(false);
+  let pruned = 0;
+
+  if (
+    options.pruneMissing &&
+    Array.isArray(options.allFolderPaths) &&
+    options.allFolderPaths.length > 0
+  ) {
+    const validPaths = new Set(options.allFolderPaths);
+    for (const [key, info] of Object.entries(metaInfo.folders)) {
+      if (!validPaths.has(info.folderName)) {
+        delete metaInfo.folders[key];
+        pruned++;
+      }
+    }
+  }
+
+  metaInfo.last_refresh = Date.now();
+  await db.setGlobalValue('video.metainfo', JSON.stringify(metaInfo));
+  invalidateMetaInfoCache();
+  setCachedMetaInfo(metaInfo);
+
+  const resourceCount = Object.keys(metaInfo.folders).length;
+  const config = await getConfig();
+  if (config.OpenListConfig) {
+    config.OpenListConfig.LastRefreshTime = Date.now();
+    config.OpenListConfig.ResourceCount = resourceCount;
+    await db.saveAdminConfig(config);
+  }
+
+  return { resourceCount, pruned };
+}
+
+/**
+ * 启动 OpenList 刷新任务（兼容 Docker / 定时后台单进程场景）
+ */
+export async function startOpenListRefresh(clearMetaInfo = false): Promise<{ taskId: string }> {
+  const { openListConfig, roots, tmdbApiKey, tmdbProxy, tmdbReverseProxy } =
+    await resolveOpenListRuntimeContext();
+
+  cleanupOldTasks();
+  const taskId = createScanTask();
 
   // 顺序扫描多个根目录（可跨多个 OpenList 源）
   performMultiRootScan(

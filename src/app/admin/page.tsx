@@ -3693,11 +3693,23 @@ const OpenListConfigComponent = ({
   const videoRequestId = useRef(0);
   const videoTotalPages = Math.max(1, Math.ceil(videoTotal / videoPageSize));
   const [refreshing, setRefreshing] = useState(false);
+  const [scanStopping, setScanStopping] = useState(false);
+  const scanAbortRef = useRef(false);
   const [scanProgress, setScanProgress] = useState<{
     current: number;
     total: number;
     currentFolder?: string;
+    phase?: 'preparing' | 'scanning' | 'finalizing';
+    newCount?: number;
+    updatedCount?: number;
+    errorCount?: number;
   } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      scanAbortRef.current = true;
+    };
+  }, []);
   const [correctDialogOpen, setCorrectDialogOpen] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<any | null>(null);
   const [selectedVideoIds, setSelectedVideoIds] = useState<Set<string>>(
@@ -3929,76 +3941,205 @@ const OpenListConfigComponent = ({
     });
   };
 
+  const handleStopRefresh = () => {
+    scanAbortRef.current = true;
+    setScanStopping(true);
+  };
+
   const handleRefresh = async (clearMetaInfo = false) => {
+    const BATCH_SIZE = 8;
+    scanAbortRef.current = false;
+    setScanStopping(false);
     setRefreshing(true);
-    setScanProgress(null);
+    setScanProgress({
+      current: 0,
+      total: 0,
+      phase: 'preparing',
+      currentFolder: '正在列举 OpenList 根目录...',
+    });
+
     try {
-      const response = await fetch('/api/openlist/refresh', {
+      // 第 1 步：无状态列举全部目录清单
+      const prepareRes = await fetch('/api/openlist/refresh', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ clearMetaInfo }),
+        body: JSON.stringify({ action: 'prepare', clearMetaInfo }),
       });
 
-      if (!response.ok) {
-        const data = await readJsonResponse<any>(response, "管理设置");
-        throw new Error(data.error || '刷新失败');
+      if (!prepareRes.ok) {
+        const data = await readJsonResponse<any>(prepareRes, '管理设置');
+        throw new Error(data.error || '列举目录失败');
       }
 
-      const result = await readJsonResponse<any>(response, "管理设置");
-      const taskId = result.taskId;
+      const prepared = await readJsonResponse<{
+        totalFolders: number;
+        existingCount: number;
+        pendingItems: Array<{ folderName: string; fullFolderPath: string }>;
+        allFolderPaths: string[];
+      }>(prepareRes, '管理设置');
 
-      if (!taskId) {
-        throw new Error('未获取到任务ID');
-      }
+      const pendingItems = Array.isArray(prepared.pendingItems)
+        ? prepared.pendingItems
+        : [];
+      const totalPending = pendingItems.length;
+      const existingCount = Number(prepared.existingCount || 0);
 
-      // 轮询任务进度
-      const pollInterval = setInterval(async () => {
-        try {
-          const progressResponse = await fetch(
-            `/api/openlist/scan-progress?taskId=${taskId}`
-          );
+      let processed = 0;
+      let totalNew = 0;
+      let totalUpdated = 0;
+      let totalErrors = 0;
+      let failedBatches = 0;
 
-          if (!progressResponse.ok) {
-            clearInterval(pollInterval);
-            throw new Error('获取进度失败');
+      if (totalPending > 0) {
+        setScanProgress({
+          current: 0,
+          total: totalPending,
+          phase: 'scanning',
+          currentFolder: pendingItems[0]?.folderName,
+          newCount: 0,
+          updatedCount: 0,
+          errorCount: 0,
+        });
+
+        // 第 2 步：前端驱动分批处理（每批 8 个目录、批内并发、立即落库，彻底适配 Vercel Serverless）
+        for (let i = 0; i < totalPending; i += BATCH_SIZE) {
+          if (scanAbortRef.current) break;
+
+          const batchItems = pendingItems.slice(i, i + BATCH_SIZE);
+          setScanProgress({
+            current: processed,
+            total: totalPending,
+            phase: 'scanning',
+            currentFolder: batchItems[0]?.folderName,
+            newCount: totalNew,
+            updatedCount: totalUpdated,
+            errorCount: totalErrors,
+          });
+
+          let batchResult: {
+            processed: number;
+            new: number;
+            updated: number;
+            errors: number;
+            lastFolder?: string;
+          } | null = null;
+
+          // 单批失败自动重试 1 次，避免偶发抖动打断 700+ 目录长扫描
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const batchRes = await fetch('/api/openlist/refresh', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'batch',
+                  clearMetaInfo,
+                  items: batchItems,
+                }),
+              });
+
+              if (!batchRes.ok) {
+                const errData = await batchRes.json().catch(() => ({}));
+                throw new Error(
+                  errData.error || `批次请求失败 (${batchRes.status})`
+                );
+              }
+
+              batchResult = await readJsonResponse<any>(batchRes, '管理设置');
+              break;
+            } catch (batchErr) {
+              if (attempt === 0 && !scanAbortRef.current) {
+                await new Promise((resolve) => setTimeout(resolve, 1200));
+                continue;
+              }
+              console.warn('[OpenList Refresh] 批次处理失败，跳过继续:', batchErr);
+              failedBatches++;
+              totalErrors += batchItems.length;
+            }
           }
 
-          const progressData = await readJsonResponse<any>(progressResponse, "管理设置");
-          const task = progressData.task;
-
-          if (task.status === 'running') {
-            setScanProgress(task.progress);
-          } else if (task.status === 'completed') {
-            clearInterval(pollInterval);
-            setScanProgress(null);
-            setRefreshing(false);
-            showSuccess(
-              `扫描完成！新增 ${task.result.new} 个，已存在 ${task.result.existing} 个，失败 ${task.result.errors} 个`,
-              showAlert
-            );
-            // 先强制从数据库读取视频列表（这会更新缓存）
-            await fetchVideos(true);
-            // 然后再刷新配置（这会触发 useEffect，但此时缓存已经是新的了）
-            await refreshConfig();
-          } else if (task.status === 'failed') {
-            clearInterval(pollInterval);
-            setScanProgress(null);
-            setRefreshing(false);
-            throw new Error(task.error || '扫描失败');
+          if (batchResult) {
+            totalNew += Number(batchResult.new || 0);
+            totalUpdated += Number(batchResult.updated || 0);
+            totalErrors += Number(batchResult.errors || 0);
           }
-        } catch (error) {
-          clearInterval(pollInterval);
-          setScanProgress(null);
-          setRefreshing(false);
-          showError(
-            error instanceof Error ? error.message : '获取进度失败',
-            showAlert
-          );
+
+          processed = Math.min(totalPending, i + batchItems.length);
+          setScanProgress({
+            current: processed,
+            total: totalPending,
+            phase: 'scanning',
+            currentFolder:
+              batchResult?.lastFolder ||
+              batchItems[batchItems.length - 1]?.folderName,
+            newCount: totalNew,
+            updatedCount: totalUpdated,
+            errorCount: totalErrors,
+          });
         }
-      }, 1000);
+      }
+
+      const wasAborted = scanAbortRef.current;
+
+      // 第 3 步：收尾更新统计；仅完整重扫未中断且无批次丢包时清理 OpenList 已删除目录
+      setScanProgress((prev) => ({
+        current: prev?.current ?? processed,
+        total: prev?.total ?? totalPending,
+        phase: 'finalizing',
+        currentFolder: wasAborted
+          ? '正在保存已扫描进度...'
+          : '正在整理资源统计...',
+        newCount: totalNew,
+        updatedCount: totalUpdated,
+        errorCount: totalErrors,
+      }));
+
+      let prunedCount = 0;
+      try {
+        const finalizeRes = await fetch('/api/openlist/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'finalize',
+            allFolderPaths: prepared.allFolderPaths,
+            pruneMissing: clearMetaInfo && !wasAborted && failedBatches === 0,
+          }),
+        });
+        if (finalizeRes.ok) {
+          const finData = await finalizeRes.json().catch(() => ({}));
+          prunedCount = Number(finData.pruned || 0);
+        }
+      } catch (finErr) {
+        console.warn('[OpenList Refresh] 收尾统计更新失败:', finErr);
+      }
+
+      setScanProgress(null);
+      setRefreshing(false);
+      setScanStopping(false);
+
+      const summaryParts: string[] = [];
+      if (totalNew > 0) summaryParts.push(`新增 ${totalNew} 个`);
+      if (totalUpdated > 0) summaryParts.push(`更新 ${totalUpdated} 个`);
+      if (existingCount > 0) summaryParts.push(`跳过已有 ${existingCount} 个`);
+      if (prunedCount > 0) summaryParts.push(`清理失效 ${prunedCount} 个`);
+      if (totalErrors > 0) summaryParts.push(`失败 ${totalErrors} 个`);
+
+      const summaryText =
+        summaryParts.length > 0 ? summaryParts.join('，') : '无新增目录';
+
+      showSuccess(
+        wasAborted
+          ? `已停止扫描（已处理 ${processed}/${totalPending}，结果已保存）：${summaryText}`
+          : `扫描完成！${summaryText}`,
+        showAlert
+      );
+
+      // 强制从数据库读取最新视频列表并刷新配置统计
+      await fetchVideos(true);
+      await refreshConfig();
     } catch (error) {
       setScanProgress(null);
       setRefreshing(false);
+      setScanStopping(false);
       showError(error instanceof Error ? error.message : '刷新失败', showAlert);
     }
   };
@@ -5357,36 +5498,69 @@ const OpenListConfigComponent = ({
 
             {refreshing && scanProgress && (
               <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4'>
-                <div className='flex items-center justify-between mb-2'>
-                  <span className='text-sm font-medium text-blue-900 dark:text-blue-100'>
-                    扫描进度: {scanProgress.current} / {scanProgress.total}
+                <div className='flex flex-wrap items-center justify-between gap-2 mb-2'>
+                  <span className='text-sm font-medium text-blue-900 dark:text-blue-100 tabular-nums'>
+                    {scanProgress.phase === 'preparing'
+                      ? '准备扫描目录中...'
+                      : scanProgress.phase === 'finalizing'
+                        ? '正在保存扫描结果...'
+                        : `扫描进度: ${scanProgress.current} / ${scanProgress.total}`}
                   </span>
-                  <span className='text-sm text-blue-700 dark:text-blue-300'>
-                    {scanProgress.total > 0
-                      ? Math.round(
+                  <div className='flex items-center gap-3'>
+                    {scanProgress.total > 0 && (
+                      <span className='text-sm font-medium text-blue-700 dark:text-blue-300 tabular-nums'>
+                        {Math.round(
                           (scanProgress.current / scanProgress.total) * 100
-                        )
-                      : 0}
-                    %
-                  </span>
+                        )}
+                        %
+                      </span>
+                    )}
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='sm'
+                      pull={false}
+                      onClick={handleStopRefresh}
+                      disabled={scanStopping || scanProgress.phase === 'finalizing'}
+                      className={adminBtnTone.danger}
+                    >
+                      {scanStopping ? '正在停止...' : '停止扫描'}
+                    </ApexButton>
+                  </div>
                 </div>
-                <div className='w-full bg-blue-200 dark:bg-blue-800 rounded-full h-2 mb-2'>
+                <div className='w-full bg-blue-200 dark:bg-blue-800 rounded-full h-2 mb-2 overflow-hidden'>
                   <div
-                    className='bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-[width] duration-300'
-                    style={{
-                      width: `${
-                        scanProgress.total > 0
-                          ? (scanProgress.current / scanProgress.total) * 100
-                          : 0
-                      }%`,
-                    }}
+                    className={`bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-[width] duration-300 ${
+                      scanProgress.phase === 'preparing' ? 'animate-pulse w-1/3' : ''
+                    }`}
+                    style={
+                      scanProgress.phase === 'preparing'
+                        ? undefined
+                        : {
+                            width: `${
+                              scanProgress.total > 0
+                                ? Math.min(
+                                    100,
+                                    (scanProgress.current / scanProgress.total) * 100
+                                  )
+                                : 100
+                            }%`,
+                          }
+                    }
                   />
                 </div>
-                {scanProgress.currentFolder && (
-                  <p className='text-xs text-blue-700 dark:text-blue-300'>
-                    正在处理: {scanProgress.currentFolder}
-                  </p>
-                )}
+                <div className='flex flex-wrap items-center justify-between gap-2 text-xs text-blue-700 dark:text-blue-300'>
+                  {scanProgress.currentFolder && (
+                    <p className='truncate min-w-0 flex-1'>
+                      正在处理: {scanProgress.currentFolder}
+                    </p>
+                  )}
+                  {scanProgress.phase === 'scanning' && (
+                    <span className='shrink-0 tabular-nums opacity-85'>
+                      新增 {scanProgress.newCount || 0} · 更新 {scanProgress.updatedCount || 0} · 失败 {scanProgress.errorCount || 0}
+                    </span>
+                  )}
+                </div>
               </div>
             )}
 
