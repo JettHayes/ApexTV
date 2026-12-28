@@ -86,3 +86,17 @@ export function parseVideoFileName(fileName: string): ParsedVideoInfo {
   // 如果所有模式都失败，返回空对象（调用方会处理）
   return {};
 }
+
+const CLOUD_VIDEO_EXT_RE =
+  /\.(mp4|mkv|ts|m2ts|avi|mov|wmv|flv|webm|m4v|rmvb|rm|iso|mpg|mpeg|3gp|f4v|vob|m3u8)$/i;
+
+/**
+ * 格式化云盘/OpenList 选集显示名：去掉末尾视频扩展名，完整保留网盘真实文件名
+ * 避免 "4K60帧..." 等片名被误解析成 "第4集" 导致无法区分原盘/高帧率等版本。
+ */
+export function formatCloudFileDisplayTitle(fileName: string): string {
+  const trimmed = (fileName || '').trim();
+  if (!trimmed) return fileName;
+  const stripped = trimmed.replace(CLOUD_VIDEO_EXT_RE, '').trim();
+  return stripped || trimmed;
+}

@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
 
       // 2. 直接调用 OpenList 客户端获取视频列表
       const { getCachedVideoInfo, setCachedVideoInfo } = await import('@/lib/openlist-cache');
-      const { formatEpisodeDisplayTitle, parseVideoFileName } = await import('@/lib/video-parser');
+      const { formatCloudFileDisplayTitle, parseVideoFileName } = await import('@/lib/video-parser');
 
       const client = createClientForSource(source);
 
@@ -178,13 +178,6 @@ export async function GET(request: NextRequest) {
         setCachedVideoInfo(cacheKey, videoInfo);
       }
 
-      const parsedSeasons = new Set(
-        videoFiles
-          .map((file) => parseVideoFileName(file.name).season)
-          .filter((season): season is number => typeof season === 'number')
-      );
-      const hasMultipleSeasons = parsedSeasons.size > 1;
-
       const episodes = videoFiles
         .map((file, index) => {
           const parsed = parseVideoFileName(file.name);
@@ -194,16 +187,8 @@ export async function GET(request: NextRequest) {
           } else {
             episodeInfo = videoInfo!.episodes[file.name] || { episode: index + 1, season: undefined, title: undefined, parsed_from: 'filename' };
           }
-          let displayTitle = formatEpisodeDisplayTitle(
-            { episode: episodeInfo.episode, season: episodeInfo.season, isOVA: episodeInfo.isOVA },
-            hasMultipleSeasons
-          );
-          if (!displayTitle) {
-            displayTitle = episodeInfo.title;
-          }
-          if (!displayTitle) {
-            displayTitle = file.name;
-          }
+          // OpenList 直接保留云盘真实文件名（去扩展名），避免 4K / 年份等数字被误解析成集号
+          const displayTitle = formatCloudFileDisplayTitle(file.name);
           return { fileName: file.name, episode: episodeInfo.episode || 0, season: episodeInfo.season, title: displayTitle, isOVA: episodeInfo.isOVA };
         })
         .sort((a, b) => {

@@ -197,18 +197,21 @@ interface EpisodeListItemProps {
   episodeNumber: number;
   isActive: boolean;
   isWatched: boolean;
-  /** 弹幕/TMDB 提供的分集名称 */
+  /** 弹幕/TMDB 提供的分集名称或网盘真实文件名 */
   name: string;
+  /** 网盘长文件名模式：最多展示两行完整名称并支持长英文串自然折行 */
+  multiline?: boolean;
   inactiveRowClass: string;
   onSelect: (zeroBasedIndex: number) => void;
 }
 
-/** 单集列表行：有分集名称（弹幕/TMDB）时用列表形式展示，序号 + 名称 */
+/** 单集列表行：有分集名称（弹幕/TMDB）或网盘真实文件名时用横向列表形式展示，序号 + 名称 */
 const EpisodeListItem: React.FC<EpisodeListItemProps> = ({
   episodeNumber,
   isActive,
   isWatched,
   name,
+  multiline = false,
   inactiveRowClass,
   onSelect,
 }) => {
@@ -223,16 +226,16 @@ const EpisodeListItem: React.FC<EpisodeListItemProps> = ({
         }
       }}
       title={name}
-      className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-lg border text-left active:scale-[0.97] transition-[transform,background-color,color,border-color] duration-150 ${
+      className={`flex ${multiline ? 'items-start gap-2.5 px-3 py-2.5' : 'items-center gap-3 px-3 py-2.5'} w-full min-w-0 rounded-xl border text-left active:scale-[0.985] transition-[transform,background-color,color,border-color] duration-150 ${
         isActive
-          ? 'bg-[var(--ptv-action)] text-[color:var(--ptv-action-ink)] border-transparent cursor-default'
+          ? 'bg-[var(--ptv-action)] text-[color:var(--ptv-action-ink)] border-transparent cursor-default shadow-sm'
           : isWatched
             ? "bg-apex-selected text-apex-accent-on-soft border-apex-line hover:bg-apex-selected dark:bg-apex-selected/20 dark:text-apex-accent-on-soft dark:border-apex-accent/60 dark:hover:bg-apex-selected/30"
             : inactiveRowClass
       }`.trim()}
     >
       <span
-        className={`flex-shrink-0 h-7 min-w-[1.75rem] px-1.5 flex items-center justify-center rounded-md text-xs tabular-nums font-semibold ${
+        className={`flex-shrink-0 ${multiline ? 'mt-0.5 h-6 min-w-[1.6rem]' : 'h-7 min-w-[1.75rem]'} px-1.5 flex items-center justify-center rounded-md text-xs tabular-nums font-semibold ${
           isActive
             ? 'bg-black/15 text-inherit'
             : isWatched
@@ -240,11 +243,21 @@ const EpisodeListItem: React.FC<EpisodeListItemProps> = ({
               : 'bg-black/5 dark:bg-white/10'
         }`}
       >
-        {episodeNumber}
+        {multiline ? String(episodeNumber).padStart(2, '0') : episodeNumber}
       </span>
-      <span className='flex-1 truncate text-sm font-medium'>{name}</span>
+      <span
+        className={
+          multiline
+            ? 'flex-1 min-w-0 line-clamp-2 break-all text-[13px] leading-snug font-medium'
+            : 'flex-1 min-w-0 truncate text-sm font-medium'
+        }
+      >
+        {name}
+      </span>
       {isWatched && !isActive && (
-        <span className="flex-shrink-0 h-1.5 w-1.5 rounded-full bg-apex-action dark:bg-apex-action" />
+        <span
+          className={`flex-shrink-0 ${multiline ? 'mt-2' : ''} h-1.5 w-1.5 rounded-full bg-apex-action dark:bg-apex-action`}
+        />
       )}
     </button>
   );
@@ -971,7 +984,21 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     episodes: [],
   };
 
-  // 弹幕/TMDB 提供了分集名称时，选集改为列表形式展示
+  // 网盘 / OpenList / 小雅源保留真实云盘文件名，默认以横向列表视图完整展示
+  const isCloudFileSource =
+    currentSource === 'openlist' ||
+    currentSource === 'xiaoya' ||
+    isNetdiskSource(currentSource);
+
+  const hasCloudFileTitles = useMemo(
+    () =>
+      isCloudFileSource &&
+      Array.isArray(episodes_titles) &&
+      episodes_titles.some((t) => !!t && t.trim() !== ''),
+    [isCloudFileSource, episodes_titles]
+  );
+
+  // 弹幕/TMDB 提供了分集名称，或网盘源有真实文件名时，选集默认改为横向列表形式展示
   const hasRichEpisodeNames = useMemo(
     () =>
       Array.isArray(richEpisodeNames) &&
@@ -979,16 +1006,17 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     [richEpisodeNames]
   );
 
-  // 无有效分集名（弹幕+TMDB 两路都失败）→ 无条件强制网格，避免残留列表视图用「第x集」兜底填满；
-  // 有分集名时才自动列表，且尊重用户手动切换
+  const shouldPreferListView = hasCloudFileTitles || hasRichEpisodeNames;
+
+  // 无有效名称时自动网格；有分集名或网盘真实文件名时自动切横向列表，且尊重用户手动切换
   useEffect(() => {
-    if (!hasRichEpisodeNames) {
+    if (!shouldPreferListView) {
       setEpisodeViewMode('grid');
       return;
     }
     if (userSetViewModeRef.current) return;
     setEpisodeViewMode('list');
-  }, [hasRichEpisodeNames]);
+  }, [shouldPreferListView]);
 
   // 点击菜单外部或按 Escape 关闭三点菜单
   useEffect(() => {
@@ -1229,11 +1257,16 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                 return episodes
                   .filter(episodeNumber => !isEpisodeFiltered(episodeNumber))
                   .map((episodeNumber) => {
-                    const rawName = richEpisodeNames?.[episodeNumber - 1];
+                    const cloudTitle = isCloudFileSource
+                      ? episodes_titles?.[episodeNumber - 1]?.trim()
+                      : '';
+                    const rawName = richEpisodeNames?.[episodeNumber - 1]?.trim();
+                    const fallbackTitle = episodes_titles?.[episodeNumber - 1]?.trim();
                     const name =
-                      rawName && rawName.trim() !== ''
-                        ? rawName.trim()
-                        : `第 ${episodeNumber} 集`;
+                      cloudTitle ||
+                      rawName ||
+                      fallbackTitle ||
+                      `第 ${episodeNumber} 集`;
                     return (
                       <EpisodeListItem
                         key={episodeNumber}
@@ -1241,6 +1274,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         isActive={episodeNumber === value}
                         isWatched={watchedEpisodes.has(episodeNumber)}
                         name={name}
+                        multiline={isCloudFileSource}
                         inactiveRowClass={inactiveEpisodeRowClass}
                         onSelect={handleEpisodeClick}
                       />
@@ -1268,7 +1302,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                       isWatched={watchedEpisodes.has(episodeNumber)}
                       originalTitle={episodes_titles?.[episodeNumber - 1]}
                       inactiveEpisodeClass={inactiveEpisodeClass}
-                      enableOriginalNamePopup={isNetdiskSource(currentSource)}
+                      enableOriginalNamePopup={isCloudFileSource}
                       onSelect={handleEpisodeClick}
                       onShowOriginalName={showEpisodeNamePopup}
                     />

@@ -158,7 +158,7 @@ export async function getOpenListDetail(
   const { getCachedVideoInfo, setCachedVideoInfo } = await import(
     '@/lib/openlist-cache'
   );
-  const { parseVideoFileName } = await import('@/lib/video-parser');
+  const { formatCloudFileDisplayTitle, parseVideoFileName } = await import('@/lib/video-parser');
 
   const client = createClientForSource(source);
 
@@ -258,15 +258,7 @@ export async function getOpenListDetail(
             parsed_from: 'filename',
           };
       }
-      let displayTitle = episodeInfo.title;
-      if (!displayTitle && episodeInfo.episode) {
-        displayTitle = episodeInfo.isOVA
-          ? `OVA ${episodeInfo.episode}`
-          : `第${episodeInfo.episode}集`;
-      }
-      if (!displayTitle) {
-        displayTitle = file.name;
-      }
+      const displayTitle = formatCloudFileDisplayTitle(file.name);
       return {
         fileName: file.name,
         episode: episodeInfo.episode || 0,
