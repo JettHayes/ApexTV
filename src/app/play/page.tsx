@@ -98,6 +98,7 @@ import {
   loadCustomAdFilterCode,
 } from '@/lib/hls-ad-filter.client';
 import { getIndexedDBVideoPlaybackUrl } from '@/lib/indexeddb-video-cache';
+import { smoothScrollBehavior } from '@/lib/motion';
 import { isNetdiskSource, normalizeNetdiskSource } from '@/lib/netdisk/source';
 import {
   createPlayerEnhancements,
@@ -124,7 +125,10 @@ import {
   CUSTOM_SUBTITLE_ACCEPT,
   getAssSubtitleScaleFactor,
   scaleAssSubtitleContent,
+  shiftAssSubtitleTime,
+  shiftVttSubtitleTime,
 } from '@/lib/subtitle-converter';
+import type { OnlineSubtitleCandidate } from '@/lib/online-subtitles';
 import { getTMDBImageUrl } from '@/lib/tmdb.search';
 import { DanmakuFilterConfig, EpisodeFilterConfig, SearchResult } from '@/lib/types';
 import { base58Decode, getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
@@ -2624,8 +2628,26 @@ function PlayPageClient() {
   };
   const customSubtitleInputRef = useRef<HTMLInputElement | null>(null);
   const customSubtitleRef = useRef<CustomSubtitleState | null>(null);
-  // 缓存当前激活的高级字幕（ASS/SSA）原始脚本，供「字幕大小」切换时实时等比缩放
+  // 缓存当前激活的高级字幕（ASS/SSA）原始脚本，供「字幕大小」与「时间偏移」实时重渲染
   const activeAdvancedSubtitleRawRef = useRef<string | null>(null);
+  // 缓存当前激活的原生 VTT 字幕原文与偏移 Blob URL，供时间轴微调实时生效
+  const activeNativeSubtitleRef = useRef<{
+    url: string;
+    label: string;
+    rawVtt?: string;
+    shiftedBlobUrl?: string;
+  } | null>(null);
+  const [activeSubtitleLabel, setActiveSubtitleLabel] = useState<string>('关闭');
+  const [subtitleOffset, setSubtitleOffset] = useState<number>(0);
+  const subtitleOffsetRef = useRef<number>(0);
+  const [activeSubtitleEngine, setActiveSubtitleEngine] = useState<
+    'none' | 'native' | 'jassub' | 'bitsub'
+  >('none');
+  const [requestedEpisodeTab, setRequestedEpisodeTab] = useState<{
+    tab: 'episodes' | 'sources' | 'danmaku' | 'subtitles';
+    seq: number;
+  } | null>(null);
+  const episodePanelWrapperRef = useRef<HTMLDivElement | null>(null);
   const currentSubtitleLabelRef = useRef<string>('关闭');
   const bitsubRendererRef = useRef<BitsubRendererInstance | null>(null);
 
@@ -2758,14 +2780,40 @@ function PlayPageClient() {
       clearBitsubSubtitle();
     }
 
+    clearNativeSubtitleCache();
     customSubtitleRef.current = null;
   };
 
-  const switchSubtitle = (url: string, label: string) => {
+  const clearNativeSubtitleCache = () => {
+    const prev = activeNativeSubtitleRef.current;
+    if (prev?.shiftedBlobUrl) {
+      URL.revokeObjectURL(prev.shiftedBlobUrl);
+    }
+    activeNativeSubtitleRef.current = null;
+  };
+
+  const resetSubtitleOffset = () => {
+    subtitleOffsetRef.current = 0;
+    setSubtitleOffset(0);
+  };
+
+  const setActiveSubtitleDisplay = (
+    label: string,
+    engine: 'none' | 'native' | 'jassub' | 'bitsub'
+  ) => {
+    currentSubtitleLabelRef.current = label;
+    setActiveSubtitleLabel(label);
+    setActiveSubtitleEngine(engine);
+  };
+
+  const switchSubtitle = (url: string, label: string, resetOffset = true) => {
     if (!artPlayerRef.current) return;
 
     clearJassubSubtitle();
     clearBitsubSubtitle();
+    clearNativeSubtitleCache();
+    if (resetOffset) resetSubtitleOffset();
+    activeNativeSubtitleRef.current = { url, label };
     artPlayerRef.current.subtitle.switch(url, {
       name: label,
       type: 'vtt',
@@ -2773,7 +2821,7 @@ function PlayPageClient() {
       encoding: 'utf-8',
     });
     artPlayerRef.current.subtitle.show = true;
-    currentSubtitleLabelRef.current = label;
+    setActiveSubtitleDisplay(label, 'native');
   };
 
   const closeSubtitle = () => {
@@ -2782,7 +2830,9 @@ function PlayPageClient() {
     artPlayerRef.current.subtitle.show = false;
     clearJassubSubtitle();
     clearBitsubSubtitle();
-    currentSubtitleLabelRef.current = '关闭';
+    clearNativeSubtitleCache();
+    resetSubtitleOffset();
+    setActiveSubtitleDisplay('关闭', 'none');
   };
 
   const ensureJassubSubtitleInstance = async (
@@ -2829,37 +2879,124 @@ function PlayPageClient() {
     return { instance, created: true };
   };
 
-  const applyAdvancedSubtitleScale = async (sizeSetting: string) => {
+  const renderProcessedAssContent = (
+    rawContent: string,
+    sizeSetting: string | null,
+    offsetSeconds: number
+  ): string => {
+    const shifted = shiftAssSubtitleTime(rawContent, offsetSeconds);
+    return scaleAssSubtitleContent(shifted, getAssSubtitleScaleFactor(sizeSetting));
+  };
+
+  const applyAdvancedSubtitleScale = async (
+    sizeSetting: string,
+    offsetSeconds = subtitleOffsetRef.current
+  ) => {
     const rawContent = activeAdvancedSubtitleRawRef.current;
     if (!rawContent) return;
     const instance = getJassubSubtitleInstance();
     if (!instance?.setTrack) return;
-    const scale = getAssSubtitleScaleFactor(sizeSetting);
-    const scaledContent = scaleAssSubtitleContent(rawContent, scale);
-    await instance.setTrack(scaledContent);
+    const processed = renderProcessedAssContent(
+      rawContent,
+      sizeSetting,
+      offsetSeconds
+    );
+    await instance.setTrack(processed);
   };
 
-  const switchAdvancedSubtitle = async (content: string, label: string) => {
+  const applySubtitleTimeOffset = async (nextOffset: number) => {
+    const normalized = Math.round(nextOffset * 10) / 10;
+    subtitleOffsetRef.current = normalized;
+    setSubtitleOffset(normalized);
+
+    // 1. 高级 ASS/SSA 字幕实时偏移 + 保持字号缩放
+    if (activeAdvancedSubtitleRawRef.current) {
+      const currentSize =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('subtitleSize') || '2em'
+          : '2em';
+      await applyAdvancedSubtitleScale(currentSize, normalized);
+      return;
+    }
+
+    // 2. 原生 WebVTT 字幕实时偏移
+    const nativeSub = activeNativeSubtitleRef.current;
+    if (!nativeSub || !artPlayerRef.current) return;
+
+    if (Math.abs(normalized) < 0.001) {
+      if (nativeSub.shiftedBlobUrl) {
+        URL.revokeObjectURL(nativeSub.shiftedBlobUrl);
+        nativeSub.shiftedBlobUrl = undefined;
+      }
+      artPlayerRef.current.subtitle.switch(nativeSub.url, {
+        name: nativeSub.label,
+        type: 'vtt',
+        style: getSubtitleStyle(),
+        encoding: 'utf-8',
+      });
+      artPlayerRef.current.subtitle.show = true;
+      return;
+    }
+
+    let rawVtt = nativeSub.rawVtt;
+    if (!rawVtt) {
+      const res = await fetch(nativeSub.url, {
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        throw new Error(`读取字幕内容失败 (${res.status})`);
+      }
+      rawVtt = await res.text();
+      nativeSub.rawVtt = rawVtt;
+    }
+
+    const shiftedVtt = shiftVttSubtitleTime(rawVtt, normalized);
+    if (nativeSub.shiftedBlobUrl) {
+      URL.revokeObjectURL(nativeSub.shiftedBlobUrl);
+    }
+    const blobUrl = URL.createObjectURL(
+      new Blob([shiftedVtt], { type: 'text/vtt;charset=utf-8' })
+    );
+    nativeSub.shiftedBlobUrl = blobUrl;
+    artPlayerRef.current.subtitle.switch(blobUrl, {
+      name: nativeSub.label,
+      type: 'vtt',
+      style: getSubtitleStyle(),
+      encoding: 'utf-8',
+    });
+    artPlayerRef.current.subtitle.show = true;
+  };
+
+  const switchAdvancedSubtitle = async (
+    content: string,
+    label: string,
+    resetOffset = true
+  ) => {
     if (!artPlayerRef.current) return;
 
     artPlayerRef.current.subtitle.show = false;
+    clearBitsubSubtitle();
+    clearNativeSubtitleCache();
+    if (resetOffset) resetSubtitleOffset();
     activeAdvancedSubtitleRawRef.current = content;
     const currentSize =
       typeof window !== 'undefined' ? localStorage.getItem('subtitleSize') : null;
-    const scaledContent = scaleAssSubtitleContent(
+    const processedContent = renderProcessedAssContent(
       content,
-      getAssSubtitleScaleFactor(currentSize)
+      currentSize,
+      subtitleOffsetRef.current
     );
     const { instance, created } = await ensureJassubSubtitleInstance({
-      content: scaledContent,
+      content: processedContent,
     });
 
     // 新建实例时 subContent 已作为初始轨道传入；复用实例时需要显式切轨。
     if (!created) {
-      await instance.setTrack?.(scaledContent);
+      await instance.setTrack?.(processedContent);
     }
 
-    currentSubtitleLabelRef.current = label;
+    setActiveSubtitleDisplay(label, 'jassub');
   };
 
   const switchAdvancedSubtitleByUrl = async (url: string, label: string) => {
@@ -2941,8 +3078,49 @@ function PlayPageClient() {
 
     artPlayerRef.current.subtitle.show = false;
     clearJassubSubtitle();
+    clearNativeSubtitleCache();
+    resetSubtitleOffset();
     await ensureBitsubRenderer(source);
-    currentSubtitleLabelRef.current = label;
+    setActiveSubtitleDisplay(label, 'bitsub');
+  };
+
+  const openSubtitlePanelTab = () => {
+    setSideTab('detail');
+    setRequestedEpisodeTab({ tab: 'subtitles', seq: Date.now() });
+    window.setTimeout(() => {
+      episodePanelWrapperRef.current?.scrollIntoView({
+        behavior: smoothScrollBehavior(),
+        block: 'nearest',
+      });
+    }, 60);
+  };
+
+  const handleSelectOnlineSubtitle = async (item: OnlineSubtitleCandidate) => {
+    const displayLabel = `${item.languageLabel} · ${item.title}`;
+    try {
+      await switchSourceSubtitle({
+        label: displayLabel,
+        url: item.url,
+        fallbackUrl: item.fallbackUrl,
+        fallbackFormat: item.fallbackFormat,
+        format: item.renderMode === 'jassub' ? item.format : 'vtt',
+        sourceFormat: item.format,
+        renderMode: item.renderMode,
+      });
+      updateSubtitleSetting();
+      setToast({
+        message: `已加载在线字幕：${item.languageLabel}`,
+        type: 'success',
+        onClose: () => setToast(null),
+      });
+    } catch (error) {
+      reportAppError(error, '加载在线字幕', { level: 'warn' });
+      setToast({
+        message: formatAppError(error, '加载在线字幕'),
+        type: 'error',
+        onClose: () => setToast(null),
+      });
+    }
   };
 
   const switchSourceSubtitle = async (subtitle: SourceSubtitleItem) => {
@@ -3004,6 +3182,7 @@ function PlayPageClient() {
 
     const subtitleOptions = [
       { html: '关闭', action: 'close' },
+      { html: '在线搜字幕', action: 'search-online' },
       { html: '上传本地字幕', action: 'upload' },
       ...sourceSubtitles.map((sub: SourceSubtitleItem) => {
         const isAdvanced = isAdvancedSourceSubtitle(sub);
@@ -3045,6 +3224,11 @@ function PlayPageClient() {
         if (item.action === 'close') {
           closeSubtitle();
           return item.html;
+        }
+
+        if (item.action === 'search-online') {
+          openSubtitlePanelTab();
+          return currentSubtitleLabelRef.current;
         }
 
         if (item.action === 'upload') {
@@ -6069,15 +6253,26 @@ function PlayPageClient() {
 
     // 如果有字幕，更新播放器字幕
     if (currentSubtitles.length > 0) {
-      currentSubtitleLabelRef.current = currentSubtitles[0].label;
+      setActiveSubtitleDisplay(
+        currentSubtitles[0].label,
+        isBitsubSourceSubtitle(currentSubtitles[0])
+          ? 'bitsub'
+          : isAdvancedSourceSubtitle(currentSubtitles[0])
+            ? 'jassub'
+            : 'native'
+      );
       void switchSourceSubtitle(currentSubtitles[0]).catch((error) => {
         reportAppError(error, '加载源字幕', { level: 'warn' });
         artPlayerRef.current.subtitle.show = false;
-        currentSubtitleLabelRef.current = '关闭';
+        setActiveSubtitleDisplay('关闭', 'none');
       });
     } else {
       artPlayerRef.current.subtitle.show = false;
-      currentSubtitleLabelRef.current = '关闭';
+      clearJassubSubtitle();
+      clearBitsubSubtitle();
+      clearNativeSubtitleCache();
+      resetSubtitleOffset();
+      setActiveSubtitleDisplay('关闭', 'none');
     }
 
     updateSubtitleSetting();
@@ -12020,6 +12215,7 @@ function PlayPageClient() {
                   </div>
                 </section>
                 <div
+                  ref={episodePanelWrapperRef}
                   hidden={isWideScreen && sideTab !== 'detail'}
                   data-active={!isWideScreen || sideTab === 'detail' ? 'true' : undefined}
                   className='f1-film-side-episodes'
@@ -12047,6 +12243,49 @@ function PlayPageClient() {
                 onUploadDanmaku={handleUploadDanmaku}
                 episodeFilterConfig={episodeFilterConfig}
                 onFilterConfigUpdate={setEpisodeFilterConfig}
+                requestedTab={requestedEpisodeTab}
+                subtitlePanelProps={{
+                  videoYear: videoYear || detail?.year,
+                  episodeFileName: detail?.episodes_titles?.[currentEpisodeIndex],
+                  mediaType: totalEpisodes > 1 ? 'tv' : 'movie',
+                  episodeNumber: totalEpisodes > 1 ? currentEpisodeIndex + 1 : undefined,
+                  tmdbId: detail?.tmdb_id,
+                  sourceSubtitles: (detail?.subtitles?.[currentEpisodeIndex] || []) as SourceSubtitleItem[],
+                  activeSubtitleLabel,
+                  subtitleOffset,
+                  canAdjustOffset: activeSubtitleEngine === 'native' || activeSubtitleEngine === 'jassub',
+                  onSelectSourceSubtitle: async (sub) => {
+                    try {
+                      await switchSourceSubtitle(sub);
+                      updateSubtitleSetting();
+                    } catch (err) {
+                      reportAppError(err, '切换片源字幕', { level: 'warn' });
+                      setToast({
+                        message: formatAppError(err, '切换片源字幕'),
+                        type: 'error',
+                        onClose: () => setToast(null),
+                      });
+                    }
+                  },
+                  onSelectOnlineSubtitle: handleSelectOnlineSubtitle,
+                  onCloseSubtitle: () => {
+                    closeSubtitle();
+                    updateSubtitleSetting();
+                  },
+                  onUploadLocalSubtitle: () => {
+                    customSubtitleInputRef.current?.click();
+                  },
+                  onAdjustSubtitleOffset: (nextOffset) => {
+                    void applySubtitleTimeOffset(nextOffset).catch((err) => {
+                      reportAppError(err, '调整字幕时间偏移', { level: 'warn' });
+                      setToast({
+                        message: formatAppError(err, '调整字幕时间偏移'),
+                        type: 'error',
+                        onClose: () => setToast(null),
+                      });
+                    });
+                  },
+                }}
                 onShowToast={(message, type) => {
                   setToast({ message, type, onClose: () => setToast(null) });
                 }}

@@ -470,3 +470,107 @@ export function scaleAssSubtitleContent(assText: string, scale: number): string 
 
   return updatedLines.join(lineBreak);
 }
+
+/** 将 WebVTT 时间轴整体平移 offsetSeconds 秒（负偏移自动夹紧到 00:00:00.000） */
+export function shiftVttSubtitleTime(
+  vttText: string,
+  offsetSeconds: number
+): string {
+  if (!vttText || !Number.isFinite(offsetSeconds) || Math.abs(offsetSeconds) < 0.001) {
+    return vttText;
+  }
+
+  return vttText.replace(
+    /(\d{2}:\d{2}:\d{2}\.\d{3})(\s*-->\s*)(\d{2}:\d{2}:\d{2}\.\d{3})/g,
+    (_, start: string, arrow: string, end: string) => {
+      const nextStart = Math.max(0, vttTimeToSeconds(start) + offsetSeconds);
+      const nextEnd = Math.max(nextStart + 0.05, vttTimeToSeconds(end) + offsetSeconds);
+      return `${secondsToVttTime(nextStart)}${arrow}${secondsToVttTime(nextEnd)}`;
+    }
+  );
+}
+
+function assTimeToSeconds(value: string): number | null {
+  const match = value.trim().match(/^(\d+):(\d{2}):(\d{2})\.(\d{1,3})$/);
+  if (!match) return null;
+  const centis = match[4].length === 1
+    ? Number(match[4]) * 100
+    : match[4].length === 2
+      ? Number(match[4]) * 10
+      : Number(match[4]);
+  return (
+    Number(match[1]) * 3600 +
+    Number(match[2]) * 60 +
+    Number(match[3]) +
+    centis / 1000
+  );
+}
+
+function secondsToAssTime(totalSeconds: number): string {
+  const safe = Math.max(0, totalSeconds);
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = Math.floor(safe % 60);
+  const centis = Math.min(99, Math.round((safe - Math.floor(safe)) * 100));
+  return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(centis).padStart(2, '0')}`;
+}
+
+/** 将 ASS/SSA [Events] 中 Dialogue 行的 Start / End 时间整体平移 offsetSeconds 秒 */
+export function shiftAssSubtitleTime(
+  assText: string,
+  offsetSeconds: number
+): string {
+  if (!assText || !Number.isFinite(offsetSeconds) || Math.abs(offsetSeconds) < 0.001) {
+    return assText;
+  }
+
+  const lineBreak = assText.includes('\r\n') ? '\r\n' : '\n';
+  const lines = assText.split(/\r\n|\r|\n/);
+  let inEvents = false;
+  let startIdx = 1;
+  let endIdx = 2;
+
+  const updated = lines.map((line) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      inEvents = trimmed.toLowerCase() === '[events]';
+      return line;
+    }
+    if (!inEvents) return line;
+
+    if (/^Format:/i.test(trimmed)) {
+      const fields = trimmed
+        .replace(/^Format:\s*/i, '')
+        .split(',')
+        .map((f) => f.trim().toLowerCase());
+      const s = fields.indexOf('start');
+      const e = fields.indexOf('end');
+      if (s >= 0) startIdx = s;
+      if (e >= 0) endIdx = e;
+      return line;
+    }
+
+    if (/^Dialogue:/i.test(trimmed)) {
+      const prefixMatch = line.match(/^(\s*Dialogue:\s*)/i);
+      const prefix = prefixMatch ? prefixMatch[1] : 'Dialogue: ';
+      const body = line.slice(prefix.length);
+      const maxTimeIdx = Math.max(startIdx, endIdx);
+      const parts = body.split(',');
+      if (parts.length > maxTimeIdx) {
+        const sSec = assTimeToSeconds(parts[startIdx]);
+        const eSec = assTimeToSeconds(parts[endIdx]);
+        if (sSec !== null && eSec !== null) {
+          const nextStart = Math.max(0, sSec + offsetSeconds);
+          const nextEnd = Math.max(nextStart + 0.05, eSec + offsetSeconds);
+          parts[startIdx] = secondsToAssTime(nextStart);
+          parts[endIdx] = secondsToAssTime(nextEnd);
+          return `${prefix}${parts.join(',')}`;
+        }
+      }
+    }
+
+    return line;
+  });
+
+  return updated.join(lineBreak);
+}

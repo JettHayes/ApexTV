@@ -36,9 +36,11 @@ import EpisodeFilterSettings from '@/components/EpisodeFilterSettings';
 import EpisodeTitleCorrectDialog from '@/components/EpisodeTitleCorrectDialog';
 import { GlassTabs, type GlassTabOption } from '@/components/liquid-glass/glass-tabs';
 import ProxyImage from '@/components/ProxyImage';
+import SubtitlePanel, { type SubtitlePanelSourceItem } from '@/components/SubtitlePanel';
 import { ApexButton } from '@/components/ui/ApexButton';
 import { useLocalSetting } from '@/hooks/useLocalSetting';
 import { useLongPress } from '@/hooks/useLongPress';
+import type { OnlineSubtitleCandidate } from '@/lib/online-subtitles';
 
 /** 选集按钮上显示的短标签（数字等）；全名仍保留在 originalTitle 供长按查看 */
 function getEpisodeDisplayLabel(
@@ -311,6 +313,26 @@ interface EpisodeSelectorProps {
   /** 集数过滤配置 */
   episodeFilterConfig?: EpisodeFilterConfig | null;
   onFilterConfigUpdate?: (config: EpisodeFilterConfig) => void;
+  /** 外部请求切换到指定标签（如播放器菜单点击「在线搜字幕」） */
+  requestedTab?: { tab: 'episodes' | 'sources' | 'danmaku' | 'subtitles'; seq: number } | null;
+  /** 在线字幕面板联动 props */
+  subtitlePanelProps?: {
+    videoYear?: string;
+    episodeFileName?: string;
+    mediaType?: 'movie' | 'tv';
+    seasonNumber?: number;
+    episodeNumber?: number;
+    tmdbId?: number;
+    sourceSubtitles: SubtitlePanelSourceItem[];
+    activeSubtitleLabel: string;
+    subtitleOffset: number;
+    canAdjustOffset: boolean;
+    onSelectSourceSubtitle: (subtitle: SubtitlePanelSourceItem) => Promise<void> | void;
+    onSelectOnlineSubtitle: (subtitle: OnlineSubtitleCandidate) => Promise<void> | void;
+    onCloseSubtitle: () => void;
+    onUploadLocalSubtitle: () => void;
+    onAdjustSubtitleOffset: (nextOffset: number) => void;
+  };
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
@@ -341,6 +363,8 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   isRoomMember = false,
   episodeFilterConfig = null,
   onFilterConfigUpdate,
+  requestedTab = null,
+  subtitlePanelProps,
   onShowToast,
 }) => {
   const router = useRouter();
@@ -554,18 +578,30 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     setWatchedEpisodes(watched);
   }, [currentSource, currentId, episodeProgressContentKey, totalEpisodes, value]);
 
-  // 主要的 tab 状态：'danmaku' | 'episodes' | 'sources'
+  // 主要的 tab 状态：'danmaku' | 'episodes' | 'sources' | 'subtitles'
   // 默认显示选集选项卡，但如果是房员则显示弹幕
-  const [activeTab, setActiveTab] = useState<'danmaku' | 'episodes' | 'sources'>(
+  const [activeTab, setActiveTab] = useState<'danmaku' | 'episodes' | 'sources' | 'subtitles'>(
     isRoomMember ? 'danmaku' : 'episodes'
   );
 
-  // 当房员状态变化时，自动切换到弹幕选项卡
+  // 当房员状态变化时，自动切换到弹幕选项卡（允许保留在字幕页）
   useEffect(() => {
     if (isRoomMember && (activeTab === 'episodes' || activeTab === 'sources')) {
       setActiveTab('danmaku');
     }
   }, [isRoomMember, activeTab]);
+
+  // 响应外部请求切换标签页（例如从播放器设置菜单进入在线搜字幕）
+  useEffect(() => {
+    if (!requestedTab) return;
+    if (isRoomMember && (requestedTab.tab === 'episodes' || requestedTab.tab === 'sources')) {
+      return;
+    }
+    if (requestedTab.tab === 'subtitles' && !subtitlePanelProps) {
+      return;
+    }
+    setActiveTab(requestedTab.tab);
+  }, [requestedTab, isRoomMember, subtitlePanelProps]);
 
   // 当前分组索引（0 开始）
   const initialPage = Math.max(
@@ -1042,44 +1078,53 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     };
   }, [showEpisodeMenu]);
 
-  const episodeTabs = useMemo<GlassTabOption<'episodes' | 'sources' | 'danmaku'>[]>(() => [
-    {
-      value: 'episodes',
-      label: (
-        <span className={`inline-flex items-center gap-1 ${isRoomMember ? 'opacity-50 cursor-not-allowed' : ''}`}>
-          <span>选集</span>
-          {isRoomMember && <Lock className='h-3 w-3' aria-hidden='true' />}
-        </span>
-      ),
-      'aria-label': isRoomMember ? '选集（房员已锁定）' : '选集',
-    },
-    {
-      value: 'sources',
-      label: (
-        <span className={`inline-flex items-center gap-1 ${isRoomMember ? 'opacity-50 cursor-not-allowed' : ''}`}>
-          <span>换源</span>
-          {isRoomMember && <Lock className='h-3 w-3' aria-hidden='true' />}
-        </span>
-      ),
-      'aria-label': isRoomMember ? '换源（房员已锁定）' : '换源',
-    },
-    {
-      value: 'danmaku',
-      label: '弹幕',
-    },
-  ], [isRoomMember]);
+  const episodeTabs = useMemo<GlassTabOption<'episodes' | 'sources' | 'danmaku' | 'subtitles'>[]>(() => {
+    const tabs: GlassTabOption<'episodes' | 'sources' | 'danmaku' | 'subtitles'>[] = [
+      {
+        value: 'episodes',
+        label: (
+          <span className={`inline-flex items-center gap-1 ${isRoomMember ? 'opacity-50 cursor-not-allowed' : ''}`}>
+            <span>选集</span>
+            {isRoomMember && <Lock className='h-3 w-3' aria-hidden='true' />}
+          </span>
+        ),
+        'aria-label': isRoomMember ? '选集（房员已锁定）' : '选集',
+      },
+      {
+        value: 'sources',
+        label: (
+          <span className={`inline-flex items-center gap-1 ${isRoomMember ? 'opacity-50 cursor-not-allowed' : ''}`}>
+            <span>换源</span>
+            {isRoomMember && <Lock className='h-3 w-3' aria-hidden='true' />}
+          </span>
+        ),
+        'aria-label': isRoomMember ? '换源（房员已锁定）' : '换源',
+      },
+      {
+        value: 'danmaku',
+        label: '弹幕',
+      },
+    ];
+    if (subtitlePanelProps) {
+      tabs.push({
+        value: 'subtitles',
+        label: '字幕',
+      });
+    }
+    return tabs;
+  }, [isRoomMember, subtitlePanelProps]);
 
   return (
     <div className='f1-episode-workspace px-4 py-0 h-full min-h-0 flex flex-col overflow-hidden'>
       {/* 主要的 Tab 切换 - 液态胶囊分段器 */}
       <div className='f1-episode-tabs flex-shrink-0'>
-        <GlassTabs<'episodes' | 'sources' | 'danmaku'>
-          aria-label='选集、换源与弹幕'
+        <GlassTabs<'episodes' | 'sources' | 'danmaku' | 'subtitles'>
+          aria-label={subtitlePanelProps ? '选集、换源、弹幕与字幕' : '选集、换源与弹幕'}
           size='sm'
           value={activeTab}
           options={episodeTabs}
           onValueChange={(next) => {
-            if (isRoomMember && next !== 'danmaku') return;
+            if (isRoomMember && next !== 'danmaku' && next !== 'subtitles') return;
             if (next === 'sources') {
               handleSourceTabClick();
             } else {
@@ -1089,6 +1134,16 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           className='w-full'
         />
       </div>
+
+      {/* 字幕 Tab 内容 */}
+      {activeTab === 'subtitles' && subtitlePanelProps && (
+        <div className='ptv-content-in flex-1 min-h-0 overflow-hidden'>
+          <SubtitlePanel
+            videoTitle={videoTitle || ''}
+            {...subtitlePanelProps}
+          />
+        </div>
+      )}
 
       {/* 弹幕 Tab 内容 */}
       {activeTab === 'danmaku' && onDanmakuSelect && (
