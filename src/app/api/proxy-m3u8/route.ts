@@ -189,7 +189,7 @@ export async function GET(request: NextRequest) {
     // 返回处理后的 m3u8 内容
     return new NextResponse(m3u8Content, {
       headers: {
-        'Content-Type': 'application/vnd.apple.mpegurl',
+        'Content-Type': 'application/vnd.apple.mpegurl; charset=utf-8',
         'Access-Control-Allow-Origin': '*',
         'Cache-Control': 'no-cache',
       },

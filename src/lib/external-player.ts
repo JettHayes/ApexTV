@@ -78,6 +78,26 @@ const PLAYER_MAP: Record<ExternalPlayerId, ExternalPlayerItem> = {
 
 const DIRECT_FILE_PATH_RE = /\.(mp4|mkv|webm|mov|avi|flv|ts|m4v|wmv)$/i;
 
+/** 无广告私人影库/网盘源，绝不走 /api/proxy-m3u8 去广告代理 */
+const AD_FREE_PRIVATE_SOURCES = new Set([
+  'openlist',
+  'emby',
+  'xiaoya',
+  'netdisk',
+  'quark',
+  'uc',
+  'baidu',
+  '115',
+  '123',
+  'tianyi',
+  'yd',
+  'directplay',
+]);
+
+/** 强绑定客户端 IP/Referer 的网盘预览或直链域名，不能绕道服务端反代 */
+const DIRECT_ONLY_HOST_RE =
+  /(?:aliyundrive\.com|alipan\.com|quark\.cn|115\.com|115cdn\.|baidupcs\.com|ctfile\.|123pan\.|189\.cn|uc\.cn)$/i;
+
 export function detectClientPlatform(): ClientPlatformInfo {
   if (typeof navigator === 'undefined') {
     return { isIOS: false, isAndroid: false, isMac: false, isWindows: false };
@@ -125,9 +145,17 @@ export function normalizeExternalPlaybackUrl(
 
 /**
  * 判断原始地址是否适合走 /api/proxy-m3u8 去广告代理。
- * 站内相对代理路径（/api/...）、blob/data 缓存流，以及明确的 mp4/mkv/flv 等单文件直链不走 m3u8 代理。
+ * 私人影库/网盘源、站内相对代理路径（/api/...）、blob/data 缓存流、网盘直链域名，
+ * 以及明确的 mp4/mkv/flv 等单文件直链不走 m3u8 代理。
  */
-export function shouldUseM3u8AdBlockProxy(rawUrl: string): boolean {
+export function shouldUseM3u8AdBlockProxy(
+  rawUrl: string,
+  source?: string
+): boolean {
+  const normalizedSource = (source || '').trim().toLowerCase();
+  if (normalizedSource && AD_FREE_PRIVATE_SOURCES.has(normalizedSource)) {
+    return false;
+  }
   const trimmed = (rawUrl || '').trim();
   if (!trimmed || !/^https?:\/\//i.test(trimmed)) {
     return false;
@@ -139,6 +167,9 @@ export function shouldUseM3u8AdBlockProxy(rawUrl: string): boolean {
       parsed.origin === window.location.origin &&
       parsed.pathname.startsWith('/api/')
     ) {
+      return false;
+    }
+    if (DIRECT_ONLY_HOST_RE.test(parsed.hostname)) {
       return false;
     }
     if (DIRECT_FILE_PATH_RE.test(parsed.pathname)) {

@@ -356,3 +356,117 @@ function decodeHtmlEntities(value: string): string {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
 }
+
+/** 将播放器「字幕大小」档位映射为 ASS/SSA 相对缩放倍率（中 = 1.0 保持原字幕设计） */
+export function getAssSubtitleScaleFactor(sizeSetting?: string | null): number {
+  switch ((sizeSetting || '').trim().toLowerCase()) {
+    case '1em':
+      return 0.75;
+    case '3em':
+      return 1.3;
+    case '4em':
+      return 1.6;
+    case '2em':
+    default:
+      return 1;
+  }
+}
+
+function formatScaledAssNumber(value: number, minValue: number): string {
+  const clamped = Math.max(minValue, value);
+  return Number.isInteger(clamped)
+    ? String(clamped)
+    : clamped.toFixed(1).replace(/\.0$/, '');
+}
+
+/**
+ * 按倍率等比缩放 ASS/SSA 脚本字号：
+ * - scale === 1 时原样返回，零损耗；
+ * - 缩放 [V4+ Styles] / [V4 Styles] 中的 Fontsize（及温和联动 Outline / Shadow）；
+ * - 同步缩放 Dialogue 行内覆写标签 `\fs<num>`，避免行内硬编码字号不跟手。
+ */
+export function scaleAssSubtitleContent(assText: string, scale: number): string {
+  if (!assText || !Number.isFinite(scale) || Math.abs(scale - 1) < 0.001) {
+    return assText;
+  }
+
+  const lineBreak = assText.includes('\r\n') ? '\r\n' : '\n';
+  const lines = assText.split(/\r\n|\r|\n/);
+  let currentSection = '';
+  let fontSizeIdx = -1;
+  let outlineIdx = -1;
+  let shadowIdx = -1;
+  let styleColumnCount = 0;
+
+  const updatedLines = lines.map((line) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      currentSection = trimmed.toLowerCase();
+      if (currentSection === '[v4+ styles]' || currentSection === '[v4 styles]') {
+        fontSizeIdx = -1;
+        outlineIdx = -1;
+        shadowIdx = -1;
+        styleColumnCount = 0;
+      }
+      return line;
+    }
+
+    if (currentSection === '[v4+ styles]' || currentSection === '[v4 styles]') {
+      if (/^Format:/i.test(trimmed)) {
+        const fields = trimmed
+          .replace(/^Format:\s*/i, '')
+          .split(',')
+          .map((f) => f.trim().toLowerCase());
+        styleColumnCount = fields.length;
+        fontSizeIdx = fields.indexOf('fontsize');
+        outlineIdx = fields.indexOf('outline');
+        shadowIdx = fields.indexOf('shadow');
+        return line;
+      }
+
+      if (/^Style:/i.test(trimmed) && fontSizeIdx >= 0) {
+        const prefixMatch = line.match(/^(\s*Style:\s*)/i);
+        const prefix = prefixMatch ? prefixMatch[1] : 'Style: ';
+        const body = line.slice(prefix.length);
+        const parts = body.split(',');
+        if (parts.length >= Math.max(fontSizeIdx + 1, styleColumnCount)) {
+          const rawFontSize = parseFloat(parts[fontSizeIdx].trim());
+          if (Number.isFinite(rawFontSize) && rawFontSize > 0) {
+            parts[fontSizeIdx] = formatScaledAssNumber(rawFontSize * scale, 8);
+          }
+          // 描边和阴影做温和联动（半幅缩放），避免放大太细或缩小糊成一团
+          const gentleScale = 1 + (scale - 1) * 0.5;
+          if (outlineIdx >= 0 && outlineIdx < parts.length) {
+            const rawOutline = parseFloat(parts[outlineIdx].trim());
+            if (Number.isFinite(rawOutline) && rawOutline > 0) {
+              parts[outlineIdx] = formatScaledAssNumber(rawOutline * gentleScale, 0.5);
+            }
+          }
+          if (shadowIdx >= 0 && shadowIdx < parts.length) {
+            const rawShadow = parseFloat(parts[shadowIdx].trim());
+            if (Number.isFinite(rawShadow) && rawShadow > 0) {
+              parts[shadowIdx] = formatScaledAssNumber(rawShadow * gentleScale, 0.5);
+            }
+          }
+          return `${prefix}${parts.join(',')}`;
+        }
+      }
+
+      return line;
+    }
+
+    if (currentSection === '[events]' && /^Dialogue:/i.test(trimmed)) {
+      return line.replace(/\{[^}]*\}/g, (overrideBlock) =>
+        overrideBlock.replace(/\\fs(\d+(?:\.\d+)?)/g, (_, numStr) => {
+          const rawFs = parseFloat(numStr);
+          if (!Number.isFinite(rawFs) || rawFs <= 0) return `\\fs${numStr}`;
+          return `\\fs${formatScaledAssNumber(rawFs * scale, 8)}`;
+        })
+      );
+    }
+
+    return line;
+  });
+
+  return updatedLines.join(lineBreak);
+}

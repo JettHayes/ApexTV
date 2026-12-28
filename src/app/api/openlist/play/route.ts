@@ -209,6 +209,7 @@ export async function GET(request: NextRequest) {
     const folderName = searchParams.get('folder');
     const fileName = searchParams.get('fileName');
     const format = searchParams.get('format'); // 新增 format 参数
+    const forceDirect = searchParams.get('direct') === 'true'; // 外部播放器直连原画，跳过转码预览流
 
     if (!folderName || !fileName) {
       return NextResponse.json({ error: '缺少参数' }, { status: 400 });
@@ -277,8 +278,8 @@ export async function GET(request: NextRequest) {
 
     const client = createClientForSource(source);
 
-    // 如果启用了禁用预览视频，直接使用直连方法
-    if (openListConfig.DisableVideoPreview) {
+    // 如果启用了禁用预览视频，或显式请求 direct=true（如外部播放器），直接使用直连原画方法
+    if (openListConfig.DisableVideoPreview || forceDirect) {
       const fileResponse = await client.getFile(filePath);
 
       if (fileResponse.code !== 200 || !fileResponse.data.raw_url) {

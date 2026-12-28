@@ -122,6 +122,8 @@ import { appendSpecialSourceParam, isSpecialSourceContext } from '@/lib/special-
 import {
   convertSubtitleFileToVttObjectUrl,
   CUSTOM_SUBTITLE_ACCEPT,
+  getAssSubtitleScaleFactor,
+  scaleAssSubtitleContent,
 } from '@/lib/subtitle-converter';
 import { getTMDBImageUrl } from '@/lib/tmdb.search';
 import { DanmakuFilterConfig, EpisodeFilterConfig, SearchResult } from '@/lib/types';
@@ -2622,6 +2624,8 @@ function PlayPageClient() {
   };
   const customSubtitleInputRef = useRef<HTMLInputElement | null>(null);
   const customSubtitleRef = useRef<CustomSubtitleState | null>(null);
+  // 缓存当前激活的高级字幕（ASS/SSA）原始脚本，供「字幕大小」切换时实时等比缩放
+  const activeAdvancedSubtitleRawRef = useRef<string | null>(null);
   const currentSubtitleLabelRef = useRef<string>('关闭');
   const bitsubRendererRef = useRef<BitsubRendererInstance | null>(null);
 
@@ -2732,6 +2736,7 @@ function PlayPageClient() {
   };
 
   const clearJassubSubtitle = () => {
+    activeAdvancedSubtitleRawRef.current = null;
     try {
       getJassubSubtitleInstance()?.freeTrack?.();
     } catch (error) {
@@ -2824,15 +2829,34 @@ function PlayPageClient() {
     return { instance, created: true };
   };
 
+  const applyAdvancedSubtitleScale = async (sizeSetting: string) => {
+    const rawContent = activeAdvancedSubtitleRawRef.current;
+    if (!rawContent) return;
+    const instance = getJassubSubtitleInstance();
+    if (!instance?.setTrack) return;
+    const scale = getAssSubtitleScaleFactor(sizeSetting);
+    const scaledContent = scaleAssSubtitleContent(rawContent, scale);
+    await instance.setTrack(scaledContent);
+  };
+
   const switchAdvancedSubtitle = async (content: string, label: string) => {
     if (!artPlayerRef.current) return;
 
     artPlayerRef.current.subtitle.show = false;
-    const { instance, created } = await ensureJassubSubtitleInstance({ content });
+    activeAdvancedSubtitleRawRef.current = content;
+    const currentSize =
+      typeof window !== 'undefined' ? localStorage.getItem('subtitleSize') : null;
+    const scaledContent = scaleAssSubtitleContent(
+      content,
+      getAssSubtitleScaleFactor(currentSize)
+    );
+    const { instance, created } = await ensureJassubSubtitleInstance({
+      content: scaledContent,
+    });
 
     // 新建实例时 subContent 已作为初始轨道传入；复用实例时需要显式切轨。
     if (!created) {
-      await instance.setTrack?.(content);
+      await instance.setTrack?.(scaledContent);
     }
 
     currentSubtitleLabelRef.current = label;
@@ -2842,25 +2866,15 @@ function PlayPageClient() {
     if (!artPlayerRef.current) return;
 
     artPlayerRef.current.subtitle.show = false;
-    const { instance, created } = await ensureJassubSubtitleInstance({ url });
-
-    // 新建实例时 subUrl 已作为初始轨道传入；复用实例时需要显式切轨。
-    if (!created) {
-      if (instance.setTrackByUrl) {
-        await instance.setTrackByUrl(url);
-      } else {
-        const response = await fetch(url, {
-          credentials: 'include',
-          cache: 'no-store',
-        });
-        if (!response.ok) {
-          throw new Error(`高级字幕加载失败 (${response.status})`);
-        }
-        await instance.setTrack?.(await response.text());
-      }
+    const response = await fetch(url, {
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    if (!response.ok) {
+      throw new Error(`高级字幕加载失败 (${response.status})`);
     }
-
-    currentSubtitleLabelRef.current = label;
+    const rawContent = await response.text();
+    await switchAdvancedSubtitle(rawContent, label);
   };
 
   const clearBitsubSubtitle = () => {
@@ -4804,16 +4818,20 @@ function PlayPageClient() {
     setExternalPlayerAdBlock(!externalPlayerAdBlock);
   };
 
-  const launchExternal = (playerId: ExternalPlayerId) => {
-    let urlToUse = videoUrl;
-    if (sourceProxyMode && detail?.episodes && currentEpisodeIndex < detail.episodes.length) {
-      urlToUse = detail.episodes[currentEpisodeIndex];
-    }
+  const buildFinalExternalUrl = (urlToUse: string): string => {
     const tokenParam = proxyToken ? `&token=${encodeURIComponent(proxyToken)}` : '';
-    const playbackUrl =
-      externalPlayerAdBlock && shouldUseM3u8AdBlockProxy(urlToUse)
-        ? `${window.location.origin}/api/proxy-m3u8?url=${encodeURIComponent(urlToUse)}&source=${encodeURIComponent(currentSource)}${tokenParam}`
-        : urlToUse;
+    if (
+      externalPlayerAdBlock &&
+      shouldUseM3u8AdBlockProxy(urlToUse, currentSource)
+    ) {
+      // 末尾附带 &ext=.m3u8 便于 PotPlayer 等外部播放器正确识别 HLS 媒体类型
+      return `${window.location.origin}/api/proxy-m3u8?url=${encodeURIComponent(urlToUse)}&source=${encodeURIComponent(currentSource)}${tokenParam}&ext=.m3u8`;
+    }
+    return urlToUse;
+  };
+
+  const triggerExternalLaunch = (playerId: ExternalPlayerId, urlToUse: string) => {
+    const playbackUrl = buildFinalExternalUrl(urlToUse);
     const result = launchExternalPlayer(playerId, playbackUrl, {
       title: videoTitle || detail?.title || '视频播放',
     });
@@ -4824,6 +4842,56 @@ function PlayPageClient() {
       type: result.status,
       onClose: () => setToast(null),
     });
+  };
+
+  const launchExternal = (playerId: ExternalPlayerId) => {
+    let urlToUse = videoUrl;
+    const currentEpisodeUrl =
+      detail?.episodes && currentEpisodeIndex < detail.episodes.length
+        ? detail.episodes[currentEpisodeIndex]
+        : '';
+
+    if (sourceProxyMode && currentEpisodeUrl) {
+      urlToUse = currentEpisodeUrl;
+    }
+
+    // OpenList 若当前播放的是低清转码预览流（或未解析的站内懒加载地址），优先拉取原画直链交给外部播放器
+    const needsOpenListDirectResolve =
+      currentSource === 'openlist' &&
+      currentEpisodeUrl.startsWith('/api/openlist/play') &&
+      (!urlToUse ||
+        urlToUse.startsWith('/api/openlist/play') ||
+        /video-preview|live_transcoding/i.test(urlToUse));
+
+    if (!needsOpenListDirectResolve) {
+      triggerExternalLaunch(playerId, urlToUse);
+      return;
+    }
+
+    void (async () => {
+      let resolvedUrl = urlToUse;
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 4000);
+      try {
+        const sep = currentEpisodeUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${currentEpisodeUrl}${sep}format=json&direct=true`, {
+          credentials: 'include',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.url && typeof data.url === 'string') {
+            resolvedUrl = data.url;
+          }
+        }
+      } catch {
+        // 超时或失败则回退当前已有播放地址
+      } finally {
+        window.clearTimeout(timer);
+      }
+      triggerExternalLaunch(playerId, resolvedUrl);
+    })();
   };
 
   // Wake Lock 相关函数
@@ -9126,6 +9194,10 @@ function PlayPageClient() {
                   if (typeof window !== 'undefined') {
                     localStorage.setItem('subtitleSize', item.size);
                   }
+                  // 若当前正在渲染 ASS/SSA 高级字幕，同步实时等比缩放字号
+                  void applyAdvancedSubtitleScale(item.size).catch((err) => {
+                    reportAppError(err, '调整高级字幕大小', { level: 'warn' });
+                  });
                 }
                 return item.html;
               },
@@ -11271,8 +11343,8 @@ function PlayPageClient() {
                             // 使用代理 URL（与外部播放器逻辑一致）
                             const tokenParam = proxyToken ? `&token=${encodeURIComponent(proxyToken)}` : '';
                             const proxyUrl =
-                              externalPlayerAdBlock && shouldUseM3u8AdBlockProxy(urlToUse)
-                                ? `${window.location.origin}/api/proxy-m3u8?url=${encodeURIComponent(urlToUse)}&source=${encodeURIComponent(currentSource)}${tokenParam}`
+                              externalPlayerAdBlock && shouldUseM3u8AdBlockProxy(urlToUse, currentSource)
+                                ? `${window.location.origin}/api/proxy-m3u8?url=${encodeURIComponent(urlToUse)}&source=${encodeURIComponent(currentSource)}${tokenParam}&ext=.m3u8`
                                 : urlToUse;
 
                             // 如果链接是相对路径，补充完整的 base URL
