@@ -516,6 +516,8 @@ export default async function RootLayout({
                 <GlassToaster
                   title='提示'
                   labels={{ less: '收起', clear: '清空' }}
+                  offset={18}
+                  className='apex-glass-toaster'
                 />
                 <GlobalErrorIndicator />
                 <ChatFloatingWindow />

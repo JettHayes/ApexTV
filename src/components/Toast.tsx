@@ -11,12 +11,19 @@ export interface ToastProps {
   onClose?: () => void;
 }
 
+const DEFAULT_TOAST_DURATION: Record<NonNullable<ToastProps['type']>, number> = {
+  success: 2200,
+  info: 2600,
+  error: 4500,
+};
+
 export default function Toast({
   message,
   type = 'info',
-  duration = 3000,
+  duration,
   onClose,
 }: ToastProps) {
+  const effectiveDuration = duration ?? DEFAULT_TOAST_DURATION[type];
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -44,7 +51,7 @@ export default function Toast({
 
     const id = show(title, {
       description: description || undefined,
-      duration,
+      duration: effectiveDuration,
       onDismiss: notifyClose,
     });
 
@@ -52,7 +59,7 @@ export default function Toast({
       cleanedUp = true;
       glassToast.dismiss(id);
     };
-  }, [message, type, duration]);
+  }, [message, type, effectiveDuration]);
 
   return null;
 }

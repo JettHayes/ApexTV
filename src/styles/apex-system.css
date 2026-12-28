@@ -1402,6 +1402,48 @@ html[data-apextv] .apex-admin-navigation-mobile select {
   }
 }
 
+/* 全站液态玻璃 Toast 位置避开顶栏导航与右上角头像，并将关闭按钮放到弹窗右上角常驻可见 */
+html[data-apextv] .apex-glass-toaster {
+  top: calc(env(safe-area-inset-top, 0px) + 76px) !important;
+  inset-inline-end: calc(env(safe-area-inset-right, 0px) + 18px) !important;
+}
+
+html[data-apextv] .apex-glass-toaster [data-glass-toast] > div:not([data-glass-layer]) {
+  padding-right: 38px !important;
+}
+
+html[data-apextv] .apex-glass-toaster [data-glass-toast] > button[aria-label='Close'] {
+  left: auto !important;
+  right: 10px !important;
+  top: 10px !important;
+  opacity: 0.72;
+  background-color: rgba(0, 0, 0, 0.06);
+  box-shadow: none;
+}
+
+html[data-apextv].dark .apex-glass-toaster [data-glass-toast] > button[aria-label='Close'],
+html[data-apextv] .apex-glass-toaster [data-glass-toast][data-glass-tone='dark'] > button[aria-label='Close'] {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-apextv] .apex-glass-toaster [data-glass-toast] > button[aria-label='Close']:hover,
+html[data-apextv] .apex-glass-toaster [data-glass-toast] > button[aria-label='Close']:focus-visible {
+  opacity: 1;
+}
+
+html[data-apextv] .apex-glass-toaster [data-glass-toast][data-ending-style] > button[aria-label='Close'] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (max-width: 767px) {
+  html[data-apextv] .apex-glass-toaster {
+    top: calc(env(safe-area-inset-top, 0px) + 64px) !important;
+    inset-inline-end: calc(env(safe-area-inset-right, 0px) + 12px) !important;
+    width: min(21rem, calc(100vw - 24px)) !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ptv-mobile-header,
   .ptv-mobile-nav .ptv-nav-link svg,

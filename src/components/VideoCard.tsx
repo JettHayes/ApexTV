@@ -1260,7 +1260,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                 </div>
               </div>
             ) : (
-              config.showPlayButton && (
+              config.showPlayButton && orientation !== 'horizontal' && (
                 <div
                   className='pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 scale-90 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] group-hover:opacity-100 group-hover:scale-100'
                   style={

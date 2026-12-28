@@ -2882,7 +2882,7 @@ function LivePageClient() {
                                     : glassToast.success;
                               notify(result.title, {
                                 description: result.description,
-                                duration: 3200,
+                                duration: result.status === 'error' ? 4200 : result.status === 'info' ? 2600 : 2200,
                               });
                             }}
                           >
@@ -2921,7 +2921,7 @@ function LivePageClient() {
                                       : glassToast.success;
                                 notify(result.title, {
                                   description: result.description,
-                                  duration: 3200,
+                                  duration: result.status === 'error' ? 4200 : result.status === 'info' ? 2600 : 2200,
                                 });
                               }}
                               icon={
