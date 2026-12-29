@@ -8,15 +8,15 @@ const SiteContext = createContext<{
   siteName: string;
   announcement?: string;
   announcementDisplayMode?: 'once' | 'every';
-  tmdbApiKey?: string;
-  tmdbEnabled?: boolean;
+  tmdbEnabled: boolean;
+  tmdbConfigured: boolean;
 }>({
   // 默认值
   siteName: DEFAULT_SITE_NAME,
   announcement: DEFAULT_SITE_ANNOUNCEMENT,
   announcementDisplayMode: 'once',
-  tmdbApiKey: '',
   tmdbEnabled: false,
+  tmdbConfigured: false,
 });
 
 export const useSite = () => useContext(SiteContext);
@@ -26,19 +26,24 @@ export function SiteProvider({
   siteName,
   announcement = DEFAULT_SITE_ANNOUNCEMENT,
   announcementDisplayMode,
-  tmdbApiKey,
-  tmdbEnabled = Boolean(tmdbApiKey?.trim()),
+  tmdbEnabled = false,
 }: {
   children: ReactNode;
   siteName: string;
   announcement?: string;
   announcementDisplayMode?: 'once' | 'every';
-  tmdbApiKey?: string;
   tmdbEnabled?: boolean;
 }) {
+  const configured = Boolean(tmdbEnabled);
   return (
     <SiteContext.Provider
-      value={{ siteName: resolveSiteName(siteName), announcement, announcementDisplayMode, tmdbApiKey, tmdbEnabled }}
+      value={{
+        siteName: resolveSiteName(siteName),
+        announcement,
+        announcementDisplayMode,
+        tmdbEnabled: configured,
+        tmdbConfigured: configured,
+      }}
     >
       {children}
     </SiteContext.Provider>

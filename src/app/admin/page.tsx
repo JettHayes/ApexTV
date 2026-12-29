@@ -92,6 +92,7 @@ import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { usePresence } from '@/hooks/usePresence';
 import { adminConfigSaveError, getAdminConfigVersion, mergePendingOrder, registerAdminConfigVersion } from '@/lib/admin-config-client';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
+import { resolveDefaultBangumiServerProxyMode } from '@/lib/bangumi-mirrors';
 import { smoothScrollBehavior } from '@/lib/motion';
 import { BookSource } from '@/lib/book.types';
 import {
@@ -534,6 +535,7 @@ interface SiteConfig {
     | 'sakura';
   BangumiCustomBaseUrl?: string;
   BangumiCustomImageBaseUrl?: string;
+  BangumiServerProxyMode?: 'direct' | 'custom-baseurl' | 'sakura';
   AnimeScheduleDataSource?: AdminConfig['SiteConfig']['AnimeScheduleDataSource'];
   BangumiApiBaseUrl?: string;
   BangumiImageBaseUrl?: string;
@@ -12676,6 +12678,7 @@ const SiteConfigComponent = ({
     BangumiDataSource: 'direct',
     BangumiCustomBaseUrl: '',
     BangumiCustomImageBaseUrl: '',
+    BangumiServerProxyMode: 'direct',
     AnimeScheduleDataSource: 'bangumi',
     BangumiApiBaseUrl: 'https://api.bgm.tv',
     BangumiImageBaseUrl: '',
@@ -12780,6 +12783,12 @@ const SiteConfigComponent = ({
         BangumiDataSource: config.SiteConfig.BangumiDataSource || 'direct',
         BangumiCustomBaseUrl: config.SiteConfig.BangumiCustomBaseUrl || '',
         BangumiCustomImageBaseUrl: config.SiteConfig.BangumiCustomImageBaseUrl || '',
+        BangumiServerProxyMode:
+          config.SiteConfig.BangumiServerProxyMode ||
+          resolveDefaultBangumiServerProxyMode(
+            config.SiteConfig.BangumiApiBaseUrl,
+            config.SiteConfig.BangumiImageBaseUrl
+          ),
         AnimeScheduleDataSource: resolveAnimeScheduleDataSourceSetting(config.SiteConfig.AnimeScheduleDataSource),
         BangumiApiBaseUrl:
           config.SiteConfig.BangumiApiBaseUrl || 'https://api.bgm.tv',
@@ -13625,6 +13634,119 @@ const SiteConfigComponent = ({
             在部分国内网络环境下可能无法直连，可按部署环境选择合适的数据源。
           </p>
 
+          <div className='space-y-4 border-t border-apex-line pt-4'>
+            <h3 className='text-sm font-semibold text-apex-text'>
+              服务器代理配置
+            </h3>
+            <div className='apex-admin-field-row'>
+              <label className='block text-sm font-medium text-apex-text mb-2'>
+                服务器代理连接方式
+              </label>
+              <div className='flex flex-wrap gap-2'>
+                {[
+                  { value: 'direct', label: '直连' },
+                  { value: 'custom-baseurl', label: '自定义' },
+                  { value: 'sakura', label: '镜像站（自动寻址）' },
+                ].map((option) => (
+                  <ApexButton
+                    key={option.value}
+                    type='button'
+                    tone={
+                      (siteSettings.BangumiServerProxyMode || 'direct') ===
+                      option.value
+                        ? 'primary'
+                        : 'surface'
+                    }
+                    size='sm'
+                    pull={false}
+                    onClick={() =>
+                      setSiteSettings((prev) => ({
+                        ...prev,
+                        BangumiServerProxyMode: option.value as
+                          | 'direct'
+                          | 'custom-baseurl'
+                          | 'sakura',
+                      }))
+                    }
+                  >
+                    {option.label}
+                  </ApexButton>
+                ))}
+              </div>
+              <p className='mt-1 text-xs text-[var(--ptv-muted)]'>
+                服务器代理使用的 Bangumi 上游；镜像站会自动选择可用地址。
+              </p>
+            </div>
+
+            {(siteSettings.BangumiServerProxyMode || 'direct') ===
+              'custom-baseurl' && (
+              <>
+                <div className='apex-admin-field-row'>
+                  <label className='block text-sm font-medium text-apex-text mb-2'>
+                    Bangumi Base URL
+                  </label>
+                  <input
+                    type='text'
+                    placeholder='https://api.bgm.tv'
+                    value={siteSettings.BangumiApiBaseUrl || ''}
+                    onChange={(e) =>
+                      setSiteSettings((prev) => ({
+                        ...prev,
+                        BangumiApiBaseUrl: e.target.value,
+                      }))
+                    }
+                    className='w-full px-3 py-2 border border-apex-line rounded-lg bg-[var(--ptv-panel)] text-apex-text focus:ring-2 focus:ring-apex-accent focus:border-transparent'
+                  />
+                  <p className='mt-1 text-xs text-[var(--ptv-muted)]'>
+                    服务器代理请求使用的 Bangumi API 地址。
+                  </p>
+                </div>
+
+                <div className='apex-admin-field-row'>
+                  <label className='block text-sm font-medium text-apex-text mb-2'>
+                    Bangumi 图片 Base URL
+                  </label>
+                  <input
+                    type='text'
+                    placeholder='例如: https://proxy.example.com'
+                    value={siteSettings.BangumiImageBaseUrl || ''}
+                    onChange={(e) =>
+                      setSiteSettings((prev) => ({
+                        ...prev,
+                        BangumiImageBaseUrl: e.target.value,
+                      }))
+                    }
+                    className='w-full px-3 py-2 border border-apex-line rounded-lg bg-[var(--ptv-panel)] text-apex-text focus:ring-2 focus:ring-apex-accent focus:border-transparent'
+                  />
+                  <p className='mt-1 text-xs text-[var(--ptv-muted)]'>
+                    只填写图片代理基础地址；留空时通过服务器图片代理获取。
+                  </p>
+                </div>
+              </>
+            )}
+
+            <div className='apex-admin-field-row'>
+              <label className='block text-sm font-medium text-apex-text mb-2'>
+                Bangumi 系统代理
+              </label>
+              <input
+                type='text'
+                placeholder='例如: http://127.0.0.1:7890'
+                value={siteSettings.BangumiProxy || ''}
+                onChange={(e) =>
+                  setSiteSettings((prev) => ({
+                    ...prev,
+                    BangumiProxy: e.target.value,
+                  }))
+                }
+                className='w-full px-3 py-2 border border-apex-line rounded-lg bg-[var(--ptv-panel)] text-apex-text focus:ring-2 focus:ring-apex-accent focus:border-transparent'
+              />
+              <p className='mt-1 text-xs text-[var(--ptv-muted)]'>
+                用于服务器代理访问 Bangumi；Cloudflare 部署环境下不会使用该代理。
+              </p>
+            </div>
+          </div>
+
           <div className='apex-admin-field-row'>
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
               默认动漫数据源
@@ -13633,7 +13755,7 @@ const SiteConfigComponent = ({
               {[
                 { value: 'direct', label: '直连' },
                 { value: 'server-proxy', label: '服务器代理' },
-                { value: 'sakura', label: '桜色镜像站' },
+                { value: 'sakura', label: '镜像站（自动寻址）' },
                 { value: 'custom-baseurl', label: '自定义 Base URL' },
               ].map((option) => (
                 <ApexButton
@@ -13695,73 +13817,6 @@ const SiteConfigComponent = ({
               {Object.entries(ANIME_SCHEDULE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
             <p className='mt-1 text-xs text-[var(--ptv-muted)]'>网页与 TV 共用此设置；自动模式会在来源失败或没有数据时尝试其他来源。</p>
-          </div>
-
-          <div className='apex-admin-field-row'>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-              Bangumi Base URL
-            </label>
-            <input
-              type='text'
-              placeholder='https://api.bgm.tv'
-              value={siteSettings.BangumiApiBaseUrl || ''}
-              onChange={(e) =>
-                setSiteSettings((prev) => ({
-                  ...prev,
-                  BangumiApiBaseUrl: e.target.value,
-                }))
-              }
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent"
-            />
-            <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-              用于服务器代理及番剧时刻表请求，可填写官方或自建反代地址，例如
-              https://api.bgm.tv。
-            </p>
-          </div>
-
-          <div className='apex-admin-field-row'>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-              Bangumi 图片 Base URL
-            </label>
-            <input
-              type='text'
-              placeholder='例如: https://proxy.example.com'
-              value={siteSettings.BangumiImageBaseUrl || ''}
-              onChange={(e) =>
-                setSiteSettings((prev) => ({
-                  ...prev,
-                  BangumiImageBaseUrl: e.target.value,
-                }))
-              }
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent"
-            />
-            <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-              用于替换 Bangumi
-              图片域名。只需填写基础部分，不需要填写完整图片路径，例如
-              https://lain.bgm.tv。
-            </p>
-          </div>
-
-          <div className='apex-admin-field-row'>
-            <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-              Bangumi 系统代理
-            </label>
-            <input
-              type='text'
-              placeholder='例如: http://127.0.0.1:7890'
-              value={siteSettings.BangumiProxy || ''}
-              onChange={(e) =>
-                setSiteSettings((prev) => ({
-                  ...prev,
-                  BangumiProxy: e.target.value,
-                }))
-              }
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent"
-            />
-            <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-              用于服务器代理访问 Bangumi API。Cloudflare
-              部署环境下不会使用该代理。
-            </p>
           </div>
 
           <div className='apex-admin-field-row'>

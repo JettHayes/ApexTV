@@ -14,7 +14,8 @@ import {
   useState,
 } from 'react';
 
-import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
+import { useProcessedImageUrl } from '@/hooks/useBangumiMirror';
+import { getVideoResolutionFromM3u8 } from '@/lib/utils';
 import { SearchResult } from '@/lib/types';
 
 import TVLayout from '@/components/tv/TVLayout';
@@ -133,10 +134,7 @@ function TVDetailClient() {
     };
   }, [source, id, title, fileName]);
 
-  const poster = useMemo(
-    () => (detail?.poster ? processImageUrl(detail.poster) : ''),
-    [detail?.poster]
-  );
+  const poster = useProcessedImageUrl(detail?.poster || '');
 
   useEffect(() => {
     sourceTestsRef.current = sourceTests;

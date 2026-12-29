@@ -17,7 +17,7 @@ type NativeBoard = {
 export function normalizeBoardCover(value: unknown): string {
   if (typeof value !== 'string') return '';
   const url = value.trim();
-  if (url.startsWith('/api/music/proxy?url=')) return url;
+  if (url.startsWith('/api/image-proxy?url=')) return url;
   if (!/^https?:\/\//.test(url)) return '';
   try {
     const target = new URL(url);
@@ -26,7 +26,11 @@ export function normalizeBoardCover(value: unknown): string {
       target.hostname.endsWith('.kwcdn.kuwo.cn')
     ) {
       target.protocol = 'http:';
-      return '/api/music/proxy?url=' + encodeURIComponent(target.toString());
+      return (
+        '/api/image-proxy?url=' +
+        encodeURIComponent(target.toString()) +
+        '&source=kuwo'
+      );
     }
     return url.replace(/^http:/, 'https:');
   } catch {

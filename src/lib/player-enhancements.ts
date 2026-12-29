@@ -1,5 +1,14 @@
 export type VideoRotation = 0 | 90 | 180 | 270;
-export type VideoFitMode = 'contain' | 'cover' | 'fill' | '16:9' | '4:3';
+export type VideoFitMode =
+  | 'contain'
+  | 'cover'
+  | 'fill'
+  | '21:9'
+  | '16:9'
+  | '16:10'
+  | '4:3'
+  | '1:1'
+  | '9:16';
 export type VideoColorPreset = 'default' | 'night' | 'vivid' | 'warm';
 export type SleepTimerMode = 'off' | 'episode' | 15 | 30 | 60;
 
@@ -9,6 +18,8 @@ export interface PlayerEnhancementOptions {
   isIOS: boolean;
   getAnime4KCanvas: () => HTMLCanvasElement | undefined;
   shouldDisableSeek: () => boolean;
+  initialFitMode?: VideoFitMode;
+  onFitModeChange?: (mode: VideoFitMode) => void;
 }
 
 export interface PlayerEnhancementController {
@@ -44,9 +55,34 @@ export const FIT_MODE_LABELS: Record<VideoFitMode, string> = {
   contain: '默认适应',
   cover: '铺满去黑边',
   fill: '拉伸铺满',
+  '21:9': '21:9',
   '16:9': '16:9',
+  '16:10': '16:10',
   '4:3': '4:3',
+  '1:1': '1:1',
+  '9:16': '9:16',
 };
+
+const FIT_MODE_RATIOS: Partial<Record<VideoFitMode, number>> = {
+  '21:9': 21 / 9,
+  '16:9': 16 / 9,
+  '16:10': 16 / 10,
+  '4:3': 4 / 3,
+  '1:1': 1,
+  '9:16': 9 / 16,
+};
+
+const FIT_MODE_OPTIONS: VideoFitMode[] = [
+  'contain',
+  'cover',
+  'fill',
+  '21:9',
+  '16:9',
+  '16:10',
+  '4:3',
+  '1:1',
+  '9:16',
+];
 
 export const COLOR_PRESET_LABELS: Record<VideoColorPreset, string> = {
   default: '默认原色',
@@ -90,6 +126,8 @@ const SETTING_ORDER: Record<string, number> = {
   '画面翻转': 55,
   'apex-sleep-timer': 60,
   '睡眠定时': 60,
+  'auto-play-next': 62,
+  '自动连播': 62,
   '跳过片头片尾': 70,
   '跳过配置': 75,
   '弹幕热力': 80,
@@ -125,11 +163,18 @@ function formatClock(seconds: number): string {
 export function createPlayerEnhancements(
   options: PlayerEnhancementOptions
 ): PlayerEnhancementController {
-  const { art, isIOS, getAnime4KCanvas, shouldDisableSeek } = options;
+  const {
+    art,
+    isIOS,
+    getAnime4KCanvas,
+    shouldDisableSeek,
+    initialFitMode = 'contain',
+    onFitModeChange,
+  } = options;
 
   let locked = false;
   let rotation: VideoRotation = 0;
-  let fitMode: VideoFitMode = 'contain';
+  let fitMode: VideoFitMode = initialFitMode;
   let colorPreset: VideoColorPreset = 'default';
   let brightness = 1;
   let sleepTimerMode: SleepTimerMode = 'off';
@@ -209,26 +254,51 @@ export function createPlayerEnhancements(
     let scaleX = 1;
     let scaleY = 1;
 
-    if (fitMode === 'cover') {
-      objectFit = isQuarterTurn ? 'contain' : 'cover';
-    } else if (fitMode === 'fill') {
-      objectFit = 'fill';
-    } else {
-      objectFit = 'contain';
+    if (!isQuarterTurn) {
+      if (fitMode === 'cover') {
+        objectFit = 'cover';
+      } else if (fitMode === 'fill') {
+        objectFit = 'fill';
+      }
     }
 
     if (isQuarterTurn) {
       const baseScale = Math.min(cw / vw, ch / vh);
       const renderedW = Math.max(1, vw * baseScale);
       const renderedH = Math.max(1, vh * baseScale);
-      const fitScale =
-        fitMode === 'cover'
-          ? Math.max(cw / renderedH, ch / renderedW)
-          : Math.min(cw / renderedH, ch / renderedW);
-      scaleX = fitScale;
-      scaleY = fitScale;
-    } else if (fitMode === '16:9' || fitMode === '4:3') {
-      const targetRatio = fitMode === '16:9' ? 16 / 9 : 4 / 3;
+      const targetRatio = FIT_MODE_RATIOS[fitMode];
+
+      if (fitMode === 'fill') {
+        scaleX = ch / renderedW;
+        scaleY = cw / renderedH;
+      } else if (fitMode === 'cover') {
+        const fitScale = Math.max(cw / renderedH, ch / renderedW);
+        scaleX = fitScale;
+        scaleY = fitScale;
+      } else if (targetRatio) {
+        const rotatedSourceRatio = vh / vw;
+        let sx = 1;
+        let sy = 1;
+        if (Number.isFinite(rotatedSourceRatio) && rotatedSourceRatio > 0) {
+          const stretch = targetRatio / rotatedSourceRatio;
+          if (stretch > 1) {
+            sy = stretch;
+          } else {
+            sx = 1 / stretch;
+          }
+        }
+        const rotW = renderedH * sy;
+        const rotH = renderedW * sx;
+        const fitScale = Math.min(cw / Math.max(1, rotW), ch / Math.max(1, rotH));
+        scaleX = sx * fitScale;
+        scaleY = sy * fitScale;
+      } else {
+        const fitScale = Math.min(cw / renderedH, ch / renderedW);
+        scaleX = fitScale;
+        scaleY = fitScale;
+      }
+    } else if (FIT_MODE_RATIOS[fitMode]) {
+      const targetRatio = FIT_MODE_RATIOS[fitMode]!;
       const sourceRatio = vw / vh;
       if (Number.isFinite(sourceRatio) && sourceRatio > 0) {
         const stretch = targetRatio / sourceRatio;
@@ -461,8 +531,21 @@ export function createPlayerEnhancements(
   const setFitMode = (mode: VideoFitMode, silent = false) => {
     if (destroyed) return;
     fitMode = mode;
+    onFitModeChange?.(mode);
     syncTransform();
-    updateSettingTooltip('apex-video-fit', FIT_MODE_LABELS[mode]);
+    try {
+      art?.setting?.update?.({
+        name: 'apex-video-fit',
+        tooltip: FIT_MODE_LABELS[mode],
+        selector: FIT_MODE_OPTIONS.map((item) => ({
+          default: item === mode,
+          html: FIT_MODE_LABELS[item],
+          value: item,
+        })),
+      });
+    } catch {
+      updateSettingTooltip('apex-video-fit', FIT_MODE_LABELS[mode]);
+    }
     if (!silent) showNotice(`画面比例：${FIT_MODE_LABELS[mode]}`);
   };
 
@@ -755,9 +838,9 @@ export function createPlayerEnhancements(
       html: '画面比例',
       tooltip: FIT_MODE_LABELS[fitMode],
       icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 9H6v2"/><path d="M16 15h2v-2"/></svg>`,
-      selector: (['contain', 'cover', 'fill', '16:9', '4:3'] as VideoFitMode[]).map(
+      selector: FIT_MODE_OPTIONS.map(
         (mode) => ({
-          default: mode === 'contain',
+          default: mode === fitMode,
           html: FIT_MODE_LABELS[mode],
           value: mode,
         })
@@ -934,6 +1017,19 @@ export function createPlayerEnhancements(
       attributeFilter: ['class'],
     });
 
+    // 选集面板展开/收起或影院模式切换时窗口尺寸不变，靠 ResizeObserver 实时同步画面比例
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            syncTransform();
+          });
+    resizeObserver?.observe($player);
+
+    if (fitMode !== 'contain') {
+      syncTransform();
+    }
+
     const onResize = () => syncTransform();
     const onFullscreenChange = () => {
       syncTransform();
@@ -977,6 +1073,7 @@ export function createPlayerEnhancements(
       $player.removeEventListener('pointermove', onPointerMove);
       $player.removeEventListener('pointerleave', onPointerLeave);
       classObserver.disconnect();
+      resizeObserver?.disconnect();
       window.removeEventListener('resize', onResize);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
       document.removeEventListener('keydown', onKeyEscape);

@@ -173,8 +173,9 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
       { douban_id?: number; episodes?: number; source_names: string[] }
     >
   >(new Map());
-  // 强制刷新状态
-  const [forceRefresh, setForceRefresh] = useState(false);
+  // 强制刷新令牌（单调递增，避免在 effect 内重置布尔状态触发重复请求）
+  const [refreshToken, setRefreshToken] = useState(0);
+  const handledRefreshTokenRef = useRef(0);
   // 是否使用了缓存结果
   const [isFromCache, setIsFromCache] = useState(false);
   // 精确搜索开关
@@ -282,7 +283,8 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     if (!query || !eventSourceRef.current || !isLoading) return;
 
     const snapshot = searchResults.concat(pendingResultsRef.current);
-    if (snapshot.length > 20) {
+    if (completedSources > 20) {
+      // 已完成超过 20 个源时，播放页先用临时结果，进入页面后再后台补全。
       setCachedResults(query, snapshot, 'partial');
     }
   };
@@ -291,8 +293,15 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
   const clearCachedResults = (query: string) => {
     if (typeof window === 'undefined') return;
     try {
-      const cacheKey = getCacheKey(query);
-      sessionStorage.removeItem(cacheKey);
+      const queryText = query.trim();
+      const keys = new Set([
+        getCacheKey(queryText),
+        `search_cache_${queryText}`,
+        `search_cache_${queryText}_special`,
+        `search_cache_${queryText}_private`,
+        `search_cache_${queryText}_special_private`,
+      ]);
+      keys.forEach((cacheKey) => sessionStorage.removeItem(cacheKey));
     } catch (error) {
       console.error('Failed to clear cached results:', error);
     }
@@ -1290,7 +1299,6 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     setIsFromCache(false);
     setTotalSources(0);
     setCompletedSources(0);
-    setForceRefresh(false);
     setAdvancedOpen(false);
     setExpandedSourceTags({});
   }, []);
@@ -1342,6 +1350,8 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     }
 
     currentQueryRef.current = query.trim();
+    const isForcedRefresh = refreshToken !== handledRefreshTokenRef.current;
+    handledRefreshTokenRef.current = refreshToken;
 
     const typeParam = searchParams.get('type');
     const isVideoSearchType = !typeParam || typeParam === 'video';
@@ -1372,9 +1382,6 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
         setShowResults(false);
         setShowSuggestions(false);
       }
-      if (forceRefresh) {
-        setForceRefresh(false);
-      }
       return;
     }
 
@@ -1384,7 +1391,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
       const trimmed = query.trim();
 
       // 检查是否有缓存且不是强制刷新
-      if (!forceRefresh) {
+      if (!isForcedRefresh) {
         const cachedResults = getCachedResults(trimmed);
         if (cachedResults && cachedResults.length > 0) {
           // 使用缓存的结果
@@ -1402,9 +1409,8 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
       }
 
       // 如果是强制刷新，清除缓存
-      if (forceRefresh) {
+      if (isForcedRefresh) {
         clearCachedResults(trimmed);
-        setForceRefresh(false);
       }
 
       // 开始新搜索时，重置缓存标记
@@ -1608,7 +1614,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     }
   }, [
     searchParams,
-    forceRefresh,
+    refreshToken,
     converterReady,
     privateLibraryOnlyReady,
     privateLibraryOnly,
@@ -1681,11 +1687,9 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     setShowSuggestions(false);
   };
 
-  // 搜索表单提交时触发，处理搜索逻辑
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitSearchQuery = (rawQuery: string) => {
     setShowHistoryDropdown(false);
-    let trimmed = searchQuery.trim().replace(/\s+/g, ' ');
+    let trimmed = rawQuery.trim().replace(/\s+/g, ' ');
     if (!trimmed) return;
 
     // 如果开启了繁体转简体，进行转换
@@ -1709,6 +1713,13 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     // 立即设置加载状态，避免显示"未找到相关结果"
     setIsLoading(true);
 
+    // 同一个关键词重复提交时 URL 不会变化，主动刷新状态并清理旧缓存，
+    // 否则 effect 不会重新执行，播放页还可能继续读取上一轮结果。
+    if (activeTab === 'video' && trimmed === searchParams.get('q')?.trim()) {
+      clearCachedResults(trimmed);
+      setRefreshToken((prev) => prev + 1);
+    }
+
     // 根据当前选项卡执行不同的搜索
     if (activeTab === 'video') {
       // 影视搜索
@@ -1723,6 +1734,12 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
       router.push(`${searchBase}?q=${encodeURIComponent(trimmed)}&type=acg`);
       setTriggerAcgSearch((prev) => !prev);
     }
+  };
+
+  // 搜索表单提交时触发，处理搜索逻辑
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitSearchQuery(searchQuery);
   };
 
   const handleSuggestionSelect = (suggestion: string) => {
@@ -1750,6 +1767,14 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     setShowResults(true);
     // 立即设置加载状态，避免显示"未找到相关结果"
     setIsLoading(true);
+
+    if (
+      activeTab === 'video' &&
+      processedSuggestion.trim() === searchParams.get('q')?.trim()
+    ) {
+      clearCachedResults(processedSuggestion);
+      setRefreshToken((prev) => prev + 1);
+    }
 
     // 根据当前选项卡执行不同的搜索
     if (activeTab === 'video') {
@@ -2001,22 +2026,8 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                 onSelect={handleSuggestionSelect}
                 onClose={() => setShowSuggestions(false)}
                 onEnterKey={() => {
-                  // 当用户按回车键时，使用搜索框的实际内容进行搜索
-                  const trimmed = searchQuery.trim().replace(/\s+/g, ' ');
-                  if (!trimmed) return;
-
-                  // 回显搜索框
-                  setSearchQuery(trimmed);
-                  setShowResults(true);
-                  setShowSuggestions(false);
-                  router.push(
-                    `${searchBase}?q=${encodeURIComponent(trimmed)}&type=${activeTab}`
-                  );
-                  if (activeTab === 'pansou') {
-                    setTriggerPansouSearch((prev) => !prev);
-                  } else if (activeTab === 'acg') {
-                    setTriggerAcgSearch((prev) => !prev);
-                  }
+                  // 当用户按回车键时，复用表单提交逻辑（包含繁简转换与同词刷新清缓存）
+                  submitSearchQuery(searchQuery);
                 }}
               />
               {historyDropdownPresence.mounted && (
@@ -2338,7 +2349,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                           tone='surface'
                           size='sm'
                           onClick={() => {
-                            setForceRefresh(true);
+                            setRefreshToken((prev) => prev + 1);
                           }}
                           disabled={isLoading}
                           icon={
@@ -2544,7 +2555,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                           tone='surface'
                           size='md'
                           onClick={() => {
-                            if (searchError) setForceRefresh(true);
+                            if (searchError) setRefreshToken((prev) => prev + 1);
                             else document.getElementById('searchInput')?.focus();
                           }}
                         >

@@ -3,6 +3,14 @@ import { reportAppError } from '@/lib/app-error';
 import bs58 from 'bs58';
 import he from 'he';
 
+import {
+  BANGUMI_OFFICIAL_IMAGE_BASE_URL,
+  getBangumiImagePath,
+} from './bangumi-mirrors';
+import {
+  getCachedBangumiMirror,
+  loadBangumiMirrors,
+} from './bangumi-mirrors.client';
 import { getTmdbImageBaseUrl } from './tmdb-image-base';
 
 export type DoubanImageProxyType =
@@ -132,20 +140,8 @@ export function getDoubanImageFallbackUrl(originalUrl: string): string | null {
   return backupUrl;
 }
 
-function isBangumiImageUrl(url: string): boolean {
-  try {
-    const hostname = new URL(url).hostname.toLowerCase();
-    return (
-      hostname === 'lain.bgm.tv' ||
-      hostname === 'r.bgm.tv' ||
-      hostname === 'bgm.lat' ||
-      hostname.endsWith('.bgm.tv') ||
-      hostname.endsWith('.bangumi.tv') ||
-      hostname.endsWith('.bgm.lat')
-    );
-  } catch {
-    return false;
-  }
+export function isBangumiImageUrl(url: string): boolean {
+  return getBangumiImagePath(url) !== null;
 }
 
 type AnimeImageSource =
@@ -153,6 +149,15 @@ type AnimeImageSource =
   | 'server-proxy'
   | 'custom-baseurl'
   | 'sakura';
+
+export const BANGUMI_IMAGE_SOURCE_CHANGE_EVENT =
+  'bangumi-image-source-change';
+
+export function notifyBangumiImageSourceChange(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(BANGUMI_IMAGE_SOURCE_CHANGE_EVENT));
+  }
+}
 
 const BANGUMI_IMAGE_FALLBACK_UNTIL_KEY = 'bangumiImageFallbackUntil';
 const BANGUMI_IMAGE_FALLBACK_SIGNATURE_KEY = 'bangumiImageFallbackSignature';
@@ -164,24 +169,6 @@ let bangumiImageProbeCache: BangumiImageProbeCache = { signature: '', reachable:
 
 function normalizeBaseUrl(baseUrl: string): string {
   return baseUrl.trim().replace(/\/+$/, '');
-}
-
-/** 官方域名 → 桜色镜像站（bgm.tv → bgm.lat 等） */
-function rewriteBangumiUrlToSakura(url: string): string {
-  try {
-    const parsed = new URL(url);
-    const hostname = parsed.hostname.toLowerCase();
-    if (hostname === 'bgm.tv' || hostname === 'bangumi.tv') {
-      parsed.hostname = 'bgm.lat';
-    } else if (hostname.endsWith('.bgm.tv')) {
-      parsed.hostname = `${hostname.slice(0, -'.bgm.tv'.length)}.bgm.lat`;
-    } else if (hostname.endsWith('.bangumi.tv')) {
-      parsed.hostname = `${hostname.slice(0, -'.bangumi.tv'.length)}.bgm.lat`;
-    }
-    return parsed.toString();
-  } catch {
-    return url;
-  }
 }
 
 function normalizeAnimeImageSource(
@@ -221,12 +208,50 @@ function getBackupBangumiImageSource(
   return backup === primary ? null : backup;
 }
 
-function getBangumiImageBaseUrl(): string {
+export function usesBangumiMirrorForImage(imageUrl: string): boolean {
+  if (!isBangumiImageUrl(imageUrl)) return false;
+  const primary = getPrimaryBangumiImageSource();
+  return (
+    primary === 'sakura' || getBackupBangumiImageSource(primary) === 'sakura'
+  );
+}
+
+export function isBangumiImageWaitingForMirror(imageUrl: string): boolean {
+  if (typeof window === 'undefined' || !isBangumiImageUrl(imageUrl)) {
+    return false;
+  }
+  if (getCachedBangumiMirror()) return false;
+  const primary = getPrimaryBangumiImageSource();
+  const activeSource = isBangumiImageFallbackActive()
+    ? getBackupBangumiImageSource(primary) || primary
+    : primary;
+  return activeSource === 'sakura';
+}
+
+function getServerBangumiImageBaseUrl(): string {
   if (typeof window === 'undefined') {
     return '';
   }
 
-  return normalizeBaseUrl(localStorage.getItem('animeImageBaseUrl') || '') || normalizeBaseUrl((window as any).RUNTIME_CONFIG?.BANGUMI_CUSTOM_IMAGE_BASE_URL || '');
+  return normalizeBaseUrl(
+    (window as any).RUNTIME_CONFIG?.BANGUMI_IMAGE_BASE_URL || ''
+  );
+}
+
+function getCustomBangumiImageBaseUrl(): string {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+
+  const localBaseUrl = normalizeBaseUrl(
+    localStorage.getItem('animeImageBaseUrl') || ''
+  );
+  return (
+    localBaseUrl ||
+    normalizeBaseUrl(
+      (window as any).RUNTIME_CONFIG?.BANGUMI_CUSTOM_IMAGE_BASE_URL || ''
+    )
+  );
 }
 
 function getBangumiImageFallbackSignature(): string {
@@ -237,24 +262,42 @@ function getBangumiImageFallbackSignature(): string {
     backup: normalizeAnimeImageSource(
       localStorage.getItem('animeDataSourceBackup') || 'server-proxy'
     ),
-    imageBaseUrl: getBangumiImageBaseUrl(),
+    serverImageBaseUrl: getServerBangumiImageBaseUrl(),
+    customImageBaseUrl: getCustomBangumiImageBaseUrl(),
   });
 }
 
-function getBangumiImageProbeSignature(): string {
-  return JSON.stringify({ primary: getPrimaryBangumiImageSource(), imageBaseUrl: getBangumiImageBaseUrl() });
+function getBangumiImageProbeSignature(probeUrl: string): string {
+  return JSON.stringify({
+    primary: getPrimaryBangumiImageSource(),
+    serverImageBaseUrl: getServerBangumiImageBaseUrl(),
+    customImageBaseUrl: getCustomBangumiImageBaseUrl(),
+    probeUrl,
+  });
 }
 
-function getBangumiImageProbeOrigin(): string | null {
+function getBangumiImageProbeUrl(): string | null {
   const primary = getPrimaryBangumiImageSource();
-  if (primary === 'server-proxy') return null;
-  if (primary === 'sakura') return 'https://lain.bgm.lat';
-  if (primary === 'custom-baseurl') {
-    const base = getBangumiImageBaseUrl();
-    if (!base) return 'https://lain.bgm.tv';
-    try { return new URL(base).origin; } catch { return null; }
+  switch (primary) {
+    case 'server-proxy':
+      return null;
+    case 'sakura': {
+      const mirror = getCachedBangumiMirror();
+      return mirror ? `${mirror.lainUrl}/` : null;
+    }
+    case 'custom-baseurl': {
+      const base = getCustomBangumiImageBaseUrl();
+      if (!base) return `${BANGUMI_OFFICIAL_IMAGE_BASE_URL}/`;
+      try {
+        return `${new URL(base).origin}/`;
+      } catch {
+        return null;
+      }
+    }
+    case 'direct':
+    default:
+      return `${BANGUMI_OFFICIAL_IMAGE_BASE_URL}/`;
   }
-  return 'https://lain.bgm.tv';
 }
 
 export function clearBangumiImageProbeCache(): void {
@@ -286,17 +329,33 @@ export function markBangumiImageFallbackActive(): void {
 }
 
 /** 保留既有连通性探测；不透明响应不能用于推断具体 HTTP 状态。 */
-export async function ensureBangumiImagePrimaryProbed(): Promise<boolean> {
-  if (typeof window === 'undefined') return true;
-  if (isBangumiImageFallbackActive()) return false;
-  const origin = getBangumiImageProbeOrigin();
-  if (!origin) return true;
-  const signature = getBangumiImageProbeSignature();
+export async function ensureBangumiImagePrimaryProbed(
+  imageUrl: string
+): Promise<boolean> {
+  if (typeof window === 'undefined' || !isBangumiImageUrl(imageUrl)) return true;
+
+  const primary = getPrimaryBangumiImageSource();
+  const backup = getBackupBangumiImageSource(primary);
+
+  if (primary === 'server-proxy' && !getServerBangumiImageBaseUrl()) return true;
+
+  if (isBangumiImageFallbackActive()) {
+    if (backup === 'sakura') await loadBangumiMirrors();
+    return false;
+  }
+
+  if (primary === 'sakura' && !getCachedBangumiMirror()) {
+    if (!(await loadBangumiMirrors()).length) return false;
+  }
+
+  const probeUrl = getBangumiImageProbeUrl();
+  if (!probeUrl) return true;
+  const signature = getBangumiImageProbeSignature(probeUrl);
   if (bangumiImageProbeCache.signature === signature && bangumiImageProbeCache.reachable === true && bangumiImageProbeCache.okUntil > Date.now()) return true;
   if (bangumiImageProbeCache.signature === signature && bangumiImageProbeCache.inflight) return bangumiImageProbeCache.inflight;
   const promise = (async () => {
     try {
-      const response = await fetch(origin + '/?_cb=' + Date.now() + '_' + Math.random().toString(36).slice(2,10), {
+      const response = await fetch(probeUrl + '?_cb=' + Date.now() + '_' + Math.random().toString(36).slice(2, 10), {
         method: 'GET', mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(BANGUMI_IMAGE_PROBE_TIMEOUT_MS),
       });
       if (response.type === 'opaque') {
@@ -309,16 +368,17 @@ export async function ensureBangumiImagePrimaryProbed(): Promise<boolean> {
     } catch (error) {
       reportAppError(error, '图片域连通性探测');
       bangumiImageProbeCache = { signature, reachable: false, okUntil: 0, inflight: null };
-      if (getBackupBangumiImageSource(getPrimaryBangumiImageSource())) markBangumiImageFallbackActive();
+      if (backup === 'sakura' && !(await loadBangumiMirrors()).length) {
+        return false;
+      }
+      if (backup && signature === getBangumiImageProbeSignature(probeUrl)) {
+        markBangumiImageFallbackActive();
+      }
       return false;
     }
   })();
   bangumiImageProbeCache = { signature, reachable: bangumiImageProbeCache.reachable, okUntil: bangumiImageProbeCache.okUntil, inflight: promise };
   return promise;
-}
-
-export function scheduleBangumiImagePrimaryProbe(): void {
-  if (typeof window !== 'undefined') void ensureBangumiImagePrimaryProbed();
 }
 
 function normalizeComparableUrl(url: string): string {
@@ -385,16 +445,22 @@ function buildBangumiImageUrl(
   source: AnimeImageSource
 ): string {
   switch (source) {
-    case 'server-proxy':
+    case 'server-proxy': {
+      const serverImageBaseUrl = getServerBangumiImageBaseUrl();
+      if (serverImageBaseUrl) return `${serverImageBaseUrl}/${originalUrl}`;
       return `/api/image-proxy?url=${encodeURIComponent(
         originalUrl
       )}&source=bangumi`;
+    }
     case 'custom-baseurl': {
-      const imageBaseUrl = getBangumiImageBaseUrl();
+      const imageBaseUrl = getCustomBangumiImageBaseUrl();
       return imageBaseUrl ? `${imageBaseUrl}/${originalUrl}` : originalUrl;
     }
-    case 'sakura':
-      return rewriteBangumiUrlToSakura(originalUrl);
+    case 'sakura': {
+      const mirror = getCachedBangumiMirror();
+      const path = getBangumiImagePath(originalUrl);
+      return mirror && path ? `${mirror.lainUrl}${path}` : originalUrl;
+    }
     case 'direct':
     default:
       return originalUrl;
@@ -407,8 +473,9 @@ export function getBangumiImageFallbackUrl(originalUrl: string): string | null {
   }
 
   const primary = getPrimaryBangumiImageSource();
+  if (primary === 'server-proxy' && !getServerBangumiImageBaseUrl()) return null;
   const backup = getBackupBangumiImageSource(primary);
-  if (!backup) {
+  if (!backup || (backup === 'sakura' && !getCachedBangumiMirror())) {
     return null;
   }
 
@@ -435,11 +502,15 @@ export function tryApplyDoubanImageFallback(
   }
 
   const fallbackUrl = getDoubanImageFallbackUrl(originalUrl);
-  if (
-    !fallbackUrl ||
-    fallbackUrl === target.currentSrc ||
-    fallbackUrl === target.src
-  ) {
+  if (!fallbackUrl) {
+    return false;
+  }
+
+  const normalizedFallbackUrl = normalizeComparableUrl(fallbackUrl);
+  const currentUrls = [target.currentSrc, target.src]
+    .filter(Boolean)
+    .map(normalizeComparableUrl);
+  if (currentUrls.includes(normalizedFallbackUrl)) {
     return false;
   }
 
@@ -450,13 +521,18 @@ export function tryApplyDoubanImageFallback(
 
 export function tryApplyBangumiImageFallback(
   target: HTMLImageElement,
-  originalUrl: string
+  originalUrl: string,
+  onApplied: (url: string) => void,
+  onExhausted?: () => void
 ): boolean {
   if (!originalUrl || !isBangumiImageUrl(originalUrl)) {
     return false;
   }
 
-  if (target.dataset.bangumiBackupTried === 'true') {
+  if (
+    target.dataset.bangumiBackupTried === 'true' ||
+    target.dataset.bangumiBackupTried === 'pending'
+  ) {
     return false;
   }
 
@@ -464,30 +540,78 @@ export function tryApplyBangumiImageFallback(
     return false;
   }
 
+  const primary = getPrimaryBangumiImageSource();
+  if (primary === 'server-proxy' && !getServerBangumiImageBaseUrl()) {
+    return false;
+  }
+  if (!getCachedBangumiMirror()) {
+    if (primary === 'sakura') return false;
+    if (getBackupBangumiImageSource(primary) === 'sakura') {
+      const failedSrc = target.src;
+      target.dataset.bangumiBackupTried = 'pending';
+      void loadBangumiMirrors().then((mirrors) => {
+        if (!target.isConnected || target.src !== failedSrc) return;
+        delete target.dataset.bangumiBackupTried;
+        if (mirrors.length) {
+          const applied = tryApplyBangumiImageFallback(
+            target,
+            originalUrl,
+            onApplied,
+            onExhausted
+          );
+          if (!applied) onExhausted?.();
+        } else {
+          target.dataset.bangumiBackupFailed = 'true';
+          onExhausted?.();
+        }
+      });
+      return true;
+    }
+  }
+
   const fallbackUrl = getBangumiImageFallbackUrl(originalUrl);
-  if (
-    !fallbackUrl ||
-    fallbackUrl === target.currentSrc ||
-    fallbackUrl === target.src
-  ) {
+  if (!fallbackUrl) {
+    return false;
+  }
+
+  const normalizedFallbackUrl = normalizeComparableUrl(fallbackUrl);
+  const currentUrls = [target.currentSrc, target.src]
+    .filter(Boolean)
+    .map(normalizeComparableUrl);
+  if (currentUrls.includes(normalizedFallbackUrl)) {
     return false;
   }
 
   target.dataset.bangumiBackupTried = 'true';
   markBangumiImageFallbackActive();
   target.src = fallbackUrl;
+  onApplied(fallbackUrl);
   return true;
 }
 
 /**
  * 处理图片 URL，根据用户设置使用相应的代理
  */
-export function processImageUrl(originalUrl: string): string {
+export function processImageUrl(
+  originalUrl: string,
+  isAnimeImage = false
+): string {
   if (!originalUrl) return originalUrl;
 
   // 如果已经是代理URL，直接返回
   if (originalUrl.startsWith('/api/image-proxy')) {
     return originalUrl;
+  }
+
+  // 动漫海报也可能来自 AniList 或镜像域名，不能只凭 Bangumi 域名判断。
+  // 当前选择服务器代理且未填写图片地址时，首载和重试都由本站服务器取图。
+  if (
+    (isAnimeImage || isBangumiImageUrl(originalUrl)) &&
+    /^https?:\/\//i.test(originalUrl) &&
+    getPrimaryBangumiImageSource() === 'server-proxy' &&
+    !getServerBangumiImageBaseUrl()
+  ) {
+    return buildBangumiImageUrl(originalUrl, 'server-proxy');
   }
 
   // 处理 TMDB 图片 URL 替换
@@ -523,9 +647,12 @@ export function processImageUrl(originalUrl: string): string {
     const primary = getPrimaryBangumiImageSource();
     const backup = getBackupBangumiImageSource(primary);
     if (backup && isBangumiImageFallbackActive()) {
+      if (backup === 'sakura') void loadBangumiMirrors();
       return buildBangumiImageUrl(originalUrl, backup);
     }
-    if (primary !== 'server-proxy' && backup) scheduleBangumiImagePrimaryProbe();
+    if (primary === 'sakura' || (primary !== 'server-proxy' && backup)) {
+      void ensureBangumiImagePrimaryProbed(originalUrl);
+    }
     return buildBangumiImageUrl(originalUrl, primary);
   }
 

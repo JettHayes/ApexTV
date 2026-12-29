@@ -2,6 +2,7 @@
 
 import { useAnimeSchedule } from '@/hooks/useAnimeSchedule';
 import type { AnimeScheduleDataSource } from '@/lib/admin.types';
+import { shouldResolveAnimeScheduleTitle } from '@/lib/anime-schedule-search';
 import { ANIME_SCHEDULE_LABELS } from '@/lib/anime-schedule-source';
 import { type BangumiTitleIndex, findBangumiTitleMatch } from '@/lib/anilist-schedule.client';
 import type { BangumiScheduleItem } from '@/lib/bangumi.client';
@@ -81,7 +82,8 @@ function TimelineVideoCard({ item, source, titles }: {
 }) {
   const match = titles && findBangumiTitleMatch(item, titles);
   const bangumiId = source === 'bangumi' ? Number(item.id) : match?.id;
-  const title = item.name_cn || match?.name_cn || item.name;
+  const chineseTitle = item.name_cn?.trim() || match?.name_cn?.trim();
+  const title = chineseTitle || item.name;
   const caption = item.episode !== undefined
     ? `${item.airingAt && item.airingAt * 1000 > Date.now() ? '预计' : ''}更新到第 ${item.episode} 集`
     : item.scheduleLabel;
@@ -90,6 +92,10 @@ function TimelineVideoCard({ item, source, titles }: {
       <VideoCard
         from='douban'
         title={title}
+        resolveScheduleTitle={shouldResolveAnimeScheduleTitle(
+          title,
+          Boolean(chineseTitle)
+        )}
         poster={pickPoster(item)}
         posterCaption={caption}
         douban_id={bangumiId}

@@ -21,6 +21,7 @@ import React, {
   useState,
 } from 'react';
 
+import type { DanmakuOffsets } from '@/lib/danmaku/offsets';
 import type { DanmakuComment,DanmakuEpisode,DanmakuSelection } from '@/lib/danmaku/types';
 import { generateStorageKey, getCachedPlayRecordsSnapshot } from '@/lib/db.client';
 import { isEpisodeHiddenByFilter } from '@/lib/episode-filter';
@@ -290,6 +291,7 @@ interface EpisodeSelectorProps {
   onChange?: (episodeNumber: number) => void;
   /** 换源相关 */
   onSourceChange?: (source: string, id: string, title: string) => void;
+  onSmartSourceCandidatesChange?: (candidates: SearchResult[]) => void;
   currentSource?: string;
   currentId?: string;
   episodeProgressContentKey?: string;
@@ -305,6 +307,8 @@ interface EpisodeSelectorProps {
   /** 弹幕相关 */
   onDanmakuSelect?: (selection: DanmakuSelection) => void;
   currentDanmakuSelection?: DanmakuSelection | null;
+  danmakuOffsets?: DanmakuOffsets;
+  onDanmakuOffsetChange?: (field: keyof DanmakuOffsets, value: number) => void;
   onUploadDanmaku?: (comments: DanmakuComment[]) => void;
   /** 手动选集弹幕时回传该源的完整分集列表，供刷新分集标题 */
   onDanmakuEpisodesLoaded?: (episodes: DanmakuEpisode[]) => void;
@@ -347,6 +351,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   value = 1,
   onChange,
   onSourceChange,
+  onSmartSourceCandidatesChange,
   currentSource,
   currentId,
   episodeProgressContentKey,
@@ -358,6 +363,8 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   precomputedVideoInfo,
   onDanmakuSelect,
   currentDanmakuSelection,
+  danmakuOffsets,
+  onDanmakuOffsetChange,
   onUploadDanmaku,
   onDanmakuEpisodesLoaded,
   isRoomMember = false,
@@ -705,6 +712,25 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     }
   }, [speedTestTimeout]);
 
+  const isPrivateOrNetdiskSource = useCallback((sourceKey?: string) => {
+    if (!sourceKey) return false;
+    return (
+      sourceKey === 'openlist' ||
+      sourceKey === 'xiaoya' ||
+      sourceKey === 'emby' ||
+      sourceKey.startsWith('emby_') ||
+      isNetdiskSource(sourceKey)
+    );
+  }, []);
+
+  const shouldSkipSpeedTest = useCallback(
+    (sourceKey?: string) =>
+      !sourceKey ||
+      isPrivateOrNetdiskSource(sourceKey) ||
+      sourceKey.startsWith('script:'),
+    [isPrivateOrNetdiskSource]
+  );
+
   // 重测所有源的函数
   const retestAllSources = useCallback(async () => {
     if (!availableSources || availableSources.length === 0) return;
@@ -717,13 +743,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     attemptedSourcesRef.current = new Set();
     videoInfoMapRef.current = new Map();
 
-    // 筛选需要测速的源（排除 openlist/emby/xiaoya）
-    const sourcesToTest = availableSources.filter((source) => {
-      if (source.source === 'openlist' || source.source === 'emby' || source.source.startsWith('emby_') || source.source === 'xiaoya') {
-        return false;
-      }
-      return true;
-    });
+    // 筛选需要测速的源（排除私人影库/网盘/脚本源）
+    const sourcesToTest = availableSources.filter(
+      (source) => !shouldSkipSpeedTest(source.source)
+    );
 
     // 分批测速，每批最多5个
     const batchSize = 5;
@@ -733,7 +756,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     }
 
     setIsRetestingAll(false);
-  }, [availableSources, getVideoInfo]);
+  }, [availableSources, getVideoInfo, shouldSkipSpeedTest]);
 
   // 当有预计算结果时，先合并到videoInfoMap中
   useEffect(() => {
@@ -776,14 +799,13 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
       )
         return;
 
-      // 筛选出尚未测速的播放源，并排除不需要测速的源（openlist/emby/xiaoya）
+      // 筛选出尚未测速的播放源，并排除不需要测速的源（私人影库/网盘/脚本源）
       const pendingSources = availableSources.filter((source) => {
         const sourceKey = `${source.source}-${source.id}`;
         // 跳过已测速的源
         if (attemptedSourcesRef.current.has(sourceKey)) return false;
         // 跳过不需要测速的源
-        if (source.source === 'openlist' || source.source === 'emby' || source.source.startsWith('emby_') || source.source === 'xiaoya') return false;
-        return true;
+        return !shouldSkipSpeedTest(source.source);
       });
 
       if (pendingSources.length === 0) return;
@@ -816,14 +838,13 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     if (prevBackgroundLoadingRef.current && !backgroundSourcesLoading) {
       // 如果当前选项卡在换源位置，触发测速
       if (activeTab === 'sources' && optimizationEnabled) {
-        // 筛选出尚未测速的播放源，并排除不需要测速的源（openlist/emby/xiaoya）
+        // 筛选出尚未测速的播放源，并排除不需要测速的源（私人影库/网盘/脚本源）
         const pendingSources = availableSources.filter((source) => {
           const sourceKey = `${source.source}-${source.id}`;
           // 跳过已测速的源
           if (attemptedSourcesRef.current.has(sourceKey)) return false;
           // 跳过不需要测速的源
-          if (source.source === 'openlist' || source.source === 'emby' || source.source.startsWith('emby_') || source.source === 'xiaoya') return false;
-          return true;
+          return !shouldSkipSpeedTest(source.source);
         });
 
         if (pendingSources.length > 0) {
@@ -980,6 +1001,124 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     // 统一转换为 KB/s
     return unit === 'MB/s' ? value * 1024 : value;
   }, []);
+
+  // 按测速结果排序（供换源列表复用）
+  const orderedSources = useMemo(() => {
+    return [...availableSources].sort((a, b) => {
+      const aIsCurrent =
+        a.source?.toString() === currentSource?.toString() &&
+        a.id?.toString() === currentId?.toString();
+      const bIsCurrent =
+        b.source?.toString() === currentSource?.toString() &&
+        b.id?.toString() === currentId?.toString();
+
+      // 当前源始终置顶
+      if (aIsCurrent && !bIsCurrent) return -1;
+      if (!aIsCurrent && bIsCurrent) return 1;
+
+      // 如果初始测速已完成，按网速排序（快的在前）
+      if (initialTestingCompleted) {
+        const aKey = `${a.source}-${a.id}`;
+        const bKey = `${b.source}-${b.id}`;
+        const aInfo = videoInfoMap.get(aKey);
+        const bInfo = videoInfoMap.get(bKey);
+
+        const aSpeed = aInfo ? parseSpeedToKBps(aInfo.loadSpeed) : -1;
+        const bSpeed = bInfo ? parseSpeedToKBps(bInfo.loadSpeed) : -1;
+
+        return bSpeed - aSpeed;
+      }
+
+      return 0;
+    });
+  }, [
+    availableSources,
+    currentSource,
+    currentId,
+    initialTestingCompleted,
+    videoInfoMap,
+    parseSpeedToKBps,
+  ]);
+
+  // 智能切源候选顺序：
+  // 1. 已测速可用的公网源（按网速降序）
+  // 2. 未测速的公网源（按权重降序）
+  // 3. 首测失败的公网源（测速测的是单集样本，当前集未必失效，留作公网兜底）
+  // 4. 私人影库 / 网盘源（排在最后，避免公网故障时误刷网盘 API 限流/14分钟链接）
+  const smartSourceCandidates = useMemo(() => {
+    const testedPublic: Array<{ source: SearchResult; speed: number }> = [];
+    const untestedPublic: SearchResult[] = [];
+    const failedPublic: SearchResult[] = [];
+    const privateSources: SearchResult[] = [];
+
+    for (const source of availableSources) {
+      const isCurrent =
+        source.source?.toString() === currentSource?.toString() &&
+        source.id?.toString() === currentId?.toString();
+      if (isCurrent) continue;
+
+      if (isPrivateOrNetdiskSource(source.source)) {
+        privateSources.push(source);
+        continue;
+      }
+
+      const info = videoInfoMap.get(`${source.source}-${source.id}`);
+      if (!info) {
+        untestedPublic.push(source);
+      } else if (info.hasError) {
+        failedPublic.push(source);
+      } else {
+        const speed = parseSpeedToKBps(info.loadSpeed);
+        if (speed > 0) {
+          testedPublic.push({ source, speed });
+        } else {
+          untestedPublic.push(source);
+        }
+      }
+    }
+
+    testedPublic.sort(
+      (a, b) => b.speed - a.speed || (b.source.weight ?? 0) - (a.source.weight ?? 0)
+    );
+    untestedPublic.sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0));
+    failedPublic.sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0));
+    privateSources.sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0));
+
+    return [
+      ...testedPublic.map((item) => item.source),
+      ...untestedPublic,
+      ...failedPublic,
+      ...privateSources,
+    ];
+  }, [
+    availableSources,
+    currentSource,
+    currentId,
+    videoInfoMap,
+    parseSpeedToKBps,
+    isPrivateOrNetdiskSource,
+  ]);
+
+  const lastSmartCandidatesRef = useRef<{
+    sources: SearchResult[];
+    signature: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const signature = smartSourceCandidates
+      .map((item) => `${item.source}-${item.id}`)
+      .join('\0');
+    const prev = lastSmartCandidatesRef.current;
+    if (
+      prev &&
+      prev.sources === availableSources &&
+      prev.signature === signature
+    ) {
+      return;
+    }
+    lastSmartCandidatesRef.current = { sources: availableSources, signature };
+    onSmartSourceCandidatesChange?.(smartSourceCandidates);
+  }, [onSmartSourceCandidatesChange, smartSourceCandidates, availableSources]);
 
   // 重新测试单个源
   const handleRetestSource = useCallback(
@@ -1153,6 +1292,8 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             currentEpisodeIndex={value - 1}
             onDanmakuSelect={onDanmakuSelect}
             currentSelection={currentDanmakuSelection || null}
+            offsets={danmakuOffsets}
+            onOffsetChange={onDanmakuOffsetChange}
             onUploadDanmaku={onUploadDanmaku}
             onEpisodesLoaded={onDanmakuEpisodesLoaded}
           />
@@ -1426,36 +1567,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             !sourceSearchError &&
             availableSources.length > 0 && (
               <div className='flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2 px-1 -mx-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]'>
-                {[...availableSources]
-                  .sort((a, b) => {
-                    const aIsCurrent =
-                      a.source?.toString() === currentSource?.toString() &&
-                      a.id?.toString() === currentId?.toString();
-                    const bIsCurrent =
-                      b.source?.toString() === currentSource?.toString() &&
-                      b.id?.toString() === currentId?.toString();
-
-                    // 当前源始终置顶
-                    if (aIsCurrent && !bIsCurrent) return -1;
-                    if (!aIsCurrent && bIsCurrent) return 1;
-
-                    // 如果初始测速已完成，按网速排序（快的在前）
-                    if (initialTestingCompleted) {
-                      const aKey = `${a.source}-${a.id}`;
-                      const bKey = `${b.source}-${b.id}`;
-                      const aInfo = videoInfoMap.get(aKey);
-                      const bInfo = videoInfoMap.get(bKey);
-
-                      const aSpeed = aInfo ? parseSpeedToKBps(aInfo.loadSpeed) : -1;
-                      const bSpeed = bInfo ? parseSpeedToKBps(bInfo.loadSpeed) : -1;
-
-                      // 速度快的排在前面（降序）
-                      return bSpeed - aSpeed;
-                    }
-
-                    return 0;
-                  })
-                  .map((source, index) => {
+                {orderedSources.map((source, index) => {
                     const isCurrentSource =
                       source.source?.toString() === currentSource?.toString() &&
                       source.id?.toString() === currentId?.toString();
@@ -1600,8 +1712,8 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                             </div>
                             {/* 重新测试按钮 */}
                             {(() => {
-                              // 私人影库、Emby 和小雅不显示重新测试按钮
-                              if (source.source === 'openlist' || source.source === 'emby' || source.source.startsWith('emby_') || source.source === 'xiaoya') {
+                              // 私人影库、网盘及脚本源不显示重新测试按钮
+                              if (shouldSkipSpeedTest(source.source)) {
                                 return null;
                               }
 

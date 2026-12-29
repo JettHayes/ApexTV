@@ -9,7 +9,7 @@ type CoverJob = {
   running: boolean;
 };
 
-const STORAGE_KEY = 'apex:ranking-covers:v1';
+const STORAGE_KEY = 'apex:ranking-covers:v2';
 const cache = new Map<string, CoverEntry>();
 const jobs = new Map<string, CoverJob>();
 const queue: CoverJob[] = [];
@@ -68,7 +68,7 @@ function pump() {
         return payload.success &&
           typeof cover === 'string' &&
           (/^https?:\/\//.test(cover) ||
-            cover.startsWith('/api/music/proxy?url='))
+            cover.startsWith('/api/image-proxy?url='))
           ? cover
           : '';
       })
