@@ -26,7 +26,7 @@ export default function TVCard({ item, landscape = false }: { item: TVItem; land
         {item.poster && !imgFailed ? (
           <ProxyImage
             originalSrc={item.poster}
-            isAnimeImage={item.type === 'anime'}
+            isAnimeImage={Boolean(item.isAnime)}
             alt={item.title}
             loading='lazy'
             decoding='async'

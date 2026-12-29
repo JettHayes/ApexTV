@@ -96,6 +96,7 @@ export default function TVAnimePage() {
         rate: item.rating || '新番',
         year: item.air_date?.split('-')[0] || '更新中',
         type: 'tv' as const,
+        isAnime: true,
         subtitle: [item.time, item.episode !== undefined ? `第 ${item.episode} 集` : item.scheduleLabel].filter(Boolean).join(' · '),
         href: `/tv/play?title=${encodeURIComponent(title)}&stype=tv`,
       };

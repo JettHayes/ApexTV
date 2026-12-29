@@ -5,6 +5,7 @@ export interface TVItem {
   rate?: string;
   year?: string;
   type?: 'movie' | 'tv';
+  isAnime?: boolean;
   href?: string;
   progress?: number;
   subtitle?: string;
