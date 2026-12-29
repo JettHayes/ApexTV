@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  BookmarkCheck,
-  BookmarkPlus,
-  BookOpen,
-  Download,
-  FileText,
-  Tags,
-} from 'lucide-react';
+import { BookOpen, Download, FileText, Tags } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -44,6 +37,7 @@ import {
   LIBRARY_SKELETON,
   LIBRARY_TEXT,
 } from '@/components/media/library';
+import { AnimatedBookmarkCheckIcon } from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -427,13 +421,7 @@ export default function BookDetailPage() {
               touchExpand
               onClick={toggleShelf}
               aria-pressed={inShelf}
-              icon={
-                inShelf ? (
-                  <BookmarkCheck aria-hidden='true' />
-                ) : (
-                  <BookmarkPlus aria-hidden='true' />
-                )
-              }
+              icon={<AnimatedBookmarkCheckIcon active={inShelf} />}
               iconPosition='start'
               className={
                 inShelf

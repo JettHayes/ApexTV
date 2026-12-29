@@ -1,11 +1,11 @@
 'use client';
 
-import { Bookmark, Check, FolderPlus } from 'lucide-react';
+import { FolderPlus } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 
-import { toast } from '@/components/liquid-glass/glass-toast';
-import { ApexButton } from '@/components/ui/ApexButton';
+import './PersonalLibrary.css';
+
 import { usePresence } from '@/hooks/usePresence';
 import { formatAppError } from '@/lib/app-error';
 import type { LibraryVideo } from '@/lib/personal-library';
@@ -17,7 +17,9 @@ import {
   personalLibrarySnapshot,
 } from '@/lib/personal-library.client';
 
-import './PersonalLibrary.css';
+import { toast } from '@/components/liquid-glass/glass-toast';
+import { AnimatedBookmarkCheckIcon } from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 const OrganizeVideoDialog = dynamic(() => import('./OrganizeVideoDialog'), {
   ssr: false,
@@ -126,7 +128,7 @@ export default function PlayerLibraryActions({
             size='sm'
             pull={false}
             touchExpand
-            icon={planned ? <Check aria-hidden='true' /> : <Bookmark aria-hidden='true' />}
+            icon={<AnimatedBookmarkCheckIcon active={planned} size={16} />}
             iconPosition='start'
             aria-pressed={planned}
             disabled={busy}
@@ -178,7 +180,7 @@ export default function PlayerLibraryActions({
           size='md'
           pull={false}
           touchExpand
-          icon={planned ? <Check aria-hidden='true' /> : <Bookmark aria-hidden='true' />}
+          icon={<AnimatedBookmarkCheckIcon active={planned} size={16} />}
           iconPosition='start'
           aria-pressed={planned}
           disabled={busy}

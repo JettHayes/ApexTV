@@ -1,7 +1,11 @@
 'use client';
 
 import { LucideIcon, Monitor, X } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { createPortal } from 'react-dom';
+
+import { F1_TRANSITIONS } from '@/lib/motion';
 
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -36,19 +40,38 @@ export function DeviceManagementPanel({
   onRevokeAllDevices,
   getDeviceIcon,
 }: DeviceManagementPanelProps) {
-  if (!isOpen || !mounted) return null;
+  if (!mounted) return null;
 
   return createPortal(
-    <>
-      <div
-        className='ptv-scrim-in fixed inset-0 ptv-modal-scrim z-[1000]'
-        onClick={onClose}
-        onTouchMove={(e) => e.preventDefault()}
-        onWheel={(e) => e.preventDefault()}
-        style={{ touchAction: 'none' }}
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          key='device-management-overlay'
+          className='fixed inset-0 z-[1000] flex items-center justify-center p-4'
+        >
+          <m.div
+            key='device-management-scrim'
+            className='absolute inset-0 ptv-modal-scrim'
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+            exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+            onClick={onClose}
+            onTouchMove={(e) => e.preventDefault()}
+            onWheel={(e) => e.preventDefault()}
+            style={{ touchAction: 'none' }}
+            aria-hidden='true'
+          />
 
-      <div className='ptv-dialog ptv-device-panel ptv-modal-in fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg rounded-xl z-[1001] overflow-hidden'>
+          <m.div
+            key='device-management-dialog'
+            role='dialog'
+            aria-modal='true'
+            aria-label='设备管理'
+            className='ptv-dialog ptv-device-panel relative z-10 w-full max-w-lg rounded-xl overflow-hidden'
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+            exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+          >
         <div
           className='max-h-[calc(100dvh-2rem)] flex flex-col'
           data-panel-content
@@ -87,58 +110,77 @@ export function DeviceManagementPanel({
               </div>
             ) : (
               <div className='space-y-3'>
-                {devices
-                  .slice()
-                  .sort((a, b) => {
-                    if (a.isCurrent && !b.isCurrent) return -1;
-                    if (!a.isCurrent && b.isCurrent) return 1;
-                    return 0;
-                  })
-                  .map((device) => {
-                    const DeviceIcon = getDeviceIcon(device.deviceInfo);
-                    return (
-                      <div
-                        key={device.tokenId}
-                        className={`ptv-device-row p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border ${
-                          device.isCurrent
-                            ? 'border-yellow-400 dark:border-yellow-500'
-                            : 'border-gray-200 dark:border-gray-700'
-                        }`}
-                      >
-                        <div className='flex items-center gap-3'>
-                          <span className='ptv-device-icon' aria-hidden='true'><DeviceIcon className='h-5 w-5' /></span>
-                          <div className='min-w-0 flex-1'>
-                            <div className='flex flex-wrap items-center gap-2 mb-2'>
-                              <span className='text-sm font-medium text-gray-900 dark:text-gray-100'>
-                                {device.deviceInfo}
-                              </span>
-                              {device.isCurrent && (
-                                <span className='px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 rounded-full'>
-                                  当前设备
+                <AnimatePresence initial={false}>
+                  {devices
+                    .slice()
+                    .sort((a, b) => {
+                      if (a.isCurrent && !b.isCurrent) return -1;
+                      if (!a.isCurrent && b.isCurrent) return 1;
+                      return 0;
+                    })
+                    .map((device) => {
+                      const DeviceIcon = getDeviceIcon(device.deviceInfo);
+                      return (
+                        <m.div
+                          key={device.tokenId}
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{
+                            opacity: 1,
+                            y: 0,
+                            transition: F1_TRANSITIONS.base,
+                          }}
+                          exit={{
+                            opacity: 0,
+                            height: 0,
+                            marginTop: 0,
+                            paddingTop: 0,
+                            paddingBottom: 0,
+                            borderTopWidth: 0,
+                            borderBottomWidth: 0,
+                            overflow: 'hidden',
+                            transition: F1_TRANSITIONS.modalExit,
+                          }}
+                          className={`ptv-device-row p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border ${
+                            device.isCurrent
+                              ? 'border-yellow-400 dark:border-yellow-500'
+                              : 'border-gray-200 dark:border-gray-700'
+                          }`}
+                        >
+                          <div className='flex items-center gap-3'>
+                            <span className='ptv-device-icon' aria-hidden='true'><DeviceIcon className='h-5 w-5' /></span>
+                            <div className='min-w-0 flex-1'>
+                              <div className='flex flex-wrap items-center gap-2 mb-2'>
+                                <span className='text-sm font-medium text-gray-900 dark:text-gray-100'>
+                                  {device.deviceInfo}
                                 </span>
-                              )}
+                                {device.isCurrent && (
+                                  <span className='px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 rounded-full'>
+                                    当前设备
+                                  </span>
+                                )}
+                              </div>
+                              <div className='space-y-1 text-xs text-gray-500 dark:text-gray-400'>
+                                <div>登录时间: {new Date(device.createdAt).toLocaleString('zh-CN')}</div>
+                                <div>最后活跃: {new Date(device.lastUsed).toLocaleString('zh-CN')}</div>
+                              </div>
                             </div>
-                            <div className='space-y-1 text-xs text-gray-500 dark:text-gray-400'>
-                              <div>登录时间: {new Date(device.createdAt).toLocaleString('zh-CN')}</div>
-                              <div>最后活跃: {new Date(device.lastUsed).toLocaleString('zh-CN')}</div>
-                            </div>
+                            {!device.isCurrent && (
+                              <ApexButton
+                                tone='surface'
+                                size='sm'
+                                pull={false}
+                                onClick={() => onRevokeDevice(device.tokenId)}
+                                disabled={revoking === device.tokenId}
+                                className='ml-3 !text-red-600 dark:!text-red-400 !border-red-200 dark:!border-red-800'
+                              >
+                                {revoking === device.tokenId ? '撤销中...' : '撤销'}
+                              </ApexButton>
+                            )}
                           </div>
-                          {!device.isCurrent && (
-                            <ApexButton
-                              tone='surface'
-                              size='sm'
-                              pull={false}
-                              onClick={() => onRevokeDevice(device.tokenId)}
-                              disabled={revoking === device.tokenId}
-                              className='ml-3 !text-red-600 dark:!text-red-400 !border-red-200 dark:!border-red-800'
-                            >
-                              {revoking === device.tokenId ? '撤销中...' : '撤销'}
-                            </ApexButton>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                        </m.div>
+                      );
+                    })}
+                </AnimatePresence>
               </div>
             )}
           </div>
@@ -159,8 +201,10 @@ export function DeviceManagementPanel({
             </p>
           </div>
         </div>
-      </div>
-    </>,
+          </m.div>
+        </div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 }

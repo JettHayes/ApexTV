@@ -1,9 +1,10 @@
+'use client';
+
 /* eslint-disable @typescript-eslint/no-explicit-any,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
 
 import {
   Cloud,
   ExternalLink,
-  Heart,
   Info,
   Link,
   ListPlus,
@@ -15,8 +16,8 @@ import {
   Trash2,
   Youtube,
 } from 'lucide-react';
-import Image from 'next/image';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import React, {
   forwardRef,
@@ -64,6 +65,7 @@ import DetailPanel from '@/components/DetailPanel';
 import { ImagePlaceholder } from '@/components/ImagePlaceholder';
 import ImageViewer from '@/components/ImageViewer';
 import MobileActionSheet from '@/components/MobileActionSheet';
+import { AnimatedHeartIcon } from '@/components/motion';
 import TrailerPickerDialog from '@/components/TrailerPickerDialog';
 import { ApexButton } from '@/components/ui/ApexButton';
 import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
@@ -204,6 +206,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
     const [aiDefaultMessageWithVideo, setAiDefaultMessageWithVideo] =
       useState('');
     const [showDetailPanel, setShowDetailPanel] = useState(false);
+    const [detailPanelLoaded, setDetailPanelLoaded] = useState(false);
     const [showImageViewer, setShowImageViewer] = useState(false);
     const [showUpcomingInfo, setShowUpcomingInfo] = useState(false); // 控制即将上映倒计时的显示
     const [showTrailerPicker, setShowTrailerPicker] = useState(false);
@@ -844,10 +847,12 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             actions.push({
               id: 'favorite',
               label: currentFavorited ? '取消收藏' : '添加收藏',
-              icon: currentFavorited ? (
-                <Heart size={20} className='fill-red-600 stroke-red-600' />
-              ) : (
-                <Heart size={20} className='fill-transparent stroke-red-500' />
+              icon: (
+                <AnimatedHeartIcon
+                  active={Boolean(currentFavorited)}
+                  size={20}
+                  className={currentFavorited ? 'text-red-600' : 'text-red-500'}
+                />
               ),
               onClick: () => {
                 const mockEvent = {
@@ -865,7 +870,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             actions.push({
               id: 'favorite-loading',
               label: '收藏加载中...',
-              icon: <Heart size={20} />,
+              icon: <AnimatedHeartIcon active={false} size={20} />,
               onClick: () => {}, // 加载中时不响应点击
               disabled: true,
             });
@@ -875,10 +880,12 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           actions.push({
             id: 'favorite',
             label: currentFavorited ? '取消收藏' : '添加收藏',
-            icon: currentFavorited ? (
-              <Heart size={20} className='fill-red-600 stroke-red-600' />
-            ) : (
-              <Heart size={20} className='fill-transparent stroke-red-500' />
+            icon: (
+              <AnimatedHeartIcon
+                active={Boolean(currentFavorited)}
+                size={20}
+                className={currentFavorited ? 'text-red-600' : 'text-red-500'}
+              />
             ),
             onClick: () => {
               const mockEvent = {
@@ -950,6 +957,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             setShowMobileActions(false);
             // 延迟打开 DetailPanel，确保 MobileActionSheet 完全清理完成
             setTimeout(() => {
+              setDetailPanelLoaded(true);
               setShowDetailPanel(true);
             }, 250);
           },
@@ -1369,13 +1377,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                       aria-label={favorited ? '取消收藏' : '加入收藏'}
                       aria-pressed={favorited}
                       icon={
-                        <Heart
+                        <AnimatedHeartIcon
+                          active={favorited}
                           size={15}
-                          aria-hidden='true'
                           className={
-                            favorited
-                              ? 'fill-apex-error stroke-apex-error'
-                              : 'fill-transparent stroke-white'
+                            favorited ? 'text-apex-error' : 'text-white'
                           }
                         />
                       }
@@ -2170,8 +2176,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           />
         )}
 
-        {/* 详情面板 */}
-        {showDetailPanel && (
+        {/* 详情面板 - 首次打开后再按需挂载并保持挂载，确保关闭退场动画播完 */}
+        {detailPanelLoaded && (
           <DetailPanel
             isOpen={showDetailPanel}
             onClose={() => setShowDetailPanel(false)}

@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.14.4-0071E3?style=flat-square" alt="Apex TV 3.14.4"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.15.0-0071E3?style=flat-square" alt="Apex TV 3.15.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-1C1C22?style=flat-square&amp;logo=nextdotjs&amp;logoColor=white" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-0071E3?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-1C1C22?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="TypeScript"></a>
@@ -44,12 +44,12 @@ Apex TV primarily targets Vercel. Start with the [deployment guide](#deploy) for
 | Module | Description |
 | --- | --- |
 | Video and short dramas | Aggregated search, categories, anime airing schedules, episode and source selection, and dedicated short-drama browsing and playback |
-| Browser player | Speed controls, progress tracking, danmaku, external subtitles, video upscaling, and external player links |
+| Browser player | Speed controls, progress tracking, smart source switching, danmaku with offset calibration, online subtitles with timing offset, video upscaling, and external player links |
 | Personal collection | Favorites, recent history, custom lists, and viewing plans: watch later, watching, completed, or on hold |
 | Private library | Browse, search, and play your media through OpenList, Emby, or Xiaoya |
 | TV channels | M3U channel lists, categories, favorites, and program guides |
 | Live platforms | Platform rooms and custom streams, with available creator details, quality options, and playback routes |
-| Music | Search, charts, playlists, lyrics, a playback queue, and floating playback controls |
+| Music | Search, charts, playlists, high-quality priority with 4-tier auto-fallback, drag-to-reorder playlist tracks, lyrics, a playback queue, and floating playback controls |
 | E-books | OPDS and compatible Legado sources, with search, chapters, reading, shelves, history, and read-aloud controls |
 | Manga | Recommendations, search, details, chapter reading, shelves, and reading history |
 | AI assistant | Ask about a title or plot, revisit synced conversations across devices, and generate reviews |
@@ -72,7 +72,7 @@ Site settings and account permissions determine available features. With persist
 
 **Playback layout** adapts to the space available. Below a viewport width of 1,200 pixels, episodes or channels appear below the player. Live pages also require at least 960 pixels of content width for two columns.
 
-**Appearance** follows the system by default. Choose light or dark mode for the current session from the appearance menu. Primary actions are blue in light mode and coral in dark mode. Navigation and carousel controls over artwork use native frosted glass. Selected buttons, switches, and sliders use WebGL2 Liquid Glass with a CSS fallback. Readers have independent paper and typography settings. The interface respects reduced motion.
+**Appearance and interaction** follow the system by default. Choose light or dark mode for the current session from the appearance menu. Primary actions are blue in light mode and coral in dark mode. Navigation and carousel controls over artwork use native frosted glass, while selected buttons, switches, and sliders use WebGL2 Liquid Glass with a CSS fallback. The interface pairs unified spring motion with rolling numeric transitions: drawers and bottom sheets support swipe-to-dismiss, the floating download bubble snaps to screen edges, and both home-page modules and custom playlist tracks support drag-to-reorder. Readers have independent paper and typography settings, and all motion respects reduced-motion preferences.
 
 > [!NOTE]
 > Codec support, autoplay, picture-in-picture, upscaling, and external player links vary by device and browser. Installing the PWA does not automatically download media.
@@ -165,6 +165,7 @@ Open [localhost:3000](http://localhost:3000). Development and production builds 
 - Browse [pages and API routes](src/app), [shared components](src/components), and [services and storage](src/lib). See [layout.tsx](src/app/layout.tsx) for the global stylesheet order.
 - Define colors, gradients, shadows, and glass materials in [theme-palette.css](src/styles/theme-palette.css). Use the semantic variables in [theme-tokens.css](src/styles/theme-tokens.css).
 - For [ApexButton](src/components/ui/ApexButton.tsx), choose `primary` for the main action, `surface` for secondary actions on pages and in dialogs, and `media` for controls over posters or video. The last option uses native frosted glass by default so cross-origin artwork does not turn black during WebGL sampling.
+- Shared easing curves and spring tokens live in [motion.ts](src/lib/motion.ts), loaded on demand through the root [MotionProvider](src/components/MotionProvider.tsx) in `LazyMotion` strict mode alongside the reusable primitives in [src/components/motion](src/components/motion) for rolling numbers, gestural sheets/drawers, and micro-interaction icons.
 
 An optional [upstream synchronization workflow](.github/workflows/sync_fork.yml) prepares sync PRs for review. Review the differences before merging, and back up important settings and data before updates or database changes.
 

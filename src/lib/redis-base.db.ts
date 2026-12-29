@@ -929,18 +929,31 @@ export abstract class BaseRedisStorage implements IStorage {
     playlistId: string,
     item: MusicV2PlaylistItem
   ): Promise<void> {
+    const existingItems = await this.listMusicV2PlaylistItems(playlistId);
+    const existing = existingItems.find((row) => row.songId === item.songId);
+    const maxOrder = existingItems.reduce(
+      (max, row) => Math.max(max, Number(row.sortOrder) || 0),
+      0
+    );
+    const nextItem: MusicV2PlaylistItem = {
+      ...item,
+      sortOrder: existing
+        ? existing.sortOrder
+        : Math.max(Number(item.sortOrder) || 0, maxOrder + 1),
+    };
+
     await this.withRetry(() =>
       this.adapter.hSet(
         this.musicV2PlaylistItemsKey(playlistId),
-        item.songId,
-        JSON.stringify(item)
+        nextItem.songId,
+        JSON.stringify(nextItem)
       )
     );
     const items = await this.listMusicV2PlaylistItems(playlistId);
     const playlist = await this.getMusicV2Playlist(playlistId);
     await this.updateMusicV2Playlist(playlistId, {
       song_count: items.length,
-      cover: playlist?.cover || item.cover,
+      cover: playlist?.cover || nextItem.cover,
     });
   }
 
@@ -978,6 +991,55 @@ export abstract class BaseRedisStorage implements IStorage {
       this.adapter.hGet(this.musicV2PlaylistItemsKey(playlistId), songId)
     );
     return exists !== null;
+  }
+
+  async reorderMusicV2PlaylistItems(
+    playlistId: string,
+    songIds: string[]
+  ): Promise<void> {
+    if (songIds.length === 0) return;
+
+    const existingItems = await this.listMusicV2PlaylistItems(playlistId);
+    if (existingItems.length === 0) return;
+
+    const itemMap = new Map<string, MusicV2PlaylistItem>();
+    for (const item of existingItems) {
+      itemMap.set(item.songId, item);
+    }
+
+    const now = Date.now();
+    const orderedItems: MusicV2PlaylistItem[] = [];
+    const seen = new Set<string>();
+
+    for (const songId of songIds) {
+      const existing = itemMap.get(songId);
+      if (!existing || seen.has(songId)) continue;
+      seen.add(songId);
+      orderedItems.push(existing);
+    }
+
+    for (const existing of existingItems) {
+      if (!seen.has(existing.songId)) {
+        seen.add(existing.songId);
+        orderedItems.push(existing);
+      }
+    }
+
+    const payload: Record<string, string> = {};
+    orderedItems.forEach((item, index) => {
+      payload[item.songId] = JSON.stringify({
+        ...item,
+        sortOrder: index + 1,
+        updatedAt: now,
+      });
+    });
+
+    await this.withRetry(() =>
+      this.adapter.hSet(this.musicV2PlaylistItemsKey(playlistId), payload)
+    );
+    await this.updateMusicV2Playlist(playlistId, {
+      cover: orderedItems[0]?.cover || undefined,
+    });
   }
 
   // ---------- 用户注册 / 登录（旧版本，保持兼容） ----------

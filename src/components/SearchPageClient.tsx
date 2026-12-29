@@ -1,8 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps, @typescript-eslint/no-explicit-any,@typescript-eslint/no-non-null-assertion,no-empty */
 'use client';
 
-import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
-
 import {
   ChevronUp,
   Film,
@@ -17,6 +15,8 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import React, {
@@ -29,7 +29,10 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useLocalSetting } from '@/hooks/useLocalSetting';
+import { usePresence } from '@/hooks/usePresence';
 import { isAnimeCategoryText } from '@/lib/anime-keyword-expr';
+import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { loadTraditionalToSimplifiedConverter } from '@/lib/danmaku/traditional-to-simplified';
 import {
@@ -39,12 +42,13 @@ import {
   getSearchHistory,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
+import { LOCAL_SETTINGS_CHANGED, readLocalSetting } from '@/lib/local-settings';
+import { F1_DUR, F1_EASE, smoothScrollBehavior } from '@/lib/motion';
 import {
   appendSpecialSourceParam,
   isSpecialSourceContext,
   SPECIAL_SOURCE_PATH,
 } from '@/lib/special-source.client';
-import { smoothScrollBehavior } from '@/lib/motion';
 import { SearchResult } from '@/lib/types';
 import { processImageUrl } from '@/lib/utils';
 
@@ -53,10 +57,7 @@ import CapsuleSwitch from '@/components/CapsuleSwitch';
 import ContinueWatching from '@/components/ContinueWatching';
 import ImageViewer from '@/components/ImageViewer';
 import { GlassTabs } from '@/components/liquid-glass';
-import { ApexButton } from '@/components/ui/ApexButton';
-import { useLocalSetting } from '@/hooks/useLocalSetting';
-import { usePresence } from '@/hooks/usePresence';
-import { LOCAL_SETTINGS_CHANGED, readLocalSetting } from '@/lib/local-settings';
+import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 import PageLayout from '@/components/PageLayout';
 import PansouSearch, { CLOUD_TYPE_NAMES } from '@/components/PansouSearch';
 import ProxyImage from '@/components/ProxyImage';
@@ -65,6 +66,7 @@ import SearchResultFilter, {
   SearchFilterCategory,
 } from '@/components/SearchResultFilter';
 import SearchSuggestions from '@/components/SearchSuggestions';
+import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard, { VideoCardHandle } from '@/components/VideoCard';
 import VirtualScrollableGrid from '@/components/VirtualScrollableGrid';
 
@@ -2054,7 +2056,22 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                       ))}
                     </ul>
                   )}
-                  {searchHistory.length > 8 && <button type='button' className='f1-history-expand' aria-expanded={showAllHistory} onClick={() => setShowAllHistory((value) => !value)}>{showAllHistory ? '收起历史' : `查看全部 ${searchHistory.length} 条历史`}</button>}
+                  {searchHistory.length > 8 && (
+                    <button
+                      type='button'
+                      className='f1-history-expand'
+                      aria-expanded={showAllHistory}
+                      onClick={() => setShowAllHistory((value) => !value)}
+                    >
+                      {showAllHistory ? (
+                        '收起历史'
+                      ) : (
+                        <>
+                          查看全部 <AnimatedNumber value={searchHistory.length} /> 条历史
+                        </>
+                      )}
+                    </button>
+                  )}
                 </section>
               )}
             </div>
@@ -2266,7 +2283,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                       setShowHistoryDropdown((prev) => !prev);
                     }}
                   >
-                    全部 ({searchHistory.length})
+                    全部 (<AnimatedNumber value={searchHistory.length} />)
                   </button>
                 )}
                 <button
@@ -2299,25 +2316,43 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                           )}
                         </span>
                         <span className='flex flex-col text-xs font-medium leading-5 text-gray-500 dark:text-gray-400'>
-                          <span>
-                            {resultCountMeta.visibleCount.toLocaleString()}{' '}
-                            {viewMode === 'agg' ? '部作品' : '条资源'}
-                            {resultCountMeta.isFiltered && (
-                              <span className='ml-1 text-gray-400 dark:text-gray-500'>
-                                / 筛选前{' '}
-                                {resultCountMeta.totalCount.toLocaleString()}{' '}
-                                {resultCountMeta.unit}
-                              </span>
-                            )}
-                          </span>
-                          {!isFromCache && totalSources > 0 && useFluidSearch && (
-                            <span className='inline-flex items-center gap-1'>
-                              源 {completedSources}/{totalSources}
-                              {isLoading && (
-                                <span className='inline-block h-3 w-3 animate-spin rounded-full border-2 border-apex-line border-t-apex-accent'></span>
+                          <NumberFlowGroup>
+                            <span>
+                              <AnimatedNumber value={resultCountMeta.visibleCount} />{' '}
+                              {viewMode === 'agg' ? '部作品' : '条资源'}
+                              {resultCountMeta.isFiltered && (
+                                <span className='ml-1 text-gray-400 dark:text-gray-500'>
+                                  / 筛选前{' '}
+                                  <AnimatedNumber value={resultCountMeta.totalCount} />{' '}
+                                  {resultCountMeta.unit}
+                                </span>
                               )}
                             </span>
-                          )}
+                          </NumberFlowGroup>
+                          <AnimatePresence initial={false}>
+                            {!isFromCache && totalSources > 0 && useFluidSearch && (
+                              <m.span
+                                key='streaming-status'
+                                initial={{ opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: F1_DUR.base, ease: F1_EASE.enter }}
+                                className='inline-flex items-center gap-1'
+                              >
+                                <NumberFlowGroup>
+                                  <span className='inline-flex items-center gap-1'>
+                                    <span>
+                                      源 <AnimatedNumber value={completedSources} />/
+                                      <AnimatedNumber value={totalSources} />
+                                    </span>
+                                    {isLoading && (
+                                      <span className='inline-block h-3 w-3 animate-spin rounded-full border-2 border-apex-line border-t-apex-accent'></span>
+                                    )}
+                                  </span>
+                                </NumberFlowGroup>
+                              </m.span>
+                            )}
+                          </AnimatePresence>
                         </span>
                       </h2>
                     </div>
@@ -2462,11 +2497,68 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                     </div>
                   </div>
 
-            {selectedFilterChips.length > 0 && <div className='f1-search-filter-chips' aria-label='已应用筛选'>
-              {selectedFilterChips.map((chip) => <button type='button' key={chip.key} onClick={() => clearFilterChip(chip.key)} aria-label={'移除筛选：' + chip.label}><span>{chip.label}</span><X size={13} aria-hidden /></button>)}
-              <button type='button' className='f1-search-reset-filters' onClick={resetSearchFilters}>重置筛选</button>
-            </div>}
-            {!isFromCache && totalSources > 0 && useFluidSearch && isLoading && <div className='f1-search-source-progress' role='progressbar' aria-label='来源检索进度' aria-valuemin={0} aria-valuemax={totalSources} aria-valuenow={Math.min(completedSources, totalSources)}><span style={{ transform: 'scaleX(' + Math.min(1, completedSources / totalSources) + ')' }} /></div>}
+            <AnimatePresence initial={false}>
+              {selectedFilterChips.length > 0 && (
+                <m.div
+                  key='active-filter-chips'
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: F1_DUR.base, ease: F1_EASE.enter }}
+                  className='f1-search-filter-chips'
+                  aria-label='已应用筛选'
+                >
+                  {selectedFilterChips.map((chip) => (
+                    <button
+                      type='button'
+                      key={chip.key}
+                      onClick={() => clearFilterChip(chip.key)}
+                      aria-label={'移除筛选：' + chip.label}
+                    >
+                      <span>{chip.label}</span>
+                      <X size={13} aria-hidden />
+                    </button>
+                  ))}
+                  <button
+                    type='button'
+                    className='f1-search-reset-filters'
+                    onClick={resetSearchFilters}
+                  >
+                    重置筛选
+                  </button>
+                </m.div>
+              )}
+            </AnimatePresence>
+            <AnimatePresence initial={false}>
+              {!isFromCache && totalSources > 0 && useFluidSearch && isLoading && (
+                <m.div
+                  key='source-progress'
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: F1_DUR.fast, ease: F1_EASE.enter }}
+                  className='f1-search-source-progress'
+                  role='progressbar'
+                  aria-label='来源检索进度'
+                  aria-valuemin={0}
+                  aria-valuemax={totalSources}
+                  aria-valuenow={Math.min(completedSources, totalSources)}
+                >
+                  <m.div
+                    className='h-full w-full'
+                    style={{
+                      transformOrigin: 'left center',
+                      background: 'var(--ptv-action)',
+                    }}
+                    initial={{ scaleX: 0 }}
+                    animate={{
+                      scaleX: Math.min(1, completedSources / totalSources),
+                    }}
+                    transition={{ duration: F1_DUR.enter, ease: F1_EASE.enter }}
+                  />
+                </m.div>
+              )}
+            </AnimatePresence>
           </div>}
 </div>
 

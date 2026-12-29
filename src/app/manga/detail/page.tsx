@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  ArrowDownWideNarrow,
-  ArrowUpWideNarrow,
-  BookmarkCheck,
-  BookmarkPlus,
-  BookOpen,
-  Clock3,
-} from 'lucide-react';
+import { BookOpen, Clock3 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -44,6 +37,10 @@ import {
   LIBRARY_SKELETON,
   LIBRARY_TEXT,
 } from '@/components/media/library';
+import {
+  AnimatedBookmarkCheckIcon,
+  AnimatedSortIcon,
+} from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -378,13 +375,7 @@ export default function MangaDetailPage() {
                 })
               }
               aria-pressed={Boolean(shelf[key])}
-              icon={
-                shelf[key] ? (
-                  <BookmarkCheck aria-hidden='true' />
-                ) : (
-                  <BookmarkPlus aria-hidden='true' />
-                )
-              }
+              icon={<AnimatedBookmarkCheckIcon active={Boolean(shelf[key])} />}
               iconPosition='start'
               className={
                 shelf[key]
@@ -446,13 +437,7 @@ export default function MangaDetailPage() {
             touchExpand
             onClick={() => setDescOrder((prev) => !prev)}
             aria-pressed={descOrder}
-            icon={
-              descOrder ? (
-                <ArrowDownWideNarrow aria-hidden='true' />
-              ) : (
-                <ArrowUpWideNarrow aria-hidden='true' />
-              )
-            }
+            icon={<AnimatedSortIcon descending={descOrder} />}
             iconPosition='start'
             className='min-h-10 px-3 text-xs'
           >

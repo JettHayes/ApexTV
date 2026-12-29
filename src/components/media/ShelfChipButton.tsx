@@ -1,9 +1,8 @@
 'use client';
 
-import { BookmarkCheck, BookmarkPlus } from 'lucide-react';
-
 import { cn } from '@/lib/cn';
 
+import { AnimatedBookmarkCheckIcon } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 /**
@@ -37,11 +36,7 @@ export default function ShelfChipButton({
         className
       )}
     >
-      {active ? (
-        <BookmarkCheck className='h-4 w-4' aria-hidden='true' />
-      ) : (
-        <BookmarkPlus className='h-4 w-4' aria-hidden='true' />
-      )}
+      <AnimatedBookmarkCheckIcon active={active} size={16} className='h-4 w-4' />
     </ApexButton>
   );
 }

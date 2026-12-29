@@ -1,9 +1,14 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { ApexButton } from '@/components/ui/ApexButton';
 import { M3U8DownloadTask, M3U8SegmentLogStatus } from '@/lib/m3u8-downloader';
+import { F1_TRANSITIONS } from '@/lib/motion';
+
+import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 import { useDownload } from '@/contexts/DownloadContext';
 
@@ -12,9 +17,30 @@ export function DownloadPanel() {
   const [logTaskId, setLogTaskId] = useState<string | null>(null);
   const [logFilter, setLogFilter] = useState<'all' | M3U8SegmentLogStatus>('all');
 
+  const effectiveLogTaskId = showDownloadPanel ? logTaskId : null;
+
+  const handleClosePanel = useCallback(() => {
+    setLogTaskId(null);
+    setShowDownloadPanel(false);
+  }, [setShowDownloadPanel]);
+
+  useEffect(() => {
+    if (!showDownloadPanel) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (effectiveLogTaskId) {
+        setLogTaskId(null);
+      } else {
+        handleClosePanel();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [effectiveLogTaskId, handleClosePanel, showDownloadPanel]);
+
   const logTask = useMemo(
-    () => tasks.find((task) => task.id === logTaskId) || null,
-    [logTaskId, tasks]
+    () => tasks.find((task) => task.id === effectiveLogTaskId) || null,
+    [effectiveLogTaskId, tasks]
   );
 
   const filteredLogs = useMemo(() => {
@@ -24,10 +50,6 @@ export function DownloadPanel() {
       : logTask.segmentLogs.filter((log) => log.status === logFilter);
     return [...logs].reverse();
   }, [logFilter, logTask]);
-
-  if (!showDownloadPanel) {
-    return null;
-  }
 
   const getStatusText = (status: M3U8DownloadTask['status']) => {
     switch (status) {
@@ -124,8 +146,31 @@ export function DownloadPanel() {
   } : null;
 
   return (
-    <div className='ptv-scrim-in fixed inset-0 z-[9999] flex items-center justify-center ptv-modal-scrim p-3 sm:p-6'>
-      <div className='ptv-dialog ptv-modal-in flex max-h-[calc(100dvh-2rem)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border'>
+    <AnimatePresence>
+      {showDownloadPanel && (
+        <div
+          key='download-panel-overlay'
+          className='fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6'
+        >
+          <m.div
+            key='download-panel-scrim'
+            className='absolute inset-0 ptv-modal-scrim'
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+            exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+            onClick={handleClosePanel}
+            aria-hidden='true'
+          />
+          <m.div
+            key='download-panel-dialog'
+            role='dialog'
+            aria-modal='true'
+            aria-label='下载任务列表'
+            className='ptv-dialog relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border'
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+            exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+          >
         {/* 标题栏 */}
         <div className='flex items-center justify-between border-b border-gray-200 bg-white/90 p-4 dark:border-slate-800 dark:bg-slate-950/90'>
           <div>
@@ -133,7 +178,7 @@ export function DownloadPanel() {
             <p className='mt-1 text-xs text-gray-500 dark:text-slate-400'>支持查看每个分片的下载、重试、超时和失败日志</p>
           </div>
           <button
-            onClick={() => setShowDownloadPanel(false)}
+            onClick={handleClosePanel}
             className='cursor-pointer rounded-lg p-2 text-gray-500 transition-colors duration-200 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
             aria-label='关闭下载任务列表'
           >
@@ -158,13 +203,31 @@ export function DownloadPanel() {
               <p className='text-lg'>暂无下载任务</p>
             </div>
           ) : (
-            tasks.map((task) => {
-              const progress = getProgress(task.id);
-              return (
-                <div
-                  key={task.id}
-                  className='rounded-xl border border-gray-200 bg-gray-50 p-4 transition-colors duration-200 dark:border-slate-700 dark:bg-slate-900/70'
-                >
+            <AnimatePresence initial={false}>
+              {tasks.map((task) => {
+                const progress = getProgress(task.id);
+                return (
+                  <m.div
+                    key={task.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      transition: F1_TRANSITIONS.base,
+                    }}
+                    exit={{
+                      opacity: 0,
+                      height: 0,
+                      marginTop: 0,
+                      paddingTop: 0,
+                      paddingBottom: 0,
+                      borderTopWidth: 0,
+                      borderBottomWidth: 0,
+                      overflow: 'hidden',
+                      transition: F1_TRANSITIONS.modalExit,
+                    }}
+                    className='rounded-xl border border-gray-200 bg-gray-50 p-4 transition-colors duration-200 dark:border-slate-700 dark:bg-slate-900/70'
+                  >
                   {/* 任务信息 */}
                   <div className='mb-3 flex items-start justify-between gap-4'>
                     <div className='min-w-0 flex-1'>
@@ -190,9 +253,26 @@ export function DownloadPanel() {
                   <div className='mb-3'>
                     <div className='mb-1 flex items-center justify-between text-xs text-gray-600 dark:text-slate-300'>
                       <span>
-                        {task.finishNum} / {task.rangeDownload.targetSegment} 片段
+                        <NumberFlowGroup>
+                          <AnimatedNumber value={Number.isFinite(task.finishNum) ? task.finishNum : 0} />{' '}
+                          /{' '}
+                          <AnimatedNumber
+                            value={
+                              Number.isFinite(task.rangeDownload.targetSegment)
+                                ? task.rangeDownload.targetSegment
+                                : 0
+                            }
+                          />{' '}
+                          片段
+                        </NumberFlowGroup>
                       </span>
-                      <span>{progress.toFixed(1)}%</span>
+                      <span>
+                        <AnimatedNumber
+                          value={Number.isFinite(progress) ? progress : 0}
+                          format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                          suffix='%'
+                        />
+                      </span>
                     </div>
                     <div className='h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-slate-800'>
                       <div
@@ -214,7 +294,7 @@ export function DownloadPanel() {
                   {task.errorNum > 0 && (
                     <div className='mb-3 flex items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-400/30 dark:bg-rose-400/10'>
                       <div className='text-xs text-rose-600 dark:text-rose-300' role='alert'>
-                        {task.errorNum} 个片段下载失败
+                        <AnimatedNumber value={task.errorNum} /> 个片段下载失败
                       </div>
                       <ApexButton
                         tone='surface'
@@ -248,7 +328,7 @@ export function DownloadPanel() {
                         <span>查看日志</span>
                         {task.segmentLogs.length > 0 && (
                           <span className='rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-700 dark:bg-slate-700 dark:text-slate-200'>
-                            {task.segmentLogs.length}
+                            <AnimatedNumber value={task.segmentLogs.length} />
                           </span>
                         )}
                       </span>
@@ -306,9 +386,10 @@ export function DownloadPanel() {
                       删除
                     </ApexButton>
                   </div>
-                </div>
+                </m.div>
               );
-            })
+            })}
+            </AnimatePresence>
           )}
         </div>
 
@@ -316,18 +397,56 @@ export function DownloadPanel() {
         {tasks.length > 0 && (
           <div className='border-t border-gray-200 bg-gray-50 p-4 dark:border-slate-800 dark:bg-slate-900/80'>
             <div className='grid grid-cols-2 gap-2 text-sm text-gray-600 dark:text-slate-300 sm:grid-cols-4'>
-              <span>总任务数: {tasks.length}</span>
-              <span>下载中: {tasks.filter(t => t.status === 'downloading').length}</span>
-              <span>已完成: {tasks.filter(t => t.status === 'done').length}</span>
-              <span>已暂停: {tasks.filter(t => t.status === 'pause').length}</span>
+              <span>
+                总任务数: <AnimatedNumber value={tasks.length} />
+              </span>
+              <span>
+                下载中: <AnimatedNumber value={tasks.filter(t => t.status === 'downloading').length} />
+              </span>
+              <span>
+                已完成: <AnimatedNumber value={tasks.filter(t => t.status === 'done').length} />
+              </span>
+              <span>
+                已暂停: <AnimatedNumber value={tasks.filter(t => t.status === 'pause').length} />
+              </span>
             </div>
           </div>
         )}
-      </div>
+          </m.div>
 
-      {logTask && (
-        <div className='ptv-scrim-in fixed inset-0 z-[10000] flex items-center justify-center ptv-modal-scrim p-3 sm:p-6'>
-          <div className='ptv-dialog ptv-modal-in flex max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border'>
+          <AnimatePresence>
+            {logTask && (
+              <div
+                key='download-log-overlay'
+                className='fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-6'
+              >
+                <m.div
+                  key='download-log-scrim'
+                  className='absolute inset-0 ptv-modal-scrim'
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                  exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                  onClick={() => setLogTaskId(null)}
+                  aria-hidden='true'
+                />
+                <m.div
+                  key='download-log-dialog'
+                  role='dialog'
+                  aria-modal='true'
+                  aria-label='分片下载日志'
+                  className='ptv-dialog relative z-10 flex max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border'
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: F1_TRANSITIONS.modalEnter,
+                  }}
+                  exit={{
+                    opacity: 0,
+                    y: 8,
+                    transition: F1_TRANSITIONS.modalExit,
+                  }}
+                >
             <div className='border-b border-gray-200 bg-white/95 p-4 dark:border-slate-800 dark:bg-slate-950/95'>
               <div className='flex items-start justify-between gap-4'>
                 <div className='min-w-0'>
@@ -349,19 +468,27 @@ export function DownloadPanel() {
                 <div className='mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4'>
                   <div className='rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900'>
                     <div className='text-xs text-slate-500 dark:text-slate-400'>日志数</div>
-                    <div className='mt-1 text-lg font-semibold text-slate-900 dark:text-slate-50'>{logStats.total}</div>
+                    <div className='mt-1 text-lg font-semibold text-slate-900 dark:text-slate-50'>
+                      <AnimatedNumber value={logStats.total} />
+                    </div>
                   </div>
                   <div className="rounded-xl border border-apex-line bg-apex-selected p-3 dark:border-apex-accent/30 dark:bg-apex-selected/10">
                     <div className="text-xs text-apex-accent-on-soft dark:text-apex-accent-on-soft">成功分片</div>
-                    <div className="mt-1 text-lg font-semibold text-apex-accent-on-soft dark:text-apex-accent-on-soft">{logStats.success}</div>
+                    <div className="mt-1 text-lg font-semibold text-apex-accent-on-soft dark:text-apex-accent-on-soft">
+                      <AnimatedNumber value={logStats.success} />
+                    </div>
                   </div>
                   <div className='rounded-xl border border-sky-200 bg-sky-50 p-3 dark:border-sky-400/30 dark:bg-sky-400/10'>
                     <div className='text-xs text-sky-700 dark:text-sky-300'>下载中</div>
-                    <div className='mt-1 text-lg font-semibold text-sky-700 dark:text-sky-200'>{logStats.downloading}</div>
+                    <div className='mt-1 text-lg font-semibold text-sky-700 dark:text-sky-200'>
+                      <AnimatedNumber value={logStats.downloading} />
+                    </div>
                   </div>
                   <div className='rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-400/30 dark:bg-rose-400/10'>
                     <div className='text-xs text-rose-700 dark:text-rose-300'>失败分片</div>
-                    <div className='mt-1 text-lg font-semibold text-rose-700 dark:text-rose-200'>{logStats.error}</div>
+                    <div className='mt-1 text-lg font-semibold text-rose-700 dark:text-rose-200'>
+                      <AnimatedNumber value={logStats.error} />
+                    </div>
                   </div>
                 </div>
               )}
@@ -418,9 +545,12 @@ export function DownloadPanel() {
                 </div>
               )}
             </div>
-          </div>
+                </m.div>
+              </div>
+            )}
+          </AnimatePresence>
         </div>
       )}
-    </div>
+    </AnimatePresence>
   );
 }

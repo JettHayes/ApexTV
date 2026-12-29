@@ -1,7 +1,10 @@
 'use client';
 
 import { Film, Sparkles, Tv } from 'lucide-react';
+import * as m from 'motion/react-m';
 import Link from 'next/link';
+
+import { F1_DUR, F1_EASE } from '@/lib/motion';
 
 import { useSite } from './SiteProvider';
 
@@ -52,8 +55,19 @@ export function AuthBrandLockup({
 export default function AuthBrandPanel() {
   return (
     <aside className='f1-auth-brand' aria-label='Apex TV'>
-      <AuthBrandLockup />
-      <div className='f1-auth-message'>
+      <m.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: F1_DUR.enter, delay: 0, ease: F1_EASE.enter }}
+      >
+        <AuthBrandLockup />
+      </m.div>
+      <m.div
+        className='f1-auth-message'
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: F1_DUR.enter, delay: 0.08, ease: F1_EASE.enter }}
+      >
         <span className='f1-auth-marker' aria-hidden='true' />
         <h2>
           每一次打开，
@@ -65,20 +79,32 @@ export default function AuthBrandPanel() {
           <br />
           在这里，继续属于你的精彩。
         </p>
-      </div>
+      </m.div>
       <ul className='f1-auth-highlights' aria-label='核心体验'>
-        <li>
+        <m.li
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: F1_DUR.enter, delay: 0.16, ease: F1_EASE.enter }}
+        >
           <Film size={15} aria-hidden='true' />
           <span>多源聚合检索</span>
-        </li>
-        <li>
+        </m.li>
+        <m.li
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: F1_DUR.enter, delay: 0.21, ease: F1_EASE.enter }}
+        >
           <Tv size={15} aria-hidden='true' />
           <span>多端进度同步</span>
-        </li>
-        <li>
+        </m.li>
+        <m.li
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: F1_DUR.enter, delay: 0.26, ease: F1_EASE.enter }}
+        >
           <Sparkles size={15} aria-hidden='true' />
           <span>AI 观影领航</span>
-        </li>
+        </m.li>
       </ul>
     </aside>
   );

@@ -1,11 +1,13 @@
 'use client';
 
-import { ArrowUp } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import { smoothScrollBehavior } from '@/lib/motion';
+import { F1_DUR, F1_EASE, smoothScrollBehavior } from '@/lib/motion';
 
+import { AnimatedArrowUpIcon } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 const EXCLUDED_EXACT_PATHS = new Set([
@@ -34,6 +36,7 @@ function getScrollTop(): number {
 export default function BackToTopButton() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
+  const [hovered, setHovered] = useState(false);
 
   const isExcluded =
     !pathname ||
@@ -63,6 +66,7 @@ export default function BackToTopButton() {
   if (isExcluded) return null;
 
   const handleScrollToTop = () => {
+    setHovered(false);
     const behavior = smoothScrollBehavior();
     try {
       window.scrollTo({ top: 0, behavior });
@@ -76,34 +80,34 @@ export default function BackToTopButton() {
   };
 
   return (
-    <div
-      className={`f1-back-to-top fixed right-3.5 bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+28px)] md:right-6 md:bottom-6 z-[75] transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] ${
-        visible
-          ? 'opacity-100 translate-y-0 pointer-events-auto'
-          : 'opacity-0 translate-y-2.5 pointer-events-none'
-      }`}
-    >
-      <ApexButton
-        type='button'
-        tone='surface'
-        iconOnly
-        size='md'
-        pull={false}
-        touchExpand
-        onClick={handleScrollToTop}
-        tabIndex={visible ? 0 : -1}
-        aria-hidden={!visible}
-        aria-label='返回顶部'
-        title='返回顶部'
-        className='group'
-        icon={
-          <ArrowUp
-            size={18}
-            aria-hidden='true'
-            className='transition-transform duration-150 group-hover:-translate-y-0.5'
+    <AnimatePresence onExitComplete={() => setHovered(false)}>
+      {visible && (
+        <m.div
+          key='back-to-top'
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 10 }}
+          transition={{ duration: F1_DUR.enter, ease: F1_EASE.enter }}
+          className='f1-back-to-top fixed right-3.5 bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+28px)] md:right-6 md:bottom-6 z-[75]'
+        >
+          <ApexButton
+            type='button'
+            tone='surface'
+            iconOnly
+            size='md'
+            pull={false}
+            touchExpand
+            onClick={handleScrollToTop}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            onFocus={() => setHovered(true)}
+            onBlur={() => setHovered(false)}
+            aria-label='返回顶部'
+            title='返回顶部'
+            icon={<AnimatedArrowUpIcon nudged={hovered} size={18} />}
           />
-        }
-      />
-    </div>
+        </m.div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -1,21 +1,28 @@
 'use client';
 
-import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-
-import { Bot, Check, ChevronDown, Cloud, Copy, History, Loader2, Maximize2, MessageSquare, Minimize2, Plus, RefreshCw, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { Bot, ChevronDown, Cloud, History, Loader2, Maximize2, MessageSquare, Minimize2, Plus, RefreshCw, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
+import * as m from 'motion/react-m';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 
-import { ApexButton } from '@/components/ui/ApexButton';
 import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { VideoContext } from '@/lib/ai-orchestrator';
+import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
-import { smoothScrollBehavior } from '@/lib/motion';
+import { F1_DUR, F1_EASE, smoothScrollBehavior } from '@/lib/motion';
+
+import {
+  AnimatedCheckIcon,
+  AnimatedCopyCheckIcon,
+  AnimatedSparklesIcon,
+} from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -343,6 +350,7 @@ export default function AIChatPanel({
   embedded = false,
 }: AIChatPanelProps) {
   const pathname = usePathname();
+  const prefersReducedMotion = useReducedMotion();
 
   // 使用 useMemo 稳定 storage key，只在实际内容变化时才改变
   const storageKey = useMemo(() => {
@@ -456,17 +464,11 @@ export default function AIChatPanel({
               className='flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300'
             >
               {live && status === 'running' ? (
-                <Loader2 size={14} className="animate-spin text-apex-accent-on-soft" />
+                <Loader2 size={14} className='animate-spin text-apex-accent-on-soft' />
+              ) : status === 'failed' ? (
+                <span className='text-red-500'>✕</span>
               ) : (
-                <span
-                  className={
-                    status === 'failed'
-                      ? 'text-red-500'
-                      : 'text-green-500'
-                  }
-                >
-                  {status === 'failed' ? '✕' : '✓'}
-                </span>
+                <AnimatedCheckIcon size={14} className='shrink-0 text-green-500' />
               )}
               <span className='flex-1 whitespace-nowrap'>{label}</span>
               {keyText && (
@@ -1653,10 +1655,38 @@ export default function AIChatPanel({
                             </ApexButton>
                           )}
                           {isStreaming && index === messages.length - 1 && !message.content && toolChain.length === 0 && (
-                            <div className='f1-ai-thinking ptv-fade-in' role='status'>
-                              <Loader2 size={15} className='animate-spin' />
-                              <span>观影领航员正在整理回复…</span>
-                            </div>
+                            <m.div
+                              className='f1-ai-thinking relative overflow-hidden'
+                              role='status'
+                              initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: F1_DUR.enter, ease: F1_EASE.enter }}
+                            >
+                              {!prefersReducedMotion && (
+                                <m.span
+                                  aria-hidden='true'
+                                  className='pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-apex-accent/15 to-transparent'
+                                  animate={{ x: ['0%', '300%'] }}
+                                  transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
+                                />
+                              )}
+                              <AnimatedSparklesIcon
+                                active={!prefersReducedMotion}
+                                size={14}
+                                className='relative shrink-0 text-apex-accent'
+                              />
+                              <m.span
+                                className='relative'
+                                animate={prefersReducedMotion ? undefined : { opacity: [0.68, 1, 0.68] }}
+                                transition={
+                                  prefersReducedMotion
+                                    ? undefined
+                                    : { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }
+                                }
+                              >
+                                观影领航员正在整理回复…
+                              </m.span>
+                            </m.div>
                           )}
                           {message.content &&
                             !(isStreaming && index === messages.length - 1) &&
@@ -1667,7 +1697,7 @@ export default function AIChatPanel({
                                 size='sm'
                                 pull={false}
                                 className='!h-7 !px-2.5 !text-xs'
-                                icon={copiedContent === message.content ? <Check size={13} aria-hidden='true' /> : <Copy size={13} aria-hidden='true' />}
+                                icon={<AnimatedCopyCheckIcon copied={copiedContent === message.content} size={13} />}
                                 iconPosition='start'
                                 onClick={async () => {
                                   setCopyError('');
@@ -1720,13 +1750,20 @@ export default function AIChatPanel({
                           换一换
                         </ApexButton>
                       </div>
-                      <div key={suggestionOffset} className='f1-ai-suggestions-grid ptv-fade-in'>
-                        {visibleSuggestions.map((suggestion) => (
-                          <button
+                      <div key={suggestionOffset} className='f1-ai-suggestions-grid'>
+                        {visibleSuggestions.map((suggestion, chipIndex) => (
+                          <m.button
                             type='button'
                             tabIndex={shouldShowSuggestions ? 0 : -1}
                             disabled={isStreaming}
                             key={suggestion.question}
+                            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: F1_DUR.base,
+                              delay: prefersReducedMotion ? 0 : Math.min(chipIndex, 3) * 0.03,
+                              ease: F1_EASE.enter,
+                            }}
                             onClick={() => {
                               setInput(suggestion.question);
                               setShowSuggestionsInChat(false);
@@ -1734,7 +1771,7 @@ export default function AIChatPanel({
                             }}
                           >
                             {suggestion.label}
-                          </button>
+                          </m.button>
                         ))}
                       </div>
                     </div>

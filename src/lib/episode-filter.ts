@@ -4,7 +4,10 @@ export function normalizeEpisodeFilterConfig(
   config?: EpisodeFilterConfig | null
 ): EpisodeFilterConfig {
   return {
-    rules: config?.rules ?? [],
+    rules: (config?.rules ?? []).map((rule, index) => ({
+      ...rule,
+      id: rule.id || `legacy-${rule.type}-${rule.keyword}-${index}`,
+    })),
     reverseMode: config?.reverseMode ?? false,
   };
 }

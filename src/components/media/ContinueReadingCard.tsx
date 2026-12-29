@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/cn';
 
 import { GlassLayer } from '@/components/liquid-glass/glass-layer';
+import { AnimatedNumber } from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
 
 import {
@@ -15,14 +16,6 @@ import {
   LIBRARY_PANEL,
   LIBRARY_SERIF,
 } from './library';
-
-/**
- * 进度可能来自 CFI 比例或章节下标，原样打印是一长串小数；
- * 小数位保留两位，整数则不加小数点尾巴。
- */
-function formatProgressLabel(progress: number) {
-  return Number.isInteger(progress) ? String(progress) : progress.toFixed(2);
-}
 
 /**
  * 书签台上摊开的那一本：书库首页顶部的大卡，一眼看到在读的书与进度。
@@ -112,7 +105,7 @@ export default function ContinueReadingCard({
         </div>
 
         <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-          {typeof progress === 'number' && (
+          {typeof progress === 'number' && Number.isFinite(progress) && (
             <div className='flex min-w-[8rem] flex-1 items-center gap-3'>
               <div
                 className='h-1 flex-1 overflow-hidden rounded-full bg-library-edge dark:bg-library-night-edge'
@@ -129,7 +122,15 @@ export default function ContinueReadingCard({
               <span
                 className={cn('shrink-0 text-xs tabular-nums', LIBRARY_MUTED)}
               >
-                {formatProgressLabel(progress)}%
+                <AnimatedNumber
+                  value={progress}
+                  format={
+                    Number.isInteger(progress)
+                      ? { maximumFractionDigits: 0 }
+                      : { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                  }
+                  suffix='%'
+                />
               </span>
             </div>
           )}

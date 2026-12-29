@@ -1,8 +1,5 @@
 'use client';
 
-import { AppRequestError, formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
-
-
 import {
   Calendar,
   Clock,
@@ -16,21 +13,33 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import Image from 'next/image';
-import React, { useEffect, useState } from 'react';
+import { AnimatePresence, type PanInfo, useDragControls } from 'motion/react';
+import * as m from 'motion/react-m';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import {
+  AppRequestError,
+  formatAppError,
+  readJsonResponse,
+  reportAppError,
+} from '@/lib/app-error';
 import { getBangumiSubject, useBangumiSubjectUrl } from '@/lib/bangumi.client';
 import { DoubanDetailCandidate, matchDoubanDetailId } from '@/lib/detail-source';
-import { motionDuration, smoothScrollBehavior } from '@/lib/motion';
+import { F1_SPRING, F1_TRANSITIONS, smoothScrollBehavior } from '@/lib/motion';
 import { appendSpecialSourceParam } from '@/lib/special-source.client';
 import { getTMDBImageUrl } from '@/lib/tmdb.client';
 import { processImageUrl } from '@/lib/utils';
 
 import ImageViewer from '@/components/ImageViewer';
+import { AnimatedNumber } from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
 import { useSite } from '@/components/SiteProvider';
 import { ApexButton } from '@/components/ui/ApexButton';
+
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 interface DetailPanelProps {
   isOpen: boolean;
@@ -180,9 +189,15 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   const detailRequestRef = React.useRef<AbortController | null>(null);
   const [resolvedDoubanId, setResolvedDoubanId] = useState<number | undefined>(doubanId);
   const [reloadOriginal, setReloadOriginal] = useState(0);
-  const [isVisible, setIsVisible] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
+  const panelDragControls = useDragControls();
+  const galleryDragControls = useDragControls();
+  const stillsDragControls = useDragControls();
+  const tmdbDragControls = useDragControls();
   const [detailData, setDetailData] = useState<DetailData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -349,11 +364,6 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     setShowGallery(true);
   };
 
-  // 确保组件在客户端挂载后才渲染 Portal
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   useEffect(() => {
     if (!showGallery) {
       setGalleryImages([]);
@@ -391,42 +401,6 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     };
   }, [showGallery]);
 
-  // 控制动画状态
-  useEffect(() => {
-    let frame1 = 0;
-    let frame2 = 0;
-    let timer: number | null = null;
-
-    if (isOpen) {
-      setIsVisible(true);
-      if (motionDuration(220) <= 0) {
-        setIsAnimating(true);
-      } else {
-        frame1 = requestAnimationFrame(() => {
-          frame2 = requestAnimationFrame(() => {
-            setIsAnimating(true);
-          });
-        });
-      }
-    } else {
-      setIsAnimating(false);
-      const exitMs = motionDuration(160);
-      if (exitMs <= 0) {
-        setIsVisible(false);
-      } else {
-        timer = window.setTimeout(() => {
-          setIsVisible(false);
-        }, exitMs);
-      }
-    }
-
-    return () => {
-      if (frame1) cancelAnimationFrame(frame1);
-      if (frame2) cancelAnimationFrame(frame2);
-      if (timer !== null) window.clearTimeout(timer);
-    };
-  }, [isOpen]);
-
   useEffect(() => {
     if (!isOpen) {
       setShowGallery(false);
@@ -438,7 +412,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
 
   // 阻止背景滚动（仅在非抽屉模式下）
   useEffect(() => {
-    if (isVisible && !useDrawer) {
+    if (isOpen && mounted && !useDrawer) {
       // 保存当前滚动位置
       const scrollY = window.scrollY;
       const scrollX = window.scrollX;
@@ -484,21 +458,38 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
         });
       };
     }
-  }, [isVisible, useDrawer]);
+  }, [isOpen, mounted, useDrawer]);
 
-  // ESC键关闭
+  // ESC键关闭（优先关闭最顶层子弹窗）
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key !== 'Escape') return;
+      if (showImageViewer) {
+        setShowImageViewer(false);
+      } else if (showTmdbCorrection) {
+        setShowTmdbCorrection(false);
+      } else if (showEpisodeStills) {
+        setShowEpisodeStills(false);
+      } else if (showGallery) {
+        setShowGallery(false);
+      } else {
         onClose();
       }
     };
 
-    if (isVisible) {
+    if (isOpen && mounted) {
       document.addEventListener('keydown', handleEsc);
       return () => document.removeEventListener('keydown', handleEsc);
     }
-  }, [isVisible, onClose]);
+  }, [
+    isOpen,
+    mounted,
+    onClose,
+    showEpisodeStills,
+    showGallery,
+    showImageViewer,
+    showTmdbCorrection,
+  ]);
 
   // 从标题中解析搜索关键词与季度号
   const parseTmdbSearchInfo = () => {
@@ -1456,14 +1447,33 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   );
 
   const galleryHeader = (
-    <div className='flex items-center justify-between p-4 border-b border-apex-line'>
+    <div
+      className={`flex items-center justify-between p-4 border-b border-apex-line ${
+        useDrawer ? 'select-none cursor-grab active:cursor-grabbing' : ''
+      }`}
+      style={useDrawer ? { touchAction: 'none' } : undefined}
+      onPointerDown={
+        useDrawer
+          ? (e) => {
+              if (
+                (e.target as HTMLElement).closest(
+                  'button, a, input, select, textarea, [role="button"]'
+                )
+              ) {
+                return;
+              }
+              galleryDragControls.start(e);
+            }
+          : undefined
+      }
+    >
       <div>
         <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
           照片墙
         </h3>
         {!galleryLoading && (
           <p className='text-sm text-gray-500 dark:text-gray-400'>
-            共 {galleryTotal} 张
+            共 <AnimatedNumber value={galleryTotal} /> 张
           </p>
         )}
       </div>
@@ -1479,39 +1489,102 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     </div>
   );
 
-  const galleryModal = showGallery ? (
-    useDrawer ? (
-      <div className='fixed inset-0 z-[10000] flex items-center justify-end pointer-events-none'>
-        <div
-          className={`ptv-drawer-in ptv-dialog ptv-dialog-edge f1-detail-drawer relative ${drawerWidth} h-full overflow-hidden flex flex-col pointer-events-auto`}
-        >
-          {galleryHeader}
-          {galleryBody}
-        </div>
-      </div>
-    ) : (
-      <div className='fixed inset-0 z-[10000] flex items-center justify-center p-4'>
-        <div
-          className='ptv-modal-scrim ptv-scrim-in absolute inset-0'
-          onClick={() => setShowGallery(false)}
-        />
-        <div className='ptv-modal-in ptv-dialog f1-detail-dialog relative w-full max-w-6xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
-          {galleryHeader}
-          {galleryBody}
-        </div>
-      </div>
-    )
-  ) : null;
+  const createSwipeRightHandler =
+    (closeFn: () => void) =>
+    (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+      if (info.offset.x > 90 || info.velocity.x > 450) {
+        closeFn();
+      }
+    };
+
+  const galleryModal = (
+    <AnimatePresence>
+      {showGallery &&
+        (useDrawer ? (
+          <div
+            key='detail-gallery-drawer-container'
+            className='fixed inset-0 z-[10000] flex items-center justify-end pointer-events-none'
+          >
+            <m.div
+              key='detail-gallery-drawer'
+              role='dialog'
+              aria-modal='true'
+              aria-label='照片墙'
+              className={`ptv-dialog ptv-dialog-edge f1-detail-drawer relative ${drawerWidth} h-full overflow-hidden flex flex-col pointer-events-auto`}
+              initial={{ x: '100%' }}
+              animate={{ x: 0, transition: F1_SPRING.drawer }}
+              exit={{ x: '100%', transition: F1_TRANSITIONS.modalExit }}
+              drag='x'
+              dragControls={galleryDragControls}
+              dragListener={false}
+              dragDirectionLock
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={{ left: 0.04, right: 0.4 }}
+              onDragEnd={createSwipeRightHandler(() => setShowGallery(false))}
+            >
+              {galleryHeader}
+              {galleryBody}
+            </m.div>
+          </div>
+        ) : (
+          <div
+            key='detail-gallery-dialog-container'
+            className='fixed inset-0 z-[10000] flex items-center justify-center p-4'
+          >
+            <m.div
+              key='detail-gallery-scrim'
+              className='ptv-modal-scrim absolute inset-0'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+              exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+              onClick={() => setShowGallery(false)}
+            />
+            <m.div
+              key='detail-gallery-dialog'
+              role='dialog'
+              aria-modal='true'
+              aria-label='照片墙'
+              className='ptv-dialog f1-detail-dialog relative w-full max-w-6xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+              exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+            >
+              {galleryHeader}
+              {galleryBody}
+            </m.div>
+          </div>
+        ))}
+    </AnimatePresence>
+  );
 
   const episodeStillsHeader = (
-    <div className='flex items-center justify-between p-4 border-b border-apex-line'>
+    <div
+      className={`flex items-center justify-between p-4 border-b border-apex-line ${
+        useDrawer ? 'select-none cursor-grab active:cursor-grabbing' : ''
+      }`}
+      style={useDrawer ? { touchAction: 'none' } : undefined}
+      onPointerDown={
+        useDrawer
+          ? (e) => {
+              if (
+                (e.target as HTMLElement).closest(
+                  'button, a, input, select, textarea, [role="button"]'
+                )
+              ) {
+                return;
+              }
+              stillsDragControls.start(e);
+            }
+          : undefined
+      }
+    >
       <div>
         <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
           {episodeStillsTitle || '剧照'}
         </h3>
         {!episodeStillsLoading && !episodeStillsError && (
           <p className='text-sm text-gray-500 dark:text-gray-400'>
-            共 {episodeStills.length} 张
+            共 <AnimatedNumber value={episodeStills.length} /> 张
           </p>
         )}
       </div>
@@ -1572,32 +1645,89 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     </div>
   );
 
-  const episodeStillsModal = showEpisodeStills ? (
-    useDrawer ? (
-      <div className='fixed inset-0 z-[10000] flex items-center justify-end pointer-events-none'>
-        <div
-          className={`ptv-drawer-in ptv-dialog ptv-dialog-edge f1-detail-drawer relative ${drawerWidth} h-full overflow-hidden flex flex-col pointer-events-auto`}
-        >
-          {episodeStillsHeader}
-          {episodeStillsBody}
-        </div>
-      </div>
-    ) : (
-      <div className='fixed inset-0 z-[10000] flex items-center justify-center p-4'>
-        <div
-          className='ptv-modal-scrim ptv-scrim-in absolute inset-0'
-          onClick={() => setShowEpisodeStills(false)}
-        />
-        <div className='ptv-modal-in ptv-dialog f1-detail-dialog relative w-full max-w-4xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
-          {episodeStillsHeader}
-          {episodeStillsBody}
-        </div>
-      </div>
-    )
-  ) : null;
+  const episodeStillsModal = (
+    <AnimatePresence>
+      {showEpisodeStills &&
+        (useDrawer ? (
+          <div
+            key='detail-stills-drawer-container'
+            className='fixed inset-0 z-[10000] flex items-center justify-end pointer-events-none'
+          >
+            <m.div
+              key='detail-stills-drawer'
+              role='dialog'
+              aria-modal='true'
+              aria-label={episodeStillsTitle || '剧照'}
+              className={`ptv-dialog ptv-dialog-edge f1-detail-drawer relative ${drawerWidth} h-full overflow-hidden flex flex-col pointer-events-auto`}
+              initial={{ x: '100%' }}
+              animate={{ x: 0, transition: F1_SPRING.drawer }}
+              exit={{ x: '100%', transition: F1_TRANSITIONS.modalExit }}
+              drag='x'
+              dragControls={stillsDragControls}
+              dragListener={false}
+              dragDirectionLock
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={{ left: 0.04, right: 0.4 }}
+              onDragEnd={createSwipeRightHandler(() =>
+                setShowEpisodeStills(false)
+              )}
+            >
+              {episodeStillsHeader}
+              {episodeStillsBody}
+            </m.div>
+          </div>
+        ) : (
+          <div
+            key='detail-stills-dialog-container'
+            className='fixed inset-0 z-[10000] flex items-center justify-center p-4'
+          >
+            <m.div
+              key='detail-stills-scrim'
+              className='ptv-modal-scrim absolute inset-0'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+              exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+              onClick={() => setShowEpisodeStills(false)}
+            />
+            <m.div
+              key='detail-stills-dialog'
+              role='dialog'
+              aria-modal='true'
+              aria-label={episodeStillsTitle || '剧照'}
+              className='ptv-dialog f1-detail-dialog relative w-full max-w-4xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+              exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+            >
+              {episodeStillsHeader}
+              {episodeStillsBody}
+            </m.div>
+          </div>
+        ))}
+    </AnimatePresence>
+  );
 
   const tmdbCorrectionHeader = (
-    <div className='flex items-center justify-between p-4 border-b border-apex-line'>
+    <div
+      className={`flex items-center justify-between p-4 border-b border-apex-line ${
+        useDrawer ? 'select-none cursor-grab active:cursor-grabbing' : ''
+      }`}
+      style={useDrawer ? { touchAction: 'none' } : undefined}
+      onPointerDown={
+        useDrawer
+          ? (e) => {
+              if (
+                (e.target as HTMLElement).closest(
+                  'button, a, input, select, textarea, [role="button"]'
+                )
+              ) {
+                return;
+              }
+              tmdbDragControls.start(e);
+            }
+          : undefined
+      }
+    >
       <div>
         <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
           纠正匹配
@@ -1680,44 +1810,112 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     </div>
   );
 
-  const tmdbCorrectionModal = showTmdbCorrection ? (
-    useDrawer ? (
-      <div className='fixed inset-0 z-[10000] flex items-center justify-end pointer-events-none'>
-        <div
-          className={`ptv-drawer-in ptv-dialog ptv-dialog-edge f1-detail-drawer relative ${drawerWidth} h-full overflow-hidden flex flex-col pointer-events-auto`}
-        >
-          {tmdbCorrectionHeader}
-          {tmdbCorrectionBody}
-        </div>
-      </div>
-    ) : (
-      <div className='fixed inset-0 z-[10000] flex items-center justify-center p-4'>
-        <div
-          className='ptv-modal-scrim ptv-scrim-in absolute inset-0'
-          onClick={() => setShowTmdbCorrection(false)}
-        />
-        <div className='ptv-modal-in ptv-dialog f1-detail-dialog relative w-full max-w-lg max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'>
-          {tmdbCorrectionHeader}
-          {tmdbCorrectionBody}
-        </div>
-      </div>
-    )
-  ) : null;
+  const tmdbCorrectionModal = (
+    <AnimatePresence>
+      {showTmdbCorrection &&
+        (useDrawer ? (
+          <div
+            key='detail-tmdb-drawer-container'
+            className='fixed inset-0 z-[10000] flex items-center justify-end pointer-events-none'
+          >
+            <m.div
+              key='detail-tmdb-drawer'
+              role='dialog'
+              aria-modal='true'
+              aria-label='纠正匹配'
+              className={`ptv-dialog ptv-dialog-edge f1-detail-drawer relative ${drawerWidth} h-full overflow-hidden flex flex-col pointer-events-auto`}
+              initial={{ x: '100%' }}
+              animate={{ x: 0, transition: F1_SPRING.drawer }}
+              exit={{ x: '100%', transition: F1_TRANSITIONS.modalExit }}
+              drag='x'
+              dragControls={tmdbDragControls}
+              dragListener={false}
+              dragDirectionLock
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={{ left: 0.04, right: 0.4 }}
+              onDragEnd={createSwipeRightHandler(() =>
+                setShowTmdbCorrection(false)
+              )}
+            >
+              {tmdbCorrectionHeader}
+              {tmdbCorrectionBody}
+            </m.div>
+          </div>
+        ) : (
+          <div
+            key='detail-tmdb-dialog-container'
+            className='fixed inset-0 z-[10000] flex items-center justify-center p-4'
+          >
+            <m.div
+              key='detail-tmdb-scrim'
+              className='ptv-modal-scrim absolute inset-0'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+              exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+              onClick={() => setShowTmdbCorrection(false)}
+            />
+            <m.div
+              key='detail-tmdb-dialog'
+              role='dialog'
+              aria-modal='true'
+              aria-label='纠正匹配'
+              className='ptv-dialog f1-detail-dialog relative w-full max-w-lg max-h-[90vh] rounded-2xl overflow-hidden flex flex-col'
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+              exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+            >
+              {tmdbCorrectionHeader}
+              {tmdbCorrectionBody}
+            </m.div>
+          </div>
+        ))}
+    </AnimatePresence>
+  );
 
-  if (!isVisible || !mounted) return null;
+  if (!mounted) return null;
 
-  const content = useDrawer ? (
-    <div className='fixed inset-0 z-[9999] flex items-center justify-end pointer-events-none'>
-      {/* 详情面板 - 抽屉模式 */}
-      <div
-        className={`ptv-dialog ptv-dialog-edge f1-detail-drawer f1-film-details relative ${drawerWidth} h-full overflow-hidden flex flex-col transition-transform motion-reduce:transition-none pointer-events-auto ${
-          isAnimating
-            ? 'translate-x-0 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
-            : 'translate-x-full duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)]'
-        }`}
-      >
+  const content = (
+    <>
+      <AnimatePresence>
+        {isOpen &&
+          (useDrawer ? (
+            <div
+              key='detail-panel-drawer-container'
+              className='fixed inset-0 z-[9999] flex items-center justify-end pointer-events-none'
+            >
+              {/* 详情面板 - 抽屉模式 */}
+              <m.div
+                key='detail-panel-drawer'
+                role='dialog'
+                aria-modal='true'
+                aria-label={`${detailData?.title || title} 详情`}
+                className={`ptv-dialog ptv-dialog-edge f1-detail-drawer f1-film-details relative ${drawerWidth} h-full overflow-hidden flex flex-col pointer-events-auto`}
+                initial={{ x: '100%' }}
+                animate={{ x: 0, transition: F1_SPRING.drawer }}
+                exit={{ x: '100%', transition: F1_TRANSITIONS.modalExit }}
+                drag='x'
+                dragControls={panelDragControls}
+                dragListener={false}
+                dragDirectionLock
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={{ left: 0.04, right: 0.4 }}
+                onDragEnd={createSwipeRightHandler(onClose)}
+              >
         {/* 头部 */}
-        <div className='f1-detail-heading flex items-center justify-between sticky top-0 z-10'>
+        <div
+          className='f1-detail-heading flex items-center justify-between sticky top-0 z-10 select-none cursor-grab active:cursor-grabbing'
+          style={{ touchAction: 'none' }}
+          onPointerDown={(e) => {
+            if (
+              (e.target as HTMLElement).closest(
+                'button, a, input, select, textarea, [role="button"]'
+              )
+            ) {
+              return;
+            }
+            panelDragControls.start(e);
+          }}
+        >
           <h2 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
             详情
           </h2>
@@ -1859,20 +2057,33 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     )}
 
                   {/* 评分 */}
-                  {detailData.rating ? (
+                  {detailData.rating &&
+                  Number.isFinite(Number(detailData.rating.value)) &&
+                  Number(detailData.rating.value) > 0 ? (
                     <div className='flex items-center gap-2 mb-3'>
                       <Star
                         size={20}
                         className='text-yellow-500 fill-yellow-500'
                       />
                       <span className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
-                        {detailData.rating.value.toFixed(1)}
+                        <AnimatedNumber
+                          value={Number(detailData.rating.value)}
+                          format={{
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                          }}
+                        />
                       </span>
-                      {detailData.rating.count > 0 && (
-                        <span className='text-sm text-gray-500 dark:text-gray-400'>
-                          ({detailData.rating.count} 评价)
-                        </span>
-                      )}
+                      {Number.isFinite(Number(detailData.rating.count)) &&
+                        Number(detailData.rating.count) > 0 && (
+                          <span className='text-sm text-gray-500 dark:text-gray-400'>
+                            (
+                            <AnimatedNumber
+                              value={Number(detailData.rating.count)}
+                            />{' '}
+                            评价)
+                          </span>
+                        )}
                     </div>
                   ) : currentSource === 'douban' ? (
                     <p className='mb-3 text-sm text-apex-muted'>豆瓣暂无评分</p>
@@ -1950,6 +2161,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                   {currentSource === 'tmdb' ? (
                     <div
                       ref={actorsScrollRef}
+                      onPointerDown={(e) => e.stopPropagation()}
                       onMouseDown={handleActorsMouseDown}
                       onMouseMove={handleActorsMouseMove}
                       onMouseUp={handleActorsMouseUp}
@@ -2155,6 +2367,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                           </h4>
                           <div
                             ref={episodesScrollRef}
+                            onPointerDown={(e) => e.stopPropagation()}
                             onMouseDown={handleMouseDown}
                             onMouseMove={handleMouseMove}
                             onMouseUp={handleMouseUp}
@@ -2298,40 +2511,33 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
             </div>
           )}
         </div>
-      </div>
-
-      {/* 图片查看器 */}
-      {galleryModal}
-      {episodeStillsModal}
-      {tmdbCorrectionModal}
-      {showImageViewer && (
-        <ImageViewer
-          isOpen={showImageViewer}
-          onClose={() => setShowImageViewer(false)}
-          imageUrl={selectedImage}
-          alt={detailData?.title || title}
-        />
-      )}
+      </m.div>
     </div>
   ) : (
-    <div className='fixed inset-0 z-[9999] flex items-center justify-center p-4'>
+    <div
+      key='detail-panel-dialog-container'
+      className='fixed inset-0 z-[9999] flex items-center justify-center p-4'
+    >
       {/* 背景遮罩 */}
-      <div
-        className={`ptv-modal-scrim absolute inset-0 transition-opacity motion-reduce:transition-none ${
-          isAnimating
-            ? 'opacity-100 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
-            : 'opacity-0 duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)] pointer-events-none'
-        }`}
+      <m.div
+        key='detail-panel-scrim'
+        className='ptv-modal-scrim absolute inset-0'
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+        exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
         onClick={onClose}
       />
 
       {/* 详情面板 - 居中模式 */}
-      <div
-        className={`ptv-dialog f1-detail-dialog f1-film-details relative w-full max-w-3xl max-h-[90dvh] overflow-hidden flex flex-col transition-[transform,opacity] motion-reduce:transition-none ${
-          isAnimating
-            ? 'scale-100 opacity-100 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
-            : 'scale-[0.96] opacity-0 duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)]'
-        }`}
+      <m.div
+        key='detail-panel-dialog'
+        role='dialog'
+        aria-modal='true'
+        aria-label={`${detailData?.title || title} 详情`}
+        className='ptv-dialog f1-detail-dialog f1-film-details relative w-full max-w-3xl max-h-[90dvh] overflow-hidden flex flex-col'
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+        exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
       >
         {/* 头部 */}
         <div className='f1-detail-heading flex items-center justify-between sticky top-0 z-10'>
@@ -2473,20 +2679,33 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     )}
 
                   {/* 评分 */}
-                  {detailData.rating ? (
+                  {detailData.rating &&
+                  Number.isFinite(Number(detailData.rating.value)) &&
+                  Number(detailData.rating.value) > 0 ? (
                     <div className='flex items-center gap-2 mb-3'>
                       <Star
                         size={20}
                         className='text-yellow-500 fill-yellow-500'
                       />
                       <span className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
-                        {detailData.rating.value.toFixed(1)}
+                        <AnimatedNumber
+                          value={Number(detailData.rating.value)}
+                          format={{
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                          }}
+                        />
                       </span>
-                      {detailData.rating.count > 0 && (
-                        <span className='text-sm text-gray-500 dark:text-gray-400'>
-                          ({detailData.rating.count} 评价)
-                        </span>
-                      )}
+                      {Number.isFinite(Number(detailData.rating.count)) &&
+                        Number(detailData.rating.count) > 0 && (
+                          <span className='text-sm text-gray-500 dark:text-gray-400'>
+                            (
+                            <AnimatedNumber
+                              value={Number(detailData.rating.count)}
+                            />{' '}
+                            评价)
+                          </span>
+                        )}
                     </div>
                   ) : currentSource === 'douban' ? (
                     <p className='mb-3 text-sm text-apex-muted'>豆瓣暂无评分</p>
@@ -2564,6 +2783,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                   {currentSource === 'tmdb' ? (
                     <div
                       ref={actorsScrollRef}
+                      onPointerDown={(e) => e.stopPropagation()}
                       onMouseDown={handleActorsMouseDown}
                       onMouseMove={handleActorsMouseMove}
                       onMouseUp={handleActorsMouseUp}
@@ -2769,6 +2989,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                           </h4>
                           <div
                             ref={episodesScrollRef}
+                            onPointerDown={(e) => e.stopPropagation()}
                             onMouseDown={handleMouseDown}
                             onMouseMove={handleMouseMove}
                             onMouseUp={handleMouseUp}
@@ -2909,9 +3130,12 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </m.div>
+    </div>
+          ))}
+      </AnimatePresence>
 
-      {/* 图片查看器 */}
+      {/* 图片查看器与附属浮层 */}
       {galleryModal}
       {episodeStillsModal}
       {tmdbCorrectionModal}
@@ -2923,7 +3147,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           alt={detailData?.title || title}
         />
       )}
-    </div>
+    </>
   );
 
   return createPortal(content, document.body);

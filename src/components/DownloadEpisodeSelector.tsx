@@ -4,9 +4,11 @@ import { ArrowDownUp, Check, Download, Film, Server, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { usePresence } from '@/hooks/usePresence';
+
+import { AnimatedNumber } from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
 import { ApexButton } from '@/components/ui/ApexButton';
-import { usePresence } from '@/hooks/usePresence';
 
 interface DownloadEpisodeSelectorProps {
   isOpen: boolean;
@@ -113,7 +115,7 @@ export default function DownloadEpisodeSelector({
         <div className='f1-download-body'>
           <section className='f1-download-film' aria-label='当前影片'>
             <div className='f1-download-cover'>{videoPoster ? <ProxyImage originalSrc={videoPoster} alt={videoTitle} className='h-full w-full object-cover' /> : <Film size={26} aria-hidden />}</div>
-            <div><h3>{videoTitle}</h3><p>共 {totalEpisodes} 集{sourceName ? ' · ' + sourceName : ''}</p></div>
+            <div><h3>{videoTitle}</h3><p>共 <AnimatedNumber value={Number.isFinite(totalEpisodes) ? totalEpisodes : 0} /> 集{sourceName ? ' · ' + sourceName : ''}</p></div>
           </section>
           <section className='f1-download-source' aria-label='下载片源'>
             <h3>当前下载片源</h3>
@@ -125,7 +127,7 @@ export default function DownloadEpisodeSelector({
               <button type='button' role='switch' aria-checked={offlineMode} aria-label='服务器离线下载' onClick={() => setOfflineMode((value) => !value)}><span /></button>
             </section>
           )}
-          <div className='f1-download-selection-heading'><h3>选择剧集 <span>已选 {selectedEpisodes.size} 集</span></h3>
+          <div className='f1-download-selection-heading'><h3>选择剧集 <span>已选 <AnimatedNumber value={selectedEpisodes.size} /> 集</span></h3>
             <div><button type='button' onClick={() => allSelected ? setSelectedEpisodes(new Set()) : setSelectedEpisodes(new Set(Array.from({ length: totalEpisodes }, (_, index) => index)))} aria-pressed={allSelected}><span className='f1-download-check' data-checked={allSelected}>{allSelected && <Check size={11} />}</span>全选</button>
               <button type='button' onClick={() => setSelectedEpisodes(new Set())}>清空</button>
               <button type='button' onClick={() => setSelectedEpisodes((previous) => new Set([...Array.from(previous), ...visibleEpisodes]))}>选择本页</button>
@@ -146,7 +148,7 @@ export default function DownloadEpisodeSelector({
           {!totalEpisodes && <p className='f1-download-empty'>当前影片没有可下载的剧集。</p>}
         </div>
         <footer className='f1-download-footer'>
-          <div><strong><Download size={15} aria-hidden />已选择 {selectedEpisodes.size} 集</strong><small>{offlineMode && enableOfflineDownload && hasOfflinePermission ? '保存到服务器离线下载' : '使用当前片源下载'}</small></div>
+          <div><strong><Download size={15} aria-hidden />已选择 <AnimatedNumber value={selectedEpisodes.size} /> 集</strong><small>{offlineMode && enableOfflineDownload && hasOfflinePermission ? '保存到服务器离线下载' : '使用当前片源下载'}</small></div>
           <ApexButton tone='surface' size='md' pull={false} onClick={onClose}>
             取消
           </ApexButton>

@@ -1,17 +1,13 @@
 'use client';
 
-import AppVersion from '@/components/AppVersion';
-import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
-
-
 
 import {
   closestCenter,
   DndContext,
-  PointerSensor,
   KeyboardSensor,
   MouseSensor,
+  PointerSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -23,9 +19,9 @@ import {
 import {
   arrayMove,
   SortableContext,
+  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
-  sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -42,10 +38,10 @@ import {
   Cloud,
   Copy,
   Database,
-  ExternalLink,
   FileText,
   FolderOpen,
   Globe,
+  GripVertical,
   Home,
   Info,
   Loader2,
@@ -70,7 +66,6 @@ import {
   Wifi,
   X,
 } from 'lucide-react';
-import { GripVertical } from 'lucide-react';
 import Link from 'next/link';
 import {
   memo,
@@ -85,38 +80,71 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { AdminConfig, AdminConfigResult, OpenListExtraSource } from '@/lib/admin.types';
-import { ANIME_SCHEDULE_LABELS, resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
+import './admin.css';
+
 import { useBangumiProxyScript } from '@/hooks/useBangumiProxyScript';
 import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { usePresence } from '@/hooks/usePresence';
-import { adminConfigSaveError, getAdminConfigVersion, mergePendingOrder, registerAdminConfigVersion } from '@/lib/admin-config-client';
+import {
+  adminConfigSaveError,
+  getAdminConfigVersion,
+  mergePendingOrder,
+  registerAdminConfigVersion,
+} from '@/lib/admin-config-client';
+import {
+  AdminConfig,
+  AdminConfigResult,
+  OpenListExtraSource,
+} from '@/lib/admin.types';
+import {
+  ANIME_SCHEDULE_LABELS,
+  resolveAnimeScheduleDataSourceSetting,
+} from '@/lib/anime-schedule-source';
+import {
+  formatAppError,
+  readJsonResponse,
+  reportAppError,
+} from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { resolveDefaultBangumiServerProxyMode } from '@/lib/bangumi-mirrors';
-import { smoothScrollBehavior } from '@/lib/motion';
 import { BookSource } from '@/lib/book.types';
 import {
   ALL_FEATURE_PERMISSION_KEYS,
   FEATURE_PERMISSION_OPTIONS,
 } from '@/lib/feature-permissions';
+import { smoothScrollBehavior } from '@/lib/motion';
 import { MAIN_SOURCE_NAME } from '@/lib/openlist-sources';
+import {
+  getProgressThumbPreset,
+  PROGRESS_THUMB_PRESETS,
+} from '@/lib/progress-thumb-presets';
 import { DEFAULT_SITE_ANNOUNCEMENT } from '@/lib/site-brand';
-import { WEB_LIVE_PLATFORMS, isWebLivePlatformEnabled, normalizeWebLiveRoomId, webLivePlatformName } from '@/lib/web-live';
-import { getProgressThumbPreset, PROGRESS_THUMB_PRESETS } from '@/lib/progress-thumb-presets';
-import { isCustomCSSEnabled } from '@/styles/themes';
+import {
+  isWebLivePlatformEnabled,
+  normalizeWebLiveRoomId,
+  WEB_LIVE_PLATFORMS,
+  webLivePlatformName,
+} from '@/lib/web-live';
 
-import { searchAdminItems, splitAdminQuery, type AdminSearchHit } from './admin-search-index';
 import AnimeSubscriptionComponent from '@/components/AnimeSubscriptionComponent';
+import AppVersion from '@/components/AppVersion';
 import CorrectDialog from '@/components/CorrectDialog';
 import DataMigration from '@/components/DataMigration';
+import { GlassTabs } from '@/components/liquid-glass';
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
+import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 import OpenListPathInput from '@/components/OpenListPathInput';
 import PageLayout from '@/components/PageLayout';
 import { RacingLoadingGraphic } from '@/components/RacingLoading';
-import { GlassTabs } from '@/components/liquid-glass';
-import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { ApexButton } from '@/components/ui/ApexButton';
 
-import './admin.css';
+import { isCustomCSSEnabled } from '@/styles/themes';
+
+import {
+  type AdminSearchHit,
+  searchAdminItems,
+  splitAdminQuery,
+} from './admin-search-index';
 
 let lastAdminActionFocus: HTMLElement | null = null;
 
@@ -189,6 +217,14 @@ const adminBtnTone = {
 };
 
 const DEFAULT_GROUP_PERMISSIONS = [...ALL_FEATURE_PERMISSION_KEYS];
+
+/**
+ * 在 ApexButton（内部使用 GlassSwap）的计数徽章中保持 AnimatedNumber 稳定挂载，
+ * 避免数值更新触发整段按钮文案重建，让数字能够平滑滚动。
+ */
+const AdminPillCount = ({ data }: { data: { value: number } }) => (
+  <AnimatedNumber value={data.value} />
+);
 
 /**
  * 备用源列表按索引存展开 / 检测状态，删除某项后需要平移索引，否则状态会错位到别的卡片上。
@@ -1295,7 +1331,9 @@ const UserConfig = ({
         </h4>
         <div className='p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800'>
           <div className='text-2xl font-bold text-green-800 dark:text-green-300'>
-            {!hasOldUserData && usersV2 ? userTotal : displayUsers.length}
+            <AnimatedNumber
+              value={!hasOldUserData && usersV2 ? userTotal : displayUsers.length}
+            />
           </div>
           <div className='text-sm text-green-600 dark:text-green-400'>
             总用户数
@@ -1563,7 +1601,7 @@ const UserConfig = ({
               <>
                 <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:space-x-3'>
                   <span className='text-sm text-gray-600 dark:text-gray-400'>
-                    已选择 {selectedUsers.size} 个用户
+                    已选择 <AnimatedNumber value={selectedUsers.size} /> 个用户
                   </span>
                   <ApexButton
                     type='button'
@@ -2132,12 +2170,21 @@ const UserConfig = ({
           {/* 用户列表分页 */}
           {!hasOldUserData && usersV2 && userTotalPages > 1 && (
             <div className='mt-4 flex flex-wrap items-center justify-between gap-3 px-4'>
-              <div className='text-sm text-gray-600 dark:text-gray-400'>
-                {trimmedUserSearch
-                  ? `搜索结果 ${userTotal} 个用户`
-                  : `共 ${userTotal} 个用户`}
-                ，第 {userPage} / {userTotalPages} 页
-              </div>
+              <NumberFlowGroup>
+                <div className='text-sm text-gray-600 dark:text-gray-400'>
+                  {trimmedUserSearch ? (
+                    <>
+                      搜索结果 <AnimatedNumber value={userTotal} /> 个用户
+                    </>
+                  ) : (
+                    <>
+                      共 <AnimatedNumber value={userTotal} /> 个用户
+                    </>
+                  )}
+                  ，第 <AnimatedNumber value={userPage} /> /{' '}
+                  <AnimatedNumber value={userTotalPages} /> 页
+                </div>
+              </NumberFlowGroup>
               <div className='flex items-center space-x-2'>
                 <ApexButton
                   type='button'
@@ -5362,15 +5409,22 @@ const OpenListConfigComponent = ({
                   视频列表
                 </h3>
                 <div className='mt-1 text-sm text-gray-500 dark:text-gray-400'>
-                  <span>
-                    资源数: {config.OpenListConfig.ResourceCount || 0}
-                  </span>
-                  {videoSearchQuery && (
-                    <>
-                      <span className='mx-2'>|</span>
-                      <span>匹配: {videoTotal} 条</span>
-                    </>
-                  )}
+                  <NumberFlowGroup>
+                    <span>
+                      资源数:{' '}
+                      <AnimatedNumber
+                        value={config.OpenListConfig.ResourceCount || 0}
+                      />
+                    </span>
+                    {videoSearchQuery && (
+                      <>
+                        <span className='mx-2'>|</span>
+                        <span>
+                          匹配: <AnimatedNumber value={videoTotal} /> 条
+                        </span>
+                      </>
+                    )}
+                  </NumberFlowGroup>
                   <span className='mx-2'>|</span>
                   <span>
                     上次更新:{' '}
@@ -5500,36 +5554,46 @@ const OpenListConfigComponent = ({
 
             {refreshing && scanProgress && (
               <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4'>
-                <div className='flex flex-wrap items-center justify-between gap-2 mb-2'>
-                  <span className='text-sm font-medium text-blue-900 dark:text-blue-100 tabular-nums'>
-                    {scanProgress.phase === 'preparing'
-                      ? '准备扫描目录中...'
-                      : scanProgress.phase === 'finalizing'
-                        ? '正在保存扫描结果...'
-                        : `扫描进度: ${scanProgress.current} / ${scanProgress.total}`}
-                  </span>
-                  <div className='flex items-center gap-3'>
-                    {scanProgress.total > 0 && (
-                      <span className='text-sm font-medium text-blue-700 dark:text-blue-300 tabular-nums'>
-                        {Math.round(
-                          (scanProgress.current / scanProgress.total) * 100
-                        )}
-                        %
-                      </span>
-                    )}
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={handleStopRefresh}
-                      disabled={scanStopping || scanProgress.phase === 'finalizing'}
-                      className={adminBtnTone.danger}
-                    >
-                      {scanStopping ? '正在停止...' : '停止扫描'}
-                    </ApexButton>
+                <NumberFlowGroup>
+                  <div className='flex flex-wrap items-center justify-between gap-2 mb-2'>
+                    <span className='text-sm font-medium text-blue-900 dark:text-blue-100 tabular-nums'>
+                      {scanProgress.phase === 'preparing' ? (
+                        '准备扫描目录中...'
+                      ) : scanProgress.phase === 'finalizing' ? (
+                        '正在保存扫描结果...'
+                      ) : (
+                        <>
+                          扫描进度:{' '}
+                          <AnimatedNumber value={scanProgress.current} /> /{' '}
+                          <AnimatedNumber value={scanProgress.total} />
+                        </>
+                      )}
+                    </span>
+                    <div className='flex items-center gap-3'>
+                      {scanProgress.total > 0 && (
+                        <span className='text-sm font-medium text-blue-700 dark:text-blue-300 tabular-nums'>
+                          <AnimatedNumber
+                            value={Math.round(
+                              (scanProgress.current / scanProgress.total) * 100
+                            )}
+                            suffix='%'
+                          />
+                        </span>
+                      )}
+                      <ApexButton
+                        type='button'
+                        tone='surface'
+                        size='sm'
+                        pull={false}
+                        onClick={handleStopRefresh}
+                        disabled={scanStopping || scanProgress.phase === 'finalizing'}
+                        className={adminBtnTone.danger}
+                      >
+                        {scanStopping ? '正在停止...' : '停止扫描'}
+                      </ApexButton>
+                    </div>
                   </div>
-                </div>
+                </NumberFlowGroup>
                 <div className='w-full bg-blue-200 dark:bg-blue-800 rounded-full h-2 mb-2 overflow-hidden'>
                   <div
                     className={`bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-[width] duration-300 ${
@@ -5558,9 +5622,15 @@ const OpenListConfigComponent = ({
                     </p>
                   )}
                   {scanProgress.phase === 'scanning' && (
-                    <span className='shrink-0 tabular-nums opacity-85'>
-                      新增 {scanProgress.newCount || 0} · 更新 {scanProgress.updatedCount || 0} · 失败 {scanProgress.errorCount || 0}
-                    </span>
+                    <NumberFlowGroup>
+                      <span className='shrink-0 tabular-nums opacity-85'>
+                        新增 <AnimatedNumber value={scanProgress.newCount || 0} />{' '}
+                        · 更新{' '}
+                        <AnimatedNumber value={scanProgress.updatedCount || 0} />{' '}
+                        · 失败{' '}
+                        <AnimatedNumber value={scanProgress.errorCount || 0} />
+                      </span>
+                    </NumberFlowGroup>
                   )}
                 </div>
               </div>
@@ -5755,10 +5825,13 @@ const OpenListConfigComponent = ({
             )}
             {videoTotal > 0 && (
               <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-gray-500 dark:text-gray-400'>
-                <span>
-                  共 {videoTotal} 条，每页 {videoPageSize} 条，第 {videoPage} /{' '}
-                  {videoTotalPages} 页
-                </span>
+                <NumberFlowGroup>
+                  <span>
+                    共 <AnimatedNumber value={videoTotal} /> 条，每页{' '}
+                    {videoPageSize} 条，第 <AnimatedNumber value={videoPage} /> /{' '}
+                    <AnimatedNumber value={videoTotalPages} /> 页
+                  </span>
+                </NumberFlowGroup>
                 <div className='flex gap-2'>
                   <ApexButton
                     type='button'
@@ -7332,7 +7405,7 @@ const EmbyConfigComponent = ({
         {selectedSources.size > 0 && (
           <div className='flex flex-wrap items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg'>
             <span className='text-sm text-gray-700 dark:text-gray-300'>
-              已选择 {selectedSources.size} 项
+              已选择 <AnimatedNumber value={selectedSources.size} /> 项
             </span>
             <ApexButton
               type='button'
@@ -9134,9 +9207,11 @@ const VideoSourceConfig = ({
             <>
               <div className='flex flex-wrap items-center gap-3 order-2 sm:order-1'>
                 <span className='text-sm text-gray-600 dark:text-gray-400'>
-                  <span className='sm:hidden'>已选 {selectedSources.size}</span>
+                  <span className='sm:hidden'>
+                    已选 <AnimatedNumber value={selectedSources.size} />
+                  </span>
                   <span className='hidden sm:inline'>
-                    已选择 {selectedSources.size} 个视频源
+                    已选择 <AnimatedNumber value={selectedSources.size} /> 个视频源
                   </span>
                 </span>
                 <ApexButton
@@ -9199,7 +9274,9 @@ const VideoSourceConfig = ({
                     <span>特殊源设置</span>
                     {(config?.SpecialSourceApis?.length || 0) > 0 && (
                       <span className='rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'>
-                        {config?.SpecialSourceApis?.length}
+                        <AdminPillCount
+                          data={{ value: config?.SpecialSourceApis?.length || 0 }}
+                        />
                       </span>
                     )}
                   </span>
@@ -9230,7 +9307,9 @@ const VideoSourceConfig = ({
                     <span>客户端广告配置</span>
                     {(config?.ClientAdSourceApis?.length || 0) > 0 && (
                       <span className='rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'>
-                        {config?.ClientAdSourceApis?.length}
+                        <AdminPillCount
+                          data={{ value: config?.ClientAdSourceApis?.length || 0 }}
+                        />
                       </span>
                     )}
                   </span>
@@ -9280,7 +9359,9 @@ const VideoSourceConfig = ({
                     </span>
                     {disabledSourceKeys.length > 0 && (
                       <span className='rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold'>
-                        {disabledSourceKeys.length}
+                        <AdminPillCount
+                          data={{ value: disabledSourceKeys.length }}
+                        />
                       </span>
                     )}
                   </span>
@@ -9308,7 +9389,9 @@ const VideoSourceConfig = ({
                     <span>禁用无效源</span>
                     {invalidSourceKeys.length > 0 && (
                       <span className='rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold'>
-                        {invalidSourceKeys.length}
+                        <AdminPillCount
+                          data={{ value: invalidSourceKeys.length }}
+                        />
                       </span>
                     )}
                   </span>
@@ -9336,7 +9419,9 @@ const VideoSourceConfig = ({
                     <span>禁用无法搜索源</span>
                     {noResultSourceKeys.length > 0 && (
                       <span className='rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold'>
-                        {noResultSourceKeys.length}
+                        <AdminPillCount
+                          data={{ value: noResultSourceKeys.length }}
+                        />
                       </span>
                     )}
                   </span>
@@ -9683,7 +9768,7 @@ const VideoSourceConfig = ({
                   <span className='text-sm text-gray-600 dark:text-gray-400'>
                     已选择：
                     <span className='font-medium text-rose-600 dark:text-rose-400'>
-                      {specialSourceDraftApis.length} 个源
+                      <AnimatedNumber value={specialSourceDraftApis.length} /> 个源
                     </span>
                   </span>
                   <ApexButton
@@ -9818,7 +9903,7 @@ const VideoSourceConfig = ({
                   <span className='text-sm text-gray-600 dark:text-gray-400'>
                     已选择：
                     <span className='font-medium text-amber-600 dark:text-amber-400'>
-                      {clientAdSourceDraftApis.length} 个源
+                      <AnimatedNumber value={clientAdSourceDraftApis.length} /> 个源
                     </span>
                   </span>
                   <ApexButton

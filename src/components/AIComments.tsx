@@ -1,10 +1,14 @@
 'use client';
 
+import * as m from 'motion/react-m';
 import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
+import { F1_DUR, F1_EASE } from '@/lib/motion';
 
 import { GlassActionButton } from '@/components/liquid-glass';
 import { toast } from '@/components/liquid-glass/glass-toast';
-import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
+import { AnimatedNumber } from '@/components/motion';
 
 interface AIComment {
   id: string;
@@ -212,7 +216,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
       {/* 头部统计和操作 */}
       <div className='flex items-center justify-between gap-3'>
         <div className='text-sm text-gray-600 dark:text-gray-400'>
-          已生成 {comments.length} 条AI评论
+          已生成 <AnimatedNumber value={comments.length} /> 条AI评论
         </div>
         <GlassActionButton
           material='tinted'
@@ -231,10 +235,17 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
 
       {/* 评论列表 */}
       <div className='f1-ai-comments space-y-4'>
-        {comments.map((comment) => (
-          <div
+        {comments.map((comment, index) => (
+          <m.div
             key={comment.id}
-            className='ptv-fade-in bg-blue-50/50 dark:bg-blue-900/10 rounded-lg p-4 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors border border-blue-100 dark:border-blue-900/30'
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: F1_DUR.enter,
+              delay: Math.min(index, 6) * 0.035,
+              ease: F1_EASE.enter,
+            }}
+            className='bg-blue-50/50 dark:bg-blue-900/10 rounded-lg p-4 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors border border-blue-100 dark:border-blue-900/30'
           >
             {/* 用户信息 */}
             <div className='flex items-start gap-3 mb-3'>
@@ -294,7 +305,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
             <div className='text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap'>
               {comment.content}
             </div>
-          </div>
+          </m.div>
         ))}
       </div>
 

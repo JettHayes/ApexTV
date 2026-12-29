@@ -1087,12 +1087,15 @@ export class D1Storage implements IStorage {
     values.push(Date.now());
     values.push(playlistId);
 
-    await this.db
+    const res = await this.db
       .prepare(
         `UPDATE music_v2_playlists SET ${fields.join(', ')} WHERE id = ?`
       )
       .bind(...values)
       .run();
+    if (!res.success) {
+      throw new Error(res.error || '更新歌单失败');
+    }
   }
 
   async deleteMusicV2Playlist(playlistId: string): Promise<void> {
@@ -1225,6 +1228,42 @@ export class D1Storage implements IStorage {
       .bind(playlistId, songId)
       .first();
     return row !== null;
+  }
+
+  async reorderMusicV2PlaylistItems(
+    playlistId: string,
+    songIds: string[]
+  ): Promise<void> {
+    if (songIds.length === 0) return;
+
+    const now = Date.now();
+    const statements = songIds.map((songId, index) =>
+      this.db
+        .prepare(
+          'UPDATE music_v2_playlist_items SET sort_order = ?, updated_at = ? WHERE playlist_id = ? AND song_id = ?'
+        )
+        .bind(index + 1, now, playlistId, songId)
+    );
+
+    if (this.db.batch) {
+      const results = await this.db.batch(statements);
+      const failed = results.find((result) => !result.success);
+      if (failed) {
+        throw new Error(failed.error || '更新歌单歌曲顺序失败');
+      }
+    } else {
+      for (const stmt of statements) {
+        const result = await stmt.run();
+        if (!result.success) {
+          throw new Error(result.error || '更新歌单歌曲顺序失败');
+        }
+      }
+    }
+
+    const items = await this.listMusicV2PlaylistItems(playlistId);
+    await this.updateMusicV2Playlist(playlistId, {
+      cover: items[0]?.cover || undefined,
+    });
   }
 
   // ==================== 辅助方法 ====================

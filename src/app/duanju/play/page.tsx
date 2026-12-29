@@ -1,7 +1,11 @@
 'use client';
 
-import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
-
+import {
+  AnimatePresence,
+  type PanInfo,
+  useDragControls,
+} from 'motion/react';
+import * as m from 'motion/react-m';
 import { useRouter, useSearchParams } from 'next/navigation';
 import React, {
   Suspense,
@@ -13,10 +17,7 @@ import React, {
   useState,
 } from 'react';
 
-import DownloadEpisodeSelector from '@/components/DownloadEpisodeSelector';
-import { ApexButton } from '@/components/ui/ApexButton';
-import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
-import { useDownload } from '@/contexts/DownloadContext';
+import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import {
   deleteFavorite,
   generateStorageKey,
@@ -34,9 +35,21 @@ import {
   createAdFilteringHlsLoader,
   loadCustomAdFilterCode,
 } from '@/lib/hls-ad-filter.client';
+import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
 import { appendSpecialSourceParam } from '@/lib/special-source.client';
 import type { SearchResult } from '@/lib/types';
 import { getVideoResolutionFromM3u8 } from '@/lib/utils';
+
+import DownloadEpisodeSelector from '@/components/DownloadEpisodeSelector';
+import {
+  AnimatedHeartIcon,
+  AnimatedNumber,
+  NumberFlowGroup,
+} from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
+import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
+
+import { useDownload } from '@/contexts/DownloadContext';
 
 /* 短剧竖屏播放页样式：整体照原型 index.html 移植，选择器统一挂 #djplayer 前缀，
    避免污染全局。播放层单独套 .touchguard 吃 touch-action:none（抽屉要能滚）。 */
@@ -312,6 +325,10 @@ html:has(#djplayer), body:has(#djplayer) { height:100%; overflow:hidden; overscr
 #djplayer .drawer .grab {
   position:absolute; top:7px; left:50%; transform: translateX(-50%);
   width:38px; height:4px; border-radius:999px; background: var(--line);
+  z-index:2; cursor:grab;
+}
+#djplayer .drawer .grab::after {
+  content:""; position:absolute; inset:-10px -28px;
 }
 #djplayer .drawer .dtitle { font-size:15px; font-weight:800; flex:none; }
 #djplayer .drawer .dsub { font-size:12px; color: var(--muted); margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric: tabular-nums; }
@@ -643,6 +660,123 @@ function EpisodeSlide({
   );
 }
 
+type DuanjuDrawerMode = 'bottom' | 'right' | 'sidebar';
+
+function readDuanjuDrawerMode(): DuanjuDrawerMode {
+  if (typeof window === 'undefined') return 'bottom';
+  const isCompactLandscape = window.matchMedia(
+    '(max-height: 500px) and (orientation: landscape) and (max-width: 1279px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)'
+  ).matches;
+  if (isCompactLandscape) return 'right';
+  if (window.matchMedia('(min-width: 900px)').matches) return 'sidebar';
+  return 'bottom';
+}
+
+function DuanjuDrawer({
+  open,
+  mode,
+  persistentInSidebar = false,
+  className,
+  ariaLabel,
+  onClose,
+  header,
+  children,
+}: {
+  open: boolean;
+  mode: DuanjuDrawerMode;
+  persistentInSidebar?: boolean;
+  className: string;
+  ariaLabel: string;
+  onClose: () => void;
+  header: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const dragControls = useDragControls();
+
+  const handleDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.y > 100 || info.velocity.y > 500) {
+      onClose();
+    }
+  };
+
+  if (mode === 'sidebar' && persistentInSidebar) {
+    return (
+      <div className={`drawer ${className}`} aria-label={ariaLabel}>
+        <div className='grab' />
+        <div className='dhead'>{header}</div>
+        <div className='dbody'>{children}</div>
+      </div>
+    );
+  }
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <m.div
+          key={`${className}-${mode}`}
+          className={`drawer ${className} on`}
+          role='dialog'
+          aria-label={ariaLabel}
+          aria-modal='true'
+          style={{ transition: 'none' }}
+          initial={
+            mode === 'bottom'
+              ? { y: '100%' }
+              : mode === 'right'
+                ? { x: '100%' }
+                : { opacity: 0, y: 10 }
+          }
+          animate={
+            mode === 'bottom'
+              ? { y: 0, transition: F1_SPRING.sheet }
+              : mode === 'right'
+                ? { x: 0, transition: F1_SPRING.drawer }
+                : { opacity: 1, y: 0, transition: F1_SPRING.snappy }
+          }
+          exit={
+            mode === 'bottom'
+              ? { y: '100%', transition: F1_TRANSITIONS.modalExit }
+              : mode === 'right'
+                ? { x: '100%', transition: F1_TRANSITIONS.modalExit }
+                : { opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }
+          }
+          drag={mode === 'bottom' ? 'y' : false}
+          dragControls={dragControls}
+          dragListener={false}
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0.04, bottom: 0.45 }}
+          onDragEnd={handleDragEnd}
+        >
+          <div
+            className='grab'
+            style={{ touchAction: 'none' }}
+            onPointerDown={(e) => {
+              if (mode === 'bottom') dragControls.start(e);
+            }}
+          />
+          <div
+            className='dhead'
+            style={mode === 'bottom' ? { touchAction: 'none' } : undefined}
+            onPointerDown={(e) => {
+              if (mode !== 'bottom') return;
+              if ((e.target as HTMLElement).closest('button, a, input, select')) {
+                return;
+              }
+              dragControls.start(e);
+            }}
+          >
+            {header}
+          </div>
+          <div className='dbody'>{children}</div>
+        </m.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 function DuanjuPlayClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -708,8 +842,20 @@ function DuanjuPlayClient() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [speedsOpen, setSpeedsOpen] = useState(false);
   const [drawer, setDrawer] = useState<'' | 'ep' | 'src' | 'detail'>('');
+  const [drawerMode, setDrawerMode] = useState<DuanjuDrawerMode>('bottom');
   const [dlOpen, setDlOpen] = useState(false);
   const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    const syncDrawerMode = () => setDrawerMode(readDuanjuDrawerMode());
+    syncDrawerMode();
+    window.addEventListener('resize', syncDrawerMode);
+    window.addEventListener('orientationchange', syncDrawerMode);
+    return () => {
+      window.removeEventListener('resize', syncDrawerMode);
+      window.removeEventListener('orientationchange', syncDrawerMode);
+    };
+  }, []);
 
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -1906,11 +2052,7 @@ function DuanjuPlayClient() {
               aria-pressed={fav}
               aria-label='收藏'
               onClick={toggleFav}
-              icon={
-                <svg width='22' height='22' viewBox='0 0 24 24' fill={fav ? 'currentColor' : 'none'} stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
-                  <path d='M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z' />
-                </svg>
-              }
+              icon={<AnimatedHeartIcon active={fav} size={22} />}
             />
             <span className='lab'>{fav ? '已收藏' : '收藏'}</span>
           </div>
@@ -1933,7 +2075,11 @@ function DuanjuPlayClient() {
                   </svg>
                 }
               />
-              {sources.length > 0 && <span className='badge'>{sources.length}</span>}
+              {sources.length > 0 && (
+                <span className='badge'>
+                  <AnimatedNumber value={sources.length} />
+                </span>
+              )}
             </div>
             <span className='lab'>换源</span>
           </div>
@@ -1989,7 +2135,17 @@ function DuanjuPlayClient() {
               onClick={() => setDrawer('ep')}
             >
               <span className='ep'>
-                第 <em>{epNo}</em> 集 / 共 <em>{total}</em> 集
+                <NumberFlowGroup>
+                  第{' '}
+                  <em>
+                    <AnimatedNumber value={Number.isFinite(epNo) ? epNo : 1} />
+                  </em>{' '}
+                  集 / 共{' '}
+                  <em>
+                    <AnimatedNumber value={Number.isFinite(total) ? total : 0} />
+                  </em>{' '}
+                  集
+                </NumberFlowGroup>
               </span>
             </ApexButton>
             <ApexButton
@@ -2051,7 +2207,19 @@ function DuanjuPlayClient() {
       </div>
 
       {/* 遮罩 + 抽屉 */}
-      <div className={`scrim ${drawer ? 'on' : ''}`} onClick={() => setDrawer('')} />
+      <AnimatePresence>
+        {drawer && (
+          <m.div
+            key='duanju-drawer-scrim'
+            className='scrim on'
+            style={{ transition: 'none' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+            exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+            onClick={() => setDrawer('')}
+          />
+        )}
+      </AnimatePresence>
 
       <aside className={`reference-sidebar ${drawer ? 'has-drawer' : ''}`} aria-label='短剧信息与选集'>
         <div className='reference-summary'>
@@ -2059,7 +2227,9 @@ function DuanjuPlayClient() {
           <div className='reference-meta'>
             {detail?.type_name && <span>{detail.type_name}</span>}
             {detail?.year && <span>{detail.year}</span>}
-            <span>共 {total} 集</span>
+            <span>
+              共 <AnimatedNumber value={Number.isFinite(total) ? total : 0} /> 集
+            </span>
           </div>
           {detail?.desc && <button type='button' className={`reference-description ${expanded ? 'expanded' : ''}`} aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>{detail.desc}</button>}
           <div className='reference-actions'>
@@ -2069,29 +2239,38 @@ function DuanjuPlayClient() {
             <ApexButton tone='surface' size='sm' pull={false} touchExpand onClick={() => setDrawer('detail')}>详情</ApexButton>
           </div>
         </div>
-      {/* 选集 */}
-      <div className={`drawer drawer-episodes ${drawer === 'ep' ? 'on' : ''}`} role={drawer === 'ep' ? 'dialog' : undefined} aria-label='选集' aria-modal={drawer === 'ep' ? true : undefined}>
-        <div className='grab' />
-        <div className='dhead'>
-          <span className='dtitle'>选集</span>
-          <span className='dsub'>共 {total} 集</span>
-          <ApexButton
-            tone='surface'
-            size='sm'
-            iconOnly
-            pull={false}
-            touchExpand
-            className='dclose ml-auto'
-            aria-label='关闭'
-            onClick={() => setDrawer('')}
-            icon={
-              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'>
-                <path d='M6 6l12 12M18 6L6 18' />
-              </svg>
-            }
-          />
-        </div>
-        <div className='dbody'>
+        {/* 选集 */}
+        <DuanjuDrawer
+          open={drawer === 'ep'}
+          mode={drawerMode}
+          persistentInSidebar
+          className='drawer-episodes'
+          ariaLabel='选集'
+          onClose={() => setDrawer('')}
+          header={
+            <>
+              <span className='dtitle'>选集</span>
+              <span className='dsub'>
+                共 <AnimatedNumber value={Number.isFinite(total) ? total : 0} /> 集
+              </span>
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
+                touchExpand
+                className='dclose ml-auto'
+                aria-label='关闭'
+                onClick={() => setDrawer('')}
+                icon={
+                  <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'>
+                    <path d='M6 6l12 12M18 6L6 18' />
+                  </svg>
+                }
+              />
+            </>
+          }
+        >
           <div className='grpbar'>
             <div className='ranges'>
               {Array.from({ length: pageCount }).map((_, p) => {
@@ -2136,45 +2315,50 @@ function DuanjuPlayClient() {
               </button>
             ))}
           </div>
-        </div>
-      </div>
+        </DuanjuDrawer>
 
-      {/* 换源 */}
-      <div className={`drawer drawer-source ${drawer === 'src' ? 'on' : ''}`} role='dialog' aria-label='换源' aria-modal='true'>
-        <div className='grab' />
-        <div className='dhead'>
-          <span className='dtitle'>换源</span>
-          <span className='dsub'>{detail?.source_name || ''}</span>
-          <ApexButton
-            tone='surface'
-            size='sm'
-            pull={false}
-            touchExpand
-            className='ml-2 !px-3 !text-xs'
-            onClick={() => {
-              setSrcInfo({});
-              void measureSources(sources);
-            }}
-          >
-            全部重测
-          </ApexButton>
-          <ApexButton
-            tone='surface'
-            size='sm'
-            iconOnly
-            pull={false}
-            touchExpand
-            className='dclose ml-auto'
-            aria-label='关闭'
-            onClick={() => setDrawer('')}
-            icon={
-              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'>
-                <path d='M6 6l12 12M18 6L6 18' />
-              </svg>
-            }
-          />
-        </div>
-        <div className='dbody'>
+        {/* 换源 */}
+        <DuanjuDrawer
+          open={drawer === 'src'}
+          mode={drawerMode}
+          className='drawer-source'
+          ariaLabel='换源'
+          onClose={() => setDrawer('')}
+          header={
+            <>
+              <span className='dtitle'>换源</span>
+              <span className='dsub'>{detail?.source_name || ''}</span>
+              <ApexButton
+                tone='surface'
+                size='sm'
+                pull={false}
+                touchExpand
+                className='ml-2 !px-3 !text-xs'
+                onClick={() => {
+                  setSrcInfo({});
+                  void measureSources(sources);
+                }}
+              >
+                全部重测
+              </ApexButton>
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
+                touchExpand
+                className='dclose ml-auto'
+                aria-label='关闭'
+                onClick={() => setDrawer('')}
+                icon={
+                  <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'>
+                    <path d='M6 6l12 12M18 6L6 18' />
+                  </svg>
+                }
+              />
+            </>
+          }
+        >
           {sources.map((s) => {
             const key = `${s.source}-${s.id}`;
             const info = srcInfo[key];
@@ -2213,7 +2397,13 @@ function DuanjuPlayClient() {
                   ) : (
                     <span className='stats'>
                       <span className='sp'>{info.speed}</span>
-                      <span className='pg'>{info.ping}ms</span>
+                      <span className='pg'>
+                        {Number.isFinite(info.ping) ? (
+                          <AnimatedNumber value={info.ping} suffix='ms' />
+                        ) : (
+                          '--'
+                        )}
+                      </span>
                       <span className='br'>{info.bitrate}</span>
                     </span>
                   )}
@@ -2222,31 +2412,36 @@ function DuanjuPlayClient() {
               </button>
             );
           })}
-        </div>
-      </div>
+        </DuanjuDrawer>
 
-      {/* 详情 */}
-      <div className={`drawer drawer-detail ${drawer === 'detail' ? 'on' : ''}`} role='dialog' aria-label='剧集详情' aria-modal='true'>
-        <div className='grab' />
-        <div className='dhead'>
-          <span className='dtitle'>剧集详情</span>
-          <ApexButton
-            tone='surface'
-            size='sm'
-            iconOnly
-            pull={false}
-            touchExpand
-            className='dclose ml-auto'
-            aria-label='关闭'
-            onClick={() => setDrawer('')}
-            icon={
-              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'>
-                <path d='M6 6l12 12M18 6L6 18' />
-              </svg>
-            }
-          />
-        </div>
-        <div className='dbody'>
+        {/* 详情 */}
+        <DuanjuDrawer
+          open={drawer === 'detail'}
+          mode={drawerMode}
+          className='drawer-detail'
+          ariaLabel='剧集详情'
+          onClose={() => setDrawer('')}
+          header={
+            <>
+              <span className='dtitle'>剧集详情</span>
+              <ApexButton
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
+                touchExpand
+                className='dclose ml-auto'
+                aria-label='关闭'
+                onClick={() => setDrawer('')}
+                icon={
+                  <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'>
+                    <path d='M6 6l12 12M18 6L6 18' />
+                  </svg>
+                }
+              />
+            </>
+          }
+        >
           <div className='dhero'>
             <div className='dposter'>
               {detail?.poster && (
@@ -2283,9 +2478,7 @@ function DuanjuPlayClient() {
               </div>
             </>
           )}
-        </div>
-      </div>
-
+        </DuanjuDrawer>
       </aside>
 
       {/* 下载（直接复用 play 页既有的下载选集面板） */}

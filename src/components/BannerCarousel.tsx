@@ -27,6 +27,7 @@ import {
   getTMDBImageUrl,
 } from '@/lib/tmdb.client';
 
+import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
 import { useSite } from '@/components/SiteProvider';
 import { ApexButton } from '@/components/ui/ApexButton';
@@ -886,12 +887,19 @@ export default function BannerCarousel({
               </h2>
 
               <div className='f1-hero-metadata flex items-center gap-2 md:gap-3 text-sm text-white/90 flex-wrap'>
-                {currentItem.vote_average > 0 && (
-                  <span className='f1-hero-rating'>
-                    <Star size={14} fill='currentColor' aria-hidden='true' />
-                    {currentItem.vote_average.toFixed(1)}
-                  </span>
-                )}
+                {Number.isFinite(Number(currentItem.vote_average)) &&
+                  Number(currentItem.vote_average) > 0 && (
+                    <span className='f1-hero-rating'>
+                      <Star size={14} fill='currentColor' aria-hidden='true' />
+                      <AnimatedNumber
+                        value={Number(currentItem.vote_average)}
+                        format={{
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                        }}
+                      />
+                    </span>
+                  )}
                 {currentItem.release_date && (
                   <span className='f1-hero-date'>
                     <span>{currentItem.release_date.slice(0, 4)}</span>
@@ -1098,7 +1106,18 @@ export default function BannerCarousel({
           >
             <div className='f1-filmstrip-bar'>
               <span className='f1-filmstrip-counter'>
-                精选焦点 · {String(currentIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
+                <NumberFlowGroup>
+                  精选焦点 ·{' '}
+                  <AnimatedNumber
+                    value={currentIndex + 1}
+                    format={{ minimumIntegerDigits: 2 }}
+                  />{' '}
+                  /{' '}
+                  <AnimatedNumber
+                    value={items.length}
+                    format={{ minimumIntegerDigits: 2 }}
+                  />
+                </NumberFlowGroup>
               </span>
               {items.length > 1 && (
                 <div className='f1-filmstrip-controls'>

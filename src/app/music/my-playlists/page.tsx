@@ -2,14 +2,16 @@
 
 import { ArrowLeft, ImageOff, Play, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { formatAppError,readJsonResponse, reportAppError, requestJson } from '@/lib/app-error';
+import { formatAppError, readJsonResponse, reportAppError, requestJson } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
 import { playMusicList } from '@/lib/music/actions';
 import { mapSong } from '@/lib/music/shared';
+import type { Song } from '@/lib/music/types';
 
 import ErrorNotice from '@/components/ErrorNotice';
+import { AnimatedNumber } from '@/components/motion';
 import MusicEmpty, {
   MusicRowListSkeleton,
 } from '@/components/music/MusicEmpty';
@@ -80,6 +82,12 @@ export default function MusicMyPlaylistsPage() {
     null
   );
   const [removingSongId, setRemovingSongId] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
+  const selectedPlaylistIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    selectedPlaylistIdRef.current = selectedUserPlaylist?.id ?? null;
+  }, [selectedUserPlaylist?.id]);
 
   const loadUserPlaylists = useCallback(() => {
     setLoadingUserPlaylists(true);
@@ -155,7 +163,7 @@ export default function MusicMyPlaylistsPage() {
   };
 
   const removeSongFromUserPlaylist = async (song: any) => {
-    if (!selectedUserPlaylist) return;
+    if (!selectedUserPlaylist || reordering || removingSongId !== null) return;
     if (!window.confirm(`确定要从歌单中移除 "${song.name}" 吗？`)) return;
 
     setRemovingSongId(song.id);
@@ -177,6 +185,73 @@ export default function MusicMyPlaylistsPage() {
     }
   };
 
+  const handleReorderSongs = async (reorderedSongs: Song[]) => {
+    if (!selectedUserPlaylist || reordering) return;
+
+    const previousSongs = userPlaylistSongs;
+    const rawSongById = new Map<string, (typeof previousSongs)[number]>();
+    for (const rawSong of previousSongs) {
+      const id = String(rawSong.songId || rawSong.id || '');
+      if (id) rawSongById.set(id, rawSong);
+    }
+
+    const nextIds: string[] = [];
+    const nextRawSongs: typeof previousSongs = [];
+    const seen = new Set<string>();
+    for (const song of reorderedSongs) {
+      if (!song.id || seen.has(song.id)) continue;
+      const rawSong = rawSongById.get(song.id);
+      if (!rawSong) continue;
+      seen.add(song.id);
+      nextIds.push(song.id);
+      nextRawSongs.push(rawSong);
+    }
+    for (const rawSong of previousSongs) {
+      const id = String(rawSong.songId || rawSong.id || '');
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        nextIds.push(id);
+        nextRawSongs.push(rawSong);
+      }
+    }
+
+    if (nextIds.length === 0) return;
+
+    const playlistId = selectedUserPlaylist.id;
+    setUserPlaylistSongs(nextRawSongs);
+    setReordering(true);
+
+    try {
+      const response = await fetch(`/api/music/v2/playlists/${playlistId}/songs`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ songIds: nextIds }),
+      });
+      await readJsonResponse(response, '调整歌单歌曲顺序');
+      const nextCover = nextRawSongs[0]?.cover || nextRawSongs[0]?.pic;
+      if (nextCover) {
+        setSelectedUserPlaylist((prev) =>
+          prev && prev.id === playlistId ? { ...prev, cover: nextCover } : prev
+        );
+        setUserPlaylists((prev) =>
+          prev.map((playlist) =>
+            playlist.id === playlistId
+              ? { ...playlist, cover: nextCover }
+              : playlist
+          )
+        );
+      }
+    } catch (error) {
+      if (selectedPlaylistIdRef.current === playlistId) {
+        setUserPlaylistSongs(previousSongs);
+      }
+      reportAppError(error, '调整歌单歌曲顺序');
+      window.alert(formatAppError(error, '调整歌单歌曲顺序'));
+    } finally {
+      setReordering(false);
+    }
+  };
+
   // 这一页不看播放器状态：点行就是播它，所以行内不接 useNowPlaying，
   // 免得把"上次听的那首"错标成"这个歌单里的第一首"。
   const mappedSongs = userPlaylistSongs.map(normalizePlaylistSong);
@@ -185,7 +260,12 @@ export default function MusicMyPlaylistsPage() {
     <MusicPage
       title='我的歌单'
       subtitle={
-        userPlaylists.length > 0 ? `${userPlaylists.length} 个歌单` : undefined
+        userPlaylists.length > 0 ? (
+          <AnimatedNumber
+            value={Number.isFinite(userPlaylists.length) ? userPlaylists.length : 0}
+            suffix=' 个歌单'
+          />
+        ) : undefined
       }
     >
       {/* 手机上不上下堆叠，两栏二选一：没选中就只有歌单列表，点进一个就整屏让给曲目，
@@ -249,7 +329,14 @@ export default function MusicMyPlaylistsPage() {
                           </span>
                         ) : typeof playlist.song_count === 'number' ? (
                           <span className={cn(MUSIC_PICK_DESC, 'block')}>
-                            {playlist.song_count} 首
+                            <AnimatedNumber
+                              value={
+                                Number.isFinite(playlist.song_count)
+                                  ? playlist.song_count
+                                  : 0
+                              }
+                              suffix=' 首'
+                            />
                           </span>
                         ) : null}
                       </span>
@@ -309,7 +396,16 @@ export default function MusicMyPlaylistsPage() {
                     ) : null}
                   </div>
                   <div className='flex shrink-0 flex-wrap items-center gap-2'>
-                    <span className={MUSIC_COUNT}>{mappedSongs.length} 首</span>
+                    <span className={MUSIC_COUNT}>
+                      <AnimatedNumber
+                        value={
+                          Number.isFinite(mappedSongs.length)
+                            ? mappedSongs.length
+                            : 0
+                        }
+                        suffix=' 首'
+                      />
+                    </span>
                     <ApexButton
                       tone='primary'
                       size='md'
@@ -358,12 +454,15 @@ export default function MusicMyPlaylistsPage() {
                 ) : (
                   <SongList
                     songs={mappedSongs}
+                    sortable
+                    reorderDisabled={reordering || removingSongId !== null}
+                    onReorder={handleReorderSongs}
                     extraActions={(song) => (
                       <button
                         type='button'
                         title='从歌单移除'
                         aria-label={`从歌单移除《${song.name}》`}
-                        disabled={removingSongId === song.id}
+                        disabled={reordering || removingSongId !== null}
                         onClick={(event) => {
                           event.stopPropagation();
                           void removeSongFromUserPlaylist(song);

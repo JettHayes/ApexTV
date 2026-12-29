@@ -16,11 +16,13 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { ApexButton } from '@/components/ui/ApexButton';
 import type {
   OnlineSubtitleCandidate,
   OnlineSubtitleProvider,
 } from '@/lib/online-subtitles';
+
+import { AnimatedNumber } from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 export interface SubtitlePanelSourceItem {
   label: string;
@@ -238,8 +240,6 @@ export default function SubtitlePanel({
     }
   };
 
-  const formattedOffset = `${subtitleOffset > 0 ? '+' : ''}${subtitleOffset.toFixed(1)}s`;
-
   return (
     <div className='flex h-full min-h-0 flex-col gap-2.5 overflow-hidden pt-2'>
       {/* 顶部搜索框与快捷操作 */}
@@ -300,13 +300,14 @@ export default function SubtitlePanel({
           <div className='flex flex-wrap items-center gap-1'>
             {(
               [
-                { key: 'all', label: `全部 ${results.length}` },
-                { key: 'xunlei', label: `迅雷 ${providerCounts.xunlei}` },
+                { key: 'all', label: '全部', count: results.length },
+                { key: 'xunlei', label: '迅雷', count: providerCounts.xunlei },
                 {
                   key: 'opensubtitles',
-                  label: `OS ${providerCounts.opensubtitles}`,
+                  label: 'OS',
+                  count: providerCounts.opensubtitles,
                 },
-              ] as Array<{ key: ProviderFilter; label: string }>
+              ] as Array<{ key: ProviderFilter; label: string; count: number }>
             ).map((tab) => {
               const active = providerFilter === tab.key;
               return (
@@ -321,7 +322,8 @@ export default function SubtitlePanel({
                       : 'bg-black/5 dark:bg-white/8 text-apex-muted hover:text-apex-text'
                   }`}
                 >
-                  {tab.label}
+                  {tab.label}{' '}
+                  <AnimatedNumber value={Number.isFinite(tab.count) ? tab.count : 0} />
                 </button>
               );
             })}
@@ -403,7 +405,15 @@ export default function SubtitlePanel({
                     <span>0.5s</span>
                   </button>
                   <span className='min-w-[3.2rem] text-center font-mono text-[11px] font-semibold tabular-nums text-apex-text'>
-                    {formattedOffset}
+                    <AnimatedNumber
+                      value={Number.isFinite(subtitleOffset) ? subtitleOffset : 0}
+                      format={{
+                        signDisplay: 'exceptZero',
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      }}
+                      suffix='s'
+                    />
                   </span>
                   <button
                     type='button'
@@ -460,7 +470,7 @@ export default function SubtitlePanel({
           <div className='space-y-1.5'>
             <div className='flex items-center justify-between px-0.5'>
               <span className='text-[11px] font-semibold text-apex-muted'>
-                片源自带 ({sourceSubtitles.length})
+                片源自带 (<AnimatedNumber value={sourceSubtitles.length} />)
               </span>
             </div>
             <div className='space-y-1.5'>
@@ -506,7 +516,9 @@ export default function SubtitlePanel({
           <div className='flex items-center justify-between px-0.5'>
             <span className='inline-flex items-center gap-1 text-[11px] font-semibold text-apex-muted'>
               <Globe className='h-3 w-3' aria-hidden='true' />
-              <span>在线字幕 ({filteredResults.length})</span>
+              <span>
+                在线字幕 (<AnimatedNumber value={filteredResults.length} />)
+              </span>
             </span>
             <span className='text-[11px] text-apex-muted'>免 Key 免费源</span>
           </div>

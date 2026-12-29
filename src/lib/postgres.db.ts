@@ -1948,7 +1948,7 @@ export class PostgresStorage implements IStorage {
     clauses.push(`updated_at = $${index++}`);
     values.push(Date.now());
     values.push(playlistId);
-    await this.db
+    const res = await this.db
       .prepare(
         `UPDATE music_v2_playlists SET ${clauses.join(
           ', '
@@ -1956,6 +1956,9 @@ export class PostgresStorage implements IStorage {
       )
       .bind(...values)
       .run();
+    if (!res.success) {
+      throw new Error(res.error || '更新歌单失败');
+    }
   }
 
   async deleteMusicV2Playlist(playlistId: string): Promise<void> {
@@ -2084,6 +2087,32 @@ export class PostgresStorage implements IStorage {
       .bind(playlistId, songId)
       .first();
     return row !== null;
+  }
+
+  async reorderMusicV2PlaylistItems(
+    playlistId: string,
+    songIds: string[]
+  ): Promise<void> {
+    if (songIds.length === 0) return;
+
+    const now = Date.now();
+    const res = await this.db
+      .prepare(
+        `UPDATE music_v2_playlist_items AS t
+         SET sort_order = v.ord::integer, updated_at = $2
+         FROM jsonb_array_elements_text($3::jsonb) WITH ORDINALITY AS v(song_id, ord)
+         WHERE t.playlist_id = $1 AND t.song_id = v.song_id`
+      )
+      .bind(playlistId, now, JSON.stringify(songIds))
+      .run();
+    if (!res.success) {
+      throw new Error(res.error || '更新歌单歌曲顺序失败');
+    }
+
+    const items = await this.listMusicV2PlaylistItems(playlistId);
+    await this.updateMusicV2Playlist(playlistId, {
+      cover: items[0]?.cover || undefined,
+    });
   }
 
   // ==================== 搜索历史 ====================

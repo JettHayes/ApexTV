@@ -1,10 +1,14 @@
 'use client';
 
 import { ChevronDown, Info, SlidersHorizontal } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 
-import { ApexButton } from '@/components/ui/ApexButton';
+import { F1_TRANSITIONS } from '@/lib/motion';
 import type { WebLiveVariant } from '@/lib/web-live';
 import { chooseVariant, formatName, qualityDisplayName, qualityName, qualityOptions, variantFormat } from '@/lib/web-live-variants';
+
+import { ApexButton } from '@/components/ui/ApexButton';
 
 export default function WebLivePlaybackControls({ variants, selected, notice, expanded, onExpand, onSelect }: {
   variants: WebLiveVariant[];
@@ -69,20 +73,32 @@ export default function WebLivePlaybackControls({ variants, selected, notice, ex
         </ApexButton>
       )}
     </div>
-    {expanded && formats.length > 1 && <div id='web-live-advanced' className='ptv-live-advanced ptv-content-in'>
-      <label className='ptv-live-field ptv-live-field--protocol'>
-        <span>播放格式</span>
-        <span className='ptv-live-select'>
-          <select aria-label='播放格式' value={variantFormat(selected)} onChange={event => {
-            const format = event.target.value as WebLiveVariant['format'];
-            onSelect(chooseVariant(matchingQuality, qualityName(selected), selected.cdn, format === 'flv' ? 'flv' : 'hls', format), '已按你的选择切换播放格式，画质保持不变。');
-          }}>
-            {formats.map(format => <option key={format} value={format}>{formatName(format)}</option>)}
-          </select><ChevronDown aria-hidden='true' />
-        </span>
-      </label>
-      <p>画质不变时可手动切换格式；部分移动浏览器不支持 FLV。B 站优先 fMP4，其他平台在浏览器支持时优先 FLV。</p>
-    </div>}
+    <AnimatePresence initial={false}>
+      {expanded && formats.length > 1 && (
+        <m.div
+          key='web-live-advanced'
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: 'auto', opacity: 1, transition: F1_TRANSITIONS.collapse }}
+          exit={{ height: 0, opacity: 0, transition: F1_TRANSITIONS.modalExit }}
+          className='overflow-hidden'
+        >
+          <div id='web-live-advanced' className='ptv-live-advanced'>
+            <label className='ptv-live-field ptv-live-field--protocol'>
+              <span>播放格式</span>
+              <span className='ptv-live-select'>
+                <select aria-label='播放格式' value={variantFormat(selected)} onChange={event => {
+                  const format = event.target.value as WebLiveVariant['format'];
+                  onSelect(chooseVariant(matchingQuality, qualityName(selected), selected.cdn, format === 'flv' ? 'flv' : 'hls', format), '已按你的选择切换播放格式，画质保持不变。');
+                }}>
+                  {formats.map(format => <option key={format} value={format}>{formatName(format)}</option>)}
+                </select><ChevronDown aria-hidden='true' />
+              </span>
+            </label>
+            <p>画质不变时可手动切换格式；部分移动浏览器不支持 FLV。B 站优先 fMP4，其他平台在浏览器支持时优先 FLV。</p>
+          </div>
+        </m.div>
+      )}
+    </AnimatePresence>
     {notice && <p className='ptv-live-notice' role='status'><Info aria-hidden='true' />{notice}</p>}
     <details className='ptv-live-help'>
       <summary><Info aria-hidden='true' /><span>画质与播放提示</span><ChevronDown aria-hidden='true' className='ptv-live-disclosure-arrow' /></summary>

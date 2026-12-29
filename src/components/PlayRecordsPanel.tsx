@@ -1,7 +1,9 @@
 'use client';
 
 import { AlertTriangle, Check, History, Trash2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { PlayRecord } from '@/lib/db.client';
@@ -11,9 +13,15 @@ import {
   getAllPlayRecords,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
+import { F1_TRANSITIONS } from '@/lib/motion';
 
+import { AnimatedNumber } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
+
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 type PlayRecordItem = PlayRecord & {
   key: string;
@@ -46,6 +54,11 @@ export default function PlayRecordsPanel({
   const [showDeleteSelectedDialog, setShowDeleteSelectedDialog] =
     useState(false);
   const [deletingSelected, setDeletingSelected] = useState(false);
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
 
   const loadPlayRecords = async () => {
     setLoading(true);
@@ -168,12 +181,32 @@ export default function PlayRecordsPanel({
 
   return (
     <>
-      <div
-        className='fixed inset-0 ptv-modal-scrim z-[1000]'
-        onClick={onClose}
-      />
+      <AnimatePresence>
+        {isOpen && (
+          <div
+            key='play-records-panel-overlay'
+            className='fixed inset-0 z-[1000] flex items-center justify-center p-4'
+          >
+            <m.div
+              key='play-records-panel-scrim'
+              className='absolute inset-0 ptv-modal-scrim'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+              exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+              onClick={onClose}
+              aria-hidden='true'
+            />
 
-      <div className='ptv-modal-surface fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-4xl max-h-[calc(100dvh-2rem)] rounded-xl border z-[1001] flex flex-col overflow-hidden'>
+            <m.div
+              key='play-records-panel-dialog'
+              role='dialog'
+              aria-modal='true'
+              aria-label='播放记录'
+              className='ptv-modal-surface relative z-10 w-full max-w-4xl max-h-[calc(100dvh-2rem)] rounded-xl border flex flex-col overflow-hidden'
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+              exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+            >
         <div className='flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4 border-b border-gray-200 dark:border-gray-700'>
           <div className='flex items-center gap-2'>
             <History className='w-5 h-5 text-sky-500' />
@@ -182,7 +215,7 @@ export default function PlayRecordsPanel({
             </h3>
             {playRecords.length > 0 && (
               <span className='px-2 py-0.5 text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300 rounded-full'>
-                {playRecords.length} 项
+                <AnimatedNumber value={playRecords.length} /> 项
               </span>
             )}
           </div>
@@ -327,112 +360,153 @@ export default function PlayRecordsPanel({
             </div>
           )}
         </div>
-      </div>
+            </m.div>
+          </div>
+        )}
+      </AnimatePresence>
 
-      {showConfirmDialog &&
+      {isClient &&
         createPortal(
-          <div
-            className='fixed inset-0 ptv-modal-scrim z-[9999] flex items-center justify-center p-4 ptv-scrim-in'
-            onClick={() => setShowConfirmDialog(false)}
-          >
-            <div
-              className='ptv-modal-surface rounded-lg max-w-md w-full border ptv-modal-in'
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className='p-6'>
-                <div className='flex items-start gap-4 mb-4'>
-                  <div className='flex-shrink-0'>
-                    <AlertTriangle className='w-8 h-8 text-red-500' />
-                  </div>
-                  <div className='flex-1'>
-                    <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2'>
-                      清空播放记录
-                    </h3>
-                    <p className='text-sm text-gray-600 dark:text-gray-400'>
-                      确定要清空所有播放记录吗？此操作不可恢复。
-                    </p>
-                  </div>
-                </div>
+          <AnimatePresence>
+            {showConfirmDialog && (
+              <div
+                key='play-records-clear-overlay'
+                className='fixed inset-0 z-[9999] flex items-center justify-center p-4'
+              >
+                <m.div
+                  key='play-records-clear-scrim'
+                  className='absolute inset-0 ptv-modal-scrim'
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                  exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                  onClick={() => setShowConfirmDialog(false)}
+                  aria-hidden='true'
+                />
+                <m.div
+                  key='play-records-clear-dialog'
+                  role='dialog'
+                  aria-modal='true'
+                  aria-label='清空播放记录'
+                  className='ptv-modal-surface relative z-10 rounded-lg max-w-md w-full border'
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+                  exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+                >
+                  <div className='p-6'>
+                    <div className='flex items-start gap-4 mb-4'>
+                      <div className='flex-shrink-0'>
+                        <AlertTriangle className='w-8 h-8 text-red-500' />
+                      </div>
+                      <div className='flex-1'>
+                        <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2'>
+                          清空播放记录
+                        </h3>
+                        <p className='text-sm text-gray-600 dark:text-gray-400'>
+                          确定要清空所有播放记录吗？此操作不可恢复。
+                        </p>
+                      </div>
+                    </div>
 
-                <div className='flex gap-3 mt-6'>
-                  <ApexButton
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => setShowConfirmDialog(false)}
-                    className='flex-1'
-                  >
-                    取消
-                  </ApexButton>
-                  <ApexButton
-                    tone='primary'
-                    size='md'
-                    pull={false}
-                    onClick={handleClearAll}
-                    className='flex-1 !bg-red-600 !text-white !border-red-600/30'
-                  >
-                    确定清空
-                  </ApexButton>
-                </div>
+                    <div className='flex gap-3 mt-6'>
+                      <ApexButton
+                        tone='surface'
+                        size='md'
+                        pull={false}
+                        onClick={() => setShowConfirmDialog(false)}
+                        className='flex-1'
+                      >
+                        取消
+                      </ApexButton>
+                      <ApexButton
+                        tone='primary'
+                        size='md'
+                        pull={false}
+                        onClick={handleClearAll}
+                        className='flex-1 !bg-red-600 !text-white !border-red-600/30'
+                      >
+                        确定清空
+                      </ApexButton>
+                    </div>
+                  </div>
+                </m.div>
               </div>
-            </div>
-          </div>,
+            )}
+          </AnimatePresence>,
           document.body
         )}
 
-      {showDeleteSelectedDialog &&
+      {isClient &&
         createPortal(
-          <div
-            className='fixed inset-0 ptv-modal-scrim z-[9999] flex items-center justify-center p-4 ptv-scrim-in'
-            onClick={() =>
-              !deletingSelected && setShowDeleteSelectedDialog(false)
-            }
-          >
-            <div
-              className='ptv-modal-surface rounded-lg max-w-md w-full border ptv-modal-in'
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className='p-6'>
-                <div className='flex items-start gap-4 mb-4'>
-                  <div className='flex-shrink-0'>
-                    <AlertTriangle className='w-8 h-8 text-red-500' />
-                  </div>
-                  <div className='flex-1'>
-                    <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2'>
-                      删除播放记录
-                    </h3>
-                    <p className='text-sm text-gray-600 dark:text-gray-400'>
-                      确定要删除选中的 {selectedCount}{' '}
-                      条播放记录吗？此操作不可恢复。
-                    </p>
-                  </div>
-                </div>
+          <AnimatePresence>
+            {showDeleteSelectedDialog && (
+              <div
+                key='play-records-delete-overlay'
+                className='fixed inset-0 z-[9999] flex items-center justify-center p-4'
+              >
+                <m.div
+                  key='play-records-delete-scrim'
+                  className='absolute inset-0 ptv-modal-scrim'
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                  exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                  onClick={() =>
+                    !deletingSelected && setShowDeleteSelectedDialog(false)
+                  }
+                  aria-hidden='true'
+                />
+                <m.div
+                  key='play-records-delete-dialog'
+                  role='dialog'
+                  aria-modal='true'
+                  aria-label='删除播放记录'
+                  className='ptv-modal-surface relative z-10 rounded-lg max-w-md w-full border'
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+                  exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+                >
+                  <div className='p-6'>
+                    <div className='flex items-start gap-4 mb-4'>
+                      <div className='flex-shrink-0'>
+                        <AlertTriangle className='w-8 h-8 text-red-500' />
+                      </div>
+                      <div className='flex-1'>
+                        <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2'>
+                          删除播放记录
+                        </h3>
+                        <p className='text-sm text-gray-600 dark:text-gray-400'>
+                          确定要删除选中的 <AnimatedNumber value={selectedCount} />{' '}
+                          条播放记录吗？此操作不可恢复。
+                        </p>
+                      </div>
+                    </div>
 
-                <div className='flex gap-3 mt-6'>
-                  <ApexButton
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => setShowDeleteSelectedDialog(false)}
-                    disabled={deletingSelected}
-                    className='flex-1'
-                  >
-                    取消
-                  </ApexButton>
-                  <ApexButton
-                    tone='primary'
-                    size='md'
-                    pull={false}
-                    onClick={handleDeleteSelected}
-                    disabled={deletingSelected}
-                    className='flex-1 !bg-red-600 !text-white !border-red-600/30'
-                  >
-                    {deletingSelected ? '删除中...' : '确定删除'}
-                  </ApexButton>
-                </div>
+                    <div className='flex gap-3 mt-6'>
+                      <ApexButton
+                        tone='surface'
+                        size='md'
+                        pull={false}
+                        onClick={() => setShowDeleteSelectedDialog(false)}
+                        disabled={deletingSelected}
+                        className='flex-1'
+                      >
+                        取消
+                      </ApexButton>
+                      <ApexButton
+                        tone='primary'
+                        size='md'
+                        pull={false}
+                        onClick={handleDeleteSelected}
+                        disabled={deletingSelected}
+                        className='flex-1 !bg-red-600 !text-white !border-red-600/30'
+                      >
+                        {deletingSelected ? '删除中...' : '确定删除'}
+                      </ApexButton>
+                    </div>
+                  </div>
+                </m.div>
               </div>
-            </div>
-          </div>,
+            )}
+          </AnimatePresence>,
           document.body
         )}
     </>

@@ -412,6 +412,20 @@ export class DbManager {
     return [];
   }
 
+  async reorderMusicV2PlaylistItems(
+    playlistId: string,
+    songIds: string[]
+  ): Promise<void> {
+    if (
+      typeof (this.storage as any).reorderMusicV2PlaylistItems === 'function'
+    ) {
+      await (this.storage as any).reorderMusicV2PlaylistItems(
+        playlistId,
+        songIds
+      );
+    }
+  }
+
   async hasMusicV2PlaylistItem(
     playlistId: string,
     songId: string

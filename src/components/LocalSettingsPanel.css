@@ -52,6 +52,7 @@
 .ls-module-heading { display: flex; justify-content: space-between; padding: 20px 0 8px; color: var(--ptv-muted); font-size: 11px; }
 .ls-modules { margin: 0; padding: 0; list-style: none; }
 .ls-modules li { display: flex; align-items: center; gap: 10px; min-height: 54px; border-bottom: 1px solid var(--glass-border); }
+.ls-module-grip { width: 32px; min-width: 32px; }
 .ls-module-order { color: var(--ptv-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
 .ls-module-name { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
 .ls-module-actions { display: flex; flex: none; }
@@ -156,6 +157,7 @@
   .ls-nav { overscroll-behavior: contain; scroll-padding: 6px; }
   .ls-footer .apex-btn, .ls-confirm .apex-btn, .ls-button, .ls-text-button, .ls-select select, .ls-panel input.ls-text, .ls-number input { min-height: 44px; }
   .ls-module-actions button { width: 44px; }
+  .ls-module-grip { width: 44px; min-width: 44px; }
 }
 .ls-position[data-compact-height] .ls-header { padding-block: 4px; }
 .ls-position[data-compact-height] .ls-header p { display: none; }

@@ -2,8 +2,10 @@
 
 'use client';
 
-import { AlertTriangle,Star, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { AlertTriangle, Star, X } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -12,9 +14,15 @@ import {
   getAllPlayRecords,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
+import { F1_TRANSITIONS } from '@/lib/motion';
 
+import { AnimatedNumber } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
+
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 interface FavoriteItem {
   id: string;
@@ -42,6 +50,11 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
   const [favoriteItems, setFavoriteItems] = useState<FavoriteItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
 
   // 加载收藏数据
   const loadFavorites = async () => {
@@ -126,14 +139,34 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
 
   return (
     <>
-      {/* 背景遮罩 */}
-      <div
-        className='fixed inset-0 ptv-modal-scrim z-[1000]'
-        onClick={onClose}
-      />
+      <AnimatePresence>
+        {isOpen && (
+          <div
+            key='favorites-panel-overlay'
+            className='fixed inset-0 z-[1000] flex items-center justify-center p-4'
+          >
+            {/* 背景遮罩 */}
+            <m.div
+              key='favorites-panel-scrim'
+              className='absolute inset-0 ptv-modal-scrim'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+              exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+              onClick={onClose}
+              aria-hidden='true'
+            />
 
-      {/* 收藏面板 */}
-      <div className='ptv-dialog fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-4xl max-h-[calc(100dvh-2rem)] rounded-xl z-[1001] flex flex-col overflow-hidden'>
+            {/* 收藏面板 */}
+            <m.div
+              key='favorites-panel-dialog'
+              role='dialog'
+              aria-modal='true'
+              aria-label='我的收藏'
+              className='ptv-dialog relative z-10 w-full max-w-4xl max-h-[calc(100dvh-2rem)] rounded-xl flex flex-col overflow-hidden'
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+              exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+            >
         {/* 标题栏 */}
         <div className='flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
           <div className='flex items-center gap-2'>
@@ -143,7 +176,7 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
             </h3>
             {favoriteItems.length > 0 && (
               <span className='px-2 py-0.5 text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300 rounded-full'>
-                {favoriteItems.length} 项
+                <AnimatedNumber value={favoriteItems.length} /> 项
               </span>
             )}
           </div>
@@ -198,60 +231,83 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
             </div>
           )}
         </div>
-      </div>
+            </m.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* 确认对话框 */}
-      {showConfirmDialog && createPortal(
-        <div
-          className='fixed inset-0 ptv-modal-scrim z-[9999] flex items-center justify-center p-4 ptv-scrim-in'
-          onClick={() => setShowConfirmDialog(false)}
-        >
-          <div
-            className='ptv-modal-surface rounded-lg max-w-md w-full border ptv-modal-in'
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-6">
-              {/* 图标和标题 */}
-              <div className="flex items-start gap-4 mb-4">
-                <div className="flex-shrink-0">
-                  <AlertTriangle className="w-8 h-8 text-red-500" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
-                    清空收藏
-                  </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    确定要清空所有收藏吗？此操作不可恢复。
-                  </p>
-                </div>
-              </div>
-
-              {/* 按钮组 */}
-              <div className="flex gap-3 mt-6">
-                <ApexButton
-                  tone="surface"
-                  size="md"
-                  pull={false}
+      {isClient &&
+        createPortal(
+          <AnimatePresence>
+            {showConfirmDialog && (
+              <div
+                key='favorites-confirm-overlay'
+                className='fixed inset-0 z-[9999] flex items-center justify-center p-4'
+              >
+                <m.div
+                  key='favorites-confirm-scrim'
+                  className='absolute inset-0 ptv-modal-scrim'
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                  exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
                   onClick={() => setShowConfirmDialog(false)}
-                  className="flex-1"
+                  aria-hidden='true'
+                />
+                <m.div
+                  key='favorites-confirm-dialog'
+                  role='dialog'
+                  aria-modal='true'
+                  aria-label='清空收藏'
+                  className='ptv-modal-surface relative z-10 rounded-lg max-w-md w-full border'
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+                  exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
                 >
-                  取消
-                </ApexButton>
-                <ApexButton
-                  tone="primary"
-                  size="md"
-                  pull={false}
-                  onClick={handleClearAll}
-                  className="flex-1 !bg-red-600 !text-white !border-red-600/30"
-                >
-                  确定清空
-                </ApexButton>
+                  <div className='p-6'>
+                    {/* 图标和标题 */}
+                    <div className='flex items-start gap-4 mb-4'>
+                      <div className='flex-shrink-0'>
+                        <AlertTriangle className='w-8 h-8 text-red-500' />
+                      </div>
+                      <div className='flex-1'>
+                        <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2'>
+                          清空收藏
+                        </h3>
+                        <p className='text-sm text-gray-600 dark:text-gray-400'>
+                          确定要清空所有收藏吗？此操作不可恢复。
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* 按钮组 */}
+                    <div className='flex gap-3 mt-6'>
+                      <ApexButton
+                        tone='surface'
+                        size='md'
+                        pull={false}
+                        onClick={() => setShowConfirmDialog(false)}
+                        className='flex-1'
+                      >
+                        取消
+                      </ApexButton>
+                      <ApexButton
+                        tone='primary'
+                        size='md'
+                        pull={false}
+                        onClick={handleClearAll}
+                        className='flex-1 !bg-red-600 !text-white !border-red-600/30'
+                      >
+                        确定清空
+                      </ApexButton>
+                    </div>
+                  </div>
+                </m.div>
               </div>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </>
   );
 };

@@ -37,6 +37,7 @@ import WebLivePlaybackControls from '@/components/WebLivePlaybackControls';
 import LoadingStyle, {
   type LoadingStep,
 } from '@/components/LoadingStyle';
+import { AnimatedNumber } from '@/components/motion';
 import PageLayout from '@/components/PageLayout';
 import WebLiveRoomDetails, { WebLiveAvatar } from '@/components/WebLiveRoomInfo';
 import WebLivePlayer, { type WebLivePlayerState } from '@/components/WebLivePlayer';
@@ -967,7 +968,7 @@ export default function WebLivePage() {
                         </ApexButton>
                       )}
                       <span className='rounded-md bg-apex-selected px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-apex-accent-on-soft'>
-                        {filteredSources.length}
+                        <AnimatedNumber value={filteredSources.length} />
                       </span>
                     </div>
                   </div>

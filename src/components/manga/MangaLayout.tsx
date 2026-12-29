@@ -1,17 +1,12 @@
 'use client';
 
-import {
-  BookOpen,
-  Compass,
-  History,
-  List,
-  Search,
-  Settings2,
-} from 'lucide-react';
+import { BookOpen, Compass, History, List, Search } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 import MangaReadingDock from '@/components/manga/MangaReadingDock';
 import MediaShell, { MediaShellTab } from '@/components/media/MediaShell';
+import { AnimatedSettingsIcon } from '@/components/motion';
 import { useSite } from '@/components/SiteProvider';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -78,6 +73,22 @@ export default function MangaLayout({
   const { siteName } = useSite();
   const meta = getMeta(pathname, searchParams);
   const isReadingPage = pathname === '/manga/read';
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isReadingPage) return;
+    const handleSettingsState = (event: Event) => {
+      const custom = event as CustomEvent<{ open?: boolean }>;
+      setSettingsOpen(Boolean(custom.detail?.open));
+    };
+    window.addEventListener('manga-read-settings-state', handleSettingsState);
+    return () => {
+      window.removeEventListener(
+        'manga-read-settings-state',
+        handleSettingsState
+      );
+    };
+  }, [isReadingPage]);
 
   const readerActions = (
     <>
@@ -105,9 +116,14 @@ export default function MangaLayout({
           window.dispatchEvent(new CustomEvent('manga-read-toggle-settings'));
         }}
         aria-label='阅读设置'
+        aria-expanded={isReadingPage && settingsOpen}
         className='h-10 w-10'
       >
-        <Settings2 className='h-5 w-5' aria-hidden='true' />
+        <AnimatedSettingsIcon
+          open={isReadingPage && settingsOpen}
+          size={20}
+          className='h-5 w-5'
+        />
       </ApexButton>
     </>
   );

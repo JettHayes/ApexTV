@@ -4,6 +4,8 @@ import {
   AdjustmentsHorizontalIcon,
   MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { getEpisodes, searchAnime } from '@/lib/danmaku/api';
@@ -15,8 +17,13 @@ import type {
   DanmakuEpisode,
   DanmakuSelection,
 } from '@/lib/danmaku/types';
-import { smoothScrollBehavior } from '@/lib/motion';
+import { F1_TRANSITIONS, smoothScrollBehavior } from '@/lib/motion';
 
+import {
+  AnimatedNumber,
+  AnimatedSortIcon,
+  NumberFlowGroup,
+} from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 interface DanmakuPanelProps {
@@ -499,44 +506,73 @@ export default function DanmakuPanel({
         className='flex-1 overflow-y-auto overscroll-contain min-h-0 px-1 -mx-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
       >
         {offsets && onOffsetChange && (
-          <div
-            id={offsetSettingsId}
-            hidden={!isOffsetSettingsOpen}
-            className='mb-3 divide-y divide-apex-line rounded-xl border border-apex-line bg-apex-surface/70 backdrop-blur-md [container-type:inline-size]'
-          >
-            <DanmakuOffsetInput
-              key={`${videoTitle}-episodes`}
-              label='集数偏移'
-              hint='自动匹配弹幕时，偏移 x 集查找'
-              value={offsets.episodes}
-              onChange={(value) => onOffsetChange('episodes', value)}
-            />
-            <DanmakuOffsetInput
-              key={`${videoTitle}-seconds`}
-              label='秒数偏移'
-              hint='让弹幕整体提前或延后出现'
-              value={offsets.seconds}
-              isSeconds
-              onChange={(value) => onOffsetChange('seconds', value)}
-            />
-            {(offsets.episodes !== 0 || offsets.seconds !== 0) && (
-              <div className='flex items-center justify-between px-3 py-2'>
-                <span className='text-xs text-apex-muted tabular-nums'>
-                  当前偏移：{offsets.episodes >= 0 ? `+${offsets.episodes}` : offsets.episodes} 集 / {offsets.seconds >= 0 ? `+${offsets.seconds}` : offsets.seconds} 秒
-                </span>
-                <button
-                  type='button'
-                  onClick={() => {
-                    if (offsets.episodes !== 0) onOffsetChange('episodes', 0);
-                    if (offsets.seconds !== 0) onOffsetChange('seconds', 0);
-                  }}
-                  className='text-xs font-medium text-apex-accent-on-soft hover:underline'
-                >
-                  重置
-                </button>
-              </div>
+          <AnimatePresence initial={false}>
+            {isOffsetSettingsOpen && (
+              <m.div
+                id={offsetSettingsId}
+                key='danmaku-offset-settings'
+                initial={{ height: 0, opacity: 0 }}
+                animate={{
+                  height: 'auto',
+                  opacity: 1,
+                  transition: F1_TRANSITIONS.collapse,
+                }}
+                exit={{
+                  height: 0,
+                  opacity: 0,
+                  transition: F1_TRANSITIONS.modalExit,
+                }}
+                className='overflow-hidden'
+              >
+                <div className='mb-3 divide-y divide-apex-line rounded-xl border border-apex-line bg-apex-surface/70 backdrop-blur-md [container-type:inline-size]'>
+                  <DanmakuOffsetInput
+                    key={`${videoTitle}-episodes`}
+                    label='集数偏移'
+                    hint='自动匹配弹幕时，偏移 x 集查找'
+                    value={offsets.episodes}
+                    onChange={(value) => onOffsetChange('episodes', value)}
+                  />
+                  <DanmakuOffsetInput
+                    key={`${videoTitle}-seconds`}
+                    label='秒数偏移'
+                    hint='让弹幕整体提前或延后出现'
+                    value={offsets.seconds}
+                    isSeconds
+                    onChange={(value) => onOffsetChange('seconds', value)}
+                  />
+                  {(offsets.episodes !== 0 || offsets.seconds !== 0) && (
+                    <div className='flex items-center justify-between px-3 py-2'>
+                      <span className='text-xs text-apex-muted tabular-nums'>
+                        当前偏移：
+                        <NumberFlowGroup>
+                          <AnimatedNumber
+                            value={Number.isFinite(offsets.episodes) ? offsets.episodes : 0}
+                            format={{ signDisplay: 'always', maximumFractionDigits: 0 }}
+                          />{' '}
+                          集 /{' '}
+                          <AnimatedNumber
+                            value={Number.isFinite(offsets.seconds) ? offsets.seconds : 0}
+                            format={{ signDisplay: 'always', maximumFractionDigits: 2 }}
+                          />{' '}
+                          秒
+                        </NumberFlowGroup>
+                      </span>
+                      <button
+                        type='button'
+                        onClick={() => {
+                          if (offsets.episodes !== 0) onOffsetChange('episodes', 0);
+                          if (offsets.seconds !== 0) onOffsetChange('seconds', 0);
+                        }}
+                        className='text-xs font-medium text-apex-accent-on-soft hover:underline'
+                      >
+                        重置
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </m.div>
             )}
-          </div>
+          </AnimatePresence>
         )}
         {/* 当前选择的弹幕信息 */}
         {currentSelection && (
@@ -550,10 +586,22 @@ export default function DanmakuPanel({
             <p className='truncate text-xs text-apex-muted'>
               {stripDanmakuSource(currentSelection.episodeTitle)}
             </p>
-            {currentSelection.danmakuCount !== undefined && (
+            {currentSelection.danmakuCount !== undefined &&
+              Number.isFinite(currentSelection.danmakuCount) && (
               <p className='mt-1 font-mono text-[11px] tabular-nums text-apex-muted'>
-                弹幕数量: {currentSelection.danmakuCount}
-                {currentSelection.danmakuOriginalCount && ` (原始 ${currentSelection.danmakuOriginalCount} 条)`}
+                <NumberFlowGroup>
+                  弹幕数量:{' '}
+                  <AnimatedNumber value={currentSelection.danmakuCount} />
+                  {currentSelection.danmakuOriginalCount !== undefined &&
+                    Number.isFinite(currentSelection.danmakuOriginalCount) &&
+                    currentSelection.danmakuOriginalCount > 0 && (
+                      <>
+                        {' '}(原始{' '}
+                        <AnimatedNumber value={currentSelection.danmakuOriginalCount} />{' '}
+                        条)
+                      </>
+                    )}
+                </NumberFlowGroup>
               </p>
             )}
           </div>
@@ -634,11 +682,7 @@ export default function DanmakuPanel({
                       aria-label={episodeDescending ? '切换正序' : '切换倒序'}
                       aria-pressed={episodeDescending}
                       title={episodeDescending ? '切换正序' : '切换倒序'}
-                      icon={
-                        <svg className={`h-3.5 w-3.5 transition-transform duration-200 ${episodeDescending ? 'rotate-180' : ''}`} fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4' />
-                        </svg>
-                      }
+                      icon={<AnimatedSortIcon descending={episodeDescending} size={14} />}
                     />
                     <div className='flex items-center gap-1'>
                       <ApexButton

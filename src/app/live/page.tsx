@@ -2,8 +2,6 @@
 
 'use client';
 
-import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
-
 import {
   AlertTriangle,
   ChevronDown,
@@ -11,10 +9,7 @@ import {
   ExternalLink,
   Gauge,
   GitBranch,
-  Heart,
   Loader2,
-  PanelRightClose,
-  PanelRightOpen,
   Play,
   Radio,
   RefreshCw,
@@ -23,9 +18,13 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useLiveSync } from '@/hooks/useLiveSync';
+import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import {
   deleteFavorite,
   generateStorageKey,
@@ -42,18 +41,26 @@ import {
   launchExternalPlayer,
   normalizeExternalPlaybackUrl,
 } from '@/lib/external-player';
-import { motionDuration, smoothScrollBehavior } from '@/lib/motion';
+import {
+  F1_TRANSITIONS,
+  motionDuration,
+  smoothScrollBehavior,
+} from '@/lib/motion';
 import { parseCustomTimeFormat } from '@/lib/time';
-import { useLiveSync } from '@/hooks/useLiveSync';
 
 import EpgScrollableRow from '@/components/EpgScrollableRow';
+import { toast as glassToast } from '@/components/liquid-glass/glass-toast';
 import LiveTabs from '@/components/LiveTabs';
 import LoadingStyle, {
-  type LoadingStep,
   LoadingErrorStyle,
+  type LoadingStep,
 } from '@/components/LoadingStyle';
+import {
+  AnimatedHeartIcon,
+  AnimatedNumber,
+  AnimatedPanelToggleIcon,
+} from '@/components/motion';
 import PageLayout from '@/components/PageLayout';
-import { toast as glassToast } from '@/components/liquid-glass/glass-toast';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 // 扩展 HTMLVideoElement 类型以支持 hls 和 flv 属性
@@ -2662,11 +2669,10 @@ function LivePageClient() {
               pull={false}
               className='f1-tv-toggle-btn'
               icon={
-                isChannelListCollapsed || isPanelClosing ? (
-                  <PanelRightOpen aria-hidden='true' />
-                ) : (
-                  <PanelRightClose aria-hidden='true' />
-                )
+                <AnimatedPanelToggleIcon
+                  collapsed={isChannelListCollapsed || isPanelClosing}
+                  size={16}
+                />
               }
               iconPosition='start'
               onClick={toggleChannelListCollapsed}
@@ -2814,7 +2820,7 @@ function LivePageClient() {
                         size='sm'
                         pull={false}
                         className='f1-tv-fav-btn flex-shrink-0'
-                        icon={<FavoriteIcon filled={favorited} />}
+                        icon={<AnimatedHeartIcon active={favorited} size={16} />}
                         iconPosition='start'
                         aria-pressed={favorited}
                         title={favorited ? '取消收藏' : '收藏频道'}
@@ -2974,7 +2980,7 @@ function LivePageClient() {
                             : 'bg-apex-soft text-apex-muted'
                         }`}
                       >
-                        {mergedChannelItems.length}
+                        <AnimatedNumber value={mergedChannelItems.length} />
                       </span>
                     )}
                   </button>
@@ -2997,7 +3003,7 @@ function LivePageClient() {
                             : 'bg-apex-soft text-apex-muted'
                         }`}
                       >
-                        {liveSources.length}
+                        <AnimatedNumber value={liveSources.length} />
                       </span>
                     )}
                   </button>
@@ -3283,66 +3289,84 @@ function LivePageClient() {
                                 </div>
                               </button>
 
-                              {isExpanded && (
-                                <div className='ptv-content-in ml-5 max-h-60 overflow-y-auto overscroll-contain border-l border-apex-line pl-3 pr-1 space-y-1.5 py-0.5'>
-                                  {item.channels.map((channel, index) => {
-                                    const isActive = channel.id === currentChannel?.id;
-                                    const testLabel = getLineTestLabel(channel);
-                                    const testResult = lineTestResults[getLineTestKey(channel)];
-                                    const isBestLine = bestLine?.id === channel.id;
-                                    return (
-                                      <button
-                                        key={channel.id}
-                                        type='button'
-                                        data-channel-id={channel.id}
-                                        data-active={isActive ? 'true' : undefined}
-                                        onClick={() => handleChannelChange(channel)}
-                                        disabled={isSwitchingSource}
-                                        className={`f1-tv-line-btn w-full rounded-lg border px-3 py-2 text-left text-xs transition-colors duration-150 active:scale-[0.99] ${
-                                          isSwitchingSource
-                                            ? 'cursor-not-allowed border-transparent opacity-50'
-                                            : isActive
-                                              ? 'border-apex-accent/45 bg-apex-selected/85'
-                                              : 'border-apex-line/50 bg-apex-surface hover:border-apex-line hover:bg-apex-soft/70'
-                                        }`}
-                                      >
-                                        <div className='flex items-center justify-between gap-2'>
-                                          <span className='flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-apex-text'>
-                                            <GitBranch className={`h-3.5 w-3.5 ${isActive ? 'text-apex-accent' : 'text-apex-muted'}`} />
-                                            <span>{`线路 ${index + 1}`}</span>
-                                          </span>
-                                          <div className='flex flex-1 min-w-0 items-center justify-end gap-1.5 overflow-hidden'>
-                                            {testLabel && (
-                                              <span
-                                                title={testLabel}
-                                                className={`min-w-0 truncate font-mono text-[11px] tabular-nums ${
-                                                  testResult?.status === 'ok'
-                                                    ? 'text-apex-accent-on-soft'
-                                                    : testResult?.status === 'fail'
-                                                      ? 'text-apex-error'
-                                                      : 'text-apex-warning'
-                                                }`}
-                                              >
-                                                {testLabel}
+                              <AnimatePresence initial={false}>
+                                {isExpanded && (
+                                  <m.div
+                                    key={`${item.key}-lines`}
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{
+                                      height: 'auto',
+                                      opacity: 1,
+                                      transition: F1_TRANSITIONS.collapse,
+                                    }}
+                                    exit={{
+                                      height: 0,
+                                      opacity: 0,
+                                      transition: F1_TRANSITIONS.modalExit,
+                                    }}
+                                    className='overflow-hidden'
+                                  >
+                                    <div className='ml-5 max-h-60 overflow-y-auto overscroll-contain border-l border-apex-line pl-3 pr-1 space-y-1.5 py-0.5'>
+                                      {item.channels.map((channel, index) => {
+                                        const isActive = channel.id === currentChannel?.id;
+                                        const testLabel = getLineTestLabel(channel);
+                                        const testResult = lineTestResults[getLineTestKey(channel)];
+                                        const isBestLine = bestLine?.id === channel.id;
+                                        return (
+                                          <button
+                                            key={channel.id}
+                                            type='button'
+                                            data-channel-id={channel.id}
+                                            data-active={isActive ? 'true' : undefined}
+                                            onClick={() => handleChannelChange(channel)}
+                                            disabled={isSwitchingSource}
+                                            className={`f1-tv-line-btn w-full rounded-lg border px-3 py-2 text-left text-xs transition-colors duration-150 active:scale-[0.99] ${
+                                              isSwitchingSource
+                                                ? 'cursor-not-allowed border-transparent opacity-50'
+                                                : isActive
+                                                  ? 'border-apex-accent/45 bg-apex-selected/85'
+                                                  : 'border-apex-line/50 bg-apex-surface hover:border-apex-line hover:bg-apex-soft/70'
+                                            }`}
+                                          >
+                                            <div className='flex items-center justify-between gap-2'>
+                                              <span className='flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-apex-text'>
+                                                <GitBranch className={`h-3.5 w-3.5 ${isActive ? 'text-apex-accent' : 'text-apex-muted'}`} />
+                                                <span>{`线路 ${index + 1}`}</span>
                                               </span>
-                                            )}
-                                            {isBestLine && (
-                                              <span className='flex-shrink-0 whitespace-nowrap rounded-md border border-apex-accent/25 bg-apex-selected px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-accent-on-soft'>
-                                                推荐
-                                              </span>
-                                            )}
-                                            {isActive && (
-                                              <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-action-ink'>
-                                                播放中
-                                              </span>
-                                            )}
-                                          </div>
-                                        </div>
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              )}
+                                              <div className='flex flex-1 min-w-0 items-center justify-end gap-1.5 overflow-hidden'>
+                                                {testLabel && (
+                                                  <span
+                                                    title={testLabel}
+                                                    className={`min-w-0 truncate font-mono text-[11px] tabular-nums ${
+                                                      testResult?.status === 'ok'
+                                                        ? 'text-apex-accent-on-soft'
+                                                        : testResult?.status === 'fail'
+                                                          ? 'text-apex-error'
+                                                          : 'text-apex-warning'
+                                                    }`}
+                                                  >
+                                                    {testLabel}
+                                                  </span>
+                                                )}
+                                                {isBestLine && (
+                                                  <span className='flex-shrink-0 whitespace-nowrap rounded-md border border-apex-accent/25 bg-apex-selected px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-accent-on-soft'>
+                                                    推荐
+                                                  </span>
+                                                )}
+                                                {isActive && (
+                                                  <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-action-ink'>
+                                                    播放中
+                                                  </span>
+                                                )}
+                                              </div>
+                                            </div>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </m.div>
+                                )}
+                              </AnimatePresence>
                             </div>
                           );
                         })
@@ -3410,7 +3434,13 @@ function LivePageClient() {
                                     )}
                                   </div>
                                   <div className='mt-0.5 font-mono text-xs tabular-nums text-apex-muted'>
-                                    {!source.channelNumber || source.channelNumber === 0 ? '频道数未知' : `${source.channelNumber} 个频道`}
+                                    {!source.channelNumber || !Number.isFinite(source.channelNumber) || source.channelNumber === 0 ? (
+                                      '频道数未知'
+                                    ) : (
+                                      <>
+                                        <AnimatedNumber value={source.channelNumber} /> 个频道
+                                      </>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -3452,32 +3482,6 @@ function LivePageClient() {
     </PageLayout>
   );
 }
-
-// FavoriteIcon 组件
-const FavoriteIcon = ({ filled }: { filled: boolean }) => {
-  if (filled) {
-    return (
-      <svg
-        className='h-4 w-4'
-        viewBox='0 0 24 24'
-        xmlns='http://www.w3.org/2000/svg'
-        aria-hidden='true'
-      >
-        <path
-          d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'
-          fill='currentColor'
-          stroke='currentColor'
-          strokeWidth='2'
-          strokeLinecap='round'
-          strokeLinejoin='round'
-        />
-      </svg>
-    );
-  }
-  return (
-    <Heart className='h-4 w-4 stroke-[1.75]' aria-hidden='true' />
-  );
-};
 
 export default function LivePage() {
   return <LivePageClient />;

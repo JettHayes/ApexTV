@@ -5,6 +5,7 @@ import {
   Children,
   cloneElement,
   type CSSProperties,
+  isValidElement,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -16,6 +17,10 @@ import {
   type GlassButtonSize,
 } from '@/components/liquid-glass/glass-button';
 import type { GlassMaterial } from '@/components/liquid-glass/glass-layer';
+import {
+  GlassStableSlot,
+  isNoGlassSwapElement,
+} from '@/components/motion/GlassStableSlot';
 
 if (typeof window !== 'undefined') {
   COHESION.on = false;
@@ -53,6 +58,47 @@ const MEDIA_SIZE_CLASSES: Record<GlassButtonSize, string> = {
   lg: 'h-12 gap-2 px-6 text-[15px] [&_svg]:size-[18px]',
   xl: 'h-16 gap-2.5 px-8 text-lg [&_svg]:size-5',
 };
+
+function stabilizeGlassNode(node: ReactNode): ReactNode {
+  if (
+    node === null ||
+    node === undefined ||
+    typeof node === 'string' ||
+    typeof node === 'number' ||
+    typeof node === 'boolean'
+  ) {
+    return node;
+  }
+
+  if (Array.isArray(node)) {
+    let changed = false;
+    const mapped = node.map((item) => {
+      const next = stabilizeGlassNode(item);
+      if (next !== item) changed = true;
+      return next;
+    });
+    return changed ? mapped : node;
+  }
+
+  if (!isValidElement<{ children?: ReactNode }>(node)) {
+    return node;
+  }
+
+  if (isNoGlassSwapElement(node)) {
+    return <GlassStableSlot key={node.key ?? undefined} render={() => node} />;
+  }
+
+  if (node.props.children !== undefined) {
+    const nextChildren = stabilizeGlassNode(node.props.children);
+    if (nextChildren !== node.props.children) {
+      return Array.isArray(nextChildren)
+        ? cloneElement(node, undefined, ...nextChildren)
+        : cloneElement(node, undefined, nextChildren);
+    }
+  }
+
+  return node;
+}
 
 export function ApexButton({
   tone = 'surface',
@@ -156,14 +202,14 @@ export function ApexButton({
       pull={pull}
       tempo={tempo}
       asChild={asChild}
-      icon={icon}
+      icon={stabilizeGlassNode(icon)}
       iconPosition={iconPosition}
       className={classes}
       style={mergedStyle}
       type={type}
       {...rest}
     >
-      {children}
+      {stabilizeGlassNode(children)}
     </GlassButton>
   );
 }

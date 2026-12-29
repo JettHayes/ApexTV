@@ -4,15 +4,17 @@ import { Check, ChevronDown, Download, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { ApexButton } from '@/components/ui/ApexButton';
 import { formatAppError, reportAppError } from '@/lib/app-error';
-import { CompletedTask,downloadDB } from '@/lib/download-db';
+import { CompletedTask, downloadDB } from '@/lib/download-db';
 import {
   buildIndexedDBVideoCacheKey,
   deleteIndexedDBVideoCacheByEpisode,
   getIndexedDBVideoManifestByEpisode,
   getIndexedDBVideoSegments,
 } from '@/lib/indexeddb-video-cache';
+
+import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -589,11 +591,17 @@ export function DownloadManagementPanel({
                     全选
                   </span>
                 </label>
-                <span className='text-sm text-gray-500 dark:text-gray-400'>
-                  已选择 {selectedIds.size} / {completedTasks.length} 集
-                  {videoGroups.length > 0 &&
-                    `，共 ${videoGroups.length} 个视频`}
-                </span>
+                <NumberFlowGroup>
+                  <span className='text-sm text-gray-500 dark:text-gray-400'>
+                    已选择 <AnimatedNumber value={selectedIds.size} /> /{' '}
+                    <AnimatedNumber value={completedTasks.length} /> 集
+                    {videoGroups.length > 0 && (
+                      <>
+                        ，共 <AnimatedNumber value={videoGroups.length} /> 个视频
+                      </>
+                    )}
+                  </span>
+                </NumberFlowGroup>
               </div>
               <div className='ml-auto flex flex-shrink-0 items-center justify-end gap-2'>
                 <ApexButton
@@ -699,7 +707,7 @@ export function DownloadManagementPanel({
                                 <div className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500 dark:text-gray-400'>
                                   <span>来源: {group.source}</span>
                                   <span>•</span>
-                                  <span>{group.tasks.length} 集</span>
+                                  <span><AnimatedNumber value={group.tasks.length} /> 集</span>
                                   <span>•</span>
                                   <span>
                                     {group.downloadModes
@@ -719,7 +727,7 @@ export function DownloadManagementPanel({
                                   </div>
                                   {selectedCount > 0 && (
                                     <div className='mt-1 text-xs text-green-600 dark:text-green-400'>
-                                      已选 {selectedCount} 集
+                                      已选 <AnimatedNumber value={selectedCount} /> 集
                                     </div>
                                   )}
                                 </div>

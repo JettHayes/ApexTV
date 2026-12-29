@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.14.4-0071E3?style=flat-square" alt="Apex TV 3.14.4"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.15.0-0071E3?style=flat-square" alt="Apex TV 3.15.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-1C1C22?style=flat-square&amp;logo=nextdotjs&amp;logoColor=white" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-0071E3?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-1C1C22?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="TypeScript"></a>
@@ -44,12 +44,12 @@
 | 模块 | 说明 |
 | --- | --- |
 | 影视与短剧 | 聚合搜索、分类浏览、番剧时刻表、选集换源，以及独立的短剧浏览与播放页面 |
-| 网页播放器 | 倍速、进度记录、弹幕、外挂字幕、视频超分及外部播放器跳转 |
+| 网页播放器 | 倍速、进度记录、智能换源探测、弹幕与偏移校准、双源在线字幕及时间轴微调、视频超分和外部播放器跳转 |
 | 我的内容 | 收藏、最近观看、自建片单，以及稍后看、正在看、已看完、暂时搁置等观看计划 |
 | 私人影库 | 接入 OpenList、Emby 或小雅，浏览、搜索并播放自己的媒体 |
 | 电视直播 | M3U 频道列表、分类切换、收藏与节目单 |
 | 网络直播 | 多平台直播间与自定义直播流，展示可获取的主播资料、画质及线路 |
-| 音乐空间 | 搜索、榜单、歌单、歌词、播放队列与悬浮播放控制 |
+| 音乐空间 | 搜索、榜单、歌单、高音质优先与四档自动降级、自建歌单曲目拖拽排序、歌词、播放队列与悬浮播放控制 |
 | 电子书馆 | OPDS 书库与兼容的 Legado 书源，支持搜索、目录、阅读、书架、历史及听书 |
 | 漫画书库 | 推荐、搜索、详情、章节阅读、书架与阅读记录 |
 | AI 问片 | 根据片名或剧情提问、跨设备查看已同步的历史对话、生成影片评论 |
@@ -72,7 +72,7 @@
 
 **播放布局**随可用宽度变化。视口窄于 1200 像素时，选集或频道列表移到播放器下方。直播页还会检查内容区宽度，至少有 960 像素才会分栏。
 
-**外观**默认跟随系统，可在外观菜单中为当前会话选择浅色或深色。浅色以蓝色突出主操作，深色使用珊瑚红。海报上的导航和轮播按钮使用原生毛玻璃，部分按钮、开关与滑块使用 WebGL2 液态玻璃。浏览器不支持 WebGL2 时会回退到 CSS 效果。阅读器可单独设置纸色和排版，界面支持系统的「减少动态效果」。
+**外观与交互**默认跟随系统，可在外观菜单中为当前会话选择浅色或深色。浅色以蓝色突出主操作，深色使用珊瑚红。海报上的导航和轮播按钮使用原生毛玻璃，部分按钮、开关与滑块使用 WebGL2 液态玻璃（不支持 WebGL2 时回退到 CSS 效果）。全站采用统一的物理弹簧动效与滚动数字反馈：抽屉与底部弹层支持手势滑动关闭、下载悬浮球支持边缘磁吸，首页模块顺序与自建歌单曲目支持拖拽排序。阅读器可单独设置纸色和排版，界面全面遵循系统的「减少动态效果」。
 
 > [!NOTE]
 > 视频编码、自动播放、画中画、超分和外部播放器支持因设备和浏览器而异。安装 PWA 不会自动下载媒体内容。
@@ -165,6 +165,7 @@ pnpm dev
 - [页面与 API](src/app)、[通用组件](src/components) 和[服务与存储](src/lib) 分目录维护。全局样式的加载顺序见 [layout.tsx](src/app/layout.tsx)。
 - 在 [theme-palette.css](src/styles/theme-palette.css) 定义颜色、渐变、阴影和玻璃材质，通过 [theme-tokens.css](src/styles/theme-tokens.css) 提供语义变量。
 - 使用 [ApexButton](src/components/ui/ApexButton.tsx) 时，主操作选 `primary`，页面和弹窗内的次操作选 `surface`，海报或视频上的悬浮操作选 `media`。后者默认使用原生毛玻璃，避免跨域海报在 WebGL 采样时变黑。
+- 动效曲线与弹簧参数统一定义在 [motion.ts](src/lib/motion.ts)，由根级 [MotionProvider](src/components/MotionProvider.tsx) 以 `LazyMotion` 严格模式按需加载，并配合 [motion 组件库](src/components/motion) 提供滚动数字、手势弹层与微交互图标。
 
 仓库提供可选的 [上游同步工作流](.github/workflows/sync_fork.yml)，用于准备同步 PR，合并前需自行审查差异。更新或更换数据库前请备份重要配置与数据。
 

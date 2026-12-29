@@ -26,11 +26,13 @@ import { createPortal } from 'react-dom';
 
 import './UserMenu.css';
 
-import { ApexButton } from '@/components/ui/ApexButton';
 import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
+
+import { AnimatedNumber } from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 import { DeviceManagementPanel } from './DeviceManagementPanel';
 import { DownloadManagementPanel } from './DownloadManagementPanel';
@@ -1169,7 +1171,10 @@ export const UserMenu: React.FC<{
             <span className='font-medium'>通知中心</span>
             {unreadCount > 0 && (
               <span className='ml-auto px-2 py-0.5 text-xs font-medium bg-red-500 text-white rounded-full'>
-                {unreadCount > 99 ? '99+' : unreadCount}
+                <AnimatedNumber
+                  value={Math.min(unreadCount, 99)}
+                  suffix={unreadCount > 99 ? '+' : undefined}
+                />
               </span>
             )}
           </button>
@@ -1827,7 +1832,10 @@ export const UserMenu: React.FC<{
               <Bell size={16} aria-hidden='true' />
               {unreadCount > 0 && (
                 <span className='f1-dock-unread-badge' aria-hidden='true'>
-                  {unreadCount > 99 ? '99+' : unreadCount}
+                  <AnimatedNumber
+                    value={Math.min(unreadCount, 99)}
+                    suffix={unreadCount > 99 ? '+' : undefined}
+                  />
                 </span>
               )}
             </button>

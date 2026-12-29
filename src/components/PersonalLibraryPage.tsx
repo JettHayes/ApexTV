@@ -1,7 +1,5 @@
 'use client';
 
-import { formatAppError } from '@/lib/app-error';
-
 import {
   Dialog,
   DialogBackdrop,
@@ -25,7 +23,11 @@ import {
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import './PersonalLibrary.css';
+
 import { usePersonalLibrary } from '@/hooks/usePersonalLibrary';
+import { formatAppError } from '@/lib/app-error';
+import type { PlayRecord } from '@/lib/db.client';
 import {
   clearAllFavorites,
   clearAllPlayRecords,
@@ -33,14 +35,13 @@ import {
   deletePlayRecords,
   saveFavorite,
 } from '@/lib/db.client';
-import type { PlayRecord } from '@/lib/db.client';
+import type { LibraryVideo } from '@/lib/personal-library';
 import {
   libraryPlaybackUrl,
   recordProgress,
   videoFromRecord,
   WATCH_STATES,
 } from '@/lib/personal-library';
-import type { LibraryVideo } from '@/lib/personal-library';
 import {
   libraryUsesCloud,
   removeLibraryEntry,
@@ -48,12 +49,16 @@ import {
   saveLibraryList,
 } from '@/lib/personal-library.client';
 
+import {
+  AnimatedHeartIcon,
+  AnimatedNumber,
+  NumberFlowGroup,
+} from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 import LibraryPoster from './LibraryPoster';
 import OrganizeVideoDialog from './OrganizeVideoDialog';
 import PageLayout from './PageLayout';
-import './PersonalLibrary.css';
 
 const views = [
   {
@@ -239,7 +244,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
         {current.id === 'favorites' && library.lists.length > 0 && (
           <div className='my-collections'>
             <button type='button' aria-pressed={!list} onClick={() => setList('')}>
-              全部收藏 <span>{Object.keys(favorites).length}</span>
+              全部收藏 <span><AnimatedNumber value={Object.keys(favorites).length} /></span>
             </button>
             {library.lists.map((item) => (
               <button
@@ -250,11 +255,13 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
               >
                 <span className='my-collection-name'>{item.name}</span>
                 <span>
-                  {
-                    Object.values(library.entries).filter((entry) =>
-                      entry.lists.includes(item.id)
-                    ).length
-                  }
+                  <AnimatedNumber
+                    value={
+                      Object.values(library.entries).filter((entry) =>
+                        entry.lists.includes(item.id)
+                      ).length
+                    }
+                  />
                 </span>
               </button>
             ))}
@@ -302,11 +309,11 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
         {current.id === 'watch-later' && (
           <nav className='my-plan-states' aria-label='观看计划状态'>
             <button type='button' aria-pressed={!state} onClick={() => setState('')}>
-              全部计划 <span>{items.length}</span>
+              全部计划 <span><AnimatedNumber value={items.length} /></span>
             </button>
             {Object.entries(WATCH_STATES).map(([value, label]) => (
               <button key={value} type='button' aria-pressed={state === value} onClick={() => setState(value)}>
-                {label}<span>{planCounts[value]}</span>
+                {label}<span><AnimatedNumber value={planCounts[value]} /></span>
               </button>
             ))}
           </nav>
@@ -369,7 +376,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
         </div>
         <div className='my-summary'>
           <span>
-            {filtered.length} 部{query && '符合搜索'}
+            <AnimatedNumber value={filtered.length} /> 部{query && '符合搜索'}
             {filtered.length > PAGE_SIZE && ' · 每页 100 部'}
           </span>
           <span>
@@ -473,7 +480,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
               {date && (
                 <h2>
                   {date}
-                  <span>{group.length} 部</span>
+                  <span><AnimatedNumber value={group.length} /> 部</span>
                 </h2>
               )}
               <div className='my-grid'>
@@ -578,10 +585,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                                 )
                           }
                         >
-                          <Heart
-                            size={14}
-                            fill={favorited ? 'currentColor' : 'none'}
-                          />
+                          <AnimatedHeartIcon active={favorited} size={14} />
                           {favorited ? '已收藏' : '收藏'}
                         </button>
                         {current.id === 'history' ? (
@@ -639,9 +643,11 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
             >
               上一页
             </ApexButton>
-            <span>
-              {safePage} / {totalPages}
-            </span>
+            <NumberFlowGroup>
+              <span>
+                <AnimatedNumber value={safePage} /> / <AnimatedNumber value={totalPages} />
+              </span>
+            </NumberFlowGroup>
             <ApexButton
               type='button'
               tone='surface'
@@ -733,7 +739,7 @@ export default function PersonalLibraryPage({ view }: { view: string }) {
                   placeholder='例如：演唱会现场'
                   required
                 />
-                <span aria-hidden='true'>{listName.length}/40</span>
+                <span aria-hidden='true'><AnimatedNumber value={listName.length} />/40</span>
               </div>
               {listError && (
                 <p className='my-list-editor-error' role='alert'>

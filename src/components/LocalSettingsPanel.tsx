@@ -1,6 +1,27 @@
 'use client';
 
 import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  restrictToParentElement,
+  restrictToVerticalAxis,
+} from '@dnd-kit/modifiers';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
   Dialog,
   DialogBackdrop,
   DialogPanel,
@@ -18,22 +39,25 @@ import {
   FolderOpen,
   Gauge,
   Globe,
+  GripVertical,
   HardDrive,
   MessageSquare,
   RotateCcw,
   Sliders,
   X,
 } from 'lucide-react';
-import { ReactNode, useEffect, useId, useRef, useState } from 'react';
+import {
+  CSSProperties,
+  ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 
-import { GlassSlideToConfirm } from '@/components/liquid-glass';
-import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
-import { Switch } from '@/components/liquid-glass/controls/Switch';
-import { toast } from '@/components/liquid-glass/glass-toast';
-import { ApexButton } from '@/components/ui/ApexButton';
-import { useOverlayViewport } from '@/hooks/useOverlayViewport';
-import { useLocalSettingsSync } from '@/hooks/useLocalSettingsSync';
 import { useBangumiProxyScript } from '@/hooks/useBangumiProxyScript';
+import { useLocalSettingsSync } from '@/hooks/useLocalSettingsSync';
+import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { clearAllDanmakuCache, getDanmakuCacheStats } from '@/lib/danmaku/api';
 import {
   authorizeDownloadDirectory,
@@ -48,6 +72,7 @@ import {
 import {
   DEFAULT_HOME_MODULES,
   getLocalSettingsDefaults,
+  HomeModuleSetting,
   LOCAL_SETTINGS_CHANGED,
   LocalSettingKey,
   LocalSettings,
@@ -59,6 +84,13 @@ import {
   clearBangumiImageFallbackCache,
   notifyBangumiImageSourceChange,
 } from '@/lib/utils';
+
+import { GlassSlideToConfirm } from '@/components/liquid-glass';
+import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
+import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { toast } from '@/components/liquid-glass/glass-toast';
+import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 import './LocalSettingsPanel.css';
 
@@ -124,11 +156,24 @@ function readSettings(): LocalSettings {
     Object.assign(values, { [key]: readLocalSetting(key) });
   return values;
 }
-function bytes(value: number) {
-  if (value < 1024) return `${value} B`;
-  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
-  if (value < 1024 ** 3) return `${(value / 1024 ** 2).toFixed(1)} MB`;
-  return `${(value / 1024 ** 3).toFixed(2)} GB`;
+function splitBytes(value: number) {
+  const safe = Number.isFinite(value) && value > 0 ? value : 0;
+  if (safe < 1024) return { value: safe, unit: ' B', digits: 0 };
+  if (safe < 1024 * 1024)
+    return { value: safe / 1024, unit: ' KB', digits: 1 };
+  if (safe < 1024 ** 3)
+    return { value: safe / 1024 ** 2, unit: ' MB', digits: 1 };
+  return { value: safe / 1024 ** 3, unit: ' GB', digits: 2 };
+}
+function AnimatedByteSize({ value }: { value: number }) {
+  const { value: num, unit, digits } = splitBytes(value);
+  return (
+    <AnimatedNumber
+      value={num}
+      format={{ minimumFractionDigits: digits, maximumFractionDigits: digits }}
+      suffix={unit}
+    />
+  );
 }
 function SettingRow({
   id,
@@ -228,6 +273,98 @@ function NumberSetting({
   );
 }
 
+function SortableHomeModuleItem({
+  module,
+  index,
+  total,
+  disabled,
+  onToggle,
+  onMove,
+}: {
+  module: HomeModuleSetting;
+  index: number;
+  total: number;
+  disabled: boolean;
+  onToggle: () => void;
+  onMove: (direction: -1 | 1) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: module.id, disabled });
+
+  const itemStyle: CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    position: isDragging ? 'relative' : undefined,
+    zIndex: isDragging ? 20 : undefined,
+    opacity: isDragging ? 0.92 : undefined,
+    background: isDragging ? 'var(--glass-inner-bg)' : undefined,
+    borderRadius: isDragging ? 'var(--f1-radius-sm)' : undefined,
+    boxShadow: isDragging
+      ? '0 0 0 1px var(--ptv-accent), var(--glass-shadow-l1)'
+      : undefined,
+  };
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={itemStyle}
+      data-dragging={isDragging ? 'true' : undefined}
+    >
+      <button
+        type='button'
+        aria-label={`拖动排序 ${module.name}`}
+        disabled={disabled}
+        style={{
+          touchAction: 'none',
+          cursor: disabled ? 'not-allowed' : isDragging ? 'grabbing' : 'grab',
+        }}
+        className='ls-module-grip grid h-11 flex-none place-items-center rounded-md border-0 bg-transparent text-[var(--ptv-muted)] transition-colors hover:bg-[var(--glass-hover-row)] hover:text-[var(--ptv-text)]'
+        {...attributes}
+        {...(disabled ? {} : listeners)}
+      >
+        <GripVertical size={16} aria-hidden='true' />
+      </button>
+      <span className='ls-module-order' aria-hidden='true'>
+        {String(index + 1).padStart(2, '0')}
+      </span>
+      <span className='ls-module-name'>{module.name}</span>
+      <div className='ls-module-actions'>
+        <button
+          type='button'
+          aria-label={`${module.enabled ? '隐藏' : '显示'}${module.name}`}
+          aria-pressed={module.enabled}
+          disabled={disabled}
+          onClick={onToggle}
+        >
+          {module.enabled ? <Eye size={17} /> : <EyeOff size={17} />}
+        </button>
+        <button
+          type='button'
+          aria-label={`上移${module.name}`}
+          disabled={disabled || index === 0}
+          onClick={() => onMove(-1)}
+        >
+          <ArrowUp size={16} />
+        </button>
+        <button
+          type='button'
+          aria-label={`下移${module.name}`}
+          disabled={disabled || index === total - 1}
+          onClick={() => onMove(1)}
+        >
+          <ArrowDown size={16} />
+        </button>
+      </div>
+    </li>
+  );
+}
+
 export function LocalSettingsPanel({
   open,
   onClose,
@@ -241,11 +378,13 @@ export function LocalSettingsPanel({
   const [category, setCategory] = useState<Category>('general');
   const [settings, setSettings] = useState(getLocalSettingsDefaults({}));
   const [notice, setNotice] = useState('');
-  const [cacheSize, setCacheSize] = useState('尚未读取');
+  const [cacheBytes, setCacheBytes] = useState<number | null>(null);
+  const [cacheFallback, setCacheFallback] = useState('尚未读取');
   const [cacheBusy, setCacheBusy] = useState(false);
   const [storage, setStorage] = useState<{
-    video: string;
-    browser: string;
+    videoBytes: number | null;
+    videoCount: number | null;
+    browserUsage: number | null;
     quota: number;
     usage: number;
   } | null>(null);
@@ -277,6 +416,14 @@ export function LocalSettingsPanel({
   const scrollRef = useRef<HTMLDivElement>(null);
   const viewportRef = useOverlayViewport();
   const sync = useLocalSettingsSync(open);
+  const moduleSensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 6 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
   const current = categories.find((item) => item.id === category)!;
   const id = (key: string) => `${instanceId}-${key}`;
 
@@ -322,10 +469,13 @@ export function LocalSettingsPanel({
     let active = true;
     getDanmakuCacheStats()
       .then((stats) => {
-        if (active) setCacheSize(bytes(stats.totalSize));
+        if (active) setCacheBytes(stats.totalSize);
       })
       .catch(() => {
-        if (active) setCacheSize('暂时无法读取');
+        if (active) {
+          setCacheBytes(null);
+          setCacheFallback('暂时无法读取');
+        }
       });
     return () => {
       active = false;
@@ -340,14 +490,14 @@ export function LocalSettingsPanel({
       getDownloadDirectoryStatus(),
     ]);
     setStorage({
-      video:
-        video.status === 'fulfilled'
-          ? `${bytes(video.value.totalSize)} · ${video.value.count} 个完整视频`
-          : '暂时无法读取',
-      browser:
+      videoBytes:
+        video.status === 'fulfilled' ? video.value.totalSize : null,
+      videoCount:
+        video.status === 'fulfilled' ? video.value.count : null,
+      browserUsage:
         estimate.status === 'fulfilled' && estimate.value?.usage !== undefined
-          ? bytes(estimate.value.usage)
-          : '浏览器未提供统计',
+          ? estimate.value.usage
+          : null,
       usage: estimate.status === 'fulfilled' ? estimate.value?.usage ?? 0 : 0,
       quota: estimate.status === 'fulfilled' ? estimate.value?.quota ?? 0 : 0,
     });
@@ -516,6 +666,22 @@ export function LocalSettingsPanel({
       modules.map((module, order) => ({ ...module, order }))
     );
   };
+  const handleModuleDragEnd = (event: DragEndEvent) => {
+    if (sync.busy) return;
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = settings.homeModules.findIndex(
+      (module) => module.id === active.id
+    );
+    const newIndex = settings.homeModules.findIndex(
+      (module) => module.id === over.id
+    );
+    if (oldIndex === -1 || newIndex === -1) return;
+    const reordered = arrayMove(settings.homeModules, oldIndex, newIndex).map(
+      (module, order) => ({ ...module, order })
+    );
+    update('homeModules', reordered);
+  };
   const changeDirectory = async (authorize = false) => {
     setDirectoryBusy(true);
     setStorageError('');
@@ -658,25 +824,29 @@ export function LocalSettingsPanel({
                         <span>内容模块</span>
                         <span>显示与排序</span>
                       </div>
-                      <ol className='ls-modules'>
-                        {settings.homeModules.map((module, index) => (
-                          <li key={module.id}>
-                            <span
-                              className='ls-module-order'
-                              aria-hidden='true'
-                            >
-                              {String(index + 1).padStart(2, '0')}
-                            </span>
-                            <span className='ls-module-name'>
-                              {module.name}
-                            </span>
-                            <div className='ls-module-actions'>
-                              <button
-                                aria-label={`${
-                                  module.enabled ? '隐藏' : '显示'
-                                }${module.name}`}
-                                aria-pressed={module.enabled}
-                                onClick={() =>
+                      <DndContext
+                        sensors={moduleSensors}
+                        collisionDetection={closestCenter}
+                        modifiers={[
+                          restrictToVerticalAxis,
+                          restrictToParentElement,
+                        ]}
+                        onDragEnd={handleModuleDragEnd}
+                      >
+                        <SortableContext
+                          items={settings.homeModules.map((module) => module.id)}
+                          strategy={verticalListSortingStrategy}
+                          disabled={sync.busy}
+                        >
+                          <ol className='ls-modules'>
+                            {settings.homeModules.map((module, index) => (
+                              <SortableHomeModuleItem
+                                key={module.id}
+                                module={module}
+                                index={index}
+                                total={settings.homeModules.length}
+                                disabled={sync.busy}
+                                onToggle={() =>
                                   update(
                                     'homeModules',
                                     settings.homeModules.map((entry) =>
@@ -686,33 +856,14 @@ export function LocalSettingsPanel({
                                     )
                                   )
                                 }
-                              >
-                                {module.enabled ? (
-                                  <Eye size={17} />
-                                ) : (
-                                  <EyeOff size={17} />
-                                )}
-                              </button>
-                              <button
-                                aria-label={`上移${module.name}`}
-                                disabled={index === 0}
-                                onClick={() => moveModule(index, -1)}
-                              >
-                                <ArrowUp size={16} />
-                              </button>
-                              <button
-                                aria-label={`下移${module.name}`}
-                                disabled={
-                                  index === settings.homeModules.length - 1
+                                onMove={(direction) =>
+                                  moveModule(index, direction)
                                 }
-                                onClick={() => moveModule(index, 1)}
-                              >
-                                <ArrowDown size={16} />
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                      </ol>
+                              />
+                            ))}
+                          </ol>
+                        </SortableContext>
+                      </DndContext>
                       <div className='ls-section-action'>
                         <ApexButton
                           tone='surface'
@@ -895,7 +1046,13 @@ export function LocalSettingsPanel({
                       <div className='ls-storage-line'>
                         <div>
                           <span>当前占用</span>
-                          <strong>{cacheSize}</strong>
+                          <strong>
+                            {cacheBytes !== null ? (
+                              <AnimatedByteSize value={cacheBytes} />
+                            ) : (
+                              cacheFallback
+                            )}
+                          </strong>
                         </div>
                         <ApexButton
                           tone='surface'
@@ -916,7 +1073,7 @@ export function LocalSettingsPanel({
                                 setCacheBusy(true);
                                 try {
                                   await clearAllDanmakuCache();
-                                  setCacheSize('0 B');
+                                  setCacheBytes(0);
                                   setNotice('弹幕缓存已清除');
                                   toast.success('弹幕缓存已清除');
                                 } catch (err) {
@@ -1040,11 +1197,32 @@ export function LocalSettingsPanel({
                       <div className='ls-storage-stats'>
                         <div>
                           <span>应用内视频缓存</span>
-                          <strong>{storage?.video ?? '读取中…'}</strong>
+                          <strong>
+                            {!storage ? (
+                              '读取中…'
+                            ) : storage.videoBytes !== null &&
+                              storage.videoCount !== null ? (
+                              <NumberFlowGroup>
+                                <AnimatedByteSize value={storage.videoBytes} /> ·{' '}
+                                <AnimatedNumber value={storage.videoCount} />{' '}
+                                个完整视频
+                              </NumberFlowGroup>
+                            ) : (
+                              '暂时无法读取'
+                            )}
+                          </strong>
                         </div>
                         <div>
                           <span>本站浏览器存储总占用</span>
-                          <strong>{storage?.browser ?? '读取中…'}</strong>
+                          <strong>
+                            {!storage ? (
+                              '读取中…'
+                            ) : storage.browserUsage !== null ? (
+                              <AnimatedByteSize value={storage.browserUsage} />
+                            ) : (
+                              '浏览器未提供统计'
+                            )}
+                          </strong>
                         </div>
                       </div>
                       {storage && storage.quota > 0 && (
@@ -1056,7 +1234,8 @@ export function LocalSettingsPanel({
                             aria-label='本站存储配额使用量'
                           />
                           <p className='ls-help'>
-                            浏览器当前配额约 {bytes(storage.quota)}
+                            浏览器当前配额约{' '}
+                            <AnimatedByteSize value={storage.quota} />
                             ，并非磁盘剩余空间。无痕窗口或系统清理可能移除缓存。
                           </p>
                         </>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import {
   MouseEvent,
   useCallback,
@@ -11,10 +11,16 @@ import {
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 
+import { usePresence } from '@/hooks/usePresence';
+
 import { GlassCard } from '@/components/liquid-glass';
 import type { GlassButtonSize } from '@/components/liquid-glass/glass-button';
+import {
+  AnimatedCheckIcon,
+  AnimatedChevronIcon,
+  AnimatedThemeIcon,
+} from '@/components/motion';
 import { ApexButton, type ApexButtonTone } from '@/components/ui/ApexButton';
-import { usePresence } from '@/hooks/usePresence';
 
 import { useTheme } from './ThemeProvider';
 
@@ -247,13 +253,6 @@ export function ThemeToggle({
     }
   };
 
-  const TriggerIcon =
-    activePreference === 'system'
-      ? Monitor
-      : activePreference === 'dark'
-        ? Moon
-        : Sun;
-
   return (
     <>
       <ApexButton
@@ -262,7 +261,11 @@ export function ThemeToggle({
         tone={tone}
         size={size}
         iconOnly={variant !== 'pill'}
-        icon={variant !== 'pill' ? <TriggerIcon aria-hidden='true' /> : undefined}
+        icon={
+          variant !== 'pill' ? (
+            <AnimatedThemeIcon theme={activePreference} />
+          ) : undefined
+        }
         onClick={() => setIsOpen((prev) => !prev)}
         disabled={!mounted}
         data-open={isOpen ? 'true' : undefined}
@@ -280,13 +283,15 @@ export function ThemeToggle({
         {variant === 'pill' ? (
           <>
             <span className='ptv-theme-icon inline-flex items-center' aria-hidden='true'>
-              <TriggerIcon />
+              <AnimatedThemeIcon theme={activePreference} />
             </span>
             <span className='f1-theme-pill-label'>{shortLabel}</span>
-            <ChevronDown
-              className='f1-theme-pill-chevron shrink-0'
+            <span
+              className='f1-theme-pill-chevron shrink-0 !transform-none'
               aria-hidden='true'
-            />
+            >
+              <AnimatedChevronIcon rotated={isOpen} />
+            </span>
           </>
         ) : undefined}
       </ApexButton>
@@ -341,7 +346,9 @@ export function ThemeToggle({
                       </span>
                     )}
                     <span className='f1-theme-menu-check' aria-hidden='true'>
-                      {selected ? <Check className='h-3.5 w-3.5' /> : null}
+                      {selected ? (
+                        <AnimatedCheckIcon size={14} className='h-3.5 w-3.5' />
+                      ) : null}
                     </span>
                   </button>
                 );

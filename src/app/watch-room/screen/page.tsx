@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { screenShareQualityOptions, type ScreenShareQualityPreset, useScreenShare } from '@/hooks/useScreenShare';
+
+import { AnimatedNumber } from '@/components/motion';
 import PageLayout from '@/components/PageLayout';
 import Toast, { ToastProps } from '@/components/Toast';
 import { ApexButton } from '@/components/ui/ApexButton';
 import { useWatchRoomContext } from '@/components/WatchRoomProvider';
-import { screenShareQualityOptions, type ScreenShareQualityPreset, useScreenShare } from '@/hooks/useScreenShare';
 
 const NEW_TAB_KEY_PREFIX = 'watch_room_screen_home_opened_';
 const WATCH_ROOM_NO_CONNECT_KEY = 'watch_room_no_connect';
@@ -183,7 +185,7 @@ export default function WatchRoomScreenPage() {
               <span className='f1-screen-room-icon' aria-hidden='true'><MonitorPlay size={26} /></span>
               <div className='f1-screen-room-name'>
                 <h1 title={screenRoom.name}>{screenRoom.name}</h1>
-                <div><span>ID：{screenRoom.id}</span><span>{screenRoom.isPublic ? '公开房间' : '私密房间'}</span><span>{members.length} 人</span></div>
+                <div><span>ID：{screenRoom.id}</span><span>{screenRoom.isPublic ? '公开房间' : '私密房间'}</span><span><AnimatedNumber value={members.length} /> 人</span></div>
               </div>
               <div className='f1-screen-heading-actions'>
                 {isOwner && (
@@ -274,7 +276,9 @@ export default function WatchRoomScreenPage() {
                   <h2>
                     <MessageCircle size={16} aria-hidden='true' />
                     <span>房间聊天</span>
-                    <span className='f1-screen-chat-count'>{watchRoom.chatMessages.length}</span>
+                    <span className='f1-screen-chat-count'>
+                      <AnimatedNumber value={watchRoom.chatMessages.length} />
+                    </span>
                   </h2>
                   <div className='f1-screen-chat-header-actions'>
                     <ApexButton
@@ -436,7 +440,7 @@ export default function WatchRoomScreenPage() {
 
             <div className='f1-screen-bottom-grid'>
               <section className='f1-screen-members' id='screen-members'>
-                <h2><Users size={17} aria-hidden='true' />成员列表 <span>{members.length} 人</span></h2>
+                <h2><Users size={17} aria-hidden='true' />成员列表 <span><AnimatedNumber value={members.length} /> 人</span></h2>
                 <ul>
                   {members.map((member) => (
                     <li key={member.id}>

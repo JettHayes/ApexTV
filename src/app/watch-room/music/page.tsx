@@ -1,14 +1,13 @@
 'use client';
 
-import { readJsonResponse } from '@/lib/app-error';
-
-
-import { ArrowLeft, Disc3, FileText, LogOut, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Disc3, FileText, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 
+import { readJsonResponse } from '@/lib/app-error';
 import { smoothScrollBehavior } from '@/lib/motion';
 
+import { AnimatedVolumeIcon } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 import { useWatchRoomContext } from '@/components/WatchRoomProvider';
 import type { MusicQueueItem, MusicSyncState } from '@/types/watch-room';
@@ -666,7 +665,7 @@ export default function WatchRoomMusicPage() {
                         aria-label="调节音量"
                         aria-expanded={showVolumeSlider}
                       >
-                        {volume === 0 ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                        <AnimatedVolumeIcon muted={volume === 0} volume={volume / 100} size={16} />
                       </ApexButton>
                       <div className={`absolute right-0 top-full mt-2 z-30 transition-opacity ${showVolumeSlider ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
                         <div className={`rounded-xl border p-3 shadow-xl ${isDark ? 'border-white/10 bg-zinc-900/95' : 'border-zinc-200 bg-white'}`}>
@@ -791,7 +790,7 @@ export default function WatchRoomMusicPage() {
                       aria-label="调节音量"
                       aria-expanded={showVolumeSlider}
                     >
-                      {volume === 0 ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                      <AnimatedVolumeIcon muted={volume === 0} volume={volume / 100} size={16} />
                     </ApexButton>
                     <div className={`absolute right-0 top-full mt-2 z-20 transition-opacity ${showVolumeSlider ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
                       <div className={`rounded-xl border p-3 shadow-xl ${isDark ? 'border-white/10 bg-zinc-900/95' : 'border-zinc-200 bg-white'}`}>

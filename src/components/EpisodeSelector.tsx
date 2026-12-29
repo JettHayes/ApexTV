@@ -1,10 +1,12 @@
+'use client';
+
 /* eslint-disable @next/next/no-img-element */
 
 import {
   AlertTriangle,
   LayoutGrid,
-  List as ListIcon,
   Link as LinkIcon,
+  List as ListIcon,
   Lock,
   MoreVertical,
   Settings,
@@ -12,7 +14,6 @@ import {
   Wand2,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createPortal } from 'react-dom';
 import React, {
   useCallback,
   useEffect,
@@ -20,28 +21,49 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 
+import { useLocalSetting } from '@/hooks/useLocalSetting';
+import { useLongPress } from '@/hooks/useLongPress';
 import type { DanmakuOffsets } from '@/lib/danmaku/offsets';
-import type { DanmakuComment,DanmakuEpisode,DanmakuSelection } from '@/lib/danmaku/types';
-import { generateStorageKey, getCachedPlayRecordsSnapshot } from '@/lib/db.client';
+import type {
+  DanmakuComment,
+  DanmakuEpisode,
+  DanmakuSelection,
+} from '@/lib/danmaku/types';
+import {
+  generateStorageKey,
+  getCachedPlayRecordsSnapshot,
+} from '@/lib/db.client';
 import { isEpisodeHiddenByFilter } from '@/lib/episode-filter';
 import { loadAllLocalEpisodeProgressRecords } from '@/lib/episode-progress';
 import { smoothScrollBehavior } from '@/lib/motion';
 import { isNetdiskSource } from '@/lib/netdisk/source';
-import { EpisodeFilterConfig,SearchResult } from '@/lib/types';
-import { getVideoResolutionFromM3u8, SpeedTestError } from '@/lib/utils';
-import type { SpeedTestErrorType } from '@/lib/utils';
+import type { OnlineSubtitleCandidate } from '@/lib/online-subtitles';
+import { EpisodeFilterConfig, SearchResult } from '@/lib/types';
+import {
+  getVideoResolutionFromM3u8,
+  SpeedTestError,
+  type SpeedTestErrorType,
+} from '@/lib/utils';
 
 import DanmakuPanel from '@/components/DanmakuPanel';
 import EpisodeFilterSettings from '@/components/EpisodeFilterSettings';
 import EpisodeTitleCorrectDialog from '@/components/EpisodeTitleCorrectDialog';
-import { GlassTabs, type GlassTabOption } from '@/components/liquid-glass/glass-tabs';
+import {
+  type GlassTabOption,
+  GlassTabs,
+} from '@/components/liquid-glass/glass-tabs';
+import {
+  AnimatedNumber,
+  AnimatedRefreshIcon,
+  AnimatedSortIcon,
+} from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
-import SubtitlePanel, { type SubtitlePanelSourceItem } from '@/components/SubtitlePanel';
+import SubtitlePanel, {
+  type SubtitlePanelSourceItem,
+} from '@/components/SubtitlePanel';
 import { ApexButton } from '@/components/ui/ApexButton';
-import { useLocalSetting } from '@/hooks/useLocalSetting';
-import { useLongPress } from '@/hooks/useLongPress';
-import type { OnlineSubtitleCandidate } from '@/lib/online-subtitles';
 
 /** 选集按钮上显示的短标签（数字等）；全名仍保留在 originalTitle 供长按查看 */
 function getEpisodeDisplayLabel(
@@ -1350,22 +1372,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                 // 切换集数排序（正序/倒序）
                 setDescending((prev) => !prev);
               }}
-              icon={
-                <svg
-                  className={`w-4 h-4 transition-transform duration-200 ${descending ? 'rotate-180' : 'rotate-0'}`}
-                  fill='none'
-                  stroke='currentColor'
-                  viewBox='0 0 24 24'
-                  aria-hidden='true'
-                >
-                  <path
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth='2'
-                    d='M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4'
-                  />
-                </svg>
-              }
+              icon={<AnimatedSortIcon descending={descending} size={16} />}
             />
             {/* 更多菜单（集数视图切换 / 集数屏蔽 / 手动矫正标题） */}
             <div
@@ -1516,12 +1523,19 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
           {!sourceSearchLoading && !sourceSearchError && availableSources.length > 0 && (
             <div className='flex flex-shrink-0 items-center justify-between gap-2 mb-2 px-1 pb-2 border-b border-apex-line'>
               <span className={`text-xs ${mutedTextClass}`}>
-                共 {availableSources.length} 个播放源
+                共 <AnimatedNumber value={availableSources.length} /> 个播放源
               </span>
               <ApexButton
                 tone='surface'
                 size='sm'
                 pull={false}
+                icon={
+                  <AnimatedRefreshIcon
+                    spinning={isRetestingAll || isInitialTesting}
+                    size={14}
+                  />
+                }
+                iconPosition='start'
                 onClick={retestAllSources}
                 disabled={isRetestingAll || retestingSources.size > 0 || isInitialTesting}
               >
@@ -1688,7 +1702,14 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                                           {videoInfo.loadSpeed}
                                         </div>
                                         <div className='text-orange-600 dark:text-orange-400 font-medium text-xs'>
-                                          {videoInfo.pingTime}ms
+                                          {Number.isFinite(videoInfo.pingTime) ? (
+                                            <AnimatedNumber
+                                              value={videoInfo.pingTime}
+                                              suffix='ms'
+                                            />
+                                          ) : (
+                                            '--'
+                                          )}
                                         </div>
                                         {videoInfo.bitrate && videoInfo.bitrate !== '未知' && (
                                           <div className="text-apex-accent-on-soft dark:text-apex-accent-on-soft font-medium text-xs">
@@ -1729,6 +1750,8 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                                     size='sm'
                                     pull={false}
                                     touchExpand
+                                    icon={<AnimatedRefreshIcon spinning={isTesting} size={13} />}
+                                    iconPosition='start'
                                     onClick={(e) => handleRetestSource(source, e)}
                                     disabled={isTesting}
                                     className='f1-compact-btn !h-7 !px-2.5 !text-xs'

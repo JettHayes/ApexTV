@@ -1,15 +1,27 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { Plus, ToggleLeft, ToggleRight,Trash2, X } from 'lucide-react';
-import { useEffect, useRef,useState } from 'react';
+import { Plus, ToggleLeft, ToggleRight, Trash2, X } from 'lucide-react';
+import {
+  AnimatePresence,
+  type PanInfo,
+  useDragControls,
+} from 'motion/react';
+import * as m from 'motion/react-m';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
-import { ApexButton } from '@/components/ui/ApexButton';
 import { getEpisodeFilterConfig, saveEpisodeFilterConfig } from '@/lib/db.client';
 import { normalizeEpisodeFilterConfig } from '@/lib/episode-filter';
-import { motionDuration } from '@/lib/motion';
+import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
 import { EpisodeFilterConfig, EpisodeFilterRule } from '@/lib/types';
+
+import { AnimatedNumber } from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
+
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 interface EpisodeFilterSettingsProps {
   isOpen: boolean;
@@ -29,51 +41,30 @@ export default function EpisodeFilterSettings({
   const [newType, setNewType] = useState<'normal' | 'regex'>('normal');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
   const [inputKey, setInputKey] = useState(0); // 用于强制重新渲染输入框
   const inputRef = useRef<HTMLInputElement>(null); // 用于直接操作输入框 DOM
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
+  const dragControls = useDragControls();
 
-  // 确保组件在客户端挂载后才渲染 Portal
+  // Escape 关闭
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // 控制动画状态
-  useEffect(() => {
-    let animationId: number;
-    let timer: NodeJS.Timeout;
-
-    if (isOpen) {
-      setIsVisible(true);
-      // 使用双重 requestAnimationFrame 确保DOM完全渲染
-      animationId = requestAnimationFrame(() => {
-        animationId = requestAnimationFrame(() => {
-          setIsAnimating(true);
-        });
-      });
-    } else {
-      setIsAnimating(false);
-      // 等待动画完成后隐藏组件
-      timer = setTimeout(() => {
-        setIsVisible(false);
-      }, motionDuration(200));
-    }
-
-    return () => {
-      if (animationId) {
-        cancelAnimationFrame(animationId);
-      }
-      if (timer) {
-        clearTimeout(timer);
+    if (!isOpen || !mounted) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
       }
     };
-  }, [isOpen]);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, mounted, onClose]);
 
   // 阻止背景滚动
   useEffect(() => {
-    if (isVisible) {
+    if (isOpen && mounted) {
       // 保存当前滚动位置
       const scrollY = window.scrollY;
       const scrollX = window.scrollX;
@@ -119,7 +110,7 @@ export default function EpisodeFilterSettings({
         });
       };
     }
-  }, [isVisible]);
+  }, [isOpen, mounted]);
 
   // 加载配置
   useEffect(() => {
@@ -250,75 +241,91 @@ export default function EpisodeFilterSettings({
     });
   };
 
-  if (!isVisible || !mounted) return null;
+  const handleDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.y > 100 || info.velocity.y > 500) {
+      onClose();
+    }
+  };
+
+  if (!mounted) return null;
 
   const content = (
-    <div
-      className="fixed inset-0 z-[10000] flex items-end justify-center"
-      onTouchMove={(e) => {
-        // 阻止最外层容器的触摸移动，防止背景滚动
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-      style={{
-        touchAction: 'none', // 禁用所有触摸操作
-      }}
-    >
-      {/* 背景遮罩 */}
-      <div
-        className={`absolute inset-0 ptv-modal-scrim transition-opacity duration-200 ease-out ${
-          isAnimating ? 'opacity-100' : 'opacity-0'
-        }`}
-        onClick={onClose}
-        onTouchMove={(e) => {
-          // 只阻止滚动，允许其他触摸事件（包括点击）
-          e.preventDefault();
-        }}
-        onWheel={(e) => {
-          // 阻止滚轮滚动
-          e.preventDefault();
-        }}
-        style={{
-          touchAction: 'none', // 禁用所有触摸操作
-        }}
-      />
-
-      {/* 弹窗主体 */}
-      <div
-        className="ptv-dialog ptv-dialog-edge relative w-full rounded-t-3xl overflow-hidden transition-[transform,opacity] duration-200 ease-out max-h-[85dvh] flex flex-col"
-        onTouchMove={(e) => {
-          // 允许弹窗内部滚动，阻止事件冒泡到外层
-          e.stopPropagation();
-        }}
-        style={{
-          paddingBottom: 'env(safe-area-inset-bottom)',
-          backfaceVisibility: 'hidden', // 避免闪烁
-          transform: isAnimating
-            ? 'translateY(0) translateZ(0)'
-            : 'translateY(100%) translateZ(0)', // 组合变换保持滑入效果和硬件加速
-          opacity: isAnimating ? 1 : 0,
-          touchAction: 'auto', // 允许弹窗内的正常触摸操作
-        }}
-      >
-        {/* 顶部拖拽指示器 */}
-        <div className="shrink-0 pt-3 pb-2">
-          <div className="flex justify-center">
-            <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full"></div>
-          </div>
-        </div>
-
-        {/* 头部 */}
-        <div className="shrink-0 flex items-center justify-between px-4 pb-3 border-b border-gray-100 dark:border-gray-800">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            集数屏蔽设置
-          </h2>
-          <button
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          key='episode-filter-overlay'
+          className='fixed inset-0 z-[10000] flex items-end justify-center'
+          style={{
+            touchAction: 'none',
+          }}
+        >
+          {/* 背景遮罩 */}
+          <m.div
+            key='episode-filter-scrim'
+            className='absolute inset-0 ptv-modal-scrim'
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+            exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-150"
+            onWheel={(e) => {
+              e.preventDefault();
+            }}
+            style={{
+              touchAction: 'none',
+            }}
+          />
+
+          {/* 弹窗主体 */}
+          <m.div
+            key='episode-filter-surface'
+            role='dialog'
+            aria-modal='true'
+            aria-label='集数屏蔽设置'
+            className='ptv-dialog ptv-dialog-edge relative w-full rounded-t-3xl overflow-hidden max-h-[85dvh] flex flex-col'
+            initial={{ y: '100%' }}
+            animate={{ y: 0, transition: F1_SPRING.sheet }}
+            exit={{ y: '100%', transition: F1_TRANSITIONS.modalExit }}
+            drag='y'
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.04, bottom: 0.45 }}
+            onDragEnd={handleDragEnd}
+            style={{
+              paddingBottom: 'env(safe-area-inset-bottom)',
+              overscrollBehavior: 'contain',
+              touchAction: 'auto',
+            }}
           >
-            <X size={20} className="text-gray-500 dark:text-gray-400" />
-          </button>
-        </div>
+            {/* 顶部拖拽指示器与头部（绑定下拉关闭手势） */}
+            <div
+              className='shrink-0 cursor-grab active:cursor-grabbing select-none'
+              onPointerDown={(e) => dragControls.start(e)}
+              style={{ touchAction: 'none' }}
+            >
+              <div className='pt-3 pb-2'>
+                <div className='flex justify-center'>
+                  <div className='w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full'></div>
+                </div>
+              </div>
+
+              <div className='flex items-center justify-between px-4 pb-3 border-b border-gray-100 dark:border-gray-800'>
+                <h2 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
+                  集数屏蔽设置
+                </h2>
+                <button
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={onClose}
+                  className='p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-150'
+                  aria-label='关闭'
+                >
+                  <X size={20} className='text-gray-500 dark:text-gray-400' />
+                </button>
+              </div>
+            </div>
 
         {/* 内容区域 */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 min-h-0">
@@ -411,90 +418,116 @@ export default function EpisodeFilterSettings({
                 当前规则
               </h3>
               <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
-                {config.rules.length}
+                <AnimatedNumber value={config.rules.length} />
               </span>
             </div>
 
             {loading ? (
-              <div className="text-center py-12 text-gray-500 dark:text-gray-400">
-                <div className="inline-flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-gray-300 border-t-green-500 rounded-full animate-spin"></div>
+              <div className='text-center py-12 text-gray-500 dark:text-gray-400'>
+                <div className='inline-flex items-center gap-2'>
+                  <div className='w-4 h-4 border-2 border-gray-300 border-t-green-500 rounded-full animate-spin'></div>
                   <span>加载中...</span>
                 </div>
               </div>
-            ) : config.rules.length === 0 ? (
-              <div className="text-center py-12 text-gray-500 dark:text-gray-400">
-                <div className="inline-flex flex-col items-center gap-3">
-                  <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
-                    <Plus size={24} className="text-gray-400" />
-                  </div>
-                  <div>
-                    <p className="font-medium">暂无屏蔽规则</p>
-                    <p className="text-sm mt-1">点击上方添加关键字</p>
-                  </div>
-                </div>
-              </div>
             ) : (
-              <div className="space-y-2">
-                {config.rules.map((rule) => (
-                  <div
-                    key={rule.id}
-                    className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 flex items-center gap-3 active:bg-gray-100 dark:active:bg-gray-750 transition-colors duration-150"
-                  >
-                    {/* 启用/禁用按钮 */}
-                    <button
-                      onClick={() => handleToggleRule(rule.id)}
-                      className="flex-shrink-0 active:scale-95 transition-transform duration-150"
-                    >
-                      {rule.enabled ? (
-                        <ToggleRight
-                          size={28}
-                          className="text-green-500 hover:text-green-400 transition-colors duration-150"
-                        />
-                      ) : (
-                        <ToggleLeft
-                          size={28}
-                          className="text-gray-400 hover:text-gray-300 transition-colors duration-150"
-                        />
-                      )}
-                    </button>
+              <>
+                <div>
+                  <AnimatePresence initial={false}>
+                    {config.rules.map((rule) => (
+                      <m.div
+                        key={rule.id}
+                        initial={{ opacity: 0, y: -8, height: 0 }}
+                        animate={{
+                          opacity: 1,
+                          y: 0,
+                          height: 'auto',
+                          transition: F1_TRANSITIONS.collapse,
+                        }}
+                        exit={{
+                          opacity: 0,
+                          y: -6,
+                          height: 0,
+                          transition: F1_TRANSITIONS.fast,
+                        }}
+                        className='overflow-hidden'
+                      >
+                        <div className='pb-2'>
+                          <div className='bg-gray-50 dark:bg-gray-800 rounded-xl p-4 flex items-center gap-3 active:bg-gray-100 dark:active:bg-gray-750 transition-colors duration-150'>
+                          {/* 启用/禁用按钮 */}
+                          <button
+                            onClick={() => handleToggleRule(rule.id)}
+                            className='flex-shrink-0 active:scale-95 transition-transform duration-150'
+                          >
+                            {rule.enabled ? (
+                              <ToggleRight
+                                size={28}
+                                className='text-green-500 hover:text-green-400 transition-colors duration-150'
+                              />
+                            ) : (
+                              <ToggleLeft
+                                size={28}
+                                className='text-gray-400 hover:text-gray-300 transition-colors duration-150'
+                              />
+                            )}
+                          </button>
 
-                    {/* 关键字 */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-col gap-1.5">
-                        <span
-                          className={`font-mono text-sm break-all leading-relaxed ${
-                            rule.enabled ? 'text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'
-                          }`}
-                        >
-                          {rule.keyword}
-                        </span>
-                        <span
-                          className={`inline-flex items-center self-start text-xs px-2.5 py-1 rounded-full font-medium ${
-                            rule.type === 'regex'
-                              ? "bg-apex-selected dark:bg-apex-selected/30 text-apex-accent-on-soft dark:text-apex-accent-on-soft"
-                              : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-                          }`}
-                        >
-                          {rule.type === 'regex' ? '🔧 正则' : '💬 普通'}
-                        </span>
+                          {/* 关键字 */}
+                          <div className='flex-1 min-w-0'>
+                            <div className='flex flex-col gap-1.5'>
+                              <span
+                                className={`font-mono text-sm break-all leading-relaxed ${
+                                  rule.enabled ? 'text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'
+                                }`}
+                              >
+                                {rule.keyword}
+                              </span>
+                              <span
+                                className={`inline-flex items-center self-start text-xs px-2.5 py-1 rounded-full font-medium ${
+                                  rule.type === 'regex'
+                                    ? 'bg-apex-selected dark:bg-apex-selected/30 text-apex-accent-on-soft dark:text-apex-accent-on-soft'
+                                    : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+                                }`}
+                              >
+                                {rule.type === 'regex' ? '🔧 正则' : '💬 普通'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* 删除按钮 */}
+                          <ApexButton
+                            tone='surface'
+                            size='sm'
+                            iconOnly
+                            pull={false}
+                            icon={<Trash2 size={16} aria-hidden='true' />}
+                            onClick={() => handleDeleteRule(rule.id)}
+                            className='flex-shrink-0 !text-red-500 dark:!text-red-400'
+                            aria-label='删除规则'
+                          />
+                          </div>
+                        </div>
+                      </m.div>
+                    ))}
+                  </AnimatePresence>
+                </div>
+                {config.rules.length === 0 && (
+                  <m.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1, transition: F1_TRANSITIONS.fast }}
+                    className='text-center py-12 text-gray-500 dark:text-gray-400'
+                  >
+                    <div className='inline-flex flex-col items-center gap-3'>
+                      <div className='w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center'>
+                        <Plus size={24} className='text-gray-400' />
+                      </div>
+                      <div>
+                        <p className='font-medium'>暂无屏蔽规则</p>
+                        <p className='text-sm mt-1'>点击上方添加关键字</p>
                       </div>
                     </div>
-
-                    {/* 删除按钮 */}
-                    <ApexButton
-                      tone="surface"
-                      size="sm"
-                      iconOnly
-                      pull={false}
-                      icon={<Trash2 size={16} aria-hidden="true" />}
-                      onClick={() => handleDeleteRule(rule.id)}
-                      className="flex-shrink-0 !text-red-500 dark:!text-red-400"
-                      aria-label="删除规则"
-                    />
-                  </div>
-                ))}
-              </div>
+                  </m.div>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -530,8 +563,10 @@ export default function EpisodeFilterSettings({
             </ApexButton>
           </div>
         </div>
-      </div>
-    </div>
+          </m.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 
   // 使用 Portal 将组件渲染到 document.body

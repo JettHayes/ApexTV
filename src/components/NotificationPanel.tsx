@@ -2,14 +2,18 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Bell, Check, Settings, Trash2, X } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { ApexButton } from '@/components/ui/ApexButton';
-import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
+import { F1_TRANSITIONS } from '@/lib/motion';
 import { Notification } from '@/lib/types';
+
+import { AnimatedNumber } from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface NotificationPanelProps {
   isOpen: boolean;
@@ -23,7 +27,6 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
   onOpenNotificationSettings,
 }) => {
   const router = useRouter();
-  const { mounted, closing } = usePresence(isOpen, 150);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -181,24 +184,36 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
     };
   }, [isOpen, onClose]);
 
-  if (!mounted) return null;
-
   return (
-    <>
-      {/* 背景遮罩 */}
-      <div
-        className={`${closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 ptv-modal-scrim z-[1000]`}
-        onClick={onClose}
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          key='notification-panel-overlay'
+          className='fixed inset-0 z-[1000] flex items-end justify-center sm:items-center sm:p-4'
+        >
+          {/* 背景遮罩 */}
+          <m.div
+            key='notification-panel-scrim'
+            className='absolute inset-0 ptv-modal-scrim'
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+            exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+            onClick={onClose}
+            aria-hidden='true'
+          />
 
-      {/* 通知面板 */}
-      <div
-        role='dialog'
-        aria-modal='true'
-        aria-labelledby='ptv-notification-title'
-        className={`ptv-dialog ptv-dialog-edge ptv-notification-panel ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} fixed z-[1001] flex flex-col overflow-hidden sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100%-2rem)] sm:max-w-lg sm:h-[min(520px,calc(100dvh-2rem))] sm:rounded-[var(--f1-radius-xl)] max-sm:inset-x-0 max-sm:bottom-0 max-sm:h-[min(82dvh,600px)] max-sm:w-full max-sm:rounded-t-2xl max-sm:rounded-b-none`}
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-      >
+          {/* 通知面板 */}
+          <m.div
+            key='notification-panel-dialog'
+            role='dialog'
+            aria-modal='true'
+            aria-labelledby='ptv-notification-title'
+            className='ptv-dialog ptv-dialog-edge ptv-notification-panel relative z-10 flex flex-col overflow-hidden sm:w-full sm:max-w-lg sm:h-[min(520px,calc(100dvh-2rem))] sm:rounded-[var(--f1-radius-xl)] max-sm:h-[min(82dvh,600px)] max-sm:w-full max-sm:rounded-t-2xl max-sm:rounded-b-none'
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+            exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+          >
         {/* 标题栏 */}
         <div className='flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6 border-b border-gray-200 dark:border-gray-700'>
           <div className='flex min-w-0 flex-wrap items-center gap-2'>
@@ -208,7 +223,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
             </h3>
             {notifications.length > 0 && (
               <span className='px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 rounded-full'>
-                {notifications.filter((n) => !n.read).length} 条未读
+                <AnimatedNumber value={notifications.filter((n) => !n.read).length} /> 条未读
               </span>
             )}
           </div>
@@ -270,42 +285,70 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
             </div>
           ) : (
             <div className='ptv-notification-list'>
-              {notifications.map((notification) => (
-                <div
-                  key={notification.id}
-                  className={`ptv-notification-row group relative flex gap-3 p-4 rounded-lg border transition-[background-color,border-color] duration-150 cursor-pointer ${
-                    notification.read
-                      ? 'bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700'
-                      : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
-                  } hover:border-gray-300 dark:hover:border-gray-600`}
-                  onClick={() => handleNotificationClick(notification)}
-                >
-                  <span className='ptv-notification-icon' aria-hidden='true'><Bell className='h-4 w-4' /></span>
+              <AnimatePresence initial={false}>
+                {notifications.map((notification) => (
+                  <m.div
+                    key={notification.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.base }}
+                    exit={{
+                      opacity: 0,
+                      height: 0,
+                      paddingTop: 0,
+                      paddingBottom: 0,
+                      borderTopWidth: 0,
+                      borderBottomWidth: 0,
+                      overflow: 'hidden',
+                      transition: F1_TRANSITIONS.modalExit,
+                    }}
+                    className={`ptv-notification-row group relative flex gap-3 p-4 rounded-lg border transition-[background-color,border-color] duration-150 cursor-pointer ${
+                      notification.read
+                        ? 'bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700'
+                        : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
+                    } hover:border-gray-300 dark:hover:border-gray-600`}
+                    onClick={() => handleNotificationClick(notification)}
+                  >
+                    <span className='ptv-notification-icon' aria-hidden='true'><Bell className='h-4 w-4' /></span>
 
-                  {/* 通知内容 */}
-                  <div className={`min-w-0 flex-1 ${!notification.read ? 'pr-20' : 'pr-12'}`}>
-                    <div className='flex items-center gap-2 mb-1'>
-                      <h4 className='text-sm font-semibold text-gray-900 dark:text-gray-100'>
-                        {notification.title}
-                      </h4>
+                    {/* 通知内容 */}
+                    <div className={`min-w-0 flex-1 ${!notification.read ? 'pr-20' : 'pr-12'}`}>
+                      <div className='flex items-center gap-2 mb-1'>
+                        <h4 className='text-sm font-semibold text-gray-900 dark:text-gray-100'>
+                          {notification.title}
+                        </h4>
+                        {!notification.read && (
+                          <span
+                            className='inline-block h-2 w-2 shrink-0 rounded-full bg-green-500'
+                            aria-label='未读'
+                          />
+                        )}
+                      </div>
+                      <p className='text-sm text-gray-600 dark:text-gray-400 mb-2'>
+                        {notification.message}
+                      </p>
+                      <p className='text-xs text-gray-500 dark:text-gray-500'>
+                        {new Date(notification.timestamp).toLocaleString('zh-CN')}
+                      </p>
+                    </div>
+
+                    {/* 操作按钮 */}
+                    <div className='absolute top-2 right-2 flex items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'>
                       {!notification.read && (
-                        <span
-                          className='inline-block h-2 w-2 shrink-0 rounded-full bg-green-500'
-                          aria-label='未读'
+                        <ApexButton
+                          tone='surface'
+                          size='sm'
+                          iconOnly
+                          pull={false}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            markAsRead(notification.id);
+                          }}
+                          icon={<Check className='w-3.5 h-3.5 text-green-600 dark:text-green-400' aria-hidden='true' />}
+                          className='!inline-flex'
+                          aria-label='标记为已读'
+                          title='标记为已读'
                         />
                       )}
-                    </div>
-                    <p className='text-sm text-gray-600 dark:text-gray-400 mb-2'>
-                      {notification.message}
-                    </p>
-                    <p className='text-xs text-gray-500 dark:text-gray-500'>
-                      {new Date(notification.timestamp).toLocaleString('zh-CN')}
-                    </p>
-                  </div>
-
-                  {/* 操作按钮 */}
-                  <div className='absolute top-2 right-2 flex items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'>
-                    {!notification.read && (
                       <ApexButton
                         tone='surface'
                         size='sm'
@@ -313,35 +356,23 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                         pull={false}
                         onClick={(e) => {
                           e.stopPropagation();
-                          markAsRead(notification.id);
+                          deleteNotification(notification.id);
                         }}
-                        icon={<Check className='w-3.5 h-3.5 text-green-600 dark:text-green-400' aria-hidden='true' />}
+                        icon={<Trash2 className='w-3.5 h-3.5 text-red-600 dark:text-red-400' aria-hidden='true' />}
                         className='!inline-flex'
-                        aria-label='标记为已读'
-                        title='标记为已读'
+                        aria-label='删除通知'
+                        title='删除'
                       />
-                    )}
-                    <ApexButton
-                      tone='surface'
-                      size='sm'
-                      iconOnly
-                      pull={false}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteNotification(notification.id);
-                      }}
-                      icon={<Trash2 className='w-3.5 h-3.5 text-red-600 dark:text-red-400' aria-hidden='true' />}
-                      className='!inline-flex'
-                      aria-label='删除通知'
-                      title='删除'
-                    />
-                  </div>
-                </div>
-              ))}
+                    </div>
+                  </m.div>
+                ))}
+              </AnimatePresence>
             </div>
           )}
         </div>
-      </div>
-    </>
+          </m.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 };

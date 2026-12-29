@@ -1,9 +1,17 @@
+'use client';
+
 import { Radio, X } from 'lucide-react';
+import { AnimatePresence, type PanInfo, useDragControls } from 'motion/react';
+import * as m from 'motion/react-m';
 import Image from 'next/image';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
-import { usePresence } from '@/hooks/usePresence';
+import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
+
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 export interface ActionItem {
   id: string;
@@ -47,9 +55,13 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
   onPosterClick,
   description = '选择操作',
 }) => {
-  const [mounted, setMounted] = useState(false);
-  const { mounted: presenceMounted, closing } = usePresence(isOpen, 170);
-  const isVisible = mounted && presenceMounted;
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
+  const isVisible = mounted && isOpen;
+  const dragControls = useDragControls();
   const [isTitleOverflowing, setIsTitleOverflowing] = useState(false);
   const backdropPressStarted = useRef(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -74,11 +86,6 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
   // 单项 py-4(2rem) + 内容 h-6(1.5rem) = 3.5rem
   const actionsMaxVisible = hasPlaySources ? 4 : 6;
   const actionsMaxHeight = `calc(3.5rem * ${actionsMaxVisible})`;
-
-  // 确保组件在客户端挂载后才渲染 Portal
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // 阻止背景滚动（使用 overflow: hidden 避免 position: fixed 导致的跳滚）
   useEffect(() => {
@@ -165,7 +172,16 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
     }
   }, [isVisible, onClose]);
 
-  if (!isVisible || !mounted) return null;
+  if (!mounted) return null;
+
+  const handleDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.y > 90 || info.velocity.y > 480) {
+      onClose();
+    }
+  };
 
   const getActionColor = (color: ActionItem['color']) => {
     switch (color) {
@@ -207,71 +223,103 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
   };
 
   const content = (
-    <div
-      className="fixed inset-0 z-[9999] flex items-end justify-center"
-      style={{
-        paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))',
-        paddingLeft: 'env(safe-area-inset-left, 0px)',
-        paddingRight: 'env(safe-area-inset-right, 0px)',
-      }}
-    >
-      {/* 背景遮罩 */}
-      <div
-        className={`absolute inset-0 ptv-modal-scrim ${
-          closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-        }`}
-        onPointerDown={armBackdropClose}
-        onTouchStart={armBackdropClose}
-        onClick={handleBackdropClick}
-        onTouchMove={(e) => {
-          // 只阻止滚动，允许其他触摸事件（包括点击）
-          e.preventDefault();
-        }}
-        onWheel={(e) => {
-          // 阻止滚轮滚动
-          e.preventDefault();
-        }}
-        style={{
-          touchAction: 'none', // 禁用所有触摸操作
-        }}
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          key='mobile-action-sheet-container'
+          className="fixed inset-0 z-[9999] flex items-end justify-center"
+          style={{
+            paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))',
+            paddingLeft: 'env(safe-area-inset-left, 0px)',
+            paddingRight: 'env(safe-area-inset-right, 0px)',
+          }}
+        >
+          {/* 背景遮罩 */}
+          <m.div
+            key='mobile-action-sheet-scrim'
+            className="absolute inset-0 ptv-modal-scrim"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+            exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+            onPointerDown={armBackdropClose}
+            onTouchStart={armBackdropClose}
+            onClick={handleBackdropClick}
+            onTouchMove={(e) => {
+              // 只阻止滚动，允许其他触摸事件（包括点击）
+              e.preventDefault();
+            }}
+            onWheel={(e) => {
+              // 阻止滚轮滚动
+              e.preventDefault();
+            }}
+            style={{
+              touchAction: 'none', // 禁用所有触摸操作
+            }}
+          />
 
-      {/* 操作表单 */}
-      <div
-        ref={dialogRef}
-        role='dialog'
-        aria-modal='true'
-        aria-label={`${title}的操作`}
-        onKeyDown={(event) => {
-          if (event.key !== 'Tab') return;
-          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]')).filter((element) => element.offsetParent !== null);
-          const first = controls[0];
-          const last = controls[controls.length - 1];
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last?.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first?.focus();
-          }
-        }}
-        className={`ptv-modal-surface ptv-action-sheet relative w-full max-w-lg mx-4 mb-4 rounded-2xl ${
-          closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
-        }`}
-        onTouchMove={(e) => {
-          // 允许操作表单内部滚动，阻止事件冒泡到外层
-          e.stopPropagation();
-        }}
-        style={{
-          marginBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
-          maxHeight: 'calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
-          overflowY: 'auto',
-          overscrollBehavior: 'contain',
-          touchAction: 'pan-y pinch-zoom',
-        }}
-      >
-        {/* 头部 */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800">
+          {/* 操作表单 */}
+          <m.div
+            key='mobile-action-sheet-surface'
+            ref={dialogRef}
+            role='dialog'
+            aria-modal='true'
+            aria-label={`${title}的操作`}
+            initial={{ y: '100%' }}
+            animate={{ y: 0, transition: F1_SPRING.sheet }}
+            exit={{ y: '100%', transition: F1_TRANSITIONS.modalExit }}
+            drag='y'
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.04, bottom: 0.45 }}
+            onDragEnd={handleDragEnd}
+            onKeyDown={(event) => {
+              if (event.key !== 'Tab') return;
+              const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]')).filter((element) => element.offsetParent !== null);
+              const first = controls[0];
+              const last = controls[controls.length - 1];
+              if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last?.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first?.focus();
+              }
+            }}
+            className="ptv-modal-surface ptv-action-sheet relative w-full max-w-lg mx-4 mb-4 rounded-2xl"
+            onTouchMove={(e) => {
+              // 允许操作表单内部滚动，阻止事件冒泡到外层
+              e.stopPropagation();
+            }}
+            style={{
+              marginBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
+              maxHeight: 'calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
+              touchAction: 'pan-y pinch-zoom',
+            }}
+          >
+            {/* 顶部拖动手柄 */}
+            <div
+              onPointerDown={(e) => dragControls.start(e)}
+              style={{ touchAction: 'none' }}
+              className="flex justify-center pt-2.5 pb-1 cursor-grab active:cursor-grabbing select-none"
+              aria-hidden='true'
+            >
+              <span className="h-1 w-9 rounded-full bg-current opacity-25" />
+            </div>
+
+            {/* 头部 */}
+            <div
+              onPointerDown={(e) => {
+                if ((e.target as HTMLElement).closest('button, [role="button"], a')) {
+                  return;
+                }
+                dragControls.start(e);
+              }}
+              style={{ touchAction: 'none' }}
+              className="flex items-center justify-between px-4 pb-4 pt-2 border-b border-gray-100 dark:border-gray-800 cursor-grab active:cursor-grabbing"
+            >
           <div className="flex items-center gap-3 flex-1 min-w-0">
             {poster && (
               <div
@@ -447,8 +495,10 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
             </div>
           </div>
         )}
-      </div>
-    </div>
+          </m.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 
   // 使用 Portal 将组件渲染到 document.body

@@ -13,6 +13,7 @@ import {
 import { MangaReadRecord } from '@/lib/manga.types';
 
 import { mangaRecordReadHref } from '@/components/media/adapters';
+import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -55,17 +56,22 @@ export default function MangaReadingDock() {
 
   if (!record) return null;
   const page = Math.max(0, record.pageIndex) + 1;
+  const safePage = Number.isFinite(page) ? page : 1;
+  const safePageCount =
+    Number.isFinite(record.pageCount) && record.pageCount > 0
+      ? record.pageCount
+      : 0;
   const progress =
-    record.pageCount > 0
-      ? Math.min(100, Math.round((page / record.pageCount) * 100))
+    safePageCount > 0
+      ? Math.min(100, Math.round((safePage / safePageCount) * 100))
       : undefined;
   const query = searchParams.toString();
   const returnTo = query ? pathname + '?' + query : pathname;
   const href = mangaRecordReadHref(record, returnTo);
   const pageLabel =
-    record.pageCount > 0
-      ? '第 ' + page + '/' + record.pageCount + ' 页'
-      : '第 ' + page + ' 页';
+    safePageCount > 0
+      ? '第 ' + safePage + '/' + safePageCount + ' 页'
+      : '第 ' + safePage + ' 页';
 
   return (
     <>
@@ -112,7 +118,19 @@ export default function MangaReadingDock() {
               className='f1-manga-dock-meta'
               aria-hidden={collapsed || undefined}
             >
-              {record.chapterName} · {pageLabel}
+              {record.chapterName} · 第{' '}
+              {safePageCount > 0 ? (
+                <NumberFlowGroup>
+                  <span className='inline-flex items-baseline'>
+                    <AnimatedNumber value={safePage} />
+                    <span>/</span>
+                    <AnimatedNumber value={safePageCount} />
+                  </span>
+                </NumberFlowGroup>
+              ) : (
+                <AnimatedNumber value={safePage} />
+              )}{' '}
+              页
             </span>
           </span>
           <span

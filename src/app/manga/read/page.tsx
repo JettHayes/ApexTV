@@ -1,17 +1,22 @@
 'use client';
 
-import { ArrowDownWideNarrow, ArrowUpWideNarrow, ChevronLeft, ChevronRight, List, Settings, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, List, X } from 'lucide-react';
+import {
+  AnimatePresence,
+  type PanInfo,
+  useDragControls,
+} from 'motion/react';
+import * as m from 'motion/react-m';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useOverlayViewport } from '@/hooks/useOverlayViewport';
-import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, reportAppError, requestJson } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
 import { getAllMangaReadRecords, getAllMangaShelf, saveMangaReadRecord, saveMangaShelf } from '@/lib/db.client';
 import type { MangaChapter, MangaDetail, MangaReadRecord, MangaShelfItem } from '@/lib/manga.types';
-import { smoothScrollBehavior } from '@/lib/motion';
+import { F1_SPRING, F1_TRANSITIONS, smoothScrollBehavior } from '@/lib/motion';
 import { processImageUrl } from '@/lib/utils';
 
 import { GlassLayer } from '@/components/liquid-glass/glass-layer';
@@ -28,6 +33,12 @@ import {
   READER_SHEET,
   READER_SLIDER,
 } from '@/components/media/library';
+import {
+  AnimatedNumber,
+  AnimatedSettingsIcon,
+  AnimatedSortIcon,
+  NumberFlowGroup,
+} from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -42,6 +53,28 @@ const PRELOAD_PAGE_COUNT = 5;
 const BOTTOM_REACH_THRESHOLD = 24;
 // 图片是懒加载且未预留宽高比，锚定后布局还会被撑开，在这段时间内持续纠偏
 const ANCHOR_HOLD_MS = 8000;
+
+const subscribeBottomSheetSettings = (callback: () => void) => {
+  if (typeof window === 'undefined') return () => {};
+  const narrowQuery = window.matchMedia('(max-width: 640px)');
+  const landscapeShortQuery = window.matchMedia(
+    '(orientation: landscape) and (max-height: 500px)'
+  );
+  narrowQuery.addEventListener('change', callback);
+  landscapeShortQuery.addEventListener('change', callback);
+  return () => {
+    narrowQuery.removeEventListener('change', callback);
+    landscapeShortQuery.removeEventListener('change', callback);
+  };
+};
+
+const getBottomSheetSettingsSnapshot = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(max-width: 640px)').matches &&
+  !window.matchMedia('(orientation: landscape) and (max-height: 500px)')
+    .matches;
+
+const getBottomSheetSettingsServerSnapshot = () => false;
 
 const READ_MODE_OPTIONS: Array<{ value: ReadMode; label: string }> = [
   { value: 'single', label: '单页' },
@@ -162,12 +195,14 @@ export default function MangaReadPage() {
   const [showChapterComplete, setShowChapterComplete] = useState(false);
   const [jumpDialogOpen, setJumpDialogOpen] = useState(false);
   const [jumpValue, setJumpValue] = useState('');
+  const isBottomSheetSettings = useSyncExternalStore(
+    subscribeBottomSheetSettings,
+    getBottomSheetSettingsSnapshot,
+    getBottomSheetSettingsServerSnapshot
+  );
 
-  const settingsPresence = usePresence(settingsOpen, 170);
-  const chapterListPresence = usePresence(chapterListOpen, 170);
-  const chapterCompletePresence = usePresence(showChapterComplete, 150);
+  const settingsDragControls = useDragControls();
   const jumpViewportRef = useOverlayViewport();
-  const jumpDialogPresence = usePresence(jumpDialogOpen, 150);
 
   const verticalPageRefs = useRef<Array<HTMLDivElement | null>>([]);
   const horizontalContainerRef = useRef<HTMLDivElement | null>(null);
@@ -330,6 +365,24 @@ export default function MangaReadPage() {
       window.removeEventListener('manga-read-toggle-settings', handleToggleSettings);
     };
   }, [captureOverlayTrigger]);
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('manga-read-settings-state', {
+        detail: { open: settingsOpen },
+      })
+    );
+  }, [settingsOpen]);
+
+  useEffect(() => {
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent('manga-read-settings-state', {
+          detail: { open: false },
+        })
+      );
+    };
+  }, []);
 
   useEffect(() => {
     const handleToggleChapters = () => {
@@ -1041,376 +1094,493 @@ export default function MangaReadPage() {
 
   return (
     <div className='f1-comic-reader mx-auto max-w-6xl' data-read-mode={readMode}>
-      {settingsPresence.mounted && (
-        <div
-          ref={(el) => {
-            el?.toggleAttribute('inert', settingsPresence.closing);
-          }}
-          aria-hidden={settingsPresence.closing || undefined}
-          className={cn(
-            'ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-[var(--z-drawer)] flex',
-            settingsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-          )}
-          onClick={() => setSettingsOpen(false)}
-        >
+      <AnimatePresence>
+        {settingsOpen ? (
           <div
-            ref={settingsDrawerRef}
-            role='dialog'
-            aria-modal='true'
-            aria-label='阅读设置'
-            tabIndex={-1}
-            className={cn(
-              READER_SHEET,
-              'ptv-modal-surface f1-reader-settings w-full max-w-sm p-5',
-              settingsPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
-            )}
-            onClick={(e) => e.stopPropagation()}
+            key='manga-settings-overlay'
+            className='f1-reader-settings-overlay fixed inset-0 z-[var(--z-drawer)] flex'
           >
-            <div className='f1-reader-settings-header mb-4 pr-12'>
-              <ApexButton
-                tone='surface'
-                size='md'
-                iconOnly
-                pull={false}
-                touchExpand
-                className='f1-reader-settings-close !h-11 !w-11'
-                onClick={() => setSettingsOpen(false)}
-                aria-label='关闭阅读设置'
-              >
-                <X className='h-4 w-4' aria-hidden='true' />
-              </ApexButton>
-              <div
-                className={cn(
-                  'text-base font-semibold',
-                  LIBRARY_TEXT,
-                  LIBRARY_SERIF
-                )}
-              >
-                阅读设置
-              </div>
-            </div>
-
-            <div className='f1-reader-settings-body space-y-5'>
-              <div>
-                <div className={cn('mb-2 text-sm font-medium', LIBRARY_TEXT)}>
-                  显示方式
-                </div>
-                <div className='grid grid-cols-2 gap-2'>
-                  {READ_MODE_OPTIONS.map((option) => (
-                    <ApexButton
-                      key={option.value}
-                      tone={readMode === option.value ? 'primary' : 'surface'}
-                      size='md'
-                      pull={false}
-                      touchExpand
-                      aria-pressed={readMode === option.value}
-                      className='w-full !rounded-md'
-                      onClick={() => setReadMode(option.value)}
-                    >
-                      {option.label}
-                    </ApexButton>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div className={cn('mb-2 text-sm font-medium', LIBRARY_TEXT)}>
-                  缩放类型
-                </div>
-                <div className='grid grid-cols-2 gap-2'>
-                  {SCALE_MODE_OPTIONS.map((option) => (
-                    <ApexButton
-                      key={option.value}
-                      tone={scaleMode === option.value ? 'primary' : 'surface'}
-                      size='md'
-                      pull={false}
-                      touchExpand
-                      aria-pressed={scaleMode === option.value}
-                      className='w-full !rounded-md'
-                      onClick={() => setScaleMode(option.value)}
-                    >
-                      {option.label}
-                    </ApexButton>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div
-                  className={cn(
-                    'mb-2 flex items-center justify-between text-sm font-medium',
-                    LIBRARY_TEXT
-                  )}
-                >
-                  <span>图片间隔</span>
-                  <span className={cn('text-xs', LIBRARY_MUTED)}>
-                    {pageGap}px
-                  </span>
-                </div>
-                <input
-                  type='range'
-                  min='0'
-                  max='48'
-                  step='2'
-                  value={pageGap}
-                  onChange={(e) => setPageGap(Number(e.target.value))}
-                  className={READER_SLIDER}
-                />
-                <div className={cn('mt-1 text-xs', LIBRARY_MUTED)}>
-                  滚动阅读时，两张图片之间的间隔
-                </div>
-              </div>
-
-              <div className='f1-reader-settings-footer flex justify-end'>
-                <ApexButton
-                  tone='primary'
-                  size='md'
-                  pull={false}
-                  touchExpand
-                  onClick={() => setSettingsOpen(false)}
-                >
-                  完成
-                </ApexButton>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {chapterListPresence.mounted && (
-        <div
-          ref={(el) => {
-            el?.toggleAttribute('inert', chapterListPresence.closing);
-          }}
-          aria-hidden={chapterListPresence.closing || undefined}
-          className={cn(
-            'ptv-modal-scrim fixed inset-0 z-[var(--z-drawer)]',
-            chapterListPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-          )}
-          onClick={() => setChapterListOpen(false)}
-        >
-          <div
-            ref={chapterDrawerRef}
-            role='dialog'
-            aria-modal='true'
-            aria-label='章节目录'
-            tabIndex={-1}
-            className={cn(
-              'ptv-modal-surface f1-reader-drawer absolute right-0 top-0 flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]',
-              chapterListPresence.closing ? 'ptv-drawer-out' : 'ptv-drawer-in'
-            )}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className='f1-reader-drawer-heading shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[calc(1rem+var(--safe-top))]'>
-              <h2>章节目录</h2>
-              <div className='flex items-center gap-1.5'>
-                <ApexButton
-                  tone='surface'
-                  size='sm'
-                  pull={false}
-                  touchExpand
-                  aria-pressed={chapterListDesc}
-                  icon={
-                    chapterListDesc ? (
-                      <ArrowDownWideNarrow aria-hidden='true' />
-                    ) : (
-                      <ArrowUpWideNarrow aria-hidden='true' />
-                    )
+            <m.div
+              key='manga-settings-scrim'
+              className='ptv-modal-scrim absolute inset-0'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+              exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+              onClick={() => setSettingsOpen(false)}
+              aria-hidden='true'
+              style={{ touchAction: 'none' }}
+            />
+            <m.div
+              key={
+                isBottomSheetSettings
+                  ? 'manga-settings-sheet'
+                  : 'manga-settings-drawer'
+              }
+              ref={settingsDrawerRef}
+              role='dialog'
+              aria-modal='true'
+              aria-label='阅读设置'
+              tabIndex={-1}
+              className={cn(
+                READER_SHEET,
+                'ptv-modal-surface f1-reader-settings relative z-[1] w-full max-w-sm p-5'
+              )}
+              initial={isBottomSheetSettings ? { y: '100%' } : { x: '100%' }}
+              animate={
+                isBottomSheetSettings
+                  ? { y: 0, transition: F1_SPRING.sheet }
+                  : { x: 0, transition: F1_SPRING.drawer }
+              }
+              exit={
+                isBottomSheetSettings
+                  ? { y: '100%', transition: F1_TRANSITIONS.modalExit }
+                  : { x: '100%', transition: F1_TRANSITIONS.modalExit }
+              }
+              drag={isBottomSheetSettings ? 'y' : 'x'}
+              dragControls={settingsDragControls}
+              dragListener={false}
+              dragConstraints={
+                isBottomSheetSettings
+                  ? { top: 0, bottom: 0 }
+                  : { left: 0, right: 0 }
+              }
+              dragElastic={
+                isBottomSheetSettings
+                  ? { top: 0.04, bottom: 0.45 }
+                  : { left: 0.04, right: 0.4 }
+              }
+              onDragEnd={(_event, info: PanInfo) => {
+                if (isBottomSheetSettings) {
+                  if (info.offset.y > 90 || info.velocity.y > 450) {
+                    setSettingsOpen(false);
                   }
-                  iconPosition='start'
-                  className='min-h-10 px-3 text-xs'
-                  onClick={() => setChapterListDesc((prev) => !prev)}
-                >
-                  {chapterListDesc ? '倒序' : '正序'}
-                </ApexButton>
+                } else if (info.offset.x > 80 || info.velocity.x > 400) {
+                  setSettingsOpen(false);
+                }
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                className='f1-reader-settings-header mb-4 pr-12 cursor-grab active:cursor-grabbing'
+                style={{ touchAction: 'none' }}
+                onPointerDown={(e) => {
+                  if ((e.target as HTMLElement).closest('button')) return;
+                  settingsDragControls.start(e);
+                }}
+              >
+                {isBottomSheetSettings ? (
+                  <span
+                    aria-hidden='true'
+                    className='pointer-events-none absolute left-1/2 -top-3 h-1 w-9 -translate-x-1/2 rounded-full bg-current opacity-25'
+                  />
+                ) : null}
                 <ApexButton
                   tone='surface'
                   size='md'
                   iconOnly
                   pull={false}
                   touchExpand
-                  onClick={() => setChapterListOpen(false)}
-                  aria-label='关闭章节目录'
-                  className='h-10 w-10'
+                  className='f1-reader-settings-close !h-11 !w-11'
+                  onClick={() => setSettingsOpen(false)}
+                  aria-label='关闭阅读设置'
                 >
                   <X className='h-4 w-4' aria-hidden='true' />
                 </ApexButton>
+                <div
+                  className={cn(
+                    'text-base font-semibold',
+                    LIBRARY_TEXT,
+                    LIBRARY_SERIF
+                  )}
+                >
+                  阅读设置
+                </div>
               </div>
-            </div>
-            <div className='f1-reader-drawer-list min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]'>
-              {orderedChapterList.map((chapter) => {
-                const active = chapter.id === chapterId;
-                return (
-                  <Link
-                    key={chapter.id}
-                    ref={active ? activeChapterRef : null}
-                    href={buildChapterHref(chapter)}
-                    title={chapter.name}
-                    aria-current={active ? 'location' : undefined}
+
+              <div className='f1-reader-settings-body space-y-5'>
+                <div>
+                  <div className={cn('mb-2 text-sm font-medium', LIBRARY_TEXT)}>
+                    显示方式
+                  </div>
+                  <div className='grid grid-cols-2 gap-2'>
+                    {READ_MODE_OPTIONS.map((option) => (
+                      <ApexButton
+                        key={option.value}
+                        tone={readMode === option.value ? 'primary' : 'surface'}
+                        size='md'
+                        pull={false}
+                        touchExpand
+                        aria-pressed={readMode === option.value}
+                        className='w-full !rounded-md'
+                        onClick={() => setReadMode(option.value)}
+                      >
+                        {option.label}
+                      </ApexButton>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className={cn('mb-2 text-sm font-medium', LIBRARY_TEXT)}>
+                    缩放类型
+                  </div>
+                  <div className='grid grid-cols-2 gap-2'>
+                    {SCALE_MODE_OPTIONS.map((option) => (
+                      <ApexButton
+                        key={option.value}
+                        tone={scaleMode === option.value ? 'primary' : 'surface'}
+                        size='md'
+                        pull={false}
+                        touchExpand
+                        aria-pressed={scaleMode === option.value}
+                        className='w-full !rounded-md'
+                        onClick={() => setScaleMode(option.value)}
+                      >
+                        {option.label}
+                      </ApexButton>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div
                     className={cn(
-                      'group relative block px-4 py-3 text-sm transition-colors duration-200',
-                      LIBRARY_FOCUS,
-                      active
-                        ? cn('rounded-md border', LIBRARY_ROW_ACTIVE)
-                        : cn(
-                            LIBRARY_ROW,
-                            'hover:border-library-ochre dark:hover:border-library-night-ochre'
-                          )
+                      'mb-2 flex items-center justify-between text-sm font-medium',
+                      LIBRARY_TEXT
                     )}
-                    onClick={() => setChapterListOpen(false)}
                   >
-                    <span className='block truncate'>{chapter.name}</span>
-                  </Link>
-                );
-              })}
-            </div>
+                    <span>图片间隔</span>
+                    <span className={cn('text-xs', LIBRARY_MUTED)}>
+                      <AnimatedNumber
+                        value={Number.isFinite(pageGap) ? pageGap : 0}
+                        suffix='px'
+                      />
+                    </span>
+                  </div>
+                  <input
+                    type='range'
+                    min='0'
+                    max='48'
+                    step='2'
+                    value={pageGap}
+                    onChange={(e) => setPageGap(Number(e.target.value))}
+                    className={READER_SLIDER}
+                  />
+                  <div className={cn('mt-1 text-xs', LIBRARY_MUTED)}>
+                    滚动阅读时，两张图片之间的间隔
+                  </div>
+                </div>
+
+                <div className='f1-reader-settings-footer flex justify-end'>
+                  <ApexButton
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    touchExpand
+                    onClick={() => setSettingsOpen(false)}
+                  >
+                    完成
+                  </ApexButton>
+                </div>
+              </div>
+            </m.div>
           </div>
-        </div>
-      )}
+        ) : null}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {chapterListOpen ? (
+          <div
+            key='manga-toc-overlay'
+            className='fixed inset-0 z-[var(--z-drawer)]'
+          >
+            <m.div
+              key='manga-toc-scrim'
+              className='ptv-modal-scrim absolute inset-0'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+              exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+              onClick={() => setChapterListOpen(false)}
+              aria-hidden='true'
+              style={{ touchAction: 'none' }}
+            />
+            <m.div
+              key='manga-toc-drawer'
+              ref={chapterDrawerRef}
+              role='dialog'
+              aria-modal='true'
+              aria-label='章节目录'
+              tabIndex={-1}
+              className='ptv-modal-surface f1-reader-drawer absolute right-0 top-0 z-[1] flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]'
+              initial={{ x: '100%' }}
+              animate={{ x: 0, transition: F1_SPRING.drawer }}
+              exit={{ x: '100%', transition: F1_TRANSITIONS.modalExit }}
+              drag='x'
+              dragDirectionLock
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={{ left: 0.04, right: 0.4 }}
+              onDragEnd={(_event, info: PanInfo) => {
+                if (info.offset.x > 80 || info.velocity.x > 400) {
+                  setChapterListOpen(false);
+                }
+              }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className='f1-reader-drawer-heading shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[calc(1rem+var(--safe-top))]'>
+                <h2>章节目录</h2>
+                <div className='flex items-center gap-1.5'>
+                  <ApexButton
+                    tone='surface'
+                    size='sm'
+                    pull={false}
+                    touchExpand
+                    aria-pressed={chapterListDesc}
+                    icon={<AnimatedSortIcon descending={chapterListDesc} />}
+                    iconPosition='start'
+                    className='min-h-10 px-3 text-xs'
+                    onClick={() => setChapterListDesc((prev) => !prev)}
+                  >
+                    {chapterListDesc ? '倒序' : '正序'}
+                  </ApexButton>
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    iconOnly
+                    pull={false}
+                    touchExpand
+                    onClick={() => setChapterListOpen(false)}
+                    aria-label='关闭章节目录'
+                    className='h-10 w-10'
+                  >
+                    <X className='h-4 w-4' aria-hidden='true' />
+                  </ApexButton>
+                </div>
+              </div>
+              <div className='f1-reader-drawer-list min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]'>
+                {orderedChapterList.map((chapter) => {
+                  const active = chapter.id === chapterId;
+                  return (
+                    <Link
+                      key={chapter.id}
+                      ref={active ? activeChapterRef : null}
+                      href={buildChapterHref(chapter)}
+                      title={chapter.name}
+                      draggable={false}
+                      aria-current={active ? 'location' : undefined}
+                      className={cn(
+                        'group relative block px-4 py-3 text-sm transition-colors duration-200',
+                        LIBRARY_FOCUS,
+                        active
+                          ? cn('rounded-md border', LIBRARY_ROW_ACTIVE)
+                          : cn(
+                              LIBRARY_ROW,
+                              'hover:border-library-ochre dark:hover:border-library-night-ochre'
+                            )
+                      )}
+                      onClick={() => setChapterListOpen(false)}
+                    >
+                      <span className='block truncate'>{chapter.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </m.div>
+          </div>
+        ) : null}
+      </AnimatePresence>
 
       <div
         className='f1-comic-stage relative min-h-[calc(100vh-5rem)] supports-[height:100dvh]:min-h-[calc(100dvh-5rem)] select-none pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] py-3 sm:px-3'
         onClick={handleReaderClick}
       >
-        {chapterCompletePresence.mounted && (
-          <div
-            ref={(el) => {
-              el?.toggleAttribute('inert', chapterCompletePresence.closing);
-            }}
-            aria-hidden={chapterCompletePresence.closing || undefined}
-            className={cn(
-              'ptv-modal-scrim fixed inset-0 z-[var(--z-modal)] flex items-center justify-center px-4 py-4',
-              chapterCompletePresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-            )}
-            onClick={() => setShowChapterComplete(false)}
-          >
+        <AnimatePresence>
+          {showChapterComplete ? (
             <div
-              ref={chapterCompleteRef}
-              role='dialog'
-              aria-modal='true'
-              aria-label='章节阅读完毕'
-              tabIndex={-1}
-              className={cn(
-                READER_SHEET,
-                'ptv-modal-surface max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain p-6 text-center',
-                chapterCompletePresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
-              )}
-              onClick={(event) => event.stopPropagation()}
+              key='manga-chapter-complete-overlay'
+              className='fixed inset-0 z-[var(--z-modal)] flex items-center justify-center px-4 py-4'
             >
-              <div
+              <m.div
+                key='manga-chapter-complete-scrim'
+                className='ptv-modal-scrim absolute inset-0'
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setShowChapterComplete(false);
+                }}
+                aria-hidden='true'
+                style={{ touchAction: 'none' }}
+              />
+              <m.div
+                key='manga-chapter-complete-dialog'
+                ref={chapterCompleteRef}
+                role='dialog'
+                aria-modal='true'
+                aria-label='章节阅读完毕'
+                tabIndex={-1}
                 className={cn(
-                  'text-lg font-semibold',
-                  LIBRARY_TEXT,
-                  LIBRARY_SERIF
+                  READER_SHEET,
+                  'ptv-modal-surface relative z-[1] max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain p-6 text-center'
                 )}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: F1_TRANSITIONS.modalEnter,
+                }}
+                exit={{
+                  opacity: 0,
+                  y: 8,
+                  transition: F1_TRANSITIONS.modalExit,
+                }}
+                onClick={(event) => event.stopPropagation()}
               >
-                {chapterName} 阅读完毕
-              </div>
-              <div className={cn('mt-2 text-sm', LIBRARY_MUTED)}>
-                {nextChapter ? '当前章节已读完，可继续阅读下一话' : '当前章节已读完'}
-              </div>
-              <div className='mt-6 flex flex-col gap-3'>
-                {nextChapter ? (
+                <div
+                  className={cn(
+                    'text-lg font-semibold',
+                    LIBRARY_TEXT,
+                    LIBRARY_SERIF
+                  )}
+                >
+                  {chapterName} 阅读完毕
+                </div>
+                <div className={cn('mt-2 text-sm', LIBRARY_MUTED)}>
+                  {nextChapter
+                    ? '当前章节已读完，可继续阅读下一话'
+                    : '当前章节已读完'}
+                </div>
+                <div className='mt-6 flex flex-col gap-3'>
+                  {nextChapter ? (
+                    <ApexButton
+                      tone='primary'
+                      size='lg'
+                      pull={false}
+                      touchExpand
+                      asChild
+                      className='w-full'
+                    >
+                      <Link href={buildChapterHref(nextChapter)}>
+                        下一话：{nextChapter.name}
+                      </Link>
+                    </ApexButton>
+                  ) : null}
                   <ApexButton
-                    tone='primary'
+                    tone='surface'
                     size='lg'
                     pull={false}
                     touchExpand
-                    asChild
                     className='w-full'
+                    onClick={() => setShowChapterComplete(false)}
                   >
-                    <Link href={buildChapterHref(nextChapter)}>
-                      下一话：{nextChapter.name}
-                    </Link>
+                    关闭
                   </ApexButton>
-                ) : null}
-                <ApexButton
-                  tone='surface'
-                  size='lg'
-                  pull={false}
-                  touchExpand
-                  className='w-full'
-                  onClick={() => setShowChapterComplete(false)}
-                >
-                  关闭
-                </ApexButton>
-              </div>
+                </div>
+              </m.div>
             </div>
-          </div>
-        )}
+          ) : null}
+        </AnimatePresence>
 
-        {jumpDialogPresence.mounted && (
-          <div
-            ref={jumpViewportRef}
-            inert={jumpDialogPresence.closing}
-            aria-hidden={jumpDialogPresence.closing || undefined}
-            className={cn(
-              'ptv-modal-scrim f1-comic-jump-overlay fixed inset-0 z-[var(--z-modal)] flex items-center justify-center px-4 py-4',
-              jumpDialogPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-            )}
-            onClick={(event) => {
-              event.stopPropagation();
-              setJumpDialogOpen(false);
-            }}
-          >
-            <form
-              ref={jumpDialogRef}
-              role='dialog'
-              aria-modal='true'
-              aria-label='跳转到指定页'
-              tabIndex={-1}
-              className={cn(
-                READER_SHEET,
-                'ptv-modal-surface max-h-[calc(100dvh-2rem)] w-full max-w-xs overflow-y-auto overscroll-contain p-6',
-                jumpDialogPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
-              )}
-              onClick={(event) => event.stopPropagation()}
-              onSubmit={(event) => {
-                event.preventDefault();
-                submitJump();
-              }}
+        <AnimatePresence>
+          {jumpDialogOpen ? (
+            <div
+              key='manga-jump-overlay'
+              ref={jumpViewportRef}
+              className='f1-comic-jump-overlay fixed inset-0 z-[var(--z-modal)] flex items-center justify-center px-4 py-4'
             >
-              <div className={cn('text-base font-semibold', LIBRARY_TEXT, LIBRARY_SERIF)}>
-                跳转到指定页
-              </div>
-              <div className={cn('mt-1 text-xs', LIBRARY_MUTED)}>
-                共 {pages.length} 页
-              </div>
-              <input
-                autoFocus
-                type='number'
-                inputMode='numeric'
-                min={1}
-                max={pages.length}
-                value={jumpValue}
-                onChange={(event) => setJumpValue(event.target.value)}
-                className={cn(LIBRARY_FIELD, 'mt-4 px-3 py-2')}
+              <m.div
+                key='manga-jump-scrim'
+                className='ptv-modal-scrim absolute inset-0'
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setJumpDialogOpen(false);
+                }}
+                aria-hidden='true'
+                style={{ touchAction: 'none' }}
               />
-              <div className='mt-5 flex gap-3'>
-                <ApexButton
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  touchExpand
-                  className='flex-1'
-                  onClick={() => setJumpDialogOpen(false)}
+              <m.form
+                key='manga-jump-dialog'
+                ref={jumpDialogRef}
+                role='dialog'
+                aria-modal='true'
+                aria-label='跳转到指定页'
+                tabIndex={-1}
+                className={cn(
+                  READER_SHEET,
+                  'ptv-modal-surface relative z-[1] max-h-[calc(100dvh-2rem)] w-full max-w-xs overflow-y-auto overscroll-contain p-6'
+                )}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: F1_TRANSITIONS.modalEnter,
+                }}
+                exit={{
+                  opacity: 0,
+                  y: 8,
+                  transition: F1_TRANSITIONS.modalExit,
+                }}
+                onClick={(event) => event.stopPropagation()}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submitJump();
+                }}
+              >
+                <div
+                  className={cn(
+                    'text-base font-semibold',
+                    LIBRARY_TEXT,
+                    LIBRARY_SERIF
+                  )}
                 >
-                  取消
-                </ApexButton>
-                <ApexButton
-                  type='submit'
-                  tone='primary'
-                  size='md'
-                  pull={false}
-                  touchExpand
-                  className='flex-1'
-                >
-                  跳转
-                </ApexButton>
-              </div>
-            </form>
-          </div>
-        )}
+                  跳转到指定页
+                </div>
+                <div className={cn('mt-1 text-xs', LIBRARY_MUTED)}>
+                  共{' '}
+                  <AnimatedNumber
+                    value={Number.isFinite(pages.length) ? pages.length : 0}
+                  />{' '}
+                  页
+                </div>
+                <input
+                  autoFocus
+                  type='number'
+                  inputMode='numeric'
+                  min={1}
+                  max={pages.length}
+                  value={jumpValue}
+                  onChange={(event) => setJumpValue(event.target.value)}
+                  className={cn(LIBRARY_FIELD, 'mt-4 px-3 py-2')}
+                />
+                <div className='mt-5 flex gap-3'>
+                  <ApexButton
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    touchExpand
+                    className='flex-1'
+                    onClick={() => setJumpDialogOpen(false)}
+                  >
+                    取消
+                  </ApexButton>
+                  <ApexButton
+                    type='submit'
+                    tone='primary'
+                    size='md'
+                    pull={false}
+                    touchExpand
+                    className='flex-1'
+                  >
+                    跳转
+                  </ApexButton>
+                </div>
+              </m.form>
+            </div>
+          ) : null}
+        </AnimatePresence>
 
         <div
           aria-hidden='true'
@@ -1449,7 +1619,22 @@ export default function MangaReadPage() {
                 pages.length > 1 ? 'cursor-pointer' : 'pointer-events-none'
               )}
             >
-              {Math.min(activePage + 1, pages.length)}/{pages.length}
+              <NumberFlowGroup>
+                <span className='inline-flex items-center'>
+                  <AnimatedNumber
+                    value={
+                      Number.isFinite(activePage) &&
+                      Number.isFinite(pages.length)
+                        ? Math.min(activePage + 1, pages.length)
+                        : 0
+                    }
+                  />
+                  <span>/</span>
+                  <AnimatedNumber
+                    value={Number.isFinite(pages.length) ? pages.length : 0}
+                  />
+                </span>
+              </NumberFlowGroup>
             </ApexButton>
           </div>
         )}
@@ -1606,7 +1791,22 @@ export default function MangaReadPage() {
           <span className='f1-comic-control-label'>上一页</span>
         </ApexButton>
         <button type='button' tabIndex={showControlsBar ? undefined : -1} className='f1-comic-progress' onClick={openJumpDialog} aria-label={`跳转页面，当前第 ${activePage + 1} 页，共 ${pages.length} 页`}>
-          <span className='f1-comic-progress-track'><span style={{ width: `${progress}%` }} /></span><span>{Math.min(activePage + 1, pages.length)} / {pages.length}</span>
+          <span className='f1-comic-progress-track'><span style={{ width: `${progress}%` }} /></span>
+          <NumberFlowGroup>
+            <span className='inline-flex items-center gap-0.5'>
+              <AnimatedNumber
+                value={
+                  Number.isFinite(activePage) && Number.isFinite(pages.length)
+                    ? Math.min(activePage + 1, pages.length)
+                    : 0
+                }
+              />
+              <span>/</span>
+              <AnimatedNumber
+                value={Number.isFinite(pages.length) ? pages.length : 0}
+              />
+            </span>
+          </NumberFlowGroup>
         </button>
         <ApexButton
           tone='surface'
@@ -1634,7 +1834,7 @@ export default function MangaReadPage() {
             setChapterListOpen(false);
           }}
           aria-label='打开阅读设置'
-          icon={<Settings size={19} aria-hidden='true' />}
+          icon={<AnimatedSettingsIcon open={settingsOpen} size={19} />}
           iconPosition='start'
           className='!rounded-lg'
         >

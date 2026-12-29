@@ -1,8 +1,8 @@
 'use client';
 
-import { Bell } from 'lucide-react';
 import type { Ref } from 'react';
 
+import { AnimatedBellIcon } from '@/components/motion';
 import { ApexButton, type ApexButtonTone } from '@/components/ui/ApexButton';
 
 export interface NotificationTriggerProps {
@@ -35,7 +35,7 @@ export function NotificationTrigger({
         aria-label={label}
         title='通知中心'
         disabled={disabled}
-        icon={<Bell aria-hidden='true' />}
+        icon={<AnimatedBellIcon count={unreadCount} />}
         onClick={onClick}
       />
       {unreadCount > 0 && (

@@ -3,7 +3,6 @@
 
 import { AlertTriangle, ChevronRight, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import { HomeSectionHeader } from '@/components/HomeSectionHeader';
 import { GlassSlideToConfirm } from '@/components/liquid-glass';
@@ -45,6 +44,7 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [confirmDialogMounted, setConfirmDialogMounted] = useState(false);
   const [showPlayRecordsPanel, setShowPlayRecordsPanel] = useState(false);
+  const [playRecordsLoaded, setPlayRecordsLoaded] = useState(false);
   const [removingKeys, setRemovingKeys] = useState<Record<string, boolean>>({});
   const removeTimersRef = useRef<Map<string, number>>(new Map());
   const closeDialogTimerRef = useRef<number | null>(null);
@@ -181,7 +181,8 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
     playRecords.length === 0 &&
     !showConfirmDialog &&
     !confirmDialogMounted &&
-    !showPlayRecordsPanel
+    !showPlayRecordsPanel &&
+    !playRecordsLoaded
   ) {
     return null;
   }
@@ -240,7 +241,10 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
                   aria-label='查看全部播放记录'
                   icon={<ChevronRight aria-hidden='true' />}
                   iconPosition='end'
-                  onClick={() => setShowPlayRecordsPanel(true)}
+                  onClick={() => {
+                    setPlayRecordsLoaded(true);
+                    setShowPlayRecordsPanel(true);
+                  }}
                 >
                   查看全部
                 </ApexButton>
@@ -382,14 +386,12 @@ export default function ContinueWatching({ className }: ContinueWatchingProps) {
         </GlassDialogContent>
       </GlassDialog>
 
-      {showPlayRecordsPanel &&
-        createPortal(
-          <PlayRecordsPanel
-            isOpen={showPlayRecordsPanel}
-            onClose={() => setShowPlayRecordsPanel(false)}
-          />,
-          document.body
-        )}
+      {playRecordsLoaded && (
+        <PlayRecordsPanel
+          isOpen={showPlayRecordsPanel}
+          onClose={() => setShowPlayRecordsPanel(false)}
+        />
+      )}
     </>
   );
 }

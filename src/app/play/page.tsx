@@ -2,12 +2,30 @@
 
 'use client';
 
-import { formatAppError, reportAppError } from '@/lib/app-error';
-
-import { readThemeColor, readThemeColorAsHex } from '@/lib/theme-colors';
-import { motionDuration } from '@/lib/motion';
-import { AlertCircle, AlertTriangle, ArrowLeft, Calendar, Check, ChevronDown, Cloud, FileText, Film, Heart, Keyboard, Link2, Loader2, Play, RefreshCw, Router, Search, Sparkles, Star, Tv, Users, X } from 'lucide-react';
-import Link from 'next/link';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  Calendar,
+  ChevronDown,
+  Cloud,
+  FileText,
+  Film,
+  Keyboard,
+  Link2,
+  Loader2,
+  Play,
+  RefreshCw,
+  Router,
+  Search,
+  Sparkles,
+  Star,
+  Tv,
+  Users,
+  X,
+} from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Suspense,
@@ -20,16 +38,22 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { GlassTabs, type GlassTabOption } from '@/components/liquid-glass/glass-tabs';
-import PlayerLibraryActions from '@/components/PlayerLibraryActions';
-import { ApexButton } from '@/components/ui/ApexButton';
-
+import { useEnableAIComments } from '@/hooks/useEnableAIComments';
+import { useEnableComments } from '@/hooks/useEnableComments';
+import { useLocalSetting } from '@/hooks/useLocalSetting';
+import {
+  getRoomRemotePlaybackRate,
+  isRemoteRoomRateActive,
+  usePlaySync,
+} from '@/hooks/usePlaySync';
+import { formatAIWelcomeMessage } from '@/lib/ai-welcome';
 import { isAnimeCategoryText } from '@/lib/anime-keyword-expr';
 import {
   normalizeAnimeScheduleTitle,
   searchAnimeScheduleSources,
 } from '@/lib/anime-schedule-search';
 import { createAnime4KRenderer } from '@/lib/anime4k';
+import { formatAppError, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import {
   clearDanmakuCacheByTitle,
@@ -48,7 +72,10 @@ import {
   getCachedDanmakuEpisodes,
   setCachedDanmakuEpisodes,
 } from '@/lib/danmaku/episodes-cache';
-import { cleanEpisodeDisplayName, matchDanmakuEpisode } from '@/lib/danmaku/format';
+import {
+  cleanEpisodeDisplayName,
+  matchDanmakuEpisode,
+} from '@/lib/danmaku/format';
 import {
   type DanmakuOffsets,
   getDanmakuOffsetsServerSnapshot,
@@ -67,7 +94,13 @@ import {
   saveDanmakuSourceIndex,
   saveManualDanmakuSelection,
 } from '@/lib/danmaku/selection-memory';
-import type { DanmakuAnime, DanmakuComment, DanmakuEpisode, DanmakuSelection, DanmakuSettings } from '@/lib/danmaku/types';
+import type {
+  DanmakuAnime,
+  DanmakuComment,
+  DanmakuEpisode,
+  DanmakuSelection,
+  DanmakuSettings,
+} from '@/lib/danmaku/types';
 import {
   deleteFavorite,
   deleteSkipConfig,
@@ -83,21 +116,25 @@ import {
   saveSkipConfig,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
+import { inferMediaTypeFromMetadata } from '@/lib/detail-source';
 import { getDoubanDetail } from '@/lib/douban.client';
 import {
   isDuanjuTypeName,
   isDuanjuVerticalDisabled,
 } from '@/lib/duanju.client';
-import { isEpisodeHiddenByFilter, normalizeEpisodeFilterConfig } from '@/lib/episode-filter';
+import {
+  isEpisodeHiddenByFilter,
+  normalizeEpisodeFilterConfig,
+} from '@/lib/episode-filter';
 import {
   buildEpisodeProgressContentKey,
   loadLocalEpisodeProgress,
   pruneLocalEpisodeProgressStorage,
   saveLocalEpisodeProgress,
 } from '@/lib/episode-progress';
-import type { EpisodeTitleCorrection } from '@/lib/episode-title-correction';
 import {
   EPISODE_TITLE_CORRECTION_EVENT,
+  type EpisodeTitleCorrection,
   getEpisodeTitleCorrection,
 } from '@/lib/episode-title-correction';
 import {
@@ -111,9 +148,19 @@ import {
   loadCustomAdFilterCode,
 } from '@/lib/hls-ad-filter.client';
 import { getIndexedDBVideoPlaybackUrl } from '@/lib/indexeddb-video-cache';
-import { inferMediaTypeFromMetadata } from '@/lib/detail-source';
-import { smoothScrollBehavior } from '@/lib/motion';
+import {
+  LOCAL_SETTINGS_CHANGED,
+  readLocalSetting,
+  writeLocalSetting,
+} from '@/lib/local-settings';
+import {
+  F1_DUR,
+  F1_EASE,
+  motionDuration,
+  smoothScrollBehavior,
+} from '@/lib/motion';
 import { isNetdiskSource, normalizeNetdiskSource } from '@/lib/netdisk/source';
+import type { OnlineSubtitleCandidate } from '@/lib/online-subtitles';
 import {
   probePlaybackUrl,
   raceSmartSwitchCandidates,
@@ -133,13 +180,16 @@ import {
   QUICK_FORWARD_STORAGE_KEY,
   SEEK_STEP_STORAGE_KEY,
 } from '@/lib/player-seek-settings';
+import { getProgressThumbPreset } from '@/lib/progress-thumb-presets';
 import {
   getRecommendationCache,
   recommendationCacheKeys,
   setRecommendationCache,
 } from '@/lib/recommendations/cache';
-import { getProgressThumbPreset } from '@/lib/progress-thumb-presets';
-import { appendSpecialSourceParam, isSpecialSourceContext } from '@/lib/special-source.client';
+import {
+  appendSpecialSourceParam,
+  isSpecialSourceContext,
+} from '@/lib/special-source.client';
 import {
   convertSubtitleFileToVttObjectUrl,
   CUSTOM_SUBTITLE_ACCEPT,
@@ -148,20 +198,18 @@ import {
   shiftAssSubtitleTime,
   shiftVttSubtitleTime,
 } from '@/lib/subtitle-converter';
-import type { OnlineSubtitleCandidate } from '@/lib/online-subtitles';
+import { readThemeColor, readThemeColorAsHex } from '@/lib/theme-colors';
 import { getTMDBImageUrl } from '@/lib/tmdb.search';
-import { DanmakuFilterConfig, EpisodeFilterConfig, SearchResult } from '@/lib/types';
-import { base58Decode, getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
-import { useLocalSetting } from '@/hooks/useLocalSetting';
-import { formatAIWelcomeMessage } from '@/lib/ai-welcome';
-import { LOCAL_SETTINGS_CHANGED, readLocalSetting, writeLocalSetting } from '@/lib/local-settings';
-import { useEnableAIComments } from '@/hooks/useEnableAIComments';
-import { useEnableComments } from '@/hooks/useEnableComments';
 import {
-  getRoomRemotePlaybackRate,
-  isRemoteRoomRateActive,
-  usePlaySync,
-} from '@/hooks/usePlaySync';
+  DanmakuFilterConfig,
+  EpisodeFilterConfig,
+  SearchResult,
+} from '@/lib/types';
+import {
+  base58Decode,
+  getVideoResolutionFromM3u8,
+  processImageUrl,
+} from '@/lib/utils';
 
 import AIChatPanel from '@/components/AIChatPanel';
 import AIComments from '@/components/AIComments';
@@ -172,16 +220,30 @@ import DoubanComments from '@/components/DoubanComments';
 import DownloadEpisodeSelector from '@/components/DownloadEpisodeSelector';
 import Drawer from '@/components/Drawer';
 import EpisodeSelector from '@/components/EpisodeSelector';
+import {
+  type GlassTabOption,
+  GlassTabs,
+} from '@/components/liquid-glass/glass-tabs';
 import LoadingStyle, {
-  type LoadingStep,
   LoadingErrorStyle,
+  type LoadingStep,
 } from '@/components/LoadingStyle';
+import {
+  AnimatedCopyCheckIcon,
+  AnimatedHeartIcon,
+  AnimatedNumber,
+  AnimatedPanelToggleIcon,
+  AnimatedSparklesIcon,
+  NumberFlowGroup,
+} from '@/components/motion';
 import PageLayout from '@/components/PageLayout';
 import PansouSearch from '@/components/PansouSearch';
+import PlayerLibraryActions from '@/components/PlayerLibraryActions';
 import ProxyImage from '@/components/ProxyImage';
 import { useSite } from '@/components/SiteProvider';
 import SmartRecommendations from '@/components/SmartRecommendations';
 import Toast, { ToastProps } from '@/components/Toast';
+import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
 import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 
@@ -12209,20 +12271,10 @@ function PlayPageClient() {
                 isEpisodeSelectorCollapsed || isPanelClosing ? '显示选集面板' : '隐藏选集面板'
               }
               icon={
-                <svg
-                  className={`transition-transform duration-200 ${isEpisodeSelectorCollapsed || isPanelClosing ? 'rotate-180' : 'rotate-0'}`}
-                  fill='none'
-                  stroke='currentColor'
-                  viewBox='0 0 24 24'
-                  aria-hidden='true'
-                >
-                  <path
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth='2'
-                    d='M9 5l7 7-7 7'
-                  />
-                </svg>
+                <AnimatedPanelToggleIcon
+                  collapsed={isEpisodeSelectorCollapsed || isPanelClosing}
+                  size={16}
+                />
               }
               iconPosition='start'
             >
@@ -12309,11 +12361,10 @@ function PlayPageClient() {
                                   pull={false}
                                   disabled={isCheckingSmartSources}
                                   icon={
-                                    isCheckingSmartSources ? (
-                                      <Loader2 className='w-4 h-4 animate-spin' aria-hidden='true' />
-                                    ) : (
-                                      <Sparkles className='w-4 h-4' aria-hidden='true' />
-                                    )
+                                    <AnimatedSparklesIcon
+                                      active={isCheckingSmartSources}
+                                      size={16}
+                                    />
                                   }
                                   iconPosition='start'
                                   onClick={() => void handleSmartSourceChange()}
@@ -12358,15 +12409,67 @@ function PlayPageClient() {
                                 </ApexButton>
                               )}
                             </div>
-                            {isCheckingSmartSources && smartSwitchProgress && (
-                              <div className='mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs text-white/90 backdrop-blur-md'>
-                                <Loader2 className='h-3.5 w-3.5 shrink-0 animate-spin text-apex-action' aria-hidden='true' />
-                                <span className='truncate'>
-                                  正在检测 {Math.min(smartSwitchProgress.completed + 1, smartSwitchProgress.total)}/{smartSwitchProgress.total}
-                                  {smartSwitchProgress.currentName ? `：${smartSwitchProgress.currentName}` : ''}
-                                </span>
-                              </div>
-                            )}
+                            <AnimatePresence>
+                              {isCheckingSmartSources && smartSwitchProgress && (
+                                <m.div
+                                  key='error-smart-switch-probe'
+                                  initial={{ opacity: 0, y: 6 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: -4 }}
+                                  transition={{ duration: F1_DUR.enter, ease: F1_EASE.enter }}
+                                  className='relative mt-3 inline-flex max-w-full items-center gap-2 overflow-hidden rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs text-white/90 backdrop-blur-md'
+                                >
+                                  <AnimatedSparklesIcon
+                                    active
+                                    size={14}
+                                    className='shrink-0 text-apex-action'
+                                  />
+                                  <span className='truncate'>
+                                    <NumberFlowGroup>
+                                      正在检测{' '}
+                                      <AnimatedNumber
+                                        value={
+                                          Number.isFinite(smartSwitchProgress.completed) &&
+                                          Number.isFinite(smartSwitchProgress.total)
+                                            ? Math.min(smartSwitchProgress.completed + 1, smartSwitchProgress.total)
+                                            : 0
+                                        }
+                                      />
+                                      /
+                                      <AnimatedNumber
+                                        value={Number.isFinite(smartSwitchProgress.total) ? smartSwitchProgress.total : 0}
+                                      />
+                                    </NumberFlowGroup>
+                                    {smartSwitchProgress.currentName ? `：${smartSwitchProgress.currentName}` : ''}
+                                  </span>
+                                  <span
+                                    aria-hidden='true'
+                                    className='pointer-events-none absolute inset-x-3 bottom-0 h-[2px] overflow-hidden rounded-full bg-white/15'
+                                  >
+                                    <m.div
+                                      className='h-full w-full bg-apex-action'
+                                      initial={{ scaleX: 0 }}
+                                      animate={{
+                                        scaleX:
+                                          Number.isFinite(smartSwitchProgress.completed) &&
+                                          Number.isFinite(smartSwitchProgress.total) &&
+                                          smartSwitchProgress.total > 0
+                                            ? Math.max(
+                                                0,
+                                                Math.min(
+                                                  1,
+                                                  smartSwitchProgress.completed / smartSwitchProgress.total
+                                                )
+                                              )
+                                            : 0,
+                                      }}
+                                      transition={{ duration: F1_DUR.base, ease: F1_EASE.standard }}
+                                      style={{ transformOrigin: 'left' }}
+                                    />
+                                  </span>
+                                </m.div>
+                              )}
+                            </AnimatePresence>
                           </div>
                         </>
                       ) : (
@@ -12398,46 +12501,105 @@ function PlayPageClient() {
                               </>
                             }
                           />
-                          {isCheckingSmartSources ? (
-                            <div className='mt-5 flex flex-col items-center gap-2.5'>
-                              {smartSwitchProgress && (
-                                <div className='inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs text-white/90 backdrop-blur-md'>
-                                  <Loader2 className='h-3.5 w-3.5 shrink-0 animate-spin text-apex-action' aria-hidden='true' />
-                                  <span className='truncate'>
-                                    正在检测 {Math.min(smartSwitchProgress.completed + 1, smartSwitchProgress.total)}/{smartSwitchProgress.total}
-                                    {smartSwitchProgress.currentName ? `：${smartSwitchProgress.currentName}` : ''}
-                                  </span>
-                                </div>
-                              )}
-                              <ApexButton
-                                tone='media'
-                                size='sm'
-                                pull={false}
-                                onClick={cancelSmartSourceChange}
+                          <AnimatePresence mode='wait'>
+                            {isCheckingSmartSources ? (
+                              <m.div
+                                key='loading-smart-switch-probe'
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: F1_DUR.enter, ease: F1_EASE.enter }}
+                                className='mt-5 flex flex-col items-center gap-2.5'
                               >
-                                取消检测
-                              </ApexButton>
-                            </div>
-                          ) : (
-                            isPlaybackStalled &&
-                            canSmartSwitchSources && (
-                              <div className='mt-5 flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-2.5 backdrop-blur-md'>
-                                <span className='text-xs text-white/80'>
-                                  加载较慢？可尝试智能切换可用线路
-                                </span>
+                                {smartSwitchProgress && (
+                                  <div className='relative inline-flex max-w-full items-center gap-2 overflow-hidden rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs text-white/90 backdrop-blur-md'>
+                                    <AnimatedSparklesIcon
+                                      active
+                                      size={14}
+                                      className='shrink-0 text-apex-action'
+                                    />
+                                    <span className='truncate'>
+                                      <NumberFlowGroup>
+                                        正在检测{' '}
+                                        <AnimatedNumber
+                                          value={
+                                            Number.isFinite(smartSwitchProgress.completed) &&
+                                            Number.isFinite(smartSwitchProgress.total)
+                                              ? Math.min(smartSwitchProgress.completed + 1, smartSwitchProgress.total)
+                                              : 0
+                                          }
+                                        />
+                                        /
+                                        <AnimatedNumber
+                                          value={Number.isFinite(smartSwitchProgress.total) ? smartSwitchProgress.total : 0}
+                                        />
+                                      </NumberFlowGroup>
+                                      {smartSwitchProgress.currentName ? `：${smartSwitchProgress.currentName}` : ''}
+                                    </span>
+                                    <span
+                                      aria-hidden='true'
+                                      className='pointer-events-none absolute inset-x-3 bottom-0 h-[2px] overflow-hidden rounded-full bg-white/15'
+                                    >
+                                      <m.div
+                                        className='h-full w-full bg-apex-action'
+                                        initial={{ scaleX: 0 }}
+                                        animate={{
+                                          scaleX:
+                                            Number.isFinite(smartSwitchProgress.completed) &&
+                                            Number.isFinite(smartSwitchProgress.total) &&
+                                            smartSwitchProgress.total > 0
+                                              ? Math.max(
+                                                  0,
+                                                  Math.min(
+                                                    1,
+                                                    smartSwitchProgress.completed / smartSwitchProgress.total
+                                                  )
+                                                )
+                                              : 0,
+                                        }}
+                                        transition={{ duration: F1_DUR.base, ease: F1_EASE.standard }}
+                                        style={{ transformOrigin: 'left' }}
+                                      />
+                                    </span>
+                                  </div>
+                                )}
                                 <ApexButton
                                   tone='media'
                                   size='sm'
                                   pull={false}
-                                  icon={<Sparkles className='w-3.5 h-3.5' aria-hidden='true' />}
-                                  iconPosition='start'
-                                  onClick={() => void handleSmartSourceChange()}
+                                  onClick={cancelSmartSourceChange}
                                 >
-                                  智能切源
+                                  取消检测
                                 </ApexButton>
-                              </div>
-                            )
-                          )}
+                              </m.div>
+                            ) : (
+                              isPlaybackStalled &&
+                              canSmartSwitchSources && (
+                                <m.div
+                                  key='stalled-smart-switch-prompt'
+                                  initial={{ opacity: 0, y: 6 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: -4 }}
+                                  transition={{ duration: F1_DUR.enter, ease: F1_EASE.enter }}
+                                  className='mt-5 flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-2.5 backdrop-blur-md'
+                                >
+                                  <span className='text-xs text-white/80'>
+                                    加载较慢？可尝试智能切换可用线路
+                                  </span>
+                                  <ApexButton
+                                    tone='media'
+                                    size='sm'
+                                    pull={false}
+                                    icon={<AnimatedSparklesIcon active={false} size={14} />}
+                                    iconPosition='start'
+                                    onClick={() => void handleSmartSourceChange()}
+                                  >
+                                    智能切源
+                                  </ApexButton>
+                                </m.div>
+                              )
+                            )}
+                          </AnimatePresence>
                         </>
                       )}
                     </div>
@@ -12471,9 +12633,16 @@ function PlayPageClient() {
                               />
                             </svg>
                             <span>
-                              {danmakuOriginalCount > 0
-                                ? `已加载 ${danmakuCount} 条弹幕（原始 ${danmakuOriginalCount} 条）`
-                                : `已加载 ${danmakuCount} 条弹幕`}
+                              <NumberFlowGroup>
+                                已加载{' '}
+                                <AnimatedNumber value={Number.isFinite(danmakuCount) ? danmakuCount : 0} />{' '}
+                                条弹幕
+                                {danmakuOriginalCount > 0 && Number.isFinite(danmakuOriginalCount) && (
+                                  <>
+                                    （原始 <AnimatedNumber value={danmakuOriginalCount} /> 条）
+                                  </>
+                                )}
+                              </NumberFlowGroup>
                             </span>
                           </>
                         ) : (
@@ -12610,24 +12779,11 @@ function PlayPageClient() {
                             });
                           }}
                           icon={
-                            linkCopied ? (
-                              <Check className='w-4 h-4 flex-shrink-0' aria-hidden='true' />
-                            ) : (
-                              <svg
-                                className='w-4 h-4 flex-shrink-0'
-                                fill='none'
-                                stroke='currentColor'
-                                viewBox='0 0 24 24'
-                                aria-hidden='true'
-                              >
-                                <path
-                                  strokeLinecap='round'
-                                  strokeLinejoin='round'
-                                  strokeWidth='2'
-                                  d='M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'
-                                />
-                              </svg>
-                            )
+                            <AnimatedCopyCheckIcon
+                              copied={linkCopied}
+                              size={16}
+                              className='flex-shrink-0'
+                            />
                           }
                           iconPosition='start'
                           title={linkCopied ? '已复制链接' : '复制视频链接'}
@@ -13087,7 +13243,15 @@ function PlayPageClient() {
                   <div className='f1-film-side-meta'>
                     {detail && totalEpisodes > 1 && getSeriesStatus(detail) !== 'unknown' && <span>{getSeriesStatus(detail) === 'completed' ? '已完结' : '连载中'}</span>}
                     {playbackSourceBadge && <span>{playbackSourceBadge === 'local' ? '本地播放' : '离线播放'}</span>}
-                    {doubanRating && doubanRating.value > 0 && <span className='f1-film-side-rating'>★ {doubanRating.value.toFixed(1)}</span>}
+                    {doubanRating && Number.isFinite(doubanRating.value) && doubanRating.value > 0 && (
+                      <span className='f1-film-side-rating'>
+                        ★{' '}
+                        <AnimatedNumber
+                          value={doubanRating.value}
+                          format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                        />
+                      </span>
+                    )}
                     {(doubanYear || netdiskTMDBMeta?.year || detail?.year || videoYear) && <span>{doubanYear || netdiskTMDBMeta?.year || detail?.year || videoYear}</span>}
                     {detail?.type_name && <span>{detail.type_name}</span>}
                     {detail?.class && <span>{detail.class}</span>}
@@ -13104,7 +13268,7 @@ function PlayPageClient() {
                       size='sm'
                       pull={false}
                       aria-pressed={favorited}
-                      icon={<FavoriteIcon filled={favorited} />}
+                      icon={<AnimatedHeartIcon active={favorited} size={16} />}
                       iconPosition='start'
                       onClick={(e) => {
                         e.stopPropagation();
@@ -13185,7 +13349,7 @@ function PlayPageClient() {
                       </ApexButton>
                     )}
                     {/* 豆瓣评分显示 */}
-                    {doubanRating && doubanRating.value > 0 && (
+                    {doubanRating && Number.isFinite(doubanRating.value) && doubanRating.value > 0 && (
                       <div className='flex items-center gap-2 text-base font-normal'>
                         {/* 星级显示 */}
                         <div className='flex items-center gap-1'>
@@ -13242,12 +13406,17 @@ function PlayPageClient() {
                         </div>
                         {/* 评分数值 */}
                         <span className='font-semibold text-[color:var(--ptv-text)]'>
-                          {doubanRating.value.toFixed(1)}
+                          <AnimatedNumber
+                            value={doubanRating.value}
+                            format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                          />
                         </span>
                         {/* 评分人数 */}
-                        <span className='text-sm text-[color:var(--ptv-muted)]'>
-                          ({doubanRating.count.toLocaleString()}人评价)
-                        </span>
+                        {Number.isFinite(doubanRating.count) && (
+                          <span className='text-sm text-[color:var(--ptv-muted)]'>
+                            (<AnimatedNumber value={doubanRating.count} />人评价)
+                          </span>
+                        )}
                       </div>
                     )}
 
@@ -13866,32 +14035,6 @@ const applyCorrectionsToSources = (sources: SearchResult[]): SearchResult[] => {
     }
     return source;
   });
-};
-
-// FavoriteIcon 组件
-const FavoriteIcon = ({ filled }: { filled: boolean }) => {
-  if (filled) {
-    return (
-      <svg
-        className='h-4 w-4'
-        viewBox='0 0 24 24'
-        xmlns='http://www.w3.org/2000/svg'
-        aria-hidden='true'
-      >
-        <path
-          d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'
-          fill='currentColor'
-          stroke='currentColor'
-          strokeWidth='2'
-          strokeLinecap='round'
-          strokeLinejoin='round'
-        />
-      </svg>
-    );
-  }
-  return (
-    <Heart className='h-4 w-4 stroke-[1.75]' aria-hidden='true' />
-  );
 };
 
 export default function PlayPage() {

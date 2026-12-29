@@ -21,20 +21,28 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, ImageOff, ListMusic, Pause, Play, SkipBack, SkipForward, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { GripVertical, ImageOff, ListMusic, SkipBack, SkipForward, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { AnimatePresence, type PanInfo, useDragControls } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useRouter } from 'next/navigation';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
-import { usePresence } from '@/hooks/usePresence';
 import { formatAppError,readJsonResponse, reportAppError } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
-import { smoothScrollBehavior } from '@/lib/motion';
+import { F1_SPRING, F1_TRANSITIONS, smoothScrollBehavior } from '@/lib/motion';
 import { getSourceDisplayLabel, normalizeSource, SourcePill } from '@/lib/music/shared';
 import type { MusicQuality, MusicSource, Song } from '@/lib/music/types';
 
 import AddToPlaylistModal from '@/components/AddToPlaylistModal';
 import LyricsPiPWindow from '@/components/LyricsPiPWindow';
+import {
+  AnimatedHeartIcon,
+  AnimatedNumber,
+  AnimatedPlayModeIcon,
+  AnimatedPlayPauseIcon,
+  AnimatedVolumeIcon,
+} from '@/components/motion';
 import MusicEmpty from '@/components/music/MusicEmpty';
 import {
   MUSIC_ART_BROKEN,
@@ -413,9 +421,40 @@ declare global {
   }
 }
 
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
+const subscribeMobileViewport = (callback: () => void) => {
+  if (typeof window === 'undefined') return () => {};
+  const mql = window.matchMedia('(max-width: 767px)');
+  mql.addEventListener('change', callback);
+  return () => mql.removeEventListener('change', callback);
+};
+
+const getMobileViewportSnapshot = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(max-width: 767px)').matches;
+
+const isSheetDismissed = (info: PanInfo, offsetThreshold = 90) =>
+  info.offset.y > offsetThreshold || info.velocity.y > 480;
+
 export default function MusicClient({ children: _children }: { children?: React.ReactNode }) {
   const router = useRouter();
   const watchRoom = useWatchRoomContextSafe();
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
+  const isMobileViewport = useSyncExternalStore(
+    subscribeMobileViewport,
+    getMobileViewportSnapshot,
+    getServerSnapshot
+  );
+  const listeningDragControls = useDragControls();
+  const sleepTimerDragControls = useDragControls();
+  const qualityMenuDragControls = useDragControls();
   const [currentSource, setCurrentSource] = useState<MusicSource>('wy');
   const [currentSong, setCurrentSong] = useState<Song | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -495,16 +534,10 @@ export default function MusicClient({ children: _children }: { children?: React.
     onCancel: () => { /* No active confirmation. */ },
   });
 
-  const lyricsPresence = usePresence(showLyrics && Boolean(currentSong), 150);
   const lastLyricSongRef = useRef<Song | null>(null);
   if (currentSong) lastLyricSongRef.current = currentSong;
   const activeLyricSong = currentSong ?? lastLyricSongRef.current;
 
-  const playlistPresence = usePresence(showPlaylist, 170);
-  const sleepTimerPresence = usePresence(showSleepTimerMenu, 170);
-  const audioEffectsPresence = usePresence(showAudioEffectsMenu, 170);
-  const qualityMenuPresence = usePresence(showQualityMenu, 170);
-  const confirmModalPresence = usePresence(confirmModal.isOpen, 150);
   const lastConfirmModalRef = useRef(confirmModal);
   if (confirmModal.isOpen) lastConfirmModalRef.current = confirmModal;
   const activeConfirmModal = confirmModal.isOpen ? confirmModal : lastConfirmModalRef.current;
@@ -2635,7 +2668,9 @@ export default function MusicClient({ children: _children }: { children?: React.
             <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-music-theme dark:border-t-music-night-theme border-r-music-theme dark:border-r-music-night-theme animate-spin shadow-[0_0_20px_var(--ptv-media-bg-alpha-35)]" />
             <div className="absolute inset-1 rounded-full bg-zinc-950/90 backdrop-blur-md border border-white/10 flex flex-col items-center justify-center">
               <div className="text-[10px] md:text-xs text-zinc-400 leading-none mb-1">解析中</div>
-              <div className="text-lg md:text-xl font-bold text-white leading-none">{resolvingCount}</div>
+              <div className="text-lg md:text-xl font-bold text-white leading-none">
+                <AnimatedNumber value={Number.isFinite(resolvingCount) ? resolvingCount : 0} />
+              </div>
             </div>
           </div>
         </div>
@@ -2754,13 +2789,7 @@ export default function MusicClient({ children: _children }: { children?: React.
                     tempo="quick"
                     onClick={togglePlay}
                     aria-label={isPlaying ? '暂停' : '播放'}
-                    icon={
-                      isPlaying ? (
-                        <Pause className="fill-current" aria-hidden="true" />
-                      ) : (
-                        <Play className="fill-current translate-x-[0.5px]" aria-hidden="true" />
-                      )
-                    }
+                    icon={<AnimatedPlayPauseIcon playing={isPlaying} />}
                     iconPosition="start"
                   />
                   <ApexButton
@@ -2812,9 +2841,14 @@ export default function MusicClient({ children: _children }: { children?: React.
                     title="添加到歌单"
                     aria-label="添加到歌单"
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                    </svg>
+                    <AnimatedHeartIcon
+                      active={Boolean(
+                        showAddToPlaylistModal &&
+                          songToAddToPlaylist?.id === currentSong?.id
+                      )}
+                      size={16}
+                      className="w-4 h-4"
+                    />
                   </button>
                   <button
                     type="button"
@@ -2834,24 +2868,11 @@ export default function MusicClient({ children: _children }: { children?: React.
                     title={playMode === 'loop' ? '列表循环' : playMode === 'single' ? '单曲循环' : '随机播放'}
                     aria-label={`切换播放模式，当前${playMode === 'loop' ? '列表循环' : playMode === 'single' ? '单曲循环' : '随机播放'}`}
                   >
-                    {playMode === 'loop' && (
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
-                    )}
-                    {playMode === 'single' && (
-                      <div className="relative w-4 h-4">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold">1</span>
-                      </div>
-                    )}
-                    {playMode === 'random' && (
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>
-                      </svg>
-                    )}
+                    <AnimatedPlayModeIcon
+                      mode={playMode === 'random' ? 'shuffle' : playMode}
+                      size={16}
+                      className="w-4 h-4"
+                    />
                   </button>
                 </div>
               </div>
@@ -2864,43 +2885,69 @@ export default function MusicClient({ children: _children }: { children?: React.
       <audio ref={audioRef} className="hidden" />
 
       {/* Lyrics Modal */}
-      {lyricsPresence.mounted &&
-        activeLyricSong &&
-        typeof document !== 'undefined' &&
+      {mounted &&
         createPortal(
-          <div
-            className={cn(
-              'music-theme-portal f1-music-module ptv-modal-scrim f1-listening-scrim fixed inset-0 z-[200] flex items-center justify-center p-4',
-              lyricsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-            )}
-            style={MUSIC_TYPE_SCALE}
-            onClick={(e) => {
-              // 点击背景关闭音量条
-              if (e.target === e.currentTarget) {
-                setShowVolumeSlider(false);
-              }
-            }}
-          >
-          <div
-            className={cn(
-              'ptv-modal-surface f1-listening-room relative w-full h-[90vh] supports-[height:100dvh]:h-[90dvh] overflow-hidden flex flex-col',
-              lyricsPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
-            )}
-            onClick={() => setShowVolumeSlider(false)}
-          >
-            <header className="f1-listening-heading">
-              <div><span className="f1-listening-eyebrow">音乐</span><h2>正在聆听</h2></div>
-              <button type="button" className="f1-listening-queue-entry" onClick={() => setShowPlaylist(true)}><ListMusic size={18} />播放队列<span>{playlist.length}</span></button>
-            <button
-              onClick={() => setShowLyrics(false)}
-              aria-label="关闭歌词"
-              className="f1-listening-close w-11 h-11 flex items-center justify-center transition-colors"
-            >
-              <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-            </header>
+          <AnimatePresence>
+            {showLyrics && Boolean(currentSong) && activeLyricSong && (
+              <m.div
+                key="music-listening-scrim"
+                className="music-theme-portal f1-music-module ptv-modal-scrim f1-listening-scrim fixed inset-0 z-[200] flex items-center justify-center p-4"
+                style={MUSIC_TYPE_SCALE}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                onClick={(e) => {
+                  // 点击背景关闭音量条
+                  if (e.target === e.currentTarget) {
+                    setShowVolumeSlider(false);
+                  }
+                }}
+              >
+                <m.div
+                  key="music-listening-room"
+                  className="ptv-modal-surface f1-listening-room relative w-full h-[90vh] supports-[height:100dvh]:h-[90dvh] overflow-hidden flex flex-col"
+                  initial={{ y: '100%', opacity: 0.92 }}
+                  animate={{ y: 0, opacity: 1, transition: F1_SPRING.sheet }}
+                  exit={{ y: '100%', opacity: 0.92, transition: F1_TRANSITIONS.modalExit }}
+                  drag={isMobileViewport ? 'y' : false}
+                  dragControls={listeningDragControls}
+                  dragListener={false}
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0.04, bottom: 0.45 }}
+                  onDragEnd={(_, info) => {
+                    if (isSheetDismissed(info, 100)) {
+                      setShowLyrics(false);
+                    }
+                  }}
+                  onClick={() => setShowVolumeSlider(false)}
+                >
+                  <header
+                    className="f1-listening-heading relative select-none cursor-grab active:cursor-grabbing md:cursor-default"
+                    style={{ touchAction: isMobileViewport ? 'none' : undefined }}
+                    onPointerDown={(e) => {
+                      if (!isMobileViewport) return;
+                      if ((e.target as HTMLElement).closest('button, a, input, [role="button"]')) {
+                        return;
+                      }
+                      listeningDragControls.start(e);
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-current opacity-25 md:hidden"
+                    />
+                    <div><span className="f1-listening-eyebrow">音乐</span><h2>正在聆听</h2></div>
+                    <button type="button" className="f1-listening-queue-entry" onClick={() => setShowPlaylist(true)}><ListMusic size={18} />播放队列<span><AnimatedNumber value={Number.isFinite(playlist.length) ? playlist.length : 0} /></span></button>
+                    <button
+                      onClick={() => setShowLyrics(false)}
+                      aria-label="关闭歌词"
+                      className="f1-listening-close w-11 h-11 flex items-center justify-center transition-colors"
+                    >
+                      <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </header>
             <div className="f1-listening-stage flex flex-1 min-h-0 flex-col md:flex-row">
               {/* Cover / Meta */}
               <div className="f1-listening-art relative shrink-0 overflow-hidden">
@@ -3009,7 +3056,7 @@ export default function MusicClient({ children: _children }: { children?: React.
                 )}
               </div>
               <aside className="f1-listening-up-next" aria-label="播放队列预览">
-                <div className="f1-listening-queue-heading"><h3>播放队列</h3><span>{playlist.length} 首</span></div>
+                <div className="f1-listening-queue-heading"><h3>播放队列</h3><span><AnimatedNumber value={Number.isFinite(playlist.length) ? playlist.length : 0} suffix=" 首" /></span></div>
                 <div className="f1-listening-queue-list">
                   {playlist.slice(Math.max(0, playlistIndex - 2), Math.max(0, playlistIndex - 2) + 12).map((song, offset) => {
                     const index = Math.max(0, playlistIndex - 2) + offset;
@@ -3046,13 +3093,7 @@ export default function MusicClient({ children: _children }: { children?: React.
                   tempo="quick"
                   onClick={togglePlay}
                   aria-label={isPlaying ? '暂停' : '播放'}
-                  icon={
-                    isPlaying ? (
-                      <Pause className="fill-current" aria-hidden="true" />
-                    ) : (
-                      <Play className="fill-current translate-x-[0.5px]" aria-hidden="true" />
-                    )
-                  }
+                  icon={<AnimatedPlayPauseIcon playing={isPlaying} />}
                   iconPosition="start"
                 />
                 <ApexButton
@@ -3134,24 +3175,11 @@ export default function MusicClient({ children: _children }: { children?: React.
                   className="text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors"
                   title={playMode === 'loop' ? '列表循环' : playMode === 'single' ? '单曲循环' : '随机播放'}
                 >
-                  {playMode === 'loop' && (
-                    <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                  )}
-                  {playMode === 'single' && (
-                    <div className="relative w-4 h-4 md:w-5 md:h-5">
-                      <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
-                      <span className="absolute inset-0 flex items-center justify-center text-[7px] md:text-[8px] font-bold">1</span>
-                    </div>
-                  )}
-                  {playMode === 'random' && (
-                    <svg className="w-4 h-4 md:w-5 md:h-5" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>
-                    </svg>
-                  )}
+                  <AnimatedPlayModeIcon
+                    mode={playMode === 'random' ? 'shuffle' : playMode}
+                    size={16}
+                    className="w-4 h-4 md:w-5 md:h-5"
+                  />
                 </button>
                 {/* 音量控制 */}
                 <button
@@ -3171,9 +3199,12 @@ export default function MusicClient({ children: _children }: { children?: React.
                   className="text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink transition-colors"
                   title="音量"
                 >
-                  <svg className="w-4 h-4 md:w-5 md:h-5" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clipRule="evenodd" />
-                  </svg>
+                  <AnimatedVolumeIcon
+                    muted={volume <= 0}
+                    volume={volume / 100}
+                    size={16}
+                    className="w-4 h-4 md:w-5 md:h-5"
+                  />
                 </button>
                 <button onClick={(e) => { e.stopPropagation(); setShowAudioEffectsMenu(true); }} className={`transition-colors ${equalizerEnabled || loudnessEnabled || reverbEnabled || pitchRate !== 1 || surroundEnabled ? 'text-music-accent dark:text-music-night-accent' : 'text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink'}`} title="均衡器和音效" aria-label="均衡器和音效"><SlidersHorizontal className="h-4 w-4 md:h-5 md:w-5" /></button>
                 {/* PiP 歌词按钮 */}
@@ -3224,9 +3255,14 @@ export default function MusicClient({ children: _children }: { children?: React.
                   className="text-music-muted dark:text-music-night-muted hover:text-red-500 transition-colors"
                   title="添加到歌单"
                 >
-                  <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                  </svg>
+                  <AnimatedHeartIcon
+                    active={Boolean(
+                      showAddToPlaylistModal &&
+                        songToAddToPlaylist?.id === currentSong?.id
+                    )}
+                    size={16}
+                    className="w-4 h-4 md:w-5 md:h-5"
+                  />
                 </button>
               </div>
 
@@ -3265,7 +3301,7 @@ export default function MusicClient({ children: _children }: { children?: React.
                 </div>
               </div>
             </div>
-          </div>
+          </m.div>
 
           {/* 垂直音量弹层独立于 .f1-listening-controls 滚动容器之外，避免向上弹出被裁剪 */}
           {showVolumeSlider && volumePopoverPos && (
@@ -3278,7 +3314,7 @@ export default function MusicClient({ children: _children }: { children?: React.
             >
               <div className="rounded-lg border border-white/10 bg-zinc-800/95 p-3 shadow-xl">
                 <div className="flex flex-col items-center gap-2">
-                  <span className="font-mono text-xs text-zinc-400">{volume}</span>
+                  <span className="font-mono text-xs text-zinc-400"><AnimatedNumber value={Number.isFinite(volume) ? volume : 0} suffix="%" /></span>
                   <input
                     type="range"
                     min="0"
@@ -3292,34 +3328,41 @@ export default function MusicClient({ children: _children }: { children?: React.
               </div>
             </div>
           )}
-        </div>,
-        document.body
-      )}
+        </m.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
 
       {/* Playlist Modal */}
-      {playlistPresence.mounted &&
-        typeof document !== 'undefined' &&
+      {mounted &&
         createPortal(
-          <div
-            className={cn(
-              'music-theme-portal f1-music-module ptv-modal-scrim fixed inset-0 z-[260] flex items-center justify-center p-4',
-              playlistPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-            )}
-            style={MUSIC_TYPE_SCALE}
-            onClick={() => setShowPlaylist(false)}
-          >
-            <div
-              className={cn(
-                playlistPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in',
-                'ptv-modal-surface f1-music-queue',
-                MUSIC_QUEUE_SHELL
-              )}
-              onClick={(e) => e.stopPropagation()}
-            >
+          <AnimatePresence>
+            {showPlaylist && (
+              <m.div
+                key="music-playlist-scrim"
+                className="music-theme-portal f1-music-module ptv-modal-scrim fixed inset-0 z-[260] flex items-center justify-center p-4"
+                style={MUSIC_TYPE_SCALE}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                onClick={() => setShowPlaylist(false)}
+              >
+                <m.div
+                  key="music-playlist-surface"
+                  className={cn(
+                    'ptv-modal-surface f1-music-queue',
+                    MUSIC_QUEUE_SHELL
+                  )}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+                  exit={{ opacity: 0, y: 12, transition: F1_TRANSITIONS.modalExit }}
+                  onClick={(e) => e.stopPropagation()}
+                >
             <div className={MUSIC_QUEUE_HEAD}>
               <div className="flex items-center gap-2.5">
                 <h2 className={MUSIC_QUEUE_TITLE}>播放列表</h2>
-                <span className={MUSIC_COUNT}>{playlist.length} 首</span>
+                <span className={MUSIC_COUNT}><AnimatedNumber value={Number.isFinite(playlist.length) ? playlist.length : 0} suffix=" 首" /></span>
               </div>
               <div className="flex items-center gap-2">
                 {playlist.length > 0 && (
@@ -3385,32 +3428,59 @@ export default function MusicClient({ children: _children }: { children?: React.
                 />
               )}
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          </m.div>
+        </m.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
 
       {/* Sleep Timer Menu */}
-      {sleepTimerPresence.mounted &&
-        typeof document !== 'undefined' &&
+      {mounted &&
         createPortal(
-          <div
-            className={cn(
-              'music-theme-portal f1-music-module ptv-modal-scrim fixed inset-0 z-[300] flex items-end justify-center',
-              sleepTimerPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-            )}
-            style={MUSIC_TYPE_SCALE}
-            onClick={() => setShowSleepTimerMenu(false)}
-          >
-            <div
-              className={cn(
-                'ptv-modal-surface music-sleep-panel flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border-t',
-                sleepTimerPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
-              )}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="relative shrink-0 p-4 border-b border-white/10">
-                <h3 className="text-lg font-bold text-white text-center">睡眠定时</h3>
+          <AnimatePresence>
+            {showSleepTimerMenu && (
+              <m.div
+                key="music-sleep-scrim"
+                className="music-theme-portal f1-music-module ptv-modal-scrim fixed inset-0 z-[300] flex items-end justify-center"
+                style={MUSIC_TYPE_SCALE}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                onClick={() => setShowSleepTimerMenu(false)}
+              >
+                <m.div
+                  key="music-sleep-surface"
+                  className="ptv-modal-surface music-sleep-panel flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border-t"
+                  initial={{ y: '100%' }}
+                  animate={{ y: 0, transition: F1_SPRING.sheet }}
+                  exit={{ y: '100%', transition: F1_TRANSITIONS.modalExit }}
+                  drag="y"
+                  dragControls={sleepTimerDragControls}
+                  dragListener={false}
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0.04, bottom: 0.45 }}
+                  onDragEnd={(_, info) => {
+                    if (isSheetDismissed(info)) {
+                      setShowSleepTimerMenu(false);
+                    }
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div
+                    className="relative shrink-0 p-4 pt-2.5 border-b border-white/10 select-none cursor-grab active:cursor-grabbing"
+                    style={{ touchAction: 'none' }}
+                    onPointerDown={(e) => {
+                      if ((e.target as HTMLElement).closest('button, a, input, [role="button"]')) {
+                        return;
+                      }
+                      sleepTimerDragControls.start(e);
+                    }}
+                  >
+                    <div className="mb-2 flex justify-center" aria-hidden="true">
+                      <span className="h-1 w-9 rounded-full bg-current opacity-25" />
+                    </div>
+                    <h3 className="text-lg font-bold text-white text-center">睡眠定时</h3>
                 <button
                   type="button"
                   onClick={() => setShowSleepTimerMenu(false)}
@@ -3553,69 +3623,101 @@ export default function MusicClient({ children: _children }: { children?: React.
                   关闭定时
                 </ApexButton>
               </div>
-            </div>
-          </div>,
+            </m.div>
+          </m.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
 
-      {audioEffectsPresence.mounted &&
-        typeof document !== 'undefined' &&
+      {mounted &&
         createPortal(
-          <div
-            className={cn(
-              'music-theme-portal f1-music-module ptv-modal-scrim fixed inset-0 z-[260] flex items-center justify-center p-4',
-              audioEffectsPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-            )}
-            style={MUSIC_TYPE_SCALE}
-            onClick={() => setShowAudioEffectsMenu(false)}
-          >
-            <div
-              className={cn(
-                'ptv-modal-surface f1-music-effects relative flex max-h-[85dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border',
-                audioEffectsPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
-              )}
-              onClick={(e) => e.stopPropagation()}
-            >
+          <AnimatePresence>
+            {showAudioEffectsMenu && (
+              <m.div
+                key="music-effects-scrim"
+                className="music-theme-portal f1-music-module ptv-modal-scrim fixed inset-0 z-[260] flex items-center justify-center p-4"
+                style={MUSIC_TYPE_SCALE}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                onClick={() => setShowAudioEffectsMenu(false)}
+              >
+                <m.div
+                  key="music-effects-surface"
+                  className="ptv-modal-surface f1-music-effects relative flex max-h-[85dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border"
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+                  exit={{ opacity: 0, y: 12, transition: F1_TRANSITIONS.modalExit }}
+                  onClick={(e) => e.stopPropagation()}
+                >
               <div className="shrink-0 p-5 border-b border-white/10 flex items-center justify-between"><div><h3 className="text-lg font-bold text-white">均衡器与音效调节</h3></div><button onClick={() => setShowAudioEffectsMenu(false)} className="w-8 h-8 rounded-lg text-music-muted dark:text-music-night-muted hover:text-music-ink dark:hover:text-music-night-ink hover:bg-music-card-2 dark:hover:bg-music-night-card-2">✕</button></div>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"><div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8">
               <section><div className="flex items-center justify-between mb-4"><div><h4 className="text-sm font-bold text-white">10 段均衡器</h4></div><label className="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={equalizerEnabled} onChange={(e) => setEqualizerEnabled(e.target.checked)} className="h-4 w-4 accent-music-accent dark:accent-music-night-accent" />启用 EQ</label></div>
-                <div className="rounded-xl border border-white/5 p-4 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]"><div className="min-w-[760px] grid grid-cols-10 gap-3 items-end h-56 sm:h-64">{EQ_BANDS.map((band, index) => (<div key={band.frequency} className="h-full min-w-0 flex flex-col items-center gap-2"><span className="text-[10px] font-mono text-zinc-500">{(eqGains[index] || 0) > 0 ? '+' : ''}{(eqGains[index] || 0).toFixed(1)}</span><div className="flex-1 w-full min-h-0 flex items-center justify-center"><input type="range" min="-12" max="12" step="0.5" value={eqGains[index] || 0} onChange={(e) => { setEqPreset('自定义'); const value = Number(e.target.value); setEqGains(current => current.map((gain, i) => i === index ? value : gain)); }} disabled={!equalizerEnabled} className="w-40 sm:w-52 h-5 -rotate-90 accent-music-accent dark:accent-music-night-accent [direction:rtl] disabled:opacity-40" /></div><span className="text-[10px] font-mono text-zinc-400">{band.label}</span></div>))}</div></div>
+                <div className="rounded-xl border border-white/5 p-4 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]"><div className="min-w-[760px] grid grid-cols-10 gap-3 items-end h-56 sm:h-64">{EQ_BANDS.map((band, index) => (<div key={band.frequency} className="h-full min-w-0 flex flex-col items-center gap-2"><span className="text-[10px] font-mono text-zinc-500"><AnimatedNumber value={Number.isFinite(eqGains[index]) ? eqGains[index] : 0} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' }} /></span><div className="flex-1 w-full min-h-0 flex items-center justify-center"><input type="range" min="-12" max="12" step="0.5" value={eqGains[index] || 0} onChange={(e) => { setEqPreset('自定义'); const value = Number(e.target.value); setEqGains(current => current.map((gain, i) => i === index ? value : gain)); }} disabled={!equalizerEnabled} className="w-40 sm:w-52 h-5 -rotate-90 accent-music-accent dark:accent-music-night-accent [direction:rtl] disabled:opacity-40" /></div><span className="text-[10px] font-mono text-zinc-400">{band.label}</span></div>))}</div></div>
                 <div className="mt-5"><div className="flex items-center justify-between mb-3"><h4 className="text-sm font-bold text-white">预设</h4><button onClick={() => applyEqPreset('Flat')} className="text-xs text-music-accent dark:text-music-night-accent hover:text-music-accent dark:hover:text-music-night-accent">Flat 重置</button></div><div className="flex flex-wrap gap-2">{Object.keys(EQ_PRESETS).map(name => (<button key={name} onClick={() => applyEqPreset(name)} className={`px-3 py-1.5 rounded-lg text-xs transition-colors ${eqPreset === name ? 'bg-music-theme/20 dark:bg-music-night-theme/20 text-music-accent dark:text-music-night-accent border border-music-theme/50 dark:border-music-night-theme/50' : 'bg-music-card dark:bg-music-night-card text-music-ink-soft dark:text-music-night-ink-soft border border-white/10 hover:bg-music-card-2 dark:hover:bg-music-night-card-2'}`}>{name}</button>))}</div></div>
               </section>
               <aside className="space-y-5"><section className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between"><div><h4 className="text-sm font-bold text-white">响度增强</h4><p className="text-xs text-zinc-500 mt-1">轻微压缩，增强人声和细节</p></div><input type="checkbox" checked={loudnessEnabled} onChange={(e) => setLoudnessEnabled(e.target.checked)} className="h-4 w-4 accent-music-accent dark:accent-music-night-accent" /></div></section>
-                <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between mb-3"><div><h4 className="text-sm font-bold text-white">环境混响音效</h4><p className="text-xs text-zinc-500 mt-1">模拟不同空间的回声效果</p></div><input type="checkbox" checked={reverbEnabled} onChange={(e) => setReverbEnabled(e.target.checked)} className="h-4 w-4 accent-music-accent dark:accent-music-night-accent" /></div><div className="flex flex-wrap gap-2">{Object.entries(REVERB_PRESETS).map(([id, preset]) => (<button key={id} onClick={() => { const selected = id as keyof typeof REVERB_PRESETS; const selectedPreset = REVERB_PRESETS[selected]; setReverbPreset(selected); setReverbEnabled(selected !== 'none'); setReverbMainGain(Math.round(selectedPreset.main * 100)); setReverbMix(Math.min(100, Math.round(selectedPreset.send * 30))); }} className={`rounded-lg border px-2.5 py-1 text-xs ${reverbPreset === id ? 'border-music-theme/50 dark:border-music-night-theme/50 bg-music-theme/20 dark:bg-music-night-theme/20 text-music-accent dark:text-music-night-accent' : 'border-white/10 bg-music-card dark:bg-music-night-card text-music-ink-soft dark:text-music-night-ink-soft hover:bg-music-card-2 dark:hover:bg-music-night-card-2'}`}>{preset.label}</button>))}</div><label className="mt-3 block text-xs text-zinc-400">原始音量 {reverbMainGain}%<input type="range" min="0" max="150" value={reverbMainGain} onChange={(e) => setReverbMainGain(Number(e.target.value))} disabled={!reverbEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label><label className="mt-3 block text-xs text-zinc-400">环境音效 {reverbMix}%<input type="range" min="0" max="100" value={reverbMix} onChange={(e) => setReverbMix(Number(e.target.value))} disabled={!reverbEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label></section>
-                <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between mb-3"><div><h4 className="text-sm font-bold text-white">音调升降调节</h4><p className="text-xs text-zinc-500 mt-1">当前 {pitchRate.toFixed(2)}x</p></div><button onClick={() => setPitchRate(1)} className="text-xs text-music-accent dark:text-music-night-accent">重置</button></div><input type="range" min="0.5" max="1.5" step="0.01" value={pitchRate} onChange={(e) => setPitchRate(Number(e.target.value))} className="w-full accent-music-accent dark:accent-music-night-accent" /><div className="mt-2 flex justify-between text-xs text-zinc-500"><span>低</span><span>原速</span><span>高</span></div></section>
-                <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between mb-3"><div><h4 className="text-sm font-bold text-white">3D 立体环绕</h4><p className="text-xs text-zinc-500 mt-1">需使用耳机，模拟声源环绕移动</p></div><input type="checkbox" checked={surroundEnabled} onChange={(e) => setSurroundEnabled(e.target.checked)} className="h-4 w-4 accent-music-accent dark:accent-music-night-accent" /></div><label className="block text-xs text-zinc-400">旋转速度 {surroundSpeed}<input type="range" min="5" max="60" value={surroundSpeed} onChange={(e) => setSurroundSpeed(Number(e.target.value))} disabled={!surroundEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label><label className="block mt-3 text-xs text-zinc-400">声场距离 {surroundDistance}<input type="range" min="1" max="10" value={surroundDistance} onChange={(e) => setSurroundDistance(Number(e.target.value))} disabled={!surroundEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label></section>
+                <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between mb-3"><div><h4 className="text-sm font-bold text-white">环境混响音效</h4><p className="text-xs text-zinc-500 mt-1">模拟不同空间的回声效果</p></div><input type="checkbox" checked={reverbEnabled} onChange={(e) => setReverbEnabled(e.target.checked)} className="h-4 w-4 accent-music-accent dark:accent-music-night-accent" /></div><div className="flex flex-wrap gap-2">{Object.entries(REVERB_PRESETS).map(([id, preset]) => (<button key={id} onClick={() => { const selected = id as keyof typeof REVERB_PRESETS; const selectedPreset = REVERB_PRESETS[selected]; setReverbPreset(selected); setReverbEnabled(selected !== 'none'); setReverbMainGain(Math.round(selectedPreset.main * 100)); setReverbMix(Math.min(100, Math.round(selectedPreset.send * 30))); }} className={`rounded-lg border px-2.5 py-1 text-xs ${reverbPreset === id ? 'border-music-theme/50 dark:border-music-night-theme/50 bg-music-theme/20 dark:bg-music-night-theme/20 text-music-accent dark:text-music-night-accent' : 'border-white/10 bg-music-card dark:bg-music-night-card text-music-ink-soft dark:text-music-night-ink-soft hover:bg-music-card-2 dark:hover:bg-music-night-card-2'}`}>{preset.label}</button>))}</div><label className="mt-3 block text-xs text-zinc-400">原始音量 <AnimatedNumber value={Number.isFinite(reverbMainGain) ? reverbMainGain : 0} suffix="%" /><input type="range" min="0" max="150" value={reverbMainGain} onChange={(e) => setReverbMainGain(Number(e.target.value))} disabled={!reverbEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label><label className="mt-3 block text-xs text-zinc-400">环境音效 <AnimatedNumber value={Number.isFinite(reverbMix) ? reverbMix : 0} suffix="%" /><input type="range" min="0" max="100" value={reverbMix} onChange={(e) => setReverbMix(Number(e.target.value))} disabled={!reverbEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label></section>
+                <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between mb-3"><div><h4 className="text-sm font-bold text-white">音调升降调节</h4><p className="text-xs text-zinc-500 mt-1">当前 <AnimatedNumber value={Number.isFinite(pitchRate) ? pitchRate : 1} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} suffix="x" /></p></div><button onClick={() => setPitchRate(1)} className="text-xs text-music-accent dark:text-music-night-accent">重置</button></div><input type="range" min="0.5" max="1.5" step="0.01" value={pitchRate} onChange={(e) => setPitchRate(Number(e.target.value))} className="w-full accent-music-accent dark:accent-music-night-accent" /><div className="mt-2 flex justify-between text-xs text-zinc-500"><span>低</span><span>原速</span><span>高</span></div></section>
+                <section className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between mb-3"><div><h4 className="text-sm font-bold text-white">3D 立体环绕</h4><p className="text-xs text-zinc-500 mt-1">需使用耳机，模拟声源环绕移动</p></div><input type="checkbox" checked={surroundEnabled} onChange={(e) => setSurroundEnabled(e.target.checked)} className="h-4 w-4 accent-music-accent dark:accent-music-night-accent" /></div><label className="block text-xs text-zinc-400">旋转速度 <AnimatedNumber value={Number.isFinite(surroundSpeed) ? surroundSpeed : 0} /><input type="range" min="5" max="60" value={surroundSpeed} onChange={(e) => setSurroundSpeed(Number(e.target.value))} disabled={!surroundEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label><label className="block mt-3 text-xs text-zinc-400">声场距离 <AnimatedNumber value={Number.isFinite(surroundDistance) ? surroundDistance : 0} /><input type="range" min="1" max="10" value={surroundDistance} onChange={(e) => setSurroundDistance(Number(e.target.value))} disabled={!surroundEnabled} className="mt-2 w-full accent-music-accent dark:accent-music-night-accent disabled:opacity-40" /></label></section>
                 <ApexButton tone="primary" size="md" pull={false} onClick={() => setShowAudioEffectsMenu(false)} className="w-full">完成</ApexButton>
               </aside></div></div>
-            </div>
-          </div>,
+            </m.div>
+          </m.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
 
       {/* Quality Selection Menu */}
-      {qualityMenuPresence.mounted &&
-        typeof document !== 'undefined' &&
+      {mounted &&
         createPortal(
-          <div
-            className={cn(
-              'music-theme-portal f1-music-module ptv-modal-scrim fixed inset-0 z-[260] flex items-end justify-center',
-              qualityMenuPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-            )}
-            style={MUSIC_TYPE_SCALE}
-            onClick={() => setShowQualityMenu(false)}
-          >
-            <div
-              className={cn(
-                'ptv-modal-surface f1-music-quality flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border-t',
-                qualityMenuPresence.closing ? 'ptv-sheet-out' : 'ptv-sheet-in'
-              )}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Header */}
-              <div className="shrink-0 p-4 border-b border-white/10">
-                <h3 className="text-lg font-bold text-white text-center">选择音质</h3>
-              </div>
+          <AnimatePresence>
+            {showQualityMenu && (
+              <m.div
+                key="music-quality-scrim"
+                className="music-theme-portal f1-music-module ptv-modal-scrim fixed inset-0 z-[260] flex items-end justify-center"
+                style={MUSIC_TYPE_SCALE}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                onClick={() => setShowQualityMenu(false)}
+              >
+                <m.div
+                  key="music-quality-surface"
+                  className="ptv-modal-surface f1-music-quality flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border-t"
+                  initial={{ y: '100%' }}
+                  animate={{ y: 0, transition: F1_SPRING.sheet }}
+                  exit={{ y: '100%', transition: F1_TRANSITIONS.modalExit }}
+                  drag="y"
+                  dragControls={qualityMenuDragControls}
+                  dragListener={false}
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0.04, bottom: 0.45 }}
+                  onDragEnd={(_, info) => {
+                    if (isSheetDismissed(info)) {
+                      setShowQualityMenu(false);
+                    }
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Header */}
+                  <div
+                    className="shrink-0 p-4 pt-2.5 border-b border-white/10 select-none cursor-grab active:cursor-grabbing"
+                    style={{ touchAction: 'none' }}
+                    onPointerDown={(e) => {
+                      if ((e.target as HTMLElement).closest('button, a, input, [role="button"]')) {
+                        return;
+                      }
+                      qualityMenuDragControls.start(e);
+                    }}
+                  >
+                    <div className="mb-2 flex justify-center" aria-hidden="true">
+                      <span className="h-1 w-9 rounded-full bg-current opacity-25" />
+                    </div>
+                    <h3 className="text-lg font-bold text-white text-center">选择音质</h3>
+                  </div>
 
               {/* Quality Options */}
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-2">
@@ -3725,10 +3827,12 @@ export default function MusicClient({ children: _children }: { children?: React.
                 取消
               </button>
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          </m.div>
+        </m.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
 
 
 
@@ -3760,24 +3864,27 @@ export default function MusicClient({ children: _children }: { children?: React.
       {toast && <Toast {...toast} />}
 
       {/* Confirm Modal */}
-      {confirmModalPresence.mounted &&
-        typeof document !== 'undefined' &&
+      {mounted &&
         createPortal(
-          <div
-            className={cn(
-              'music-theme-portal f1-music-module ptv-modal-scrim fixed inset-0 z-[360] flex items-center justify-center p-4',
-              confirmModalPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'
-            )}
-            style={MUSIC_TYPE_SCALE}
-            onClick={activeConfirmModal.onCancel}
-          >
-            <div
-              className={cn(
-                'ptv-modal-surface rounded-xl max-w-md w-full border',
-                confirmModalPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'
-              )}
-              onClick={(e) => e.stopPropagation()}
-            >
+          <AnimatePresence>
+            {confirmModal.isOpen && (
+              <m.div
+                key="music-confirm-scrim"
+                className="music-theme-portal f1-music-module ptv-modal-scrim fixed inset-0 z-[360] flex items-center justify-center p-4"
+                style={MUSIC_TYPE_SCALE}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                onClick={activeConfirmModal.onCancel}
+              >
+                <m.div
+                  key="music-confirm-surface"
+                  className="ptv-modal-surface rounded-xl max-w-md w-full border"
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+                  exit={{ opacity: 0, y: 12, transition: F1_TRANSITIONS.modalExit }}
+                  onClick={(e) => e.stopPropagation()}
+                >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-white">
@@ -3829,8 +3936,10 @@ export default function MusicClient({ children: _children }: { children?: React.
                   </ApexButton>
                 </div>
               </div>
-            </div>
-          </div>,
+            </m.div>
+          </m.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
 

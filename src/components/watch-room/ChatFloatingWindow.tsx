@@ -1,14 +1,21 @@
 // 全局聊天悬浮窗和房间信息按钮
 'use client';
 
-import { AlertCircle, Check, Copy, Crown, Info, Link, Loader2, LogOut, Maximize2, MessageCircle, Mic, MicOff, Minimize2, Send, Smile, Users, Volume2, VolumeX, X, XCircle } from 'lucide-react';
+import { AlertCircle, Crown, Info, Link, Loader2, LogOut, Maximize2, MessageCircle, Minimize2, Send, Smile, Users, X, XCircle } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { usePathname } from 'next/navigation';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 
-import { usePresence } from '@/hooks/usePresence';
 import { useVoiceChat } from '@/hooks/useVoiceChat';
-import { smoothScrollBehavior } from '@/lib/motion';
+import { F1_SPRING, F1_TRANSITIONS, smoothScrollBehavior } from '@/lib/motion';
 
+import {
+  AnimatedCopyCheckIcon,
+  AnimatedMicIcon,
+  AnimatedNumber,
+  AnimatedVolumeIcon,
+} from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 
@@ -21,9 +28,16 @@ interface ViewportBounds {
   isFullscreen: boolean;
 }
 
+const INITIAL_VIEWPORT_BOUNDS: ViewportBounds = {
+  width: 1280,
+  height: 800,
+  bottomInset: 0,
+  isFullscreen: false,
+};
+
 function readViewportBounds(): ViewportBounds {
   if (typeof window === 'undefined') {
-    return { width: 1280, height: 800, bottomInset: 0, isFullscreen: false };
+    return INITIAL_VIEWPORT_BOUNDS;
   }
   const vv = window.visualViewport;
   const doc = document as Document & { webkitFullscreenElement?: Element | null };
@@ -45,7 +59,7 @@ export default function ChatFloatingWindow() {
   const [showRoomInfo, setShowRoomInfo] = useState(false);
   const [inviteCopied, setInviteCopied] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [viewport, setViewport] = useState<ViewportBounds>(() => readViewportBounds());
+  const [viewport, setViewport] = useState<ViewportBounds>(INITIAL_VIEWPORT_BOUNDS);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastMessageCountRef = useRef(0);
   const isOpenRef = useRef(isOpen);
@@ -85,9 +99,6 @@ export default function ChatFloatingWindow() {
 
   const hasRoom = Boolean(watchRoom?.currentRoom);
   const chatOpen = hasRoom && isOpen && !isMinimized;
-  const chatPresence = usePresence(chatOpen, 150);
-  const roomInfoPresence = usePresence(hasRoom && showRoomInfo, 150);
-  const emojiPresence = usePresence(chatOpen && showEmojiPicker, 130);
 
   // 使用语音聊天hook
   const voiceChat = useVoiceChat({
@@ -284,28 +295,37 @@ export default function ChatFloatingWindow() {
   return (
     <>
       {/* 房间信息模态框 */}
-      {roomInfoPresence.mounted && (
-        <div
-          className={`${roomInfoPresence.closing ? 'ptv-scrim-out' : 'ptv-scrim-in'} fixed inset-0 z-[760] ptv-modal-scrim flex items-center justify-center p-3 sm:p-4`}
-          onClick={() => setShowRoomInfo(false)}
-          onTouchMove={(e) => {
-            e.preventDefault();
-          }}
-          onWheel={(e) => {
-            e.preventDefault();
-          }}
-          style={{
-            touchAction: 'none',
-          }}
-        >
-          {/* 房间信息面板 */}
-          <div
-            role='dialog'
-            aria-modal='true'
-            aria-label='房间信息'
-            onClick={(e) => e.stopPropagation()}
-            className={`f1-room-info-dialog ptv-dialog ${roomInfoPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} flex w-[min(28rem,calc(100vw-24px-env(safe-area-inset-left)-env(safe-area-inset-right)))] max-h-[calc(100dvh-24px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col overflow-hidden`}
+      <AnimatePresence>
+        {hasRoom && showRoomInfo && (
+          <m.div
+            key='room-info-scrim'
+            className='fixed inset-0 z-[760] ptv-modal-scrim flex items-center justify-center p-3 sm:p-4'
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+            exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+            onClick={() => setShowRoomInfo(false)}
+            onTouchMove={(e) => {
+              e.preventDefault();
+            }}
+            onWheel={(e) => {
+              e.preventDefault();
+            }}
+            style={{
+              touchAction: 'none',
+            }}
           >
+            {/* 房间信息面板 */}
+            <m.div
+              key='room-info-dialog'
+              role='dialog'
+              aria-modal='true'
+              aria-label='房间信息'
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0, transition: F1_SPRING.snappy }}
+              exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+              className='f1-room-info-dialog ptv-dialog flex w-[min(28rem,calc(100vw-24px-env(safe-area-inset-left)-env(safe-area-inset-right)))] max-h-[calc(100dvh-24px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col overflow-hidden'
+            >
             <div
               className='flex min-h-0 flex-1 flex-col p-5 sm:p-6'
               data-panel-content
@@ -382,13 +402,7 @@ export default function ChatFloatingWindow() {
                       tone='primary'
                       size='sm'
                       pull={false}
-                      icon={
-                        inviteCopied ? (
-                          <Check className='h-3.5 w-3.5' aria-hidden='true' />
-                        ) : (
-                          <Copy className='h-3.5 w-3.5' aria-hidden='true' />
-                        )
-                      }
+                      icon={<AnimatedCopyCheckIcon copied={inviteCopied} size={14} />}
                       iconPosition='start'
                       onClick={async () => {
                         try {
@@ -413,7 +427,9 @@ export default function ChatFloatingWindow() {
                 <div className='rounded-lg bg-gray-50 dark:bg-gray-800 p-3.5 border border-gray-200 dark:border-gray-700'>
                   <div className='flex items-center gap-2 mb-3'>
                     <Users className='h-4 w-4 text-gray-600 dark:text-gray-400' />
-                    <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>成员列表 ({members.length})</span>
+                    <span className='text-sm font-medium text-gray-600 dark:text-gray-400'>
+                      成员列表 (<AnimatedNumber value={members.length} />)
+                    </span>
                   </div>
                   <div className='space-y-2 max-h-40 overflow-y-auto overscroll-contain'>
                     {members.map((member) => (
@@ -462,38 +478,39 @@ export default function ChatFloatingWindow() {
                 </ApexButton>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+            </m.div>
+          </m.div>
+        )}
+      </AnimatePresence>
 
       {/* 统一右下角悬浮锚点栈：安全区边界钳制，避免在全屏/缩放/旋转后遮挡退出、静音与发送按钮 */}
       <div
-        className="f1-room-fab-stack fixed z-[700] flex flex-col items-end gap-3 pointer-events-none"
+        className='f1-room-fab-stack fixed z-[700] flex flex-col items-end gap-3 pointer-events-none'
         style={fabStackStyle}
       >
         {/* 聊天关闭或最小化时展示重连气泡与房间信息按钮；聊天展开时收纳进窗口头部以严格限高 */}
-        {!chatPresence.mounted && watchRoom?.reconnectFailed && (
+        {!chatOpen && watchRoom?.reconnectFailed && (
           <ApexButton
-            type="button"
-            tone="primary"
-            size="lg"
+            type='button'
+            tone='primary'
+            size='lg'
             iconOnly
             pull={false}
             onClick={handleReconnect}
             disabled={isReconnecting}
-            className="pointer-events-auto group relative !bg-[var(--ptv-danger-fill)] !text-white shadow-2xl motion-safe:animate-pulse"
-            aria-label="连接失败，点击重连"
-            title="连接失败，点击重连"
+            className='pointer-events-auto group relative !bg-[var(--ptv-danger-fill)] !text-white shadow-2xl motion-safe:animate-pulse'
+            aria-label='连接失败，点击重连'
+            title='连接失败，点击重连'
           >
             {isReconnecting ? (
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              <Loader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
             ) : (
-              <AlertCircle className="h-5 w-5" aria-hidden="true" />
+              <AlertCircle className='h-5 w-5' aria-hidden='true' />
             )}
           </ApexButton>
         )}
 
-        {!chatPresence.mounted && (
+        {!chatOpen && (
           <ApexButton
             type='button'
             tone='surface'
@@ -501,21 +518,26 @@ export default function ChatFloatingWindow() {
             iconOnly
             pull={false}
             onClick={() => setShowRoomInfo(true)}
-            className="pointer-events-auto shadow-lg"
-            aria-label="房间信息"
-            title="房间信息"
+            className='pointer-events-auto shadow-lg'
+            aria-label='房间信息'
+            title='房间信息'
           >
-            <Info className="h-5 w-5" />
+            <Info className='h-5 w-5' />
           </ApexButton>
         )}
 
         {/* 完整聊天窗口（含退场动画与视口边界钳制） */}
-        {chatPresence.mounted ? (
-          <div
-            className={`f1-room-chat pointer-events-auto ${chatPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} origin-bottom-right flex flex-col rounded-2xl bg-[var(--ptv-elevated)] shadow-2xl`}
-            style={chatWindowStyle}
-            data-compact-height={clampedChatHeight < 320 || undefined}
-          >
+        <AnimatePresence mode='wait' initial={false}>
+          {chatOpen ? (
+            <m.div
+              key='chat-window-open'
+              className='f1-room-chat pointer-events-auto origin-bottom-right flex flex-col rounded-2xl bg-[var(--ptv-elevated)] shadow-2xl'
+              style={chatWindowStyle}
+              data-compact-height={clampedChatHeight < 320 || undefined}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0, transition: F1_SPRING.snappy }}
+              exit={{ opacity: 0, y: 10, transition: F1_TRANSITIONS.modalExit }}
+            >
             {/* 头部 */}
             <div className="f1-room-chat-heading shrink-0 rounded-t-2xl">
               {/* 第一行: 标题和窗口控制 */}
@@ -524,7 +546,9 @@ export default function ChatFloatingWindow() {
                   <MessageCircle className="h-4 w-4 shrink-0 text-[var(--ptv-text)]" />
                   <div className="min-w-0">
                     <h3 className="truncate text-sm font-bold text-[var(--ptv-text)]">聊天室</h3>
-                    <p className="text-xs text-[var(--ptv-muted)]">{members.length} 人在线</p>
+                    <p className="text-xs text-[var(--ptv-muted)]">
+                      <AnimatedNumber value={members.length} /> 人在线
+                    </p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -599,13 +623,7 @@ export default function ChatFloatingWindow() {
                     pull={false}
                     onClick={() => setIsMicEnabled(!isMicEnabled)}
                     disabled={voiceChat.isConnecting}
-                    icon={
-                      isMicEnabled ? (
-                        <Mic className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <MicOff className="h-4 w-4" aria-hidden="true" />
-                      )
-                    }
+                    icon={<AnimatedMicIcon muted={!isMicEnabled} size={16} />}
                     iconPosition='start'
                     className="rounded-lg px-3 text-xs"
                     aria-label={isMicEnabled ? '关闭麦克风' : '开启麦克风'}
@@ -621,13 +639,7 @@ export default function ChatFloatingWindow() {
                     size='sm'
                     pull={false}
                     onClick={() => setIsSpeakerEnabled(!isSpeakerEnabled)}
-                    icon={
-                      isSpeakerEnabled ? (
-                        <Volume2 className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <VolumeX className="h-4 w-4" aria-hidden="true" />
-                      )
-                    }
+                    icon={<AnimatedVolumeIcon muted={!isSpeakerEnabled} size={16} />}
                     iconPosition='start'
                     className="rounded-lg px-3 text-xs"
                     aria-label={isSpeakerEnabled ? '关闭喇叭' : '开启喇叭'}
@@ -666,23 +678,30 @@ export default function ChatFloatingWindow() {
                 </div>
               ) : (
                 <>
-                  {chatMessages.map((msg) => (
-                    <div key={msg.id} className="ptv-fade-in flex flex-col gap-1">
-                      <div className="flex items-baseline gap-2">
-                        <span className="truncate text-xs font-semibold text-apex-accent">{msg.userName}</span>
-                        <span className="shrink-0 text-xs text-[var(--ptv-muted)]">{formatTime(msg.timestamp)}</span>
-                      </div>
-                      <div
-                        className={`max-w-[85%] break-words rounded-lg px-3 py-2 ${
-                          msg.type === 'emoji'
-                            ? 'text-3xl'
-                            : 'bg-[var(--ptv-soft)] text-[var(--ptv-text)] text-sm'
-                        }`}
+                  <AnimatePresence initial={false}>
+                    {chatMessages.map((msg) => (
+                      <m.div
+                        key={msg.id}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.fast }}
+                        className='flex flex-col gap-1'
                       >
-                        {msg.content}
-                      </div>
-                    </div>
-                  ))}
+                        <div className='flex items-baseline gap-2'>
+                          <span className='truncate text-xs font-semibold text-apex-accent'>{msg.userName}</span>
+                          <span className='shrink-0 text-xs text-[var(--ptv-muted)]'>{formatTime(msg.timestamp)}</span>
+                        </div>
+                        <div
+                          className={`max-w-[85%] break-words rounded-lg px-3 py-2 ${
+                            msg.type === 'emoji'
+                              ? 'text-3xl'
+                              : 'bg-[var(--ptv-soft)] text-[var(--ptv-text)] text-sm'
+                          }`}
+                        >
+                          {msg.content}
+                        </div>
+                      </m.div>
+                    ))}
+                  </AnimatePresence>
                   <div ref={messagesEndRef} />
                 </>
               )}
@@ -691,20 +710,28 @@ export default function ChatFloatingWindow() {
             {/* 输入区域（固定底部，不被消息区挤压） */}
             <div className="f1-room-chat-composer shrink-0 border-t border-[var(--ptv-line)] p-2.5 sm:p-3">
               {/* 表情选择器 */}
-              {emojiPresence.mounted && (
-                <div className={`${emojiPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-bottom mb-2 grid max-h-28 grid-cols-6 gap-1.5 overflow-y-auto rounded-lg bg-[var(--ptv-soft)] p-2`}>
-                  {EMOJI_LIST.map((emoji) => (
-                    <button
-                      type="button"
-                      key={emoji}
-                      onClick={() => handleSendEmoji(emoji)}
-                      className="rounded p-1 text-xl transition-colors hover:bg-apex-panel"
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <AnimatePresence>
+                {showEmojiPicker && (
+                  <m.div
+                    key='emoji-picker'
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0, transition: F1_SPRING.snappy }}
+                    exit={{ opacity: 0, y: 6, transition: F1_TRANSITIONS.modalExit }}
+                    className='mb-2 grid max-h-28 grid-cols-6 gap-1.5 overflow-y-auto rounded-lg bg-[var(--ptv-soft)] p-2'
+                  >
+                    {EMOJI_LIST.map((emoji) => (
+                      <button
+                        type='button'
+                        key={emoji}
+                        onClick={() => handleSendEmoji(emoji)}
+                        className='rounded p-1 text-xl transition-colors hover:bg-apex-panel'
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </m.div>
+                )}
+              </AnimatePresence>
 
               <div className="flex items-center gap-2">
                 <ApexButton
@@ -757,59 +784,76 @@ export default function ChatFloatingWindow() {
                 <span className="block truncate">房间: {watchRoom.currentRoom.name}</span>
               )}
             </div>
-          </div>
-        ) : isOpen && isMinimized ? (
-          /* 最小化的聊天窗口 */
-          <div className="ptv-pop-in pointer-events-auto flex items-center gap-2 rounded-xl border border-apex-line bg-apex-elevated px-3.5 py-2 text-apex-text shadow-2xl">
-            <MessageCircle className="h-5 w-5 text-apex-accent" />
-            <span className="text-sm font-medium text-apex-text">聊天室</span>
-            <ApexButton
-              type="button"
-              tone="surface"
-              size="sm"
-              iconOnly
-              pull={false}
-              onClick={() => setIsMinimized(false)}
-              className="ml-1 rounded-lg"
-              aria-label="展开"
+            </m.div>
+          ) : isOpen && isMinimized ? (
+            /* 最小化的聊天窗口 */
+            <m.div
+              key='chat-window-minimized'
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0, transition: F1_SPRING.snappy }}
+              exit={{ opacity: 0, y: 6, transition: F1_TRANSITIONS.modalExit }}
+              className='pointer-events-auto flex items-center gap-2 rounded-xl border border-apex-line bg-apex-elevated px-3.5 py-2 text-apex-text shadow-2xl'
             >
-              <Maximize2 className="h-4 w-4" />
-            </ApexButton>
-            <ApexButton
-              type="button"
-              tone="surface"
-              size="sm"
-              iconOnly
-              pull={false}
-              onClick={() => setIsOpen(false)}
-              className="rounded-lg"
-              aria-label="关闭"
+              <MessageCircle className='h-5 w-5 text-apex-accent' />
+              <span className='text-sm font-medium text-apex-text'>聊天室</span>
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
+                onClick={() => setIsMinimized(false)}
+                className='ml-1 rounded-lg'
+                aria-label='展开'
+              >
+                <Maximize2 className='h-4 w-4' />
+              </ApexButton>
+              <ApexButton
+                type='button'
+                tone='surface'
+                size='sm'
+                iconOnly
+                pull={false}
+                onClick={() => setIsOpen(false)}
+                className='rounded-lg'
+                aria-label='关闭'
+              >
+                <X className='h-4 w-4' />
+              </ApexButton>
+            </m.div>
+          ) : (
+            /* 聊天按钮（未读角标置于外层，避免 GlassSwap 动画瞬时跳位） */
+            <m.div
+              key='chat-window-trigger'
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0, transition: F1_SPRING.snappy }}
+              exit={{ opacity: 0, y: 6, transition: F1_TRANSITIONS.modalExit }}
+              className='pointer-events-auto relative inline-flex'
             >
-              <X className="h-4 w-4" />
-            </ApexButton>
-          </div>
-        ) : (
-          /* 聊天按钮（未读角标置于外层，避免 GlassSwap 动画瞬时跳位） */
-          <div className="ptv-pop-in pointer-events-auto relative inline-flex">
-            <ApexButton
-              type='button'
-              tone='primary'
-              size='lg'
-              iconOnly
-              pull={false}
-              onClick={() => setIsOpen(true)}
-              className="shadow-lg"
-              aria-label="打开聊天"
-            >
-              <MessageCircle className="h-5 w-5" />
-            </ApexButton>
-            {unreadCount > 0 && (
-              <span className="pointer-events-none absolute -right-0.5 -top-0.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-apex-danger-fill px-1 text-[11px] font-bold text-white shadow">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
-            )}
-          </div>
-        )}
+              <ApexButton
+                type='button'
+                tone='primary'
+                size='lg'
+                iconOnly
+                pull={false}
+                onClick={() => setIsOpen(true)}
+                className='shadow-lg'
+                aria-label='打开聊天'
+              >
+                <MessageCircle className='h-5 w-5' />
+              </ApexButton>
+              {unreadCount > 0 && (
+                <span className='pointer-events-none absolute -right-0.5 -top-0.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-apex-danger-fill px-1 text-[11px] font-bold text-white shadow'>
+                  {unreadCount > 99 ? (
+                    '99+'
+                  ) : (
+                    <AnimatedNumber value={Number.isFinite(unreadCount) ? unreadCount : 0} />
+                  )}
+                </span>
+              )}
+            </m.div>
+          )}
+        </AnimatePresence>
       </div>
     </>
   );

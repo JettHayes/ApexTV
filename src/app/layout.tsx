@@ -28,24 +28,27 @@ import '../styles/apex-screen-reference.css';
 import '../styles/apex-listening.css';
 import '../styles/apex-tv.css';
 
+import { resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
 import { parseAuthInfo } from '@/lib/auth';
 import { resolveDefaultBangumiServerProxyMode } from '@/lib/bangumi-mirrors';
 import { getConfig } from '@/lib/config';
-import { resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
 import { getUserFeatureAccess } from '@/lib/permissions';
 import { DEFAULT_SITE_ANNOUNCEMENT, resolveSiteName } from '@/lib/site-brand';
 import { listEnabledSourceScripts } from '@/lib/source-script';
-import { THEME_STYLESHEET_REVISION } from '@/styles/themes';
+
+import { GlassToaster } from '@/components/liquid-glass/glass-toast';
+
 import {
   INITIAL_DARK_THEME_COLOR,
   INITIAL_THEME_COLOR,
 } from '@/styles/theme-meta';
+import { THEME_STYLESHEET_REVISION } from '@/styles/themes';
 
 import { StartupCacheCleanup } from '../components/DanmakuCacheCleanup';
 import { DownloadBubble } from '../components/DownloadBubble';
 import { DownloadPanel } from '../components/DownloadPanel';
 import { GlobalErrorIndicator } from '../components/GlobalErrorIndicator';
-import { GlassToaster } from '@/components/liquid-glass/glass-toast';
+import { MotionProvider } from '../components/MotionProvider';
 import RouteScrollReset from '../components/RouteScrollReset';
 import { SiteProvider } from '../components/SiteProvider';
 import { ThemeProvider } from '../components/ThemeProvider';
@@ -507,32 +510,34 @@ export default async function RootLayout({
       >
         <div className='f1-ambient-canvas' aria-hidden='true' />
         <ThemeProvider>
-          <TopProgressBar />
-          <RouteScrollReset />
-          <TokenRefreshManager />
-          <SiteProvider
-            siteName={siteName}
-            announcement={announcement}
-            announcementDisplayMode={announcementDisplayMode}
-            tmdbEnabled={tmdbEnabled}
-          >
-            <WatchRoomProvider>
-              <DownloadProvider>
-                <StartupCacheCleanup />
-                {children}
-                <GlassToaster
-                  title='提示'
-                  labels={{ less: '收起', clear: '清空' }}
-                  offset={18}
-                  className='apex-glass-toaster'
-                />
-                <GlobalErrorIndicator />
-                <ChatFloatingWindow />
-                <DownloadBubble />
-                <DownloadPanel />
-              </DownloadProvider>
-            </WatchRoomProvider>
-          </SiteProvider>
+          <MotionProvider>
+            <TopProgressBar />
+            <RouteScrollReset />
+            <TokenRefreshManager />
+            <SiteProvider
+              siteName={siteName}
+              announcement={announcement}
+              announcementDisplayMode={announcementDisplayMode}
+              tmdbEnabled={tmdbEnabled}
+            >
+              <WatchRoomProvider>
+                <DownloadProvider>
+                  <StartupCacheCleanup />
+                  {children}
+                  <GlassToaster
+                    title='提示'
+                    labels={{ less: '收起', clear: '清空' }}
+                    offset={18}
+                    className='apex-glass-toaster'
+                  />
+                  <GlobalErrorIndicator />
+                  <ChatFloatingWindow />
+                  <DownloadBubble />
+                  <DownloadPanel />
+                </DownloadProvider>
+              </WatchRoomProvider>
+            </SiteProvider>
+          </MotionProvider>
         </ThemeProvider>
       </body>
     </html>

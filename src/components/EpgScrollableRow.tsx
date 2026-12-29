@@ -1,11 +1,15 @@
+'use client';
+
 /* eslint-disable react-hooks/exhaustive-deps */
 
 import { BarChart3,Clock, List, Target, Tv } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { ApexButton } from '@/components/ui/ApexButton';
 import { smoothScrollBehavior } from '@/lib/motion';
 import { formatTimeToHHMM, parseCustomTimeFormat } from '@/lib/time';
+
+import { AnimatedNumber } from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
 
 interface EpgProgram {
   start: string;
@@ -285,7 +289,7 @@ export default function EpgScrollableRow({
           <Clock className='h-4 w-4 text-apex-accent' />
           <span>今日节目单</span>
           <span className='rounded-md bg-apex-soft px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-apex-muted'>
-            {programs.length}
+            <AnimatedNumber value={programs.length} />
           </span>
         </h4>
         <div className='flex items-center gap-2'>

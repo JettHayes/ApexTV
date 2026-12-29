@@ -1,10 +1,19 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
-import { ApexButton } from '@/components/ui/ApexButton';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
+import { F1_TRANSITIONS } from '@/lib/motion';
+
+import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
+import { ApexButton } from '@/components/ui/ApexButton';
+
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 interface OfflineDownloadTask {
   id: string;
@@ -38,15 +47,26 @@ interface OfflineDownloadPanelProps {
 
 export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelProps) {
   const [tasks, setTasks] = useState<OfflineDownloadTask[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
   const [error, setError] = useState('');
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
   const [viewMode, setViewMode] = useState<'tasks' | 'library'>('tasks'); // 视图模式：任务列表或视频库
 
-  // 确保只在客户端渲染
+  // Escape 关闭
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    if (!isOpen || !mounted) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, mounted, onClose]);
 
   // 获取任务列表
   const fetchTasks = async () => {
@@ -116,7 +136,7 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
     }
   }, [isOpen]);
 
-  if (!isOpen || !mounted) {
+  if (!mounted) {
     return null;
   }
 
@@ -179,8 +199,31 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
   const libraryVideos = getLibraryVideos();
 
   const panelContent = (
-    <div className='ptv-scrim-in fixed inset-0 z-[9999] flex items-center justify-center ptv-modal-scrim p-4'>
-      <div role='dialog' aria-modal='true' aria-label='离线文件管理' className='ptv-dialog f1-task-dialog ptv-offline-panel ptv-modal-in rounded-lg w-full max-w-4xl max-h-[80vh] flex flex-col'>
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          key='offline-download-overlay'
+          className='fixed inset-0 z-[9999] flex items-center justify-center p-4'
+        >
+          <m.div
+            key='offline-download-scrim'
+            className='absolute inset-0 ptv-modal-scrim'
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+            exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+            onClick={onClose}
+            aria-hidden='true'
+          />
+          <m.div
+            key='offline-download-dialog'
+            role='dialog'
+            aria-modal='true'
+            aria-label='离线文件管理'
+            className='ptv-dialog f1-task-dialog ptv-offline-panel relative z-10 rounded-lg w-full max-w-4xl max-h-[80vh] flex flex-col'
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+            exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+          >
         {/* 标题栏 */}
         <div className='ptv-offline-header flex flex-wrap items-center justify-between gap-3 p-4 border-b border-gray-200 dark:border-gray-700'>
           <h2 className='text-xl font-bold text-gray-900 dark:text-white'>
@@ -242,11 +285,29 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
                 <p className='text-lg'>暂无已完成的视频</p>
               </div>
             ) : (
-              libraryVideos.map(({ video, episodes }) => (
-                <div
-                  key={`${video.source}_${video.videoId}`}
-                  className='bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600'
-                >
+              <AnimatePresence initial={false}>
+                {libraryVideos.map(({ video, episodes }) => (
+                  <m.div
+                    key={`${video.source}_${video.videoId}`}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{
+                      opacity: 1,
+                      y: 0,
+                      transition: F1_TRANSITIONS.base,
+                    }}
+                    exit={{
+                      opacity: 0,
+                      height: 0,
+                      marginTop: 0,
+                      paddingTop: 0,
+                      paddingBottom: 0,
+                      borderTopWidth: 0,
+                      borderBottomWidth: 0,
+                      overflow: 'hidden',
+                      transition: F1_TRANSITIONS.modalExit,
+                    }}
+                    className='bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600'
+                  >
                   <div className='flex gap-4'>
                     {/* 封面图 */}
                     {video.metadata?.cover && (
@@ -266,26 +327,41 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
                       {video.metadata?.year && (
                         <p className='text-sm text-gray-600 dark:text-gray-400 mb-1'>年份: {video.metadata.year}</p>
                       )}
-                      {video.metadata?.rating && (
-                        <p className='text-sm text-gray-600 dark:text-gray-400 mb-1'>
-                          评分: {video.metadata.rating.toFixed(1)}
-                        </p>
-                      )}
+                      {video.metadata?.rating !== undefined &&
+                        Number.isFinite(Number(video.metadata.rating)) &&
+                        Number(video.metadata.rating) > 0 && (
+                          <p className='text-sm text-gray-600 dark:text-gray-400 mb-1'>
+                            评分:{' '}
+                            <AnimatedNumber
+                              value={Number(video.metadata.rating)}
+                              format={{
+                                minimumFractionDigits: 1,
+                                maximumFractionDigits: 1,
+                              }}
+                            />
+                          </p>
+                        )}
                       {video.metadata?.description && (
                         <p className='text-sm text-gray-600 dark:text-gray-400 mb-3 line-clamp-2'>
                           {video.metadata.description}
                         </p>
                       )}
-                      <div className='flex items-center gap-2 mb-3'>
-                        <span className='text-sm text-gray-600 dark:text-gray-400'>
-                          已下载 {episodes.length} 集
-                        </span>
-                        {video.metadata?.totalEpisodes && (
+                      <NumberFlowGroup>
+                        <div className='flex items-center gap-2 mb-3'>
                           <span className='text-sm text-gray-600 dark:text-gray-400'>
-                            / 共 {video.metadata.totalEpisodes} 集
+                            已下载 <AnimatedNumber value={episodes.length} /> 集
                           </span>
-                        )}
-                      </div>
+                          {video.metadata?.totalEpisodes && (
+                            <span className='text-sm text-gray-600 dark:text-gray-400'>
+                              / 共{' '}
+                              <AnimatedNumber
+                                value={video.metadata.totalEpisodes}
+                              />{' '}
+                              集
+                            </span>
+                          )}
+                        </div>
+                      </NumberFlowGroup>
                       {/* 集数列表 */}
                       <div className='flex flex-wrap gap-2 mb-3'>
                         {episodes.map((ep) => (
@@ -345,8 +421,9 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
                       </ApexButton>
                     </div>
                   </div>
-                </div>
-              ))
+                </m.div>
+                ))}
+              </AnimatePresence>
             )
           ) : tasks.length === 0 && error ? null : tasks.length === 0 ? (
             // 任务列表为空
@@ -363,11 +440,29 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
             </div>
           ) : (
             // 任务列表视图
-            tasks.map((task) => (
-              <div
-                key={task.id}
-                className='ptv-offline-task bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600'
-              >
+            <AnimatePresence initial={false}>
+              {tasks.map((task) => (
+                <m.div
+                  key={task.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: F1_TRANSITIONS.base,
+                  }}
+                  exit={{
+                    opacity: 0,
+                    height: 0,
+                    marginTop: 0,
+                    paddingTop: 0,
+                    paddingBottom: 0,
+                    borderTopWidth: 0,
+                    borderBottomWidth: 0,
+                    overflow: 'hidden',
+                    transition: F1_TRANSITIONS.modalExit,
+                  }}
+                  className='ptv-offline-task bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600'
+                >
                 {/* 任务信息 */}
                 <div className='flex items-start justify-between mb-3'>
                   <div className='flex-1 min-w-0'>
@@ -388,12 +483,24 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
                 {/* 进度条 */}
                 {task.totalSegments > 0 && (
                   <div className='mb-3'>
-                    <div className='flex items-center justify-between text-xs text-gray-600 dark:text-gray-300 mb-1'>
-                      <span>
-                        {task.downloadedSegments} / {task.totalSegments} 片段
-                      </span>
-                      <span>{task.progress.toFixed(1)}%</span>
-                    </div>
+                    <NumberFlowGroup>
+                      <div className='flex items-center justify-between text-xs text-gray-600 dark:text-gray-300 mb-1'>
+                        <span>
+                          <AnimatedNumber value={task.downloadedSegments} /> /{' '}
+                          <AnimatedNumber value={task.totalSegments} /> 片段
+                        </span>
+                        <span>
+                          <AnimatedNumber
+                            value={task.progress}
+                            format={{
+                              minimumFractionDigits: 1,
+                              maximumFractionDigits: 1,
+                            }}
+                            suffix='%'
+                          />
+                        </span>
+                      </div>
+                    </NumberFlowGroup>
                     <div className='w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 overflow-hidden'>
                       <div
                         className={`h-full rounded-full transition-[width] duration-300 ${
@@ -469,12 +576,15 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
                     删除
                   </ApexButton>
                 </div>
-              </div>
-            ))
+              </m.div>
+              ))}
+            </AnimatePresence>
           )}
         </div>
-      </div>
-    </div>
+          </m.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 
   return createPortal(panelContent, document.body);

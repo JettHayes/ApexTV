@@ -1,16 +1,26 @@
 'use client';
 
-import { formatAppError, reportAppError } from '@/lib/app-error';
 // 观影室首页 - 选项卡式界面
 
-
-import { AlertCircle, ArrowRight, Lock, Monitor, Music2, RefreshCw, UserPlus, Users, Video } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Lock,
+  Monitor,
+  Music2,
+  RefreshCw,
+  UserPlus,
+  Users,
+  Video,
+} from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
-import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { getStoredRoomInfo } from '@/hooks/useWatchRoom';
+import { formatAppError, reportAppError } from '@/lib/app-error';
+import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 
+import { AnimatedNumber } from '@/components/motion';
 import PageLayout from '@/components/PageLayout';
 import Toast, { ToastProps } from '@/components/Toast';
 import { ApexButton } from '@/components/ui/ApexButton';
@@ -618,7 +628,9 @@ function WatchRoomPageContent() {
                         </div>
                         <div className="bg-white/10 backdrop-blur rounded-lg p-3">
                           <p className="text-apex-media-accent text-xs mb-1">成员数</p>
-                          <p className="text-xl font-bold">{members.length} 人</p>
+                          <p className="text-xl font-bold">
+                            <AnimatedNumber value={members.length} /> 人
+                          </p>
                         </div>
                         <div className="bg-white/10 backdrop-blur rounded-lg p-3">
                           <p className="text-apex-media-accent text-xs mb-1">房间类型</p>
@@ -865,7 +877,9 @@ function WatchRoomPageContent() {
                         </div>
                         <div className="bg-white/10 backdrop-blur rounded-lg p-3">
                           <p className="text-apex-media-accent text-xs mb-1">成员数</p>
-                          <p className="text-xl font-bold">{members.length} 人</p>
+                          <p className="text-xl font-bold">
+                            <AnimatedNumber value={members.length} /> 人
+                          </p>
                         </div>
                         <div className="bg-white/10 backdrop-blur rounded-lg p-3">
                           <p className="text-apex-media-accent text-xs mb-1">房间类型</p>
@@ -995,7 +1009,11 @@ function WatchRoomPageContent() {
               {/* 顶部摘要栏 */}
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  找到 <span className="font-medium text-gray-900 dark:text-gray-100">{rooms.length}</span> 个公开房间
+                  找到{' '}
+                  <span className="font-medium text-gray-900 dark:text-gray-100">
+                    <AnimatedNumber value={rooms.length} />
+                  </span>{' '}
+                  个公开房间
                 </p>
               </div>
 
@@ -1085,7 +1103,13 @@ function WatchRoomPageContent() {
                       </div>
                       <dl className="f1-room-card-facts">
                         <div><dt>房主</dt><dd title={room.ownerName}>{room.ownerName}</dd></div>
-                        <div><dt>在线</dt><dd><Users size={14} aria-hidden="true" />{room.memberCount} 人</dd></div>
+                        <div>
+                          <dt>在线</dt>
+                          <dd>
+                            <Users size={14} aria-hidden="true" />
+                            <AnimatedNumber value={Number.isFinite(room.memberCount) ? room.memberCount : 0} /> 人
+                          </dd>
+                        </div>
                         <div><dt>创建时间</dt><dd>{formatTime(room.createdAt)}</dd></div>
                       </dl>
                       {room.currentState && (
