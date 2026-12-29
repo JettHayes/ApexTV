@@ -4,14 +4,13 @@ import { Film, Play, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { processImageUrl } from '@/lib/utils';
+import ProxyImage from '@/components/ProxyImage';
 
 import { TVItem } from './types';
 
 export default function TVCard({ item, landscape = false }: { item: TVItem; landscape?: boolean }) {
   const router = useRouter();
   const [imgFailed, setImgFailed] = useState(false);
-  const poster = item.poster && !imgFailed ? processImageUrl(item.poster) : '';
   const playUrl = item.href || `/tv/detail?title=${encodeURIComponent(item.title)}${
     item.year ? `&year=${encodeURIComponent(item.year)}` : ''
   }${item.type ? `&stype=${item.type}` : ''}`;
@@ -24,9 +23,10 @@ export default function TVCard({ item, landscape = false }: { item: TVItem; land
       className='f1-tv-card group shrink-0 cursor-pointer text-left outline-none transition duration-200 tv-focusable'
     >
       <div className='f1-tv-poster relative aspect-[2/3] overflow-hidden transition duration-200'>
-        {poster ? (
-          <img
-            src={poster}
+        {item.poster && !imgFailed ? (
+          <ProxyImage
+            originalSrc={item.poster}
+            isAnimeImage={item.type === 'anime'}
             alt={item.title}
             loading='lazy'
             decoding='async'

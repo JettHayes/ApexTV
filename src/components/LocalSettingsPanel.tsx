@@ -55,7 +55,10 @@ import {
   resetLocalSettings,
   writeLocalSetting,
 } from '@/lib/local-settings';
-import { clearBangumiImageFallbackCache } from '@/lib/utils';
+import {
+  clearBangumiImageFallbackCache,
+  notifyBangumiImageSourceChange,
+} from '@/lib/utils';
 
 import './LocalSettingsPanel.css';
 
@@ -111,7 +114,7 @@ const imageOptions: Option[] = [
 const animeOptions: Option[] = [
   ['direct', '浏览器直连 Bangumi'],
   ['server-proxy', '服务器代理'],
-  ['sakura', '桜色镜像 · bgm.lat'],
+  ['sakura', '镜像站 · 自动寻址'],
   ['custom-baseurl', '自定义 Base URL'],
 ];
 
@@ -366,7 +369,10 @@ export function LocalSettingsPanel({
       setNotice('浏览器无法保存设置，请检查存储权限或可用空间');
     else {
       setNotice('');
-      if (key.startsWith('anime')) clearBangumiImageFallbackCache();
+      if (key.startsWith('anime')) {
+        clearBangumiImageFallbackCache();
+        notifyBangumiImageSourceChange();
+      }
     }
   };
   const toggle = (

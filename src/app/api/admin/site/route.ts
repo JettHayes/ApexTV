@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
       BangumiDataSource,
       BangumiCustomBaseUrl,
       BangumiCustomImageBaseUrl,
+      BangumiServerProxyMode,
       AnimeScheduleDataSource,
       BangumiApiBaseUrl,
       BangumiImageBaseUrl,
@@ -125,6 +126,7 @@ export async function POST(request: NextRequest) {
         | 'sakura';
       BangumiCustomBaseUrl?: string;
       BangumiCustomImageBaseUrl?: string;
+      BangumiServerProxyMode?: 'direct' | 'custom-baseurl' | 'sakura';
       AnimeScheduleDataSource?: AnimeScheduleDataSourceSetting;
       BangumiApiBaseUrl?: string;
       BangumiImageBaseUrl?: string;
@@ -205,6 +207,10 @@ export async function POST(request: NextRequest) {
         BangumiDataSource !== 'sakura') ||
       (BangumiCustomBaseUrl !== undefined && typeof BangumiCustomBaseUrl !== 'string') ||
       (BangumiCustomImageBaseUrl !== undefined && typeof BangumiCustomImageBaseUrl !== 'string') ||
+      (BangumiServerProxyMode !== undefined &&
+        BangumiServerProxyMode !== 'direct' &&
+        BangumiServerProxyMode !== 'custom-baseurl' &&
+        BangumiServerProxyMode !== 'sakura') ||
       (AnimeScheduleDataSource !== undefined && !isAnimeScheduleDataSourceSetting(AnimeScheduleDataSource)) ||
       (BangumiApiBaseUrl !== undefined &&
         typeof BangumiApiBaseUrl !== 'string') ||
@@ -314,6 +320,7 @@ export async function POST(request: NextRequest) {
       BangumiDataSource,
       ...(BangumiCustomBaseUrl !== undefined ? { BangumiCustomBaseUrl: normalizeApiBaseUrl(BangumiCustomBaseUrl) } : {}),
       ...(BangumiCustomImageBaseUrl !== undefined ? { BangumiCustomImageBaseUrl: normalizeApiBaseUrl(BangumiCustomImageBaseUrl) } : {}),
+      ...(BangumiServerProxyMode !== undefined ? { BangumiServerProxyMode } : {}),
       ...(AnimeScheduleDataSource !== undefined ? { AnimeScheduleDataSource } : {}),
       BangumiApiBaseUrl: normalizeApiBaseUrl(BangumiApiBaseUrl),
       BangumiImageBaseUrl: normalizeApiBaseUrl(BangumiImageBaseUrl),

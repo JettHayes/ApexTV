@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
+import { useProcessedImageUrl } from '@/hooks/useBangumiMirror';
 import {
   clearBangumiImageFallbackCacheIfFailed,
   ensureBangumiImagePrimaryProbed,
+  getBangumiImageFallbackUrl,
   processImageUrl,
   tryApplyBangumiImageFallback,
   tryApplyDoubanImageFallback,
@@ -13,6 +15,7 @@ import {
 interface ProxyImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   originalSrc: string;
   displaySrc?: string;
+  isAnimeImage?: boolean;
   retryDelay?: number;
   retryOnError?: boolean;
 }
@@ -20,6 +23,7 @@ interface ProxyImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
 const ProxyImage: React.FC<ProxyImageProps> = ({
   originalSrc,
   displaySrc,
+  isAnimeImage = false,
   retryDelay = 2000,
   retryOnError = true,
   loading = 'lazy',
@@ -28,47 +32,80 @@ const ProxyImage: React.FC<ProxyImageProps> = ({
   src: _src,
   ...props
 }) => {
-  const initialSrc = useMemo(
-    () => displaySrc || processImageUrl(originalSrc),
-    [displaySrc, originalSrc]
+  const processedSrc = useProcessedImageUrl(
+    displaySrc ? '' : originalSrc,
+    isAnimeImage
   );
+  const initialSrc = displaySrc || processedSrc;
+  const [prevInitialSrc, setPrevInitialSrc] = useState(initialSrc);
   const [currentSrc, setCurrentSrc] = useState(initialSrc);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
-  useEffect(() => {
+  if (prevInitialSrc !== initialSrc) {
+    setPrevInitialSrc(initialSrc);
     setCurrentSrc(initialSrc);
+  }
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img) {
+      delete img.dataset.bangumiBackupFailed;
+      delete img.dataset.bangumiBackupTried;
+      delete img.dataset.doubanBackupTried;
+      delete img.dataset.retried;
+    }
   }, [initialSrc]);
 
   useEffect(() => {
     if (displaySrc) return;
     let cancelled = false;
-    void ensureBangumiImagePrimaryProbed().then((reachable) => {
-      if (!cancelled && !reachable) setCurrentSrc(processImageUrl(originalSrc));
-    });
-    return () => { cancelled = true; };
-  }, [displaySrc, originalSrc]);
+    void (async () => {
+      const reachable = await ensureBangumiImagePrimaryProbed(originalSrc);
+      if (cancelled || reachable) return;
+      setCurrentSrc(
+        getBangumiImageFallbackUrl(originalSrc) ||
+          processImageUrl(originalSrc, isAnimeImage)
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [displaySrc, originalSrc, isAnimeImage, processedSrc]);
 
   const handleError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     const img = e.currentTarget;
 
-    if (
-      tryApplyDoubanImageFallback(img, originalSrc) ||
-      tryApplyBangumiImageFallback(img, originalSrc)
-    ) {
+    if (tryApplyDoubanImageFallback(img, originalSrc)) {
       setCurrentSrc(img.src);
+      return;
+    }
+    if (
+      tryApplyBangumiImageFallback(img, originalSrc, setCurrentSrc, () => {
+        if (img.isConnected) {
+          onError?.(e);
+        }
+      })
+    ) {
       return;
     }
 
     if (clearBangumiImageFallbackCacheIfFailed(img, originalSrc)) {
-      setCurrentSrc(processImageUrl(originalSrc));
+      setCurrentSrc(processImageUrl(originalSrc, isAnimeImage));
       return;
     }
 
     if (retryOnError && !img.dataset.retried) {
       img.dataset.retried = 'true';
+      const failedSrc = img.src;
       window.setTimeout(() => {
-        setCurrentSrc(initialSrc);
+        if (img.isConnected && img.src === failedSrc) {
+          const retrySrc =
+            displaySrc || processImageUrl(originalSrc, isAnimeImage);
+          setCurrentSrc(retrySrc);
+          img.src = retrySrc;
+        }
       }, retryDelay);
+      return;
     }
 
     onError?.(e);
@@ -78,7 +115,7 @@ const ProxyImage: React.FC<ProxyImageProps> = ({
     <img
       {...props}
       ref={imgRef}
-      src={currentSrc}
+      src={currentSrc || undefined}
       loading={loading}
       decoding={decoding}
       onError={handleError}

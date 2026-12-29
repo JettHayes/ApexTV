@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion */
 
 import { resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
+import { resolveDefaultBangumiServerProxyMode } from '@/lib/bangumi-mirrors';
 import { db } from '@/lib/db';
 import { removeUnsupportedLiveSources, trackAdminConfig } from '@/lib/admin-config-snapshot';
 import { DEFAULT_SITE_ANNOUNCEMENT, DEFAULT_SITE_NAME, resolveSiteName } from '@/lib/site-brand';
@@ -331,6 +332,12 @@ async function getInitConfig(
       // 动漫/Bangumi配置
       BangumiDataSource:
         (process.env.NEXT_PUBLIC_BANGUMI_DATA_SOURCE as any) || 'direct',
+      BangumiServerProxyMode: resolveDefaultBangumiServerProxyMode(
+        process.env.BANGUMI_API_BASE_URL ||
+          process.env.NEXT_PUBLIC_BANGUMI_API_BASE_URL,
+        process.env.BANGUMI_IMAGE_BASE_URL ||
+          process.env.NEXT_PUBLIC_BANGUMI_IMAGE_BASE_URL
+      ),
       BangumiCustomBaseUrl: process.env.BANGUMI_CUSTOM_BASE_URL || process.env.NEXT_PUBLIC_BANGUMI_CUSTOM_BASE_URL || '',
       BangumiCustomImageBaseUrl: process.env.BANGUMI_CUSTOM_IMAGE_BASE_URL || process.env.NEXT_PUBLIC_BANGUMI_CUSTOM_IMAGE_BASE_URL || '',
       AnimeScheduleDataSource: resolveAnimeScheduleDataSourceSetting(),
@@ -597,6 +604,13 @@ export function configSelfCheck(adminConfig: AdminConfig): AdminConfig {
   }
   adminConfig.SiteConfig.SiteName = resolveSiteName(adminConfig.SiteConfig.SiteName);
   adminConfig.SiteConfig.Announcement ??= DEFAULT_SITE_ANNOUNCEMENT;
+  if (adminConfig.SiteConfig.BangumiServerProxyMode === undefined) {
+    adminConfig.SiteConfig.BangumiServerProxyMode =
+      resolveDefaultBangumiServerProxyMode(
+        adminConfig.SiteConfig.BangumiApiBaseUrl,
+        adminConfig.SiteConfig.BangumiImageBaseUrl
+      );
+  }
   // 确保弹幕配置存在
   if (adminConfig.SiteConfig.DanmakuSourceType === undefined) {
     adminConfig.SiteConfig.DanmakuSourceType = 'custom';

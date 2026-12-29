@@ -29,6 +29,7 @@ import '../styles/apex-listening.css';
 import '../styles/apex-tv.css';
 
 import { parseAuthInfo } from '@/lib/auth';
+import { resolveDefaultBangumiServerProxyMode } from '@/lib/bangumi-mirrors';
 import { getConfig } from '@/lib/config';
 import { resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
 import { getUserFeatureAccess } from '@/lib/permissions';
@@ -116,7 +117,6 @@ export default async function RootLayout({
   let enableComments = false;
   let danmakuAutoLoadDefault = true;
   let recommendationDataSource = 'Mixed';
-  let tmdbApiKey = '';
   let tmdbImageBaseUrl = 'https://image.tmdb.org';
   let bangumiDataSource =
     (process.env.NEXT_PUBLIC_BANGUMI_DATA_SOURCE as any) || 'direct';
@@ -221,7 +221,6 @@ export default async function RootLayout({
     danmakuAutoLoadDefault = config.SiteConfig.DanmakuAutoLoadDefault !== false;
     recommendationDataSource =
       config.SiteConfig.RecommendationDataSource || 'Mixed';
-    tmdbApiKey = config.SiteConfig.TMDBApiKey || '';
     tmdbImageBaseUrl =
       config.SiteConfig.TMDBImageBaseUrl || 'https://image.tmdb.org';
     bangumiDataSource = config.SiteConfig.BangumiDataSource || 'direct';
@@ -230,7 +229,16 @@ export default async function RootLayout({
     animeScheduleDataSource = resolveAnimeScheduleDataSourceSetting(config.SiteConfig.AnimeScheduleDataSource);
     bangumiApiBaseUrl =
       config.SiteConfig.BangumiApiBaseUrl || 'https://api.bgm.tv';
-    bangumiImageBaseUrl = config.SiteConfig.BangumiImageBaseUrl || '';
+    const effectiveServerProxyMode =
+      config.SiteConfig.BangumiServerProxyMode ||
+      resolveDefaultBangumiServerProxyMode(
+        config.SiteConfig.BangumiApiBaseUrl,
+        config.SiteConfig.BangumiImageBaseUrl
+      );
+    bangumiImageBaseUrl =
+      effectiveServerProxyMode === 'custom-baseurl'
+        ? config.SiteConfig.BangumiImageBaseUrl || ''
+        : '';
     loginBackgroundImage = config.ThemeConfig?.loginBackgroundImage || '';
     registerBackgroundImage = config.ThemeConfig?.registerBackgroundImage || '';
     homeBackgroundImage = config.ThemeConfig?.homeBackgroundImage || '';
@@ -506,7 +514,6 @@ export default async function RootLayout({
             siteName={siteName}
             announcement={announcement}
             announcementDisplayMode={announcementDisplayMode}
-            tmdbApiKey={tmdbApiKey}
             tmdbEnabled={tmdbEnabled}
           >
             <WatchRoomProvider>

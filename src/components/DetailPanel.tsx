@@ -20,7 +20,7 @@ import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { getBangumiSubject, getBangumiSubjectUrl } from '@/lib/bangumi.client';
+import { getBangumiSubject, useBangumiSubjectUrl } from '@/lib/bangumi.client';
 import { DoubanDetailCandidate, matchDoubanDetailId } from '@/lib/detail-source';
 import { motionDuration, smoothScrollBehavior } from '@/lib/motion';
 import { appendSpecialSourceParam } from '@/lib/special-source.client';
@@ -230,6 +230,11 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   >(preferredSource === 'douban' ? 'douban' : 'tmdb');
   const [originalDetailData, setOriginalDetailData] =
     useState<DetailData | null>(null);
+  const bangumiSubjectUrl = useBangumiSubjectUrl(
+    isOpen && currentSource === 'bangumi'
+      ? bangumiId || doubanId || undefined
+      : undefined
+  );
 
   const getExternalUrl = () => {
     if (currentSource === 'douban' && resolvedDoubanId) {
@@ -237,10 +242,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
     }
 
     if (currentSource === 'bangumi') {
-      const actualBangumiId = bangumiId || doubanId;
-      if (actualBangumiId) {
-        return getBangumiSubjectUrl(actualBangumiId);
-      }
+      return bangumiSubjectUrl ?? null;
     }
 
     if (currentSource === 'tmdb') {
@@ -1836,6 +1838,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     >
                       <ProxyImage
                         originalSrc={detailData.poster}
+                        isAnimeImage={currentSource === 'bangumi' || Boolean(bangumiId)}
                         alt={detailData.title}
                         className='absolute inset-0 w-full h-full object-cover'
                         draggable={false}
@@ -2449,6 +2452,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                     >
                       <ProxyImage
                         originalSrc={detailData.poster}
+                        isAnimeImage={currentSource === 'bangumi' || Boolean(bangumiId)}
                         alt={detailData.title}
                         className='absolute inset-0 w-full h-full object-cover'
                         draggable={false}
