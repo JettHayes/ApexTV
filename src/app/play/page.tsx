@@ -3472,8 +3472,13 @@ function PlayPageClient() {
 
     removeSubtitleSetting();
 
+    const currentSubtitleLabel = currentSubtitleLabelRef.current;
     const subtitleOptions = [
-      { html: '关闭', action: 'close' },
+      {
+        html: '关闭',
+        action: 'close',
+        default: currentSubtitleLabel === '关闭',
+      },
       { html: '在线搜字幕', action: 'search-online' },
       { html: '上传本地字幕', action: 'upload' },
       ...sourceSubtitles.map((sub: SourceSubtitleItem) => {
@@ -3482,6 +3487,7 @@ function PlayPageClient() {
         const format = getSourceSubtitleFormat(sub);
         return {
           html: sub.label,
+          default: currentSubtitleLabel === sub.label,
           action: 'switch',
           engine: isBitsub ? 'bitsub' : isAdvanced ? 'jassub' : 'native',
           url: sub.url,
@@ -3494,6 +3500,7 @@ function PlayPageClient() {
         ? [
           {
             html: `本地：${customSubtitle.name}`,
+            default: currentSubtitleLabel === `本地：${customSubtitle.name}`,
             action: 'switch',
             engine: customSubtitle.engine,
             url: customSubtitle.url,
@@ -3507,6 +3514,7 @@ function PlayPageClient() {
     artPlayerRef.current.setting.add({
       name: 'subtitle-selector',
       html: '字幕',
+      tooltip: currentSubtitleLabel,
       icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" style="fill: none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 9.17a3 3 0 1 0 0 5.66"/><path d="M17 9.17a3 3 0 1 0 0 5.66"/><rect x="2" y="5" width="20" height="14" rx="2"/></svg>',
       selector: subtitleOptions,
       onSelect: function (item: any) {
@@ -3579,7 +3587,6 @@ function PlayPageClient() {
 
         return currentSubtitleLabelRef.current;
       },
-      default: currentSubtitleLabelRef.current,
     });
     playerEnhancementsRef.current?.reorderSettings();
   };
@@ -10251,12 +10258,13 @@ function PlayPageClient() {
             artPlayerRef.current.setting.add({
               name: 'subtitle-size',
               html: '字幕大小',
+              tooltip: defaultOption,
               icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" style="fill: none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>',
               selector: [
-                { html: '小', size: '1em' },
-                { html: '中', size: '2em' },
-                { html: '大', size: '3em' },
-                { html: '超大', size: '4em' },
+                { html: '小', size: '1em', default: defaultOption === '小' },
+                { html: '中', size: '2em', default: defaultOption === '中' },
+                { html: '大', size: '3em', default: defaultOption === '大' },
+                { html: '超大', size: '4em', default: defaultOption === '超大' },
               ],
               onSelect: function (item: any) {
                 if (artPlayerRef.current) {
@@ -10274,7 +10282,6 @@ function PlayPageClient() {
                 }
                 return item.html;
               },
-              default: defaultOption,
             });
             playerEnhancementsRef.current?.reorderSettings();
           }
