@@ -9,6 +9,7 @@ export interface LxStreamCandidate {
 
 export interface MusicStreamAttempt {
   sourceName?: string;
+  quality?: string;
   stage: 'resolve' | 'audio';
   reason: string;
   status?: number;
@@ -23,8 +24,11 @@ export class MusicStreamFailure extends Error {
 }
 
 const MAX_CANDIDATES = 6;
-const TOTAL_TIMEOUT_MS = 40000;
+const TOTAL_TIMEOUT_MS = 45000;
 const CANDIDATE_TIMEOUT_MS = 12000;
+const FALLBACK_CANDIDATE_TIMEOUT_MS = 7000;
+const FALLBACK_QUALITY_MAX_MS = 14000;
+const FINAL_QUALITY_RESERVE_MS = 14000;
 
 function isHost(host: string, domain: string) {
   return host === domain || host.endsWith('.' + domain);
@@ -65,7 +69,12 @@ export function hasAudioSignature(bytes: Uint8Array) {
 }
 
 interface OpenMusicStreamOptions {
-  resolve: (excluded: string[], signal: AbortSignal) => Promise<LxStreamCandidate>;
+  resolve: (
+    excluded: string[],
+    signal: AbortSignal,
+    quality?: string
+  ) => Promise<LxStreamCandidate>;
+  qualities?: string[];
   cached?: LxStreamCandidate | null;
   range: string | null;
   signal?: AbortSignal;
@@ -74,147 +83,228 @@ interface OpenMusicStreamOptions {
 
 export async function openMusicStream(options: OpenMusicStreamOptions) {
   const attempts: MusicStreamAttempt[] = [];
-  const excluded: string[] = [];
   const deadline = Date.now() + TOTAL_TIMEOUT_MS;
   const fetcher = options.fetcher || fetch;
   const canRetry = !options.range || /^bytes=0-/i.test(options.range);
   let cached = options.cached;
+  const qualityList: Array<string | undefined> =
+    options.qualities && options.qualities.length > 0
+      ? options.qualities
+      : [undefined];
 
-  for (let index = 0; index < MAX_CANDIDATES; index++) {
+  for (let qualityIndex = 0; qualityIndex < qualityList.length; qualityIndex++) {
     if (options.signal?.aborted) throw new MusicStreamFailure(attempts);
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) {
-      attempts.push({ stage: 'resolve', reason: 'TIME_BUDGET_EXCEEDED' });
+    const currentQuality = qualityList[qualityIndex];
+    const remainingQualities = qualityList.length - 1 - qualityIndex;
+    const excluded: string[] = [];
+    const now = Date.now();
+    const overallRemaining = deadline - now;
+    if (overallRemaining <= 0) {
+      attempts.push({
+        ...(currentQuality ? { quality: currentQuality } : {}),
+        stage: 'resolve',
+        reason: 'TIME_BUDGET_EXCEEDED',
+      });
       break;
     }
 
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    options.signal?.addEventListener('abort', abort, { once: true });
-    const timer = setTimeout(abort, Math.min(remaining, CANDIDATE_TIMEOUT_MS));
-    let candidate: LxStreamCandidate | undefined;
-    let stage: MusicStreamAttempt['stage'] = 'resolve';
-    let reason = 'LX_RESOLVE_FAILED';
-    let status: number | undefined;
-    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-    let upstream: Response | undefined;
+    const reservedMs =
+      remainingQualities > 0
+        ? FINAL_QUALITY_RESERVE_MS +
+          (remainingQualities - 1) * FALLBACK_CANDIDATE_TIMEOUT_MS
+        : 0;
+    const qualityBudgetMs =
+      remainingQualities > 0
+        ? Math.max(
+            FALLBACK_CANDIDATE_TIMEOUT_MS,
+            Math.min(FALLBACK_QUALITY_MAX_MS, overallRemaining - reservedMs)
+          )
+        : overallRemaining;
+    const qualityDeadline = Math.min(deadline, now + qualityBudgetMs);
+    const candidateTimeoutMs =
+      remainingQualities > 0
+        ? FALLBACK_CANDIDATE_TIMEOUT_MS
+        : CANDIDATE_TIMEOUT_MS;
 
-    try {
-      candidate = cached || await options.resolve([...excluded], controller.signal);
-      cached = null;
-      reason = 'EMPTY_URL';
-      if (typeof candidate.url !== 'string' || !candidate.url.trim()) throw new Error(reason);
-      reason = 'INVALID_URL';
-      const url = new URL(candidate.url);
-      if (!['http:', 'https:'].includes(url.protocol) ||
-          (isHost(url.hostname, 'qq.com') && url.pathname === '/&redirect=1')) {
-        throw new Error(reason);
+    for (let index = 0; index < MAX_CANDIDATES; index++) {
+      if (options.signal?.aborted) throw new MusicStreamFailure(attempts);
+      const remaining = qualityDeadline - Date.now();
+      if (remaining <= 0) {
+        attempts.push({
+          ...(currentQuality ? { quality: currentQuality } : {}),
+          stage: 'resolve',
+          reason: 'TIME_BUDGET_EXCEEDED',
+        });
+        break;
       }
 
-      stage = 'audio';
-      reason = 'UPSTREAM_NETWORK_ERROR';
-      upstream = await fetcher(url.href, {
-        headers: buildMusicUpstreamHeaders(url, options.range),
-        signal: controller.signal,
-        cache: 'no-store',
-      });
-      status = upstream.status;
-      reason = 'UPSTREAM_HTTP_ERROR';
-      if (status === 416 && !canRetry) {
-        await upstream.body?.cancel();
-        return {
-          response: new Response(null, { status, headers: upstream.headers }),
-          candidate,
-          attempts,
-        };
-      }
-      if (status !== 200 && status !== 206) throw new Error(reason);
-      reason = 'EMPTY_AUDIO';
-      if (!upstream.body) throw new Error(reason);
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      options.signal?.addEventListener('abort', abort, { once: true });
+      const timer = setTimeout(abort, Math.min(remaining, candidateTimeoutMs));
+      let candidate: LxStreamCandidate | undefined;
+      let fromCache = false;
+      let stage: MusicStreamAttempt['stage'] = 'resolve';
+      let reason = 'LX_RESOLVE_FAILED';
+      let status: number | undefined;
+      let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+      let upstream: Response | undefined;
 
-      reader = upstream.body.getReader();
-      const chunks: Uint8Array[] = [];
-      const prefix = new Uint8Array(64);
-      let prefixLength = 0;
-      let done = false;
-      while (prefixLength < 64) {
-        const part = await reader.read();
-        if (part.done) {
-          done = true;
-          break;
+      try {
+        fromCache = Boolean(cached);
+        candidate =
+          cached ||
+          (await (currentQuality !== undefined
+            ? options.resolve([...excluded], controller.signal, currentQuality)
+            : options.resolve([...excluded], controller.signal)));
+        cached = null;
+        const resolvedQuality = fromCache
+          ? candidate.type || currentQuality
+          : currentQuality;
+        reason = 'EMPTY_URL';
+        if (typeof candidate.url !== 'string' || !candidate.url.trim())
+          throw new Error(reason);
+        reason = 'INVALID_URL';
+        const url = new URL(candidate.url);
+        if (
+          !['http:', 'https:'].includes(url.protocol) ||
+          (isHost(url.hostname, 'qq.com') && url.pathname === '/&redirect=1')
+        ) {
+          throw new Error(reason);
         }
-        chunks.push(part.value);
-        const count = Math.min(part.value.length, 64 - prefixLength);
-        prefix.set(part.value.subarray(0, count), prefixLength);
-        prefixLength += count;
-      }
-      if (!prefixLength) throw new Error(reason);
-      reason = 'UPSTREAM_NOT_AUDIO';
-      const contentType = upstream.headers.get('content-type') || '';
-      if (isNonAudioResponse(contentType, prefix.subarray(0, prefixLength))) throw new Error(reason);
-      // Accept generic binary MIME types, but never pass JSON/HTML as audio.
-      if (contentType && !/^(?:audio\/|video\/mp4\b|(?:application|binary)\/(?:octet-stream|ogg|x-flac|mp4)\b)/i.test(contentType)) {
-        throw new Error(reason);
-      }
 
-      const startsAtBeginning = !options.range || /^bytes=0-/i.test(options.range) ||
-        upstream.status === 200;
-      if (startsAtBeginning && !hasAudioSignature(prefix.subarray(0, prefixLength))) {
-        throw new Error(reason);
-      }
+        stage = 'audio';
+        reason = 'UPSTREAM_NETWORK_ERROR';
+        upstream = await fetcher(url.href, {
+          headers: buildMusicUpstreamHeaders(url, options.range),
+          signal: controller.signal,
+          cache: 'no-store',
+        });
+        status = upstream.status;
+        reason = 'UPSTREAM_HTTP_ERROR';
+        if (status === 416 && !canRetry) {
+          await upstream.body?.cancel();
+          return {
+            response: new Response(null, { status, headers: upstream.headers }),
+            candidate,
+            attempts,
+            quality: resolvedQuality,
+          };
+        }
+        if (status !== 200 && status !== 206) throw new Error(reason);
+        reason = 'EMPTY_AUDIO';
+        if (!upstream.body) throw new Error(reason);
 
-      const streamReader = reader;
-      const body = new ReadableStream<Uint8Array>({
-        async pull(streamController) {
-          if (chunks.length) {
-            streamController.enqueue(chunks.shift() as Uint8Array);
-            return;
+        reader = upstream.body.getReader();
+        const chunks: Uint8Array[] = [];
+        const prefix = new Uint8Array(64);
+        let prefixLength = 0;
+        let done = false;
+        while (prefixLength < 64) {
+          const part = await reader.read();
+          if (part.done) {
+            done = true;
+            break;
           }
-          if (done) {
-            streamController.close();
-            return;
-          }
-          try {
-            const part = await streamReader.read();
-            if (part.done) {
-              done = true;
-              streamController.close();
-            } else {
-              streamController.enqueue(part.value);
+          chunks.push(part.value);
+          const count = Math.min(part.value.length, 64 - prefixLength);
+          prefix.set(part.value.subarray(0, count), prefixLength);
+          prefixLength += count;
+        }
+        if (!prefixLength) throw new Error(reason);
+        reason = 'UPSTREAM_NOT_AUDIO';
+        const contentType = upstream.headers.get('content-type') || '';
+        if (isNonAudioResponse(contentType, prefix.subarray(0, prefixLength)))
+          throw new Error(reason);
+        // Accept generic binary MIME types, but never pass JSON/HTML as audio.
+        if (
+          contentType &&
+          !/^(?:audio\/|video\/mp4\b|(?:application|binary)\/(?:octet-stream|ogg|x-flac|mp4)\b)/i.test(
+            contentType
+          )
+        ) {
+          throw new Error(reason);
+        }
+
+        const startsAtBeginning =
+          !options.range ||
+          /^bytes=0-/i.test(options.range) ||
+          upstream.status === 200;
+        if (
+          startsAtBeginning &&
+          !hasAudioSignature(prefix.subarray(0, prefixLength))
+        ) {
+          throw new Error(reason);
+        }
+
+        const streamReader = reader;
+        const body = new ReadableStream<Uint8Array>({
+          async pull(streamController) {
+            if (chunks.length) {
+              streamController.enqueue(chunks.shift() as Uint8Array);
+              return;
             }
-          } catch (error) {
-            streamController.error(error);
-          }
-        },
-        cancel() {
-          return streamReader.cancel();
-        },
-      });
-      const response = new Response(body, {
-        status: upstream.status,
-        headers: upstream.headers,
-      });
-      return { response, candidate, attempts };
-    } catch (error) {
-      if (error instanceof AppRequestError) status = error.info.upstreamStatus || error.info.status || status;
-      if (reader) await reader.cancel().catch(() => undefined);
-      else if (upstream?.body) await upstream.body.cancel().catch(() => undefined);
-      if (controller.signal.aborted) reason = 'TIMEOUT_OR_ABORT';
-      attempts.push({ sourceName: candidate?.sourceName, stage, reason, status });
+            if (done) {
+              streamController.close();
+              return;
+            }
+            try {
+              const part = await streamReader.read();
+              if (part.done) {
+                done = true;
+                streamController.close();
+              } else {
+                streamController.enqueue(part.value);
+              }
+            } catch (error) {
+              streamController.error(error);
+            }
+          },
+          cancel() {
+            return streamReader.cancel();
+          },
+        });
+        const response = new Response(body, {
+          status: upstream.status,
+          headers: upstream.headers,
+        });
+        return { response, candidate, attempts, quality: resolvedQuality };
+      } catch (error) {
+        if (error instanceof AppRequestError)
+          status = error.info.upstreamStatus || error.info.status || status;
+        if (reader) await reader.cancel().catch(() => undefined);
+        else if (upstream?.body)
+          await upstream.body.cancel().catch(() => undefined);
+        if (controller.signal.aborted) reason = 'TIMEOUT_OR_ABORT';
+        attempts.push({
+          ...(candidate?.sourceName ? { sourceName: candidate.sourceName } : {}),
+          ...(currentQuality ? { quality: currentQuality } : {}),
+          stage,
+          reason,
+          ...(status !== undefined ? { status } : {}),
+        });
 
-      let added = false;
-      for (const identity of [candidate?.sourceId, candidate?.sourceName]) {
-        if (identity && !excluded.includes(identity)) {
-          excluded.push(identity);
-          added = true;
+        if (fromCache) {
+          if (!canRetry) break;
+          continue;
         }
+
+        let added = false;
+        for (const identity of [candidate?.sourceId, candidate?.sourceName]) {
+          if (identity && !excluded.includes(identity)) {
+            excluded.push(identity);
+            added = true;
+          }
+        }
+        // Without an identity, retrying would select the same bad source forever.
+        if (!added || !canRetry) break;
+      } finally {
+        clearTimeout(timer);
+        options.signal?.removeEventListener('abort', abort);
       }
-      // Without an identity, retrying would select the same bad source forever.
-      if (!added || !canRetry) break;
-    } finally {
-      clearTimeout(timer);
-      options.signal?.removeEventListener('abort', abort);
     }
+
+    if (!canRetry) break;
   }
   throw new MusicStreamFailure(attempts);
 }

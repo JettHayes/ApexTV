@@ -197,3 +197,47 @@ it('recognizes the common audio file signatures', () => {
   expect(hasAudioSignature(new Uint8Array([255, 251]))).toBe(true);
   expect(hasAudioSignature(bytes('%PDF-1.7'))).toBe(false);
 });
+
+it('falls back to lower qualities and resets excluded sources between tiers', async () => {
+  const resolve = jest.fn(async (excluded, _signal, quality) => {
+    if (quality === '128k') return source('s1', 'https://cdn.example.com/128k.mp3');
+    if (excluded.includes('id-s1')) throw new Error('no more sources');
+    return source('s1', `https://cdn.example.com/${quality}.mp3`);
+  });
+  const fetcher = jest.fn(async (url) =>
+    url.endsWith('/128k.mp3') ? audio() : new Response('not found', { status: 404 })
+  );
+
+  const result = await openMusicStream({
+    qualities: ['flac', '320k', '128k'],
+    range: 'bytes=0-',
+    resolve,
+    fetcher,
+  });
+
+  expect(result.quality).toBe('128k');
+  expect(resolve).toHaveBeenLastCalledWith([], expect.anything(), '128k');
+  expect(result.attempts).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ quality: 'flac', reason: 'UPSTREAM_HTTP_ERROR', status: 404 }),
+      expect.objectContaining({ quality: '320k', reason: 'UPSTREAM_HTTP_ERROR', status: 404 }),
+    ])
+  );
+  await result.response.body.cancel();
+});
+
+it('never falls back to another quality on a mid-stream byte-range seek', async () => {
+  const resolve = jest.fn(async (_excluded, _signal, quality) =>
+    source('s1', `https://cdn.example.com/${quality}.mp3`)
+  );
+  const fetcher = jest.fn(async () => new Response('denied', { status: 403 }));
+
+  await expect(openMusicStream({
+    qualities: ['flac', '320k', '128k'],
+    range: 'bytes=100-199',
+    resolve,
+    fetcher,
+  })).rejects.toBeInstanceOf(MusicStreamFailure);
+
+  expect(resolve).toHaveBeenCalledTimes(1);
+});

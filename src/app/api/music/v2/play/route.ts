@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { reportAppError } from '@/lib/app-error';
-import { extractSongmid, fetchLxLyric, getLxPlaybackSongInfo, lxPostJson,MusicQuality, normalizeMusicQuality, normalizeSong } from '@/lib/music-v2';
+import { extractSongmid, fetchLxLyric, getLxPlaybackSongInfo, getMusicQualityFallbackChain, lxPostJson, MusicQuality, normalizeMusicQuality, normalizeSong } from '@/lib/music-v2';
 import { badRequest, internalError } from '@/lib/music-v2-api';
 import { LxStreamCandidate, MusicStreamFailure, openMusicStream } from '@/lib/music-v2-stream';
 
@@ -112,12 +112,14 @@ export async function POST(request: NextRequest) {
 
     if (includeUrl) {
       const songInfo = await getLxPlaybackSongInfo(song);
+      const qualities = getMusicQualityFallbackChain(quality);
       const result = await openMusicStream({
+        qualities,
         range: 'bytes=0-4095',
         signal: request.signal,
-        resolve: (excluded, signal) => lxPostJson<LxStreamCandidate>(
+        resolve: (excluded, signal, targetQuality) => lxPostJson<LxStreamCandidate>(
           '/api/music/url',
-          { songInfo, quality, enableAutoSwitchApiSource: true, excludeApiSources: excluded },
+          { songInfo, quality: targetQuality || quality, enableAutoSwitchApiSource: true, excludeApiSources: excluded },
           'auto',
           signal
         ),
@@ -125,10 +127,11 @@ export async function POST(request: NextRequest) {
       // This endpoint only returns metadata; release the validation stream.
       await result.response.body?.cancel();
       attempts = result.attempts;
+      const actualQuality = result.quality || result.candidate.type || quality;
       play = {
-        url: buildStableStreamUrl(song, quality),
+        url: buildStableStreamUrl(song, actualQuality),
         directUrl: String(result.candidate.url),
-        quality: result.candidate.type || quality,
+        quality: actualQuality,
         requestedQuality,
       };
     }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { reportAppError } from '@/lib/app-error';
-import { getLxPlaybackSongInfo, isMusicSource, lxPostJson, normalizeMusicQuality, normalizeSong } from '@/lib/music-v2';
+import { getLxPlaybackSongInfo, getMusicQualityFallbackChain, isMusicSource, lxPostJson, normalizeMusicQuality, normalizeSong } from '@/lib/music-v2';
 import { badRequest } from '@/lib/music-v2-api';
 import { LxStreamCandidate, MusicStreamFailure, openMusicStream } from '@/lib/music-v2-stream';
 
@@ -49,17 +49,20 @@ export async function GET(request: NextRequest) {
     const entry = streamUrlCache.get(cacheKey);
     const cached = entry && entry.expiresAt > Date.now() ? entry : null;
     if (!cached) streamUrlCache.delete(cacheKey);
-    let songInfo: Awaited<ReturnType<typeof getLxPlaybackSongInfo>> | undefined;
+    let songInfo: Awaited<ReturnType<typeof getLxPlaybackSongInfo>> | undefined =
+      cached ? undefined : await getLxPlaybackSongInfo(song);
 
+    const qualities = getMusicQualityFallbackChain(quality);
     const result = await openMusicStream({
       cached,
+      qualities,
       range: request.headers.get('range'),
       signal: request.signal,
-      resolve: async (excluded, signal) => {
+      resolve: async (excluded, signal, targetQuality) => {
         songInfo = songInfo || await getLxPlaybackSongInfo(song);
         return lxPostJson<LxStreamCandidate>('/api/music/url', {
           songInfo,
-          quality,
+          quality: targetQuality || quality,
           enableAutoSwitchApiSource: true,
           excludeApiSources: excluded,
         }, 'auto', signal);
@@ -78,8 +81,10 @@ export async function GET(request: NextRequest) {
       const oldest = streamUrlCache.keys().next().value;
       if (oldest !== undefined) streamUrlCache.delete(oldest);
     }
+    const resolvedQuality = result.quality || result.candidate.type || quality;
     streamUrlCache.set(cacheKey, {
       ...result.candidate,
+      type: resolvedQuality,
       url: String(result.candidate.url),
       expiresAt: Date.now() + STREAM_URL_CACHE_TTL_MS,
     });
@@ -93,6 +98,7 @@ export async function GET(request: NextRequest) {
       'Cache-Control': 'private, no-store',
       'Accept-Ranges': upstream.headers.get('accept-ranges') || 'bytes',
       'Access-Control-Allow-Origin': '*',
+      'X-Music-Quality': resolvedQuality,
     });
     for (const name of ['content-length', 'content-range', 'etag', 'last-modified']) {
       // fetch may decompress the body, making the original length invalid.
@@ -104,7 +110,12 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     if (cacheKey) streamUrlCache.delete(cacheKey);
     const attempts = error instanceof MusicStreamFailure
-      ? error.attempts.map(({ stage, reason, status }) => ({ stage, reason, status }))
+      ? error.attempts.map(({ quality: attemptedQuality, stage, reason, status }) => ({
+          ...(attemptedQuality ? { quality: attemptedQuality } : {}),
+          stage,
+          reason,
+          status,
+        }))
       : [];
     const upstreamStatus = [...attempts].reverse().find((attempt) => attempt.status)?.status;
     reportAppError({ code: 'STREAM_FAILED', message: '当前音源未返回可播放音频', status: 502, upstreamStatus }, '播放音乐');
