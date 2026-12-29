@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     source = searchParams.get('source') || '';
     songId = searchParams.get('songId') || '';
-    quality = normalizeMusicQuality(searchParams.get('quality') || '320k');
+    quality = normalizeMusicQuality(searchParams.get('quality') || 'flac24bit');
 
     if (!isMusicSource(source)) return badRequest('不支持的音源');
     if (!songId) return badRequest('缺少歌曲ID');

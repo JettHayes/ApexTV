@@ -26,26 +26,22 @@ export function normalizeMusicSource(source?: string): MusicSource | '' {
   }
 }
 
-export type NormalizedMusicQuality = Exclude<MusicQuality, 'flac24bit'>;
-
-export function normalizeMusicQuality(quality?: string): NormalizedMusicQuality {
+export function normalizeMusicQuality(quality?: string): MusicQuality {
   switch (quality) {
     case '128k':
     case '192k':
     case '320k':
     case 'flac':
-      return quality;
     case 'flac24bit':
-      return 'flac';
+      return quality;
     default:
-      return '320k';
+      return 'flac24bit';
   }
 }
 
-export function getMusicQualityFallbackChain(
-  quality?: string
-): NormalizedMusicQuality[] {
+export function getMusicQualityFallbackChain(quality?: string): MusicQuality[] {
   const normalized = normalizeMusicQuality(quality);
+  if (normalized === 'flac24bit') return ['flac24bit', 'flac', '320k', '128k'];
   if (normalized === 'flac') return ['flac', '320k', '128k'];
   if (normalized === '320k') return ['320k', '128k'];
   if (normalized === '192k') return ['192k', '128k'];

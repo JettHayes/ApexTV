@@ -26,7 +26,7 @@ export class MusicStreamFailure extends Error {
 const MAX_CANDIDATES = 6;
 const TOTAL_TIMEOUT_MS = 45000;
 const CANDIDATE_TIMEOUT_MS = 12000;
-const FALLBACK_CANDIDATE_TIMEOUT_MS = 7000;
+const FALLBACK_CANDIDATE_TIMEOUT_MS = 6000;
 const FALLBACK_QUALITY_MAX_MS = 14000;
 const FINAL_QUALITY_RESERVE_MS = 14000;
 
@@ -108,17 +108,16 @@ export async function openMusicStream(options: OpenMusicStreamOptions) {
       break;
     }
 
-    const reservedMs =
+    const perTierShareMs =
       remainingQualities > 0
-        ? FINAL_QUALITY_RESERVE_MS +
-          (remainingQualities - 1) * FALLBACK_CANDIDATE_TIMEOUT_MS
-        : 0;
+        ? Math.floor(
+            Math.max(0, overallRemaining - FINAL_QUALITY_RESERVE_MS) /
+              remainingQualities
+          )
+        : overallRemaining;
     const qualityBudgetMs =
       remainingQualities > 0
-        ? Math.max(
-            FALLBACK_CANDIDATE_TIMEOUT_MS,
-            Math.min(FALLBACK_QUALITY_MAX_MS, overallRemaining - reservedMs)
-          )
+        ? Math.min(FALLBACK_QUALITY_MAX_MS, perTierShareMs)
         : overallRemaining;
     const qualityDeadline = Math.min(deadline, now + qualityBudgetMs);
     const candidateTimeoutMs =

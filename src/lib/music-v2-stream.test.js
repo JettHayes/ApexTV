@@ -209,7 +209,7 @@ it('falls back to lower qualities and resets excluded sources between tiers', as
   );
 
   const result = await openMusicStream({
-    qualities: ['flac', '320k', '128k'],
+    qualities: ['flac24bit', 'flac', '320k', '128k'],
     range: 'bytes=0-',
     resolve,
     fetcher,
@@ -219,6 +219,7 @@ it('falls back to lower qualities and resets excluded sources between tiers', as
   expect(resolve).toHaveBeenLastCalledWith([], expect.anything(), '128k');
   expect(result.attempts).toEqual(
     expect.arrayContaining([
+      expect.objectContaining({ quality: 'flac24bit', reason: 'UPSTREAM_HTTP_ERROR', status: 404 }),
       expect.objectContaining({ quality: 'flac', reason: 'UPSTREAM_HTTP_ERROR', status: 404 }),
       expect.objectContaining({ quality: '320k', reason: 'UPSTREAM_HTTP_ERROR', status: 404 }),
     ])
