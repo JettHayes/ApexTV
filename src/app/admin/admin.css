@@ -134,7 +134,7 @@ html[data-apextv] .apex-admin-finder-bar input:is(:focus, :focus-visible) { outl
   .apex-admin-finder-close:hover, .apex-admin-finder-clear:hover { background: var(--glass-hover-row); color: var(--ptv-text); }
 }
 .apex-admin-workspace { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 22px; margin-top: 24px; }
-.apex-admin-navigation { min-width: 0; padding: 14px 16px; border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-panel); box-shadow: var(--f1-shadow-xs); }
+.apex-admin-navigation { min-width: 0; padding: 14px 16px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-quiet-bg); box-shadow: var(--glass-shadow-quiet); }
 .apex-admin-navigation-desktop { display: none; }
 .apex-admin-navigation-title { margin: 2px 12px 22px; color: var(--ptv-text); font-size: 14px; font-weight: 650; letter-spacing: -.015em; }
 .apex-admin-navigation-mobile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
@@ -192,10 +192,17 @@ html[data-apextv] .apex-admin-finder-bar input:is(:focus, :focus-visible) { outl
 .apex-admin-section {
   min-width: 0;
   scroll-margin-top: calc(5.5rem + var(--safe-top, 0px));
-  border: 1px solid var(--ptv-line);
+  border: 1px solid var(--glass-border);
   border-radius: var(--f1-card-radius);
-  background-color: var(--ptv-panel);
-  box-shadow: var(--f1-shadow-xs);
+  background-color: var(--glass-quiet-bg);
+  box-shadow: var(--glass-shadow-quiet);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .apex-admin-navigation,
+  .apex-admin-section {
+    backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
+  }
 }
 .apex-admin-section-heading { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--glass-border); }
 .apex-admin-section-icon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--glass-border); border-radius: 10px; background: var(--glass-inner-bg); color: var(--ptv-accent); }

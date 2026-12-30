@@ -19,6 +19,7 @@ import type { MangaChapter, MangaDetail, MangaReadRecord, MangaShelfItem } from 
 import { F1_SPRING, F1_TRANSITIONS, smoothScrollBehavior } from '@/lib/motion';
 import { processImageUrl } from '@/lib/utils';
 
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import {
   LIBRARY_FIELD,
   LIBRARY_FOCUS,
@@ -1914,15 +1915,13 @@ export default function MangaReadPage() {
             <button
               key={option.value}
               type='button'
+              data-glass-host={active ? '' : undefined}
               tabIndex={showModeBar ? undefined : -1}
               aria-pressed={active}
-              className={cn(
-                'relative',
-                active &&
-                  '!bg-[var(--ptv-selected)] !text-[var(--ptv-accent-on-soft)] font-medium'
-              )}
+              className='relative'
               onClick={() => setReadMode(option.value)}
             >
+              {active && <GlassLayer material='tinted' pull={false} />}
               <span className='relative z-[1]'>{option.label}</span>
             </button>
           );

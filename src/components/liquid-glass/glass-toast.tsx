@@ -310,9 +310,13 @@ function useOneStand(toaster: typeof pageToaster, place: string) {
  * edge (the top right corner), or on the side and the end you give it.
  */
 export function GlassToaster({ children, gather = true, offset = 16, title, labels, tint = TINT, blur = BLUR, optics, className = '', side = 'top', align = 'end', expanded = false, toaster, ...rest }: GlassToasterProps) {
+  const activeToaster = toaster ?? pageToaster
   const moved = useFollow()
-  useOneStand(toaster ?? pageToaster, `${side} ${align}`)
-  // The stack is a pile until it is pressed, then a list until it is told to show less.
+  useOneStand(activeToaster, `${side} ${align}`)
+  // Avoid mounting an idle top-layer ToastRegion when the queue is empty: @ui-sdk/core's
+  // raiseAbovePopups listens globally for `toggle` and re-raises persistent layers over
+  // browser-extension popovers (e.g. Bitwarden inline autofill), triggering a hijack loop.
+  const [regionMounted, setRegionMounted] = useState(false)
   const [listed, setListed] = useState(false)
   const [region, setRegion] = useState<HTMLElement | null>(null)
   // How many toasts there are, those on their way out included, and how many of them are staying.
@@ -322,6 +326,85 @@ export function GlassToaster({ children, gather = true, offset = 16, title, labe
   // What the stack measured while it had a header to show (two toasts or more that stay): the
   // header of a list at the bottom stands on the list, and stays up there while the list goes.
   const held = useRef({ stack: 0, count: 1 })
+  useEffect(() => {
+    let unmountTimer = 0
+    const sync = () => {
+      const hasAny = activeToaster.toasts().length > 0
+      if (hasAny) {
+        if (unmountTimer) {
+          window.clearTimeout(unmountTimer)
+          unmountTimer = 0
+        }
+        setRegionMounted(true)
+      } else {
+        if (unmountTimer) window.clearTimeout(unmountTimer)
+        // Wait past the leave transition (150ms–300ms) before unmounting the top-layer region.
+        unmountTimer = window.setTimeout(() => {
+          unmountTimer = 0
+          if (activeToaster.toasts().length === 0) {
+            setRegionMounted(false)
+            setRegion(null)
+            setCount(0)
+            setStaying(0)
+            setListed(false)
+          }
+        }, 450)
+      }
+    }
+    sync()
+    const stop = activeToaster.subscribe(sync)
+    return () => {
+      stop()
+      if (unmountTimer) window.clearTimeout(unmountTimer)
+    }
+  }, [activeToaster])
+  // Guard an actively mounted ToastRegion so it never re-raises over browser-extension popovers
+  // (e.g. Bitwarden autofill) while still raising above our own @ui-sdk / Liquid Glass popups.
+  useLayoutEffect(() => {
+    if (!region) return
+    const nativeShow = typeof region.showPopover === 'function' ? region.showPopover.bind(region) : null
+    const nativeHide = typeof region.hidePopover === 'function' ? region.hidePopover.bind(region) : null
+    if (!nativeShow || !nativeHide) return
+
+    let externalToggleLock = false
+    let releaseTimer = 0
+    const onToggleCapture = (event: Event) => {
+      const newState = (event as { newState?: string }).newState
+      if (newState !== 'open') return
+      const target = event.target
+      if (!(target instanceof Element) || target === region || region.contains(target)) return
+      const ownedByAppUi = Boolean(target.closest('[data-slot], [data-glass-host], [data-glass-anchor]'))
+      if (ownedByAppUi) return
+      externalToggleLock = true
+      if (releaseTimer) window.clearTimeout(releaseTimer)
+      releaseTimer = window.setTimeout(() => {
+        externalToggleLock = false
+        releaseTimer = 0
+      }, 60)
+    }
+    const isOpen = () => {
+      try {
+        return region.matches(':popover-open')
+      } catch {
+        return false
+      }
+    }
+    region.hidePopover = () => {
+      if (externalToggleLock && isOpen()) return
+      nativeHide()
+    }
+    region.showPopover = () => {
+      if (externalToggleLock && isOpen()) return
+      nativeShow()
+    }
+    window.addEventListener('toggle', onToggleCapture, true)
+    return () => {
+      window.removeEventListener('toggle', onToggleCapture, true)
+      if (releaseTimer) window.clearTimeout(releaseTimer)
+      delete (region as Partial<HTMLElement>).hidePopover
+      delete (region as Partial<HTMLElement>).showPopover
+    }
+  }, [region])
   // The list's own children, counted as they come, begin to leave and go.
   useEffect(() => {
     const list = region?.querySelector('[data-slot="toast-list"]')
@@ -404,6 +487,7 @@ export function GlassToaster({ children, gather = true, offset = 16, title, labe
     '--glass-toast-tint': `${Math.min(1, Math.max(0, tint)) * 100}%`,
     '--glass-toast-blur': `${Math.max(0, blur)}px`,
   }
+  if (!regionMounted) return null
   return (
     <GlassContext.Provider value={glass}>
       <ToastRegion

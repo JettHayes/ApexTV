@@ -15,6 +15,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { ApexButton } from '@/components/ui/ApexButton';
 import { usePresence } from '@/hooks/usePresence';
 import { useScrolledPast } from '@/hooks/useScrolledPast';
@@ -285,21 +286,20 @@ export default function ChannelToolbar({
   const renderDirectLink = (item: NavigationLink) => {
     const Icon = item.icon;
     const active = isActive(item.href);
+    const useWebglGlass = active && !overMedia;
     return (
       <Link
         key={item.href}
         href={item.href}
         prefetch={false}
+        data-glass-host={useWebglGlass ? '' : undefined}
         className={`f1-site-link ${
-          active
-            ? overMedia
-              ? 'f1-site-nav-glass f1-site-nav-glass--media'
-              : 'f1-site-nav-glass bg-[var(--ptv-selected)] shadow-[var(--glass-highlight-top)]'
-            : ''
+          active ? (overMedia ? 'f1-site-nav-glass f1-site-nav-glass--media' : 'f1-site-nav-glass') : ''
         }`}
         aria-current={active ? 'page' : undefined}
         onClick={() => setOpenMenu(null)}
       >
+        {useWebglGlass && <GlassLayer material='tinted' />}
         <Icon size={16} className='f1-nav-icon relative z-[1]' aria-hidden='true' />
         <span className='relative z-[1]'>{item.label}</span>
       </Link>
@@ -360,11 +360,12 @@ export default function ChannelToolbar({
             triggerRefs.current[key] = el;
           }}
           type='button'
+          data-glass-host={(active || isMenuOpen) && !overMedia ? '' : undefined}
           className={`f1-site-trigger ${
             active || isMenuOpen
               ? overMedia
                 ? 'f1-site-nav-glass f1-site-nav-glass--media'
-                : 'f1-site-nav-glass bg-[var(--ptv-selected)] shadow-[var(--glass-highlight-top)]'
+                : 'f1-site-nav-glass'
               : ''
           }`}
           aria-expanded={isMenuOpen}
@@ -380,6 +381,7 @@ export default function ChannelToolbar({
             setOpenMenu((current) => current === key && !hoverPointer ? null : key);
           }}
         >
+          {(active || isMenuOpen) && !overMedia && <GlassLayer material='tinted' />}
           <Icon size={16} className='f1-nav-icon relative z-[1]' aria-hidden='true' />
           <span className='relative z-[1]'>{label}</span>
           <ChevronDown size={13} className='f1-site-chev relative z-[1]' aria-hidden='true' />
@@ -456,7 +458,6 @@ export default function ChannelToolbar({
               asChild
               tone='surface'
               size='md'
-              glass={false}
               icon={<ArrowLeft aria-hidden='true' />}
               iconPosition='start'
               className='f1-site-workspace-back'
@@ -557,7 +558,6 @@ export default function ChannelToolbar({
               tone='surface'
               iconOnly
               size='md'
-              glass={false}
               icon={<Search aria-hidden='true' />}
               aria-label='搜索管理项'
               title='搜索管理项'
@@ -569,7 +569,6 @@ export default function ChannelToolbar({
                 asChild
                 tone={actionTone}
                 size='md'
-                glass={false}
                 icon={<Search aria-hidden='true' />}
                 iconPosition='start'
                 className='f1-nav-search-pill'
@@ -587,7 +586,6 @@ export default function ChannelToolbar({
                 <ApexButton
                   tone={actionTone}
                   size='md'
-                  glass={false}
                   icon={<Sparkles aria-hidden='true' />}
                   iconPosition='start'
                   className='f1-nav-ai-pill'

@@ -56,10 +56,8 @@ import {
   getGlassEngine,
   lerp,
   mixRgb,
-  prefersReducedTransparency,
   rgbCss,
   smooth,
-  subscribeReducedTransparency,
   stepSpring,
   surfaceColorOf,
   onGlassTempo,
@@ -316,7 +314,6 @@ ${TEMPO_CSS}
 @keyframes glass-fade{from{opacity:0}}
 @keyframes glass-breathe{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){[data-glass-marquee],[data-glass-draw]{animation:none}[data-glass-in],[data-glass-letter]{animation:glass-fade .15s ease-out both}[data-glass-spin]{animation:glass-breathe 1.6s ease-in-out infinite}}
-@media (prefers-reduced-transparency:reduce){[data-glass-host]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}[data-glass-host][data-glass-reduced-transparency="clear"]{background-color:var(--ptv-elevated)!important;border-color:var(--glass-border-strong)!important;background-image:none!important}}
 `
 
 /**
@@ -528,7 +525,6 @@ export function GlassLayer({
   optics,
 }: GlassLayerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const reducedTransparency = useSyncExternalStore(subscribeReducedTransparency, prefersReducedTransparency, () => false)
   // The droplet mode changes without rebuilding the glass, so the change itself animates.
   const dropletRef = useRef(droplet)
   dropletRef.current = droplet
@@ -564,17 +560,6 @@ export function GlassLayer({
     const canvas = canvasRef.current
     const host = canvas?.parentElement
     const ctx = canvas?.getContext('2d')
-    if (reducedTransparency) {
-      if (host) {
-        host.dataset.glassReducedTransparency = material
-        delete host.dataset.glassReady
-        delete host.dataset.glassTone
-      }
-      if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height)
-      return () => {
-        if (host) delete host.dataset.glassReducedTransparency
-      }
-    }
     const engine = disabled ? null : getGlassEngine()
     if (!canvas || !host || !ctx || !engine) return
 
@@ -1336,7 +1321,7 @@ export function GlassLayer({
       nodRef.current = null
       unlit()
     }
-  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, reducedTransparency, swell, pull])
+  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
 
   return (
     <>

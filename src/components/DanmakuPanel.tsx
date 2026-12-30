@@ -524,7 +524,7 @@ export default function DanmakuPanel({
                 }}
                 className='overflow-hidden'
               >
-                <div className='mb-3 divide-y divide-apex-line rounded-xl border border-apex-line bg-apex-panel [container-type:inline-size]'>
+                <div className='mb-3 divide-y divide-apex-line rounded-xl border border-apex-line bg-apex-surface/70 backdrop-blur-md [container-type:inline-size]'>
                   <DanmakuOffsetInput
                     key={`${videoTitle}-episodes`}
                     label='集数偏移'

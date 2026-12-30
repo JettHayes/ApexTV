@@ -299,7 +299,6 @@ export function DownloadPanel() {
                       <ApexButton
                         tone='surface'
                         size='sm'
-                        glass={false}
                         pull={false}
                         onClick={() => retryFailedSegments(task.id)}
                       >
@@ -313,7 +312,6 @@ export function DownloadPanel() {
                     <ApexButton
                       tone='surface'
                       size='sm'
-                      glass={false}
                       pull={false}
                       icon={
                         <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
@@ -340,7 +338,6 @@ export function DownloadPanel() {
                       <ApexButton
                         tone='primary'
                         size='sm'
-                        glass={false}
                         pull={false}
                         icon={
                           <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
@@ -359,7 +356,6 @@ export function DownloadPanel() {
                       <ApexButton
                         tone='primary'
                         size='sm'
-                        glass={false}
                         pull={false}
                         icon={
                           <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
@@ -377,7 +373,6 @@ export function DownloadPanel() {
                     <ApexButton
                       tone='primary'
                       size='sm'
-                      glass={false}
                       pull={false}
                       icon={
                         <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
@@ -504,7 +499,6 @@ export function DownloadPanel() {
                     key={filter}
                     tone={logFilter === filter ? 'primary' : 'surface'}
                     size='sm'
-                    glass={false}
                     pull={false}
                     onClick={() => setLogFilter(filter)}
                   >

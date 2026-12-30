@@ -131,6 +131,7 @@ import AppVersion from '@/components/AppVersion';
 import CorrectDialog from '@/components/CorrectDialog';
 import DataMigration from '@/components/DataMigration';
 import { GlassTabs } from '@/components/liquid-glass';
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 import OpenListPathInput from '@/components/OpenListPathInput';
 import PageLayout from '@/components/PageLayout';
@@ -5470,8 +5471,10 @@ const OpenListConfigComponent = ({
                   className='apex-openlist-video-search-form'
                 >
                   <div
-                    className='apex-admin-glass-search !bg-[var(--ptv-panel)] !border !border-[var(--ptv-field-line)]'
+                    data-glass-host
+                    className='apex-admin-glass-search'
                   >
+                    <GlassLayer material='tinted' swell={false} pull={false} />
                     <Search
                       className='relative z-[1] h-4 w-4 shrink-0 text-apex-muted'
                       aria-hidden='true'

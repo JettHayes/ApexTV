@@ -230,10 +230,10 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
 }
 .f1-discovery-card-shell {
   padding: 20px 22px 22px;
-  border: 1px solid var(--ptv-line);
+  border: 1px solid var(--glass-border);
   border-radius: var(--f1-card-radius);
-  background-color: var(--ptv-panel);
-  box-shadow: var(--f1-shadow-xs);
+  background-color: var(--glass-surface-bg);
+  box-shadow: var(--glass-shadow-l2);
   min-width: 0;
 }
 .f1-discovery-main { min-width: 0; }
@@ -301,7 +301,7 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
 .f1-search-page .ptv-video-card-title { padding-right: 0; text-align: left; }
 .f1-search-page .ptv-video-card-menu { top: 8px; right: 8px; bottom: auto; width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border: 1px solid rgb(var(--apex-media-text-rgb) / .25); border-radius: 50%; color: var(--ptv-media-text); background: rgb(var(--apex-media-bg-rgb) / .72); }
 .f1-search-page .ptv-poster-episodes { right: 48px; }
-.f1-search-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: clamp(40px, 8vh, 88px) 24px; border: 1px dashed var(--ptv-line); border-radius: var(--f1-card-radius); text-align: center; background-color: var(--ptv-surface); box-shadow: none; }
+.f1-search-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: clamp(40px, 8vh, 88px) 24px; border: 1px dashed var(--glass-border-strong); border-radius: var(--f1-card-radius); text-align: center; background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
 .f1-search-empty > svg { color: var(--ptv-muted); }
 .f1-search-empty h2 { color: var(--ptv-text); font-size: 18px; font-weight: 600; }
 .f1-search-empty p { max-width: 54ch; color: var(--ptv-muted); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
@@ -309,7 +309,7 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
 .f1-search-busy-mark { width: 25px; height: 25px; border: 2px solid var(--ptv-line); border-top-color: var(--ptv-action); border-radius: 50%; animation: f1-search-spin .8s linear infinite; }
 @keyframes f1-search-spin { to { transform: rotate(360deg); } }
 .f1-search-error { margin-top: 18px; padding: 13px 16px; border: 1px solid rgb(var(--apex-error-rgb) / .25); border-radius: 12px; background: rgb(var(--apex-error-rgb) / .06); color: var(--ptv-error); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-.f1-search-list-row { min-width: 0; padding: 18px; margin-bottom: 12px; border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-panel); box-shadow: var(--f1-shadow-xs); transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard); }
+.f1-search-list-row { min-width: 0; padding: 18px; margin-bottom: 12px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard); }
 .f1-search-list-main { display: flex; align-items: center; gap: 20px; min-width: 0; border-radius: 8px; }
 .f1-search-list-content { flex: 1; min-width: 0; gap: 20px; }
 .f1-search-list-content h3 { color: var(--ptv-text); font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
@@ -343,6 +343,13 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
   .f1-search-advanced > div {
     backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
     -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+  }
+  .f1-search-page[data-search-state='idle'] .f1-search-console::before,
+  .f1-discovery-card-shell,
+  .f1-search-list-row,
+  .f1-search-empty {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
   }
 }
 @media (hover: hover) and (pointer: fine) {

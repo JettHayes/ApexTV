@@ -2099,7 +2099,6 @@ function createEngine(): GlassEngine | null {
 
   const views = new Set<GlassView>()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const reducedTransparency = getReducedTransparencyQuery()
   let dead = false
 
   // Colour resolving: paint any CSS colour into a 1×1 canvas and read it back.
@@ -2645,7 +2644,7 @@ function createEngine(): GlassEngine | null {
     const m = read !== undefined ? read : v.lens(refresh)
     let on = shown.get(v)
     if (!on) shown.set(v, (on = { sent: [], box: '' }))
-    if (reducedTransparency?.matches || !m || m.width < 2 || m.height < 2) {
+    if (!m || m.width < 2 || m.height < 2) {
       v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height)
       on.sent.length = 0
       return
@@ -3498,7 +3497,6 @@ function createEngine(): GlassEngine | null {
   })
   new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll)
-  reducedTransparency?.addEventListener('change', invalidateAll)
   // A radial bend scales with the viewport.
   window.addEventListener('resize', invalidateAll, { passive: true })
   glCanvas.addEventListener('webglcontextlost', () => {
@@ -3575,28 +3573,6 @@ function createEngine(): GlassEngine | null {
     },
     resolveColor,
   }
-}
-
-let reducedTransparencyQuery: MediaQueryList | null | undefined
-
-/** Shared MediaQueryList for OS Reduce Transparency (`prefers-reduced-transparency: reduce`). */
-export function getReducedTransparencyQuery(): MediaQueryList | null {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null
-  if (reducedTransparencyQuery === undefined) {
-    reducedTransparencyQuery = window.matchMedia('(prefers-reduced-transparency: reduce)')
-  }
-  return reducedTransparencyQuery
-}
-
-export function prefersReducedTransparency(): boolean {
-  return getReducedTransparencyQuery()?.matches ?? false
-}
-
-export function subscribeReducedTransparency(onChange: () => void): () => void {
-  const mq = getReducedTransparencyQuery()
-  if (!mq) return () => {}
-  mq.addEventListener('change', onChange)
-  return () => mq.removeEventListener('change', onChange)
 }
 
 let engine: GlassEngine | null | undefined

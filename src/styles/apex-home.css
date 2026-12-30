@@ -914,13 +914,20 @@ html[data-apextv].dark .f1-home-mobile-select select {
 
 .f1-continue .ptv-video-card.f1-poster-card {
   border-radius: 16px;
-  background-color: var(--ptv-panel);
-  border: 1px solid var(--ptv-line);
-  box-shadow: var(--f1-shadow-xs);
+  background-color: var(--glass-surface-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-l2);
   transition:
     transform 220ms var(--f1-ease-enter),
     border-color 180ms var(--f1-ease-standard),
     box-shadow 220ms var(--f1-ease-enter);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-continue .ptv-video-card.f1-poster-card {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
 }
 
 .f1-continue .ptv-video-card .f1-poster-art {
@@ -1553,15 +1560,22 @@ html[data-apextv].dark .f1-home-mobile-select select {
   align-items: center;
   padding: 10px 14px 10px 10px;
   border-radius: 16px;
-  border: 1px solid var(--ptv-line);
-  background-color: var(--ptv-panel);
-  box-shadow: var(--f1-shadow-xs);
+  border: 1px solid var(--glass-border);
+  background-color: var(--glass-surface-bg);
+  box-shadow: var(--glass-shadow-l2);
   text-decoration: none;
   transition:
     transform 200ms var(--f1-ease-enter),
     border-color 180ms var(--f1-ease-standard),
     background-color 180ms var(--f1-ease-standard),
     box-shadow 200ms var(--f1-ease-enter);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-bangumi-card {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
 }
 
 .f1-bangumi-cover {
@@ -1759,14 +1773,21 @@ html.dark .f1-bangumi-score {
   flex-direction: column;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid var(--ptv-line);
-  background-color: var(--ptv-panel);
-  box-shadow: var(--f1-shadow-xs);
+  border: 1px solid var(--glass-border);
+  background-color: var(--glass-surface-bg);
+  box-shadow: var(--glass-shadow-l2);
   text-decoration: none;
   transition:
     transform 220ms var(--f1-ease-enter),
     border-color 180ms var(--f1-ease-standard),
     box-shadow 220ms var(--f1-ease-enter);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-upcoming-ticket {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
 }
 
 .f1-upcoming-stage {
@@ -1974,11 +1995,19 @@ html.dark .f1-bangumi-score {
   flex-wrap: wrap;
   padding: clamp(22px, 2.6vw, 32px) clamp(22px, 3vw, 36px);
   border-radius: var(--f1-card-radius);
-  border: 1px solid var(--ptv-line);
-  background-color: var(--ptv-panel);
+  border: 1px solid var(--glass-border-strong);
+  background-color: var(--glass-surface-bg);
   background-image:
-    radial-gradient(58% 150% at 92% 14%, rgb(var(--apex-action-rgb) / 0.12), transparent 65%);
-  box-shadow: var(--f1-shadow-xs);
+    var(--glass-local-glow),
+    radial-gradient(58% 150% at 92% 14%, rgb(var(--apex-action-rgb) / 0.14), transparent 65%);
+  box-shadow: var(--glass-shadow-l2);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-ai-curator-banner {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
 }
 
 .f1-ai-curator-copy {
@@ -2011,11 +2040,18 @@ html.dark .f1-bangumi-score {
   gap: 8px;
   min-height: 124px;
   padding: 24px;
-  border: 1px dashed var(--ptv-line);
+  border: 1px dashed var(--glass-border-strong);
   border-radius: var(--f1-card-radius);
-  background-color: var(--ptv-surface);
-  box-shadow: none;
+  background-color: var(--glass-surface-bg);
+  box-shadow: var(--glass-highlight-top), var(--f1-shadow-xs);
   color: var(--ptv-muted);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .f1-home-empty {
+    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
+  }
 }
 
 .f1-home-empty strong {

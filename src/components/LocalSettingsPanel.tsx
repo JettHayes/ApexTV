@@ -869,7 +869,6 @@ export function LocalSettingsPanel({
                         <ApexButton
                           tone='surface'
                           size='sm'
-                          glass={false}
                           onClick={() => {
                             update(
                               'homeModules',
@@ -1059,7 +1058,6 @@ export function LocalSettingsPanel({
                         <ApexButton
                           tone='surface'
                           size='sm'
-                          glass={false}
                           disabled={cacheBusy}
                           onClick={() =>
                             setConfirm({
@@ -1169,7 +1167,6 @@ export function LocalSettingsPanel({
                                 <ApexButton
                                   tone='surface'
                                   size='sm'
-                                  glass={false}
                                   disabled={directoryBusy}
                                   onClick={() => void changeDirectory(true)}
                                 >
@@ -1179,7 +1176,6 @@ export function LocalSettingsPanel({
                             <ApexButton
                               tone='surface'
                               size='sm'
-                              glass={false}
                               disabled={directoryBusy}
                               onClick={() => void changeDirectory()}
                             >
@@ -1249,7 +1245,6 @@ export function LocalSettingsPanel({
                         <ApexButton
                           tone='primary'
                           size='md'
-                          glass={false}
                           icon={<HardDrive aria-hidden='true' />}
                           iconPosition='start'
                           onClick={onOpenDownloads}
@@ -1259,7 +1254,6 @@ export function LocalSettingsPanel({
                         <ApexButton
                           tone='surface'
                           size='md'
-                          glass={false}
                           onClick={() => void refreshStorage()}
                         >
                           刷新状态
@@ -1385,7 +1379,6 @@ export function LocalSettingsPanel({
                           <ApexButton
                             tone='surface'
                             size='sm'
-                            glass={false}
                             onClick={() =>
                               void worker
                                 .copyScript()
@@ -1416,7 +1409,6 @@ export function LocalSettingsPanel({
               <ApexButton
                 tone='surface'
                 size='sm'
-                glass={false}
                 icon={<RotateCcw aria-hidden='true' />}
                 iconPosition='start'
                 disabled={sync.busy}
@@ -1440,7 +1432,6 @@ export function LocalSettingsPanel({
                 <ApexButton
                   tone='primary'
                   size='sm'
-                  glass={false}
                   icon={<Cloud aria-hidden='true' />}
                   iconPosition='start'
                   disabled={sync.busy}
@@ -1461,7 +1452,6 @@ export function LocalSettingsPanel({
                 <ApexButton
                   tone='surface'
                   size='sm'
-                  glass={false}
                   disabled={sync.busy}
                   onClick={() =>
                     setConfirm({
@@ -1528,7 +1518,6 @@ export function LocalSettingsPanel({
                       <ApexButton
                         size='sm'
                         tone='surface'
-                        glass={false}
                         data-autofocus=''
                         onClick={closeConfirm}
                       >
@@ -1541,7 +1530,6 @@ export function LocalSettingsPanel({
                     <ApexButton
                       size='md'
                       tone='surface'
-                      glass={false}
                       data-autofocus=''
                       onClick={closeConfirm}
                     >
@@ -1550,7 +1538,6 @@ export function LocalSettingsPanel({
                     <ApexButton
                       size='md'
                       tone='primary'
-                      glass={false}
                       onClick={() => {
                         const action = confirm?.action;
                         closeConfirm();
