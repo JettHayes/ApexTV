@@ -1267,7 +1267,7 @@ export const UserMenu: React.FC<{
           </button>
 
           {/* 分割线 */}
-          <div className='my-1 border-t border-gray-200 dark:border-gray-700'></div>
+          <div className='ptv-account-divider' />
 
           {/* 登出按钮 */}
           <button

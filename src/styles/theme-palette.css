@@ -36,6 +36,7 @@ html[data-apextv] {
   --glass-hover-row: rgb(29 29 31 / 0.045);
   --glass-border: rgb(229 229 234 / 0.88);
   --glass-border-strong: rgb(229 229 234 / 0.96);
+  --glass-divider: rgb(29 29 31 / 0.09);
   --glass-highlight-top: inset 0 1px 0 rgb(255 255 255 / 0.94);
   --glass-outer-hairline: 0 0 0 1px rgb(29 29 31 / 0.045);
   --glass-blur-l1: 22px;
@@ -223,6 +224,7 @@ html[data-apextv].dark {
   --glass-hover-row: rgb(255 255 255 / 0.06);
   --glass-border: rgb(255 255 255 / 0.11);
   --glass-border-strong: rgb(255 255 255 / 0.16);
+  --glass-divider: rgb(255 255 255 / 0.1);
   --glass-highlight-top: inset 0 1px 0 rgb(255 255 255 / 0.13);
   --glass-outer-hairline: 0 0 0 1px rgb(0 0 0 / 0.35);
   --glass-saturation: 155%;
@@ -317,6 +319,7 @@ html[data-apextv].dark {
     --apex-field-line-rgb: 92 92 104;
     --glass-border: rgb(140 140 152 / 0.96);
     --glass-border-strong: rgb(110 110 122 / 1);
+    --glass-divider: rgb(29 29 31 / 0.24);
     --glass-floating-bg: rgb(255 255 255 / 0.94);
     --glass-surface-bg: rgb(255 255 255 / 0.92);
     --glass-quiet-bg: rgb(255 255 255 / 0.94);
@@ -330,6 +333,7 @@ html[data-apextv].dark {
     --apex-field-line-rgb: 146 146 160;
     --glass-border: rgb(255 255 255 / 0.3);
     --glass-border-strong: rgb(255 255 255 / 0.42);
+    --glass-divider: rgb(255 255 255 / 0.28);
     --glass-floating-bg: rgb(28 28 34 / 0.94);
     --glass-surface-bg: rgb(28 28 34 / 0.92);
     --glass-quiet-bg: rgb(28 28 34 / 0.94);

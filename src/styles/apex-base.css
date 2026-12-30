@@ -24,14 +24,16 @@ html[data-apextv]:not(.dark) :is(.ptv-page, .ptv-dialog, .ptv-modal-surface, .ap
 :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-green-500, .text-green-600, .text-green-700) { color: var(--ptv-success); }
 :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.bg-white, .bg-gray-50):not([data-glass-highlight], [data-switch-thumb], [data-glass-slide], [data-glass-host]) { background-color: var(--ptv-surface); }
 :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.bg-gray-100, .bg-gray-200) { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.border-gray-200, .border-gray-300) { border-color: var(--ptv-line); }
+:where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay) :is(.border-gray-200, .border-gray-300) { border-color: var(--ptv-line); }
+:where(.ptv-popover, .ptv-menu) :is(.border-gray-200, .border-gray-300) { border-color: var(--glass-divider); }
 .dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-gray-100, .dark\:text-gray-200, .dark\:text-gray-300) { color: var(--ptv-text); }
 .dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-gray-400, .dark\:text-gray-500) { color: var(--ptv-muted); }
 .dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:text-blue-200, .dark\:text-blue-300, .dark\:text-blue-400) { color: var(--ptv-info); }
 .dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) .dark\:text-green-400 { color: var(--ptv-success); }
 .dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:bg-gray-800, .dark\:bg-gray-900) { background-color: var(--ptv-surface); }
 .dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) .dark\:bg-gray-700 { background-color: var(--ptv-soft); --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.dark\:border-gray-600, .dark\:border-gray-700) { border-color: var(--ptv-line); }
+.dark :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay) :is(.dark\:border-gray-600, .dark\:border-gray-700) { border-color: var(--ptv-line); }
+.dark :where(.ptv-popover, .ptv-menu) :is(.dark\:border-gray-600, .dark\:border-gray-700) { border-color: var(--glass-divider); }
 .ptv-primary {
   background: var(--ptv-action);
   color: var(--ptv-action-ink);
