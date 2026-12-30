@@ -1080,7 +1080,7 @@ html[data-loading-style='grid'] .mtv-err-box {
   }
 }
 
-/* 赛车加载：本地 SVG/CSS，灯光仅表示等待，实际阶段由文字给出。 */
+/* 加载动画使用本地 SVG 和 CSS，加载阶段以文字为准。 */
 .apex-race-loading,
 .apex-race-preview {
   --race-accent: var(--ptv-action, var(--ptv-accent));

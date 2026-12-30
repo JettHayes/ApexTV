@@ -1,4 +1,4 @@
-/* F1 2.0 Screen-Sharing Room — Readable >=12px hierarchy, crisp Pit-Wall panels & 12px/8px radii. */
+/* Screen sharing: room layout, panels and controls. */
 
 .ptv-page[data-page='screen-room'] {
   --screen-page: var(--ptv-page);

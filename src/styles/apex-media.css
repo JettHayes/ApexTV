@@ -406,7 +406,7 @@ html[data-apextv] #djplayer.f1-duanju-player .drawer { border-top: 1px solid var
   .f1-detail-identity h3 { font-size: 22px; }
 }
 
-/* Playback cinema stage: unified F1 Pit-Wall layout (deduplicated single authority). */
+/* Player layout in cinema mode. */
 .f1-cinema-page .f1-player-stage-bar {
   margin-bottom: 4px;
 }

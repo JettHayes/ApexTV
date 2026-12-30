@@ -1,4 +1,4 @@
-/* Apex TV search workspace — Silver Arrow / Carbon, shared design tokens only. */
+/* Search layout and results use shared theme tokens. */
 .f1-search-page {
   --search-sticky-top: calc(var(--f1-header-height, 64px) + var(--safe-top, 0px));
   padding-left: max(var(--ptv-gutter), env(safe-area-inset-left));

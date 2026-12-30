@@ -1,88 +1,31 @@
-# Vercel 部署指南
+# Apex TV 在 Vercel 上的 Postgres 配置
 
-本项目已支持使用 **Vercel Postgres** 作为数据库后端，可在 Vercel 平台上稳定部署。
+首次部署可按 [README 的快速部署说明](README.md#deploy)使用 Upstash Redis。本文适用于已有兼容 Postgres 数据库的站点。
 
-## 环境变量配置
+> [!IMPORTANT]
+> 当前仓库提供 [Postgres 适配器](src/lib/postgres-adapter.ts)和[存储实现](src/lib/postgres.db.ts)，没有附带建表或迁移脚本。连接空数据库后，应用仍然无法读写收藏和播放记录。
 
-在 Vercel 项目设置中添加以下环境变量：
+## 配置前检查
 
-### 必需的环境变量
+确认数据库已有当前版本需要的表、字段和约束。以播放记录为例，应用按用户名和记录键读取 `play_records`，保存时依赖 `(username, key)` 上的唯一约束或唯一索引。切换存储前请备份原有数据和配置，更改环境变量不会自动迁移数据。
 
-| 变量名 | 说明 | 示例值 |
-|--------|------|--------|
-| `NEXT_PUBLIC_STORAGE_TYPE` | 存储类型 | `postgres` |
-| `POSTGRES_URL` | Vercel Postgres 连接字符串 | `postgres://...` |
-| `USERNAME` | 管理员用户名 | `admin` |
-| `PASSWORD` | 管理员密码 | `your_password` |
+## 连接数据库
 
-### Vercel Postgres 连接字符串
+在 Vercel 项目的 **Settings → Environment Variables** 中为目标环境设置以下变量。连接字符串和密码仅填写在部署环境中，请勿提交到仓库。
 
-Vercel Postgres 会自动提供以下环境变量：
-- `POSTGRES_URL` - 完整连接字符串
-- `POSTGRES_PRISMA_URL` - Prisma 兼容连接字符串
-- `POSTGRES_URL_NON_POOLING` - 无连接池连接字符串
-- `POSTGRES_USER` - 数据库用户名
-- `POSTGRES_HOST` - 数据库主机
-- `POSTGRES_PASSWORD` - 数据库密码
-- `POSTGRES_DATABASE` - 数据库名称
+| 变量 | 说明 |
+| --- | --- |
+| `NEXT_PUBLIC_STORAGE_TYPE` | 填写 `postgres` |
+| `POSTGRES_URL` | 与项目使用的 `@vercel/postgres` 兼容的数据库连接字符串 |
+| `USERNAME` | 站长账号 |
+| `PASSWORD` | 独立的强密码 |
 
-通常只需要使用 `POSTGRES_URL` 即可。
+保存后重新部署，使用站长账号登录，按[服务接入说明](README.md#services)配置媒体来源。
 
-## 部署步骤
+## 验证数据能否保存
 
-### 1. 创建 Vercel Postgres 数据库
+添加一条收藏并播放一段视频，再从另一台设备登录同一账号，检查「我的收藏」和「最近观看」。若部署成功但记录无法保存，请查看服务端日志，核对连接配置、表结构和读写权限。
 
-```bash
-# 安装 Vercel CLI
-npm i -g vercel
+## 观影室
 
-# 登录 Vercel
-vercel login
-
-# 创建 Postgres 数据库
-vercel postgres create
-
-# 选择数据库并连接到项目
-vercel postgres connect
-```
-
-### 2. 初始化数据库表结构
-
-```bash
-# 运行数据库初始化脚本
-pnpm init:postgres
-```
-
-### 3. 部署到 Vercel
-
-```bash
-# 部署项目
-vercel --prod
-```
-
-## 功能限制
-
-由于 Vercel 的 serverless 环境限制，以下功能不可用：
-
-- **观影室** (Watch Room) - 需要 WebSocket 支持，Vercel serverless 不支持长时间运行的连接
-
-## 存储类型对比
-
-| 存储类型 | 部署平台 | 数据持久化 | 说明 |
-|---------|---------|-----------|------|
-| `localstorage` | 任意 | ❌ 浏览器本地 | 仅用于测试 |
-| `d1` | Cloudflare | ✅ | Cloudflare D1 数据库 |
-| `postgres` | Vercel | ✅ | Vercel Postgres 数据库 |
-| `redis` | 自建服务器 | ✅ | Redis 数据库 |
-| `upstash` | Vercel | ✅ | Upstash Redis |
-| `kvrocks` | 自建服务器 | ✅ | Kvrocks 数据库 |
-
-## 数据迁移
-
-如果需要从其他存储类型迁移数据到 Vercel Postgres，请使用管理后台的数据迁移功能。
-
-## 注意事项
-
-1. **数据库配额**：Vercel Postgres 免费版有 256 MB 存储限制
-2. **连接池**：Vercel Postgres 自动管理连接池，无需手动配置
-3. **冷启动**：首次请求可能需要几秒钟冷启动时间
+数据库负责保存数据。观影室另需实时服务，Vercel 默认部署不会启动 [server.js](server.js) 中的内置服务。要使用观影室，请在管理后台配置外部实时服务。

@@ -397,7 +397,7 @@ export default function SearchDiscovery({
               <Link href='/?action=ai-chat'>
                 <span className='f1-discovery-ai-lead'>
                   <Bot aria-hidden='true' />
-                  <span>不知道看什么？让「观影领航员」帮你挑片</span>
+                  <span>不知道看什么？试试 AI 问片</span>
                 </span>
                 <ArrowUpRight aria-hidden='true' />
               </Link>

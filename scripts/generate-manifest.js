@@ -4,23 +4,22 @@
 
 const fs = require('fs');
 const path = require('path');
+const { resolveSiteName, SITE_DESCRIPTION } = require('../src/lib/site-brand.ts');
 
 // 获取项目根目录
 const projectRoot = path.resolve(__dirname, '..');
 const publicDir = path.join(projectRoot, 'public');
 const manifestPath = path.join(publicDir, 'manifest.json');
 
-// 从环境变量获取站点名称
-const configuredName = (process.env.NEXT_PUBLIC_SITE_NAME || '').trim();
-const legacyNames = new Set(['moontv', 'moontvplus', 'moontv plus', 'petronas tv']);
-const siteName = !configuredName || legacyNames.has(configuredName.toLowerCase()) ? 'ApexTV' : configuredName;
+// 与网页共用站点名称和简介，保留自定义名称。
+const siteName = resolveSiteName(process.env.NEXT_PUBLIC_SITE_NAME);
 
 // manifest.json 模板
 // Apple 状态栏等配置应写在 HTML meta（layout appleWebApp），非标准 manifest 字段浏览器会忽略
 const manifestTemplate = {
   name: siteName,
   short_name: siteName,
-  description: '影视聚合',
+  description: SITE_DESCRIPTION,
   start_url: '/',
   scope: '/',
   display: 'standalone',

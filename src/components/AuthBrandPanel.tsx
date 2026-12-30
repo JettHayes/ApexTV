@@ -28,7 +28,7 @@ export function AuthAmbientStage() {
 
 /** 图标与站名一体化锁排：用圆角方徽章收束 logo 比例，解决桌面与移动端图标脱节。 */
 export function AuthBrandLockup({
-  subtitle = '私人影音空间',
+  subtitle = '个人媒体中心',
 }: {
   subtitle?: string;
 }) {
@@ -70,14 +70,14 @@ export default function AuthBrandPanel() {
       >
         <span className='f1-auth-marker' aria-hidden='true' />
         <h2>
-          每一次打开，
+          想看的，收进片单。
           <br />
-          都有值得期待的内容。
+          没看完的，接着看。
         </h2>
         <p>
-          从一部电影，到一首歌。
+          除了电影和剧集，
           <br />
-          在这里，继续属于你的精彩。
+          这里也能听歌、读书、看直播。
         </p>
       </m.div>
       <ul className='f1-auth-highlights' aria-label='核心体验'>
@@ -87,7 +87,7 @@ export default function AuthBrandPanel() {
           transition={{ duration: F1_DUR.enter, delay: 0.16, ease: F1_EASE.enter }}
         >
           <Film size={15} aria-hidden='true' />
-          <span>多源聚合检索</span>
+          <span>多源搜索</span>
         </m.li>
         <m.li
           initial={{ opacity: 0, y: 10 }}
@@ -95,7 +95,7 @@ export default function AuthBrandPanel() {
           transition={{ duration: F1_DUR.enter, delay: 0.21, ease: F1_EASE.enter }}
         >
           <Tv size={15} aria-hidden='true' />
-          <span>多端进度同步</span>
+          <span>继续观看</span>
         </m.li>
         <m.li
           initial={{ opacity: 0, y: 10 }}
@@ -103,7 +103,7 @@ export default function AuthBrandPanel() {
           transition={{ duration: F1_DUR.enter, delay: 0.26, ease: F1_EASE.enter }}
         >
           <Sparkles size={15} aria-hidden='true' />
-          <span>AI 观影领航</span>
+          <span>AI 问片</span>
         </m.li>
       </ul>
     </aside>

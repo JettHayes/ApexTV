@@ -2,7 +2,7 @@ export const FEATURE_PERMISSION_OPTIONS = [
   { key: 'private_library', label: '私人影库', description: 'OpenList 私人影库访问' },
   { key: 'emby', label: 'Emby', description: 'Emby 私人媒体库访问' },
   { key: 'xiaoya', label: '小雅', description: '小雅媒体库访问' },
-  { key: 'ai_ask', label: 'AI问片', description: 'AI 问片与影视问答' },
+  { key: 'ai_ask', label: 'AI 问片', description: 'AI 问片与影视问答' },
   { key: 'netdisk_search', label: '网盘搜索', description: 'Pansou 网盘资源搜索' },
   { key: 'magnet_search', label: '磁链搜索', description: '动漫/磁链搜索' },
   { key: 'magnet_save_private_library', label: '磁链保存影库', description: '磁链保存到私人影库' },

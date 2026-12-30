@@ -1,7 +1,4 @@
-/* Hallmark · macrostructure: Cinema Editorial · genre: atmospheric · theme: F1-2.0-Silver-Carbon
- * Apex TV Homepage Cinema Editorial — Full-Bleed Hero + Filmstrip, Asymmetric Spotlight,
- * Top 10 Cutout Numerals, Multi-Rhythm Gallery & AI Navigator Banner.
- */
+/* Home page: featured titles, rankings, media rows and AI recommendations. */
 
 /* ==========================================================================
    1. FLOATING CINEMA HERO STAGE, AMBILIGHT GLOW & GLASS FILMSTRIP DOCK
@@ -1987,7 +1984,7 @@ html.dark .f1-bangumi-score {
 }
 
 /* ==========================================================================
-   7. AI NAVIGATOR CURATOR CLOSING BANNER & EMPTY STATE
+   7. AI PICKS BANNER AND EMPTY STATE
    ========================================================================== */
 .f1-ai-curator-banner {
   display: flex;
@@ -2596,7 +2593,7 @@ html.dark .f1-bangumi-score {
     justify-content: space-between;
   }
 
-  /* 手机端编辑精选主卡保留精致右侧缩略海报消除大片空白，下方 3 张精选卡保持舒展横滑 */
+  /* 手机端高分精选主卡右侧显示海报，下方卡片可横向滑动。 */
   .f1-editorial-lead {
     min-height: 166px;
     padding: 16px 18px;

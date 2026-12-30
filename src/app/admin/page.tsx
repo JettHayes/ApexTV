@@ -11720,7 +11720,7 @@ const ConfigFileComponent = ({
 // 当前双主题关键 CSS 变量模板（默认全部注释，取消对应行注释即可按需微调）
 const APEX_THEME_CSS_TEMPLATE = `/* Apex TV 主题变量模板（默认全部注释，取消需要修改的行即可生效） */
 
-/* 浅色模式（Apple 光感留白） */
+/* 浅色模式 */
 html[data-apextv] {
   /* 底色与文字（RGB 数值格式：R G B） */
   /* --apex-page-rgb: 245 245 247; */
@@ -11754,7 +11754,7 @@ html[data-apextv] {
   /* --wallpaper-overlay-opacity: 0.28; */
 }
 
-/* 深色模式（Raycast 暗毛玻璃） */
+/* 深色模式 */
 html[data-apextv].dark {
   /* 底色与文字（RGB 数值格式：R G B） */
   /* --apex-page-rgb: 17 17 19; */
@@ -11981,7 +11981,7 @@ const ThemeConfigComponent = ({
           Apex TV 主题
         </h3>
         <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
-          默认采用浅色 Apple 光感留白与深色 Raycast 暗毛玻璃双主题，配全视口弥散光场与三阶毛玻璃层次；深浅模式默认跟随系统，也可在页面主题菜单中随时切换。
+          默认跟随系统切换浅色和深色模式，也可以在外观菜单中手动选择。
         </p>
       </div>
 
@@ -12438,7 +12438,7 @@ const ThemeConfigComponent = ({
           初始化加载样式
         </h3>
         <p className='text-sm text-gray-600 dark:text-gray-400 mb-4'>
-          播放页、直播页的加载动画，保存后刷新页面生效。赛车款适配深浅主题，发车灯保留红色信号灯
+          选择视频和直播加载时显示的动画。保存后刷新页面即可生效。
         </p>
 
         <div className='grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-5 gap-3'>
@@ -12446,7 +12446,7 @@ const ThemeConfigComponent = ({
             [
               {
                 id: 'race-lights',
-                name: 'F1 发车灯',
+                name: '发车灯',
                 desc: '默认',
                 preview: (
                   <div className='apex-race-preview'>
@@ -18360,11 +18360,11 @@ const AIConfigComponent = ({
           </span>
         </div>
         <div className='text-sm text-blue-700 dark:text-blue-400 space-y-1'>
-          <p>• AI问片功能可以让用户通过AI对话获取影视推荐和信息查询</p>
-          <p>• 支持 OpenAI、Claude 和自定义兼容 OpenAI 格式的 API</p>
-          <p>• 启用决策模型后,AI会智能判断是否需要联网搜索/豆瓣/TMDB数据</p>
-          <p>• 开启联网搜索后,AI可以获取最新的影视资讯和信息</p>
-          <p>• 配置后可在首页、视频卡片和播放页启用AI问片入口</p>
+          <p>• 用户可以通过 AI 问片查找影片、询问剧情或获取推荐。</p>
+          <p>• 支持 OpenAI、Claude 及兼容 OpenAI 格式的自定义 API。</p>
+          <p>• 启用决策模型后，AI 会判断是否需要联网搜索或查询豆瓣、TMDB 资料。</p>
+          <p>• 开启联网搜索后，AI 可以查询近期影视资讯。</p>
+          <p>• 可分别设置首页、影片卡片和播放页的 AI 问片入口。</p>
         </div>
       </div>
 
@@ -18372,10 +18372,10 @@ const AIConfigComponent = ({
       <div className='flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700'>
         <div>
           <h3 className='text-sm font-medium text-gray-900 dark:text-gray-100'>
-            启用AI问片功能
+            启用 AI 问片功能
           </h3>
           <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
-            关闭后所有AI问片入口将不可用
+            关闭后将无法使用 AI 问片。
           </p>
         </div>
         <label className='relative inline-flex items-center cursor-pointer'>
@@ -18817,21 +18817,21 @@ const AIConfigComponent = ({
           {
             key: 'homepage',
             label: '首页入口',
-            desc: '在首页显示AI问片入口',
+            desc: '在首页显示 AI 问片入口',
             state: enableHomepageEntry,
             setState: setEnableHomepageEntry,
           },
           {
             key: 'videocard',
             label: '视频卡片入口',
-            desc: '在视频卡片菜单中显示AI问片选项',
+            desc: '在视频卡片菜单中显示 AI 问片选项',
             state: enableVideoCardEntry,
             setState: setEnableVideoCardEntry,
           },
           {
             key: 'playpage',
             label: '播放页入口',
-            desc: '在视频播放页显示AI问片功能',
+            desc: '在视频播放页显示 AI 问片功能',
             state: enablePlayPageEntry,
             setState: setEnablePlayPageEntry,
           },
@@ -18977,11 +18977,11 @@ const AIConfigComponent = ({
               value={defaultMessageNoVideo}
               onChange={(e) => setDefaultMessageNoVideo(e.target.value)}
               rows={3}
-              placeholder='例如：你好！我是 Apex TV 的 AI 影视助手。想看什么电影或剧集？需要推荐吗？'
+              placeholder='例如：想看什么类型的电影或剧集？也可以告诉我一段剧情，我来帮你找片。'
               className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100'
             />
             <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
-              当用户在首页或没有视频上下文时打开AI问片，将显示此默认消息（支持 Markdown 格式与 Emoji，兼容纯文本换行）
+              当用户在首页或没有视频上下文时打开 AI 问片，将显示此默认消息（支持 Markdown 格式与 Emoji，兼容纯文本换行）
             </p>
           </div>
 
@@ -18997,7 +18997,7 @@ const AIConfigComponent = ({
               className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100'
             />
             <p className='mt-2 text-sm text-gray-600 dark:text-gray-400'>
-              当用户在视频卡片或播放页打开AI问片时，将显示此默认消息（支持 Markdown 格式与 Emoji）。支持使用{' '}
+              当用户在视频卡片或播放页打开 AI 问片时，将显示此默认消息（支持 Markdown 格式与 Emoji）。支持使用{' '}
               <code className='px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono'>
                 {'{title}'}
               </code>{' '}

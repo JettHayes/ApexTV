@@ -343,7 +343,7 @@ export default function AIChatPanel({
   isOpen,
   onClose,
   context,
-  welcomeMessage = '你好！我是ApexTV的AI影视助手，有什么可以帮你的吗？',
+  welcomeMessage = '想看什么类型的电影或剧集？也可以告诉我一段剧情，我来帮你找片。',
   onStreamingChange,
   useDrawer = false,
   drawerWidth = 'w-full md:w-[min(420px,50vw)]',
@@ -1452,8 +1452,8 @@ export default function AIChatPanel({
                 </div>
                 <p>
                   {context?.title
-                    ? '观影领航员已就位 · 剧情解析、角色梳理与同款推荐'
-                    : '观影领航员 · 为你精准选片、解答剧情与影视情报'}
+                    ? '可以询问剧情、梳理人物关系，或查找相似影片。'
+                    : '说说你想看的题材，或描述一段记得的剧情。'}
                 </p>
               </div>
             </div>
@@ -1684,7 +1684,7 @@ export default function AIChatPanel({
                                     : { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }
                                 }
                               >
-                                观影领航员正在整理回复…
+                                正在整理回复…
                               </m.span>
                             </m.div>
                           )}

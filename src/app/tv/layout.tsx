@@ -6,7 +6,7 @@ import { isTVModeEnabled } from '@/lib/tv-mode';
 import TVRemoteReceiver from '@/components/tv/TVRemoteReceiver';
 
 export const metadata = {
-  title: 'TV - ApexTV',
+  title: '电视模式 - Apex TV',
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

@@ -340,7 +340,7 @@ function LoginPageClient() {
             <AuthBrandLockup />
           </div>
           <h1>欢迎回来</h1>
-          <p className='ptv-login-subtitle'>登录 {siteName}，继续你的观影进度</p>
+          <p className='ptv-login-subtitle'>登录 {siteName}，查看收藏和观看记录</p>
         </div>
         <form onSubmit={handleSubmit} className='ptv-login-form'>
           {shouldAskUsername && (

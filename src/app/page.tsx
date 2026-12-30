@@ -141,7 +141,7 @@ function HomeClient() {
   const [showAIChat, setShowAIChat] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiDefaultMessageNoVideo, setAiDefaultMessageNoVideo] = useState(
-    '你好！我是ApexTV的AI影视助手。想看什么电影或剧集？需要推荐吗？'
+    '想看什么类型的电影或剧集？也可以告诉我一段剧情，我来帮你找片。'
   );
   const [netdiskTempPlayEnabled, setNetdiskTempPlayEnabled] = useState(false);
   const [showDirectPlayDialog, setShowDirectPlayDialog] = useState(false);
@@ -974,10 +974,10 @@ function HomeClient() {
 
           {/* 2. 非对称编辑焦点双栏（左宽幅主推 + 右 3 张精装卡） */}
           {editorialLead && editorialSide.length > 0 && (
-            <section className='f1-home-section f1-editorial-section ptv-content-in' aria-label='编辑精选'>
+            <section className='f1-home-section f1-editorial-section ptv-content-in' aria-label='高分精选'>
               <HomeSectionHeader
-                kicker='EDITORIAL CURATION'
-                title='编辑精选 · 高分焦点'
+                kicker='TOP RATED'
+                title='高分精选'
               />
 
               <div className='f1-editorial-grid'>
@@ -1201,13 +1201,13 @@ function HomeClient() {
             {enabledHomeModules.filter((module) => ['bangumiCalendar', 'upcomingContent'].includes(module.id)).map((module) => renderModule(module.id))}
           </div>
 
-          {/* 5. AI 观影领航员收尾横幅 */}
+          {/* 5. AI 问片收尾横幅 */}
           {aiEnabled && (
-            <section className='f1-home-section f1-ai-curator-banner ptv-content-in' aria-label='AI 观影领航员'>
+            <section className='f1-home-section f1-ai-curator-banner ptv-content-in' aria-label='AI 问片'>
               <div className='f1-ai-curator-copy'>
-                <span className='f1-section-kicker'>AI NAVIGATOR</span>
-                <h3>片荒不知道看什么？让 AI 问片为你精选片单</h3>
-                <p>告诉我你的心情、片长或偏好，即时匹配高分好片，默认防剧透并跨端同步记录。</p>
+                <span className='f1-section-kicker'>AI PICKS</span>
+                <h3>今晚看什么？</h3>
+                <p>告诉 AI 你想看的题材和片长，或从一部喜欢的电影找起。</p>
               </div>
               <div className='f1-ai-curator-actions'>
                 <ApexButton
@@ -1218,7 +1218,7 @@ function HomeClient() {
                   className='max-md:w-full'
                   onClick={() => setShowAIChat(true)}
                 >
-                  启动 AI 问片
+                  打开 AI 问片
                 </ApexButton>
               </div>
             </section>
@@ -1231,7 +1231,7 @@ function HomeClient() {
         <HttpWarningDialog onClose={() => setShowHttpWarning(false)} />
       )}
 
-      {/* AI问片面板 */}
+      {/* AI 问片面板 */}
       {aiEnabled && (
         <AIChatPanel
           isOpen={showAIChat}

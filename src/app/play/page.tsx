@@ -562,7 +562,7 @@ function PlayPageClient() {
   const [showPansouDialog, setShowPansouDialog] = useState(false);
   const [netdiskSearchEnabled, setNetdiskSearchEnabled] = useState(false);
 
-  // AI问片状态
+  // AI 问片状态
   const [showAIChat, setShowAIChat] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiDefaultMessageWithVideo, setAiDefaultMessageWithVideo] = useState('');
@@ -1050,7 +1050,7 @@ function PlayPageClient() {
       { value: 'detail', label: '播放' },
     ];
     if (aiEnabled && detail) {
-      items.push({ value: 'ai', label: 'AI问片' });
+      items.push({ value: 'ai', label: 'AI 问片' });
     }
     if (videoDoubanId !== 0 && enableComments) {
       items.push({ value: 'comments', label: '评论' });
@@ -12806,7 +12806,7 @@ function PlayPageClient() {
                             document.body.appendChild(link);
                             link.click();
                             link.remove();
-                            setToast({ message: '已交给 ApexTV App。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
+                            setToast({ message: '已尝试打开移动客户端。请确认已安装兼容的应用。', type: 'success', onClose: () => setToast(null) });
                           }}
                           data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
                           className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
@@ -12828,9 +12828,9 @@ function PlayPageClient() {
                             </svg>
                           }
                           iconPosition='start'
-                          title='App打开'
+                          title='用移动客户端打开'
                         >
-                          App打开
+                          App 打开
                         </ApexButton>
 
                         {/* PC Client 打开 */}
@@ -12847,7 +12847,7 @@ function PlayPageClient() {
                             document.body.appendChild(link);
                             link.click();
                             link.remove();
-                            setToast({ message: '已交给 ApexTV 电脑客户端。未安装时页面不会再有变化。', type: 'success', onClose: () => setToast(null) });
+                            setToast({ message: '已尝试打开桌面客户端。请确认已安装兼容的应用。', type: 'success', onClose: () => setToast(null) });
                           }}
                           data-mobile-extra={showMoreMobileTools ? 'open' : 'closed'}
                           className={showMoreMobileTools ? '' : 'hidden md:inline-flex'}
@@ -13295,7 +13295,7 @@ function PlayPageClient() {
                         网盘
                       </ApexButton>
                     )}
-                    {/* AI问片按钮 */}
+                    {/* AI 问片按钮 */}
                     {!isWideScreen && aiEnabled && detail && (
                       <ApexButton
                         tone='surface'
@@ -13307,10 +13307,10 @@ function PlayPageClient() {
                         }}
                         icon={<Sparkles className='h-3.5 w-3.5' aria-hidden='true' />}
                         iconPosition='start'
-                        title='AI问片'
-                        aria-label='AI问片'
+                        title='AI 问片'
+                        aria-label='AI 问片'
                       >
-                        AI问片
+                        AI 问片
                       </ApexButton>
                     )}
                     {/* 详情按钮 */}
@@ -13895,7 +13895,7 @@ function PlayPageClient() {
           document.body
       )}
 
-      {/* AI问片面板 */}
+      {/* AI 问片面板 */}
       {!isWideScreen && aiEnabled && detail && (
         <AIChatPanel
           isOpen={showAIChat}

@@ -47,7 +47,7 @@ html[data-apextv] {
   --apex-nav-mobile: 56px;
   --apex-control-on-media: rgb(var(--apex-media-bg-rgb));
 
-  /* Standardized F1 2.0 Motion Tokens (GPU-first transform / opacity) */
+  /* Shared motion tokens for transforms and opacity */
   --f1-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --f1-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --f1-ease-standard: cubic-bezier(0.2, 0, 0, 1);

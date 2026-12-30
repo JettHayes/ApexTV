@@ -1,7 +1,7 @@
 export const PROGRESS_THUMB_PRESETS = [
   {
     id: 'f1-car',
-    name: 'F1 赛车',
+    name: '赛车',
     url: '/icons/racing/icons8-f1-car-64.png',
     monochrome: true,
   },

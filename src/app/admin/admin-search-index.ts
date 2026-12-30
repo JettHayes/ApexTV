@@ -260,7 +260,7 @@ export const adminSearchFields: Record<string, readonly string[]> = {
     "求片列表"
   ],
   "aiConfig": [
-    "启用AI问片功能",
+    "启用 AI 问片功能",
     "调用模式",
     "AI模型配置",
     "自定义 API 配置",
@@ -343,7 +343,9 @@ type SearchableGroup = {
   items: { key: string; title: string }[];
 };
 
-const normalize = (value: string) => value.trim().toLowerCase();
+// 兼容旧版不带空格的「AI问片」搜索词。
+const normalize = (value: string) =>
+  value.trim().toLowerCase().replace(/\s*ai\s*问片/g, 'ai问片');
 
 export function searchAdminItems(groups: SearchableGroup[], query: string, limit = 20): AdminSearchHit[] {
   const q = normalize(query);

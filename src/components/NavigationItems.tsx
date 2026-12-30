@@ -39,7 +39,7 @@ export function useNavigationItems(searchHref = '/search') {
   const other = [
     ...(config.ENABLE_SOURCE_SEARCH !== false ? [{ icon: ListVideo, label: '源站寻片', href: '/source-search' }] : []),
     { icon: LinkIcon, label: '直链播放', href: '/?action=direct-play' },
-    ...(config.AI_ENABLED && config.AI_ENABLE_HOMEPAGE_ENTRY ? [{ icon: Bot, label: 'AI问片', href: '/?action=ai-chat' }] : []),
+    ...(config.AI_ENABLED && config.AI_ENABLE_HOMEPAGE_ENTRY ? [{ icon: Bot, label: 'AI 问片', href: '/?action=ai-chat' }] : []),
     ...(config.ADVANCED_RECOMMENDATION_ENABLED ? [{ icon: Blend, label: '高级推荐', href: '/advanced-recommendation' }] : []),
     ...(watchRoom?.isEnabled ? [{ icon: Users, label: '观影室', href: '/watch-room' }] : []),
   ];

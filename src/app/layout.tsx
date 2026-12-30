@@ -33,7 +33,11 @@ import { parseAuthInfo } from '@/lib/auth';
 import { resolveDefaultBangumiServerProxyMode } from '@/lib/bangumi-mirrors';
 import { getConfig } from '@/lib/config';
 import { getUserFeatureAccess } from '@/lib/permissions';
-import { DEFAULT_SITE_ANNOUNCEMENT, resolveSiteName } from '@/lib/site-brand';
+import {
+  DEFAULT_SITE_ANNOUNCEMENT,
+  resolveSiteName,
+  SITE_DESCRIPTION,
+} from '@/lib/site-brand';
 import { listEnabledSourceScripts } from '@/lib/source-script';
 
 import { GlassToaster } from '@/components/liquid-glass/glass-toast';
@@ -74,8 +78,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: siteName,
     applicationName: siteName,
-    openGraph: { title: siteName, siteName, type: 'website' },
-    description: '影视聚合',
+    openGraph: {
+      title: siteName,
+      siteName,
+      type: 'website',
+      description: SITE_DESCRIPTION,
+    },
+    description: SITE_DESCRIPTION,
     manifest: '/manifest.json',
     // 供配套浏览器扩展（moontvplus-extension）识别本站部署（勿删）
     other: {
@@ -249,7 +258,7 @@ export default async function RootLayout({
     progressThumbType = config.ThemeConfig?.progressThumbType || 'default';
     progressThumbPresetId = config.ThemeConfig?.progressThumbPresetId || '';
     progressThumbCustomUrl = config.ThemeConfig?.progressThumbCustomUrl || '';
-    // 白名单兜底：未设置或值异常时使用 F1 发车灯。
+    // 未设置或样式值无效时使用默认发车灯动画。
     loadingStyle =
       config.ThemeConfig?.loadingStyle === 'classic' ||
       config.ThemeConfig?.loadingStyle === 'grid' ||

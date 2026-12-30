@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: '安全警告 - ApexTV',
+  title: '安全警告 - Apex TV',
   description: '站点安全配置警告',
 };
 

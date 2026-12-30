@@ -944,7 +944,7 @@ export function LocalSettingsPanel({
                       {toggle(
                         'tmdb_backdrop_disabled',
                         '影片背景图',
-                        '显示普通播放页的 TMDB 剧照，不影响全站赛车背景。',
+                        '使用 TMDB 剧照作为影片播放页的背景，不影响其他页面。',
                         true
                       )}
                       {toggle(

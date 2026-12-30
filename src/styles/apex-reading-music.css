@@ -1,4 +1,4 @@
-/* Music and reading surfaces share the F1 shell; reader content keeps its own palette. */
+/* Music and reading share the site layout. Reader content keeps its own palette. */
 html[data-apextv] .f1-music-root { background: transparent; color: var(--ptv-text); }
 .f1-music-module { --font-music-display: var(--f1-display); --font-music-body: inherit; --font-music-mono: var(--f1-display); }
 .f1-music-toolbar { align-items: end; }
@@ -242,7 +242,7 @@ html[data-apextv] .f1-music-root .f1-music-dock-surface {
   .f1-comic-progress { min-height: 44px; padding: 5px 8px; }
 }
 
-/* Ranking Discovery Feature — Editorial F1 surface with balanced contrast */
+/* Featured music rankings */
 .f1-music-ranking-feature {
   position: relative; display: flex; min-height: 204px; overflow: hidden; align-items: center;
   border: 1px solid rgb(var(--apex-accent-rgb) / 0.25); border-radius: 16px;

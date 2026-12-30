@@ -965,11 +965,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         });
       }
 
-      // AI问片功能
+      // AI 问片功能
       if (aiEnabled && actualTitle) {
         actions.push({
           id: 'ai-chat',
-          label: 'AI问片',
+          label: 'AI 问片',
           icon: <Sparkles size={20} />,
           onClick: () => {
             setShowMobileActions(false);
@@ -2154,7 +2154,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           />
         )}
 
-        {/* AI问片面板 - 只在打开或正在流式响应时渲染 */}
+        {/* AI 问片面板 - 只在打开或正在流式响应时渲染 */}
         {aiEnabled && (showAIChat || isAIStreaming) && (
           <AIChatPanel
             isOpen={showAIChat}

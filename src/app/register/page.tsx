@@ -216,7 +216,7 @@ function RegisterPageClient() {
             <AuthBrandLockup />
           </div>
           <h1>创建新账号</h1>
-          <p className='ptv-login-subtitle'>加入 {siteName}，开启多端同步观影</p>
+          <p className='ptv-login-subtitle'>加入 {siteName}，创建自己的片单</p>
         </div>
         {registerSuccess ? (
           <div className='space-y-5'>

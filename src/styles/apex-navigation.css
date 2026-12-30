@@ -1,4 +1,4 @@
-/* F1 2.0 Navigation Shell — Frosted Pit-Wall top bar, theme menu, sidebar utility dock & dropdowns. */
+/* Navigation: top bar, appearance menu, sidebar controls and dropdowns. */
 
 .f1-site-header {
   --f1-nav-font-size: 14.5px;
@@ -141,7 +141,7 @@
   flex: none;
 }
 
-/* Sidebar Bottom Fixed Pit-Wall Identity & Hardware Dock (distinct from nav list above) */
+/* Account and device controls pinned below the sidebar navigation. */
 .ptv-sidebar-footer {
   flex: none;
   padding: 12px 12px 14px;

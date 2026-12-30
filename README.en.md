@@ -5,6 +5,7 @@
 </p>
 
 <h1 align="center">Apex TV</h1>
+<p align="center">A self-hosted personal media center</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/English-0071E3?style=for-the-badge" alt="English">
@@ -23,59 +24,50 @@
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> &nbsp;·&nbsp; <a href="#interface">Interface &amp; devices</a> &nbsp;·&nbsp; <a href="#deploy">Deployment</a> &nbsp;·&nbsp; <a href="#services">Services</a>
+  <a href="#features">Features</a> &nbsp;·&nbsp; <a href="#interface">Across devices</a> &nbsp;·&nbsp; <a href="#deploy">Deployment</a> &nbsp;·&nbsp; <a href="#services">Services</a>
   <br>
   <a href="#development">Development</a> &nbsp;·&nbsp; <a href="#scope">Scope of use</a> &nbsp;·&nbsp; <a href="#license">License &amp; credits</a>
 </p>
 
 ---
 
-**Apex TV** is a self-hosted media player for movies, shows, private libraries, live streams, music, e-books, and manga. Organize titles with favorites, lists, and viewing plans. Pick up where you left off from Continue Watching on the home page.
+With **Apex TV**, you can search for movies and shows, play videos from your own library, watch live streams, listen to music, and read e-books and manga in your browser.
 
-Apex TV primarily targets Vercel. Start with the [deployment guide](#deploy) for a new site or [connect services](#services) to an existing one.
+Save a movie to **Watch Later**, group titles into lists, or pick up where you left off with **Continue Watching** on the home page. With persistent storage enabled, sign in on another device to access your favorites and playback history.
+
+Start with [Deploy to Vercel](#deploy) for a new site or [connect services](#services) to an existing one.
 
 > [!IMPORTANT]
-> This repository does not include media, third-party accounts, or access credentials. Configure sources and services you are authorized to use after deployment.
+> This repository includes no media, third-party accounts, or credentials. Connect sources you have permission to use. Site settings and account permissions determine which features are available.
 
 <a id="features"></a>
 
-## 🎬 Main features
+## 🎬 Features
 
-| Module | Description |
+| Feature | What you can do |
 | --- | --- |
-| Video and short dramas | Aggregated search, categories, anime airing schedules, episode and source selection, and dedicated short-drama browsing and playback |
-| Browser player | Speed controls, progress tracking, smart source switching, danmaku with offset calibration, online subtitles with timing offset, video upscaling, and external player links |
-| Personal collection | Favorites, recent history, custom lists, and viewing plans: watch later, watching, completed, or on hold |
-| Private library | Browse, search, and play your media through OpenList, Emby, or Xiaoya |
-| TV channels | M3U channel lists, categories, favorites, and program guides |
-| Live platforms | Platform rooms and custom streams, with available creator details, quality options, and playback routes |
-| Music | Search, charts, playlists, high-quality priority with 4-tier auto-fallback, drag-to-reorder playlist tracks, lyrics, a playback queue, and floating playback controls |
-| E-books | OPDS and compatible Legado sources, with search, chapters, reading, shelves, history, and read-aloud controls |
-| Manga | Recommendations, search, details, chapter reading, shelves, and reading history |
-| AI assistant | Ask about a title or plot, revisit synced conversations across devices, and generate reviews |
-| Watch rooms | Invite others to watch together, listen in sync, chat, or share a screen |
-| Administration | Users, permissions, content sources, appearance, connected services, and notifications |
-
-Site settings and account permissions determine available features. With persistent storage, you can access favorites and playback history across devices using the same account. Other preferences, such as reader settings, may be device-specific.
+| Video and live streams | Search across video sources, browse categories and short dramas, and check anime schedules. Watch live streams, save TV channels, and browse program guides. |
+| Personal library | Connect a private library to search and play your own videos. Organize titles into lists, save favorites, and filter your viewing plans by status. |
+| Music and reading | Find songs, build playlists, follow lyrics, and manage the queue. Save e-books and manga to your shelves, return to recent chapters, or listen to e-books read aloud. |
+| Playback and downloads | Choose episodes and sources, adjust playback speed, and fine-tune subtitle and danmaku timing. Open external players, manage downloads, and play cached videos in supported browsers. |
+| AI assistant and watch rooms | Ask about a plot or find similar titles. Invite friends to watch together, listen in sync, chat, or share a screen. |
+| Site administration | Manage users and permissions, enable modules, and configure sources, appearance, and notifications. |
 
 <a id="interface"></a>
 
-## 🎨 Interface and devices
+## 📱 Across devices
 
-| Where you use it | Controls and layout |
+| Device | Controls |
 | --- | --- |
-| Desktop | Hover over a category in the top bar to open its menu. Press `Esc` to close it. On wide screens, use cinema mode to hide the episode and source panel beside the player. |
-| Tablets and touchscreens | Tap a category to open it. Tap again or outside the menu to close it. Long-press a video card or tap its More button for actions, even in desktop browsing mode. |
-| Phones in portrait | Use the bottom navigation and swipe through lists and filters. Open More on the playback page for secondary controls. |
-| Phones in landscape | Swipe up or down on a short drama to change episodes. Drag the timeline to seek. Episode drawers and reading controls leave room for display cutouts and system gestures. |
-| Web TV | Use the remote’s arrow keys to move focus and the confirm button to select an item. |
+| Desktop | Choose episodes and sources beside the player on wide screens. Switch to cinema mode to hide the sidebar. |
+| Tablets and touchscreens | Tap a category to browse. Long-press a video card or tap More to organize a title. |
+| Phones | Use the bottom navigation to switch pages. Swipe up or down in the vertical short-drama player to change episodes. |
+| TV browsers | Open the Web TV interface. Move with the remote’s arrow keys and press confirm to select an item. |
 
-**Playback layout** adapts to the space available. Below a viewport width of 1,200 pixels, episodes or channels appear below the player. Live pages also require at least 960 pixels of content width for two columns.
-
-**Appearance and interaction** follow the system by default. Choose light or dark mode for the current session from the appearance menu. Primary actions are blue in light mode and coral in dark mode. Navigation and carousel controls over artwork use native frosted glass, while selected buttons, switches, and sliders use WebGL2 Liquid Glass with a CSS fallback. The interface pairs unified spring motion with rolling numeric transitions: drawers and bottom sheets support swipe-to-dismiss, the floating download bubble snaps to screen edges, and both home-page modules and custom playlist tracks support drag-to-reorder. Readers have independent paper and typography settings, and all motion respects reduced-motion preferences.
+The interface follows your system appearance by default. You can also choose light or dark mode manually and adjust the reader’s page color and typography separately.
 
 > [!NOTE]
-> Codec support, autoplay, picture-in-picture, upscaling, and external player links vary by device and browser. Installing the PWA does not automatically download media.
+> Supported browsers can install the site as a PWA. Installation does not download media, and local caches do not sync across devices. Video formats, picture-in-picture, upscaling, and external players depend on your device and browser.
 
 <a id="deploy"></a>
 
@@ -102,7 +94,7 @@ After deployment, sign in with the owner account and open the admin panel from t
 <details>
 <summary>🗃️ Storage and deployment limits</summary>
 
-The code retains storage adapters for Redis, Kvrocks, Postgres, Turso, and D1/SQLite. See the [storage implementation](src/lib/db.ts). Check runtime support, connection settings, and database initialization before choosing another backend.
+The code retains storage adapters for Redis, Kvrocks, Postgres, Turso, and D1/SQLite. See the [storage implementation](src/lib/db.ts). Check runtime support, connection settings, and database initialization before choosing another backend. For an existing Postgres database, see the [Postgres setup notes in Chinese](VERCEL_DEPLOYMENT.md).
 
 Scans and proxies on Vercel are subject to function duration, instance lifetime, and bandwidth limits. Use persistent storage for files you need to keep.
 
@@ -114,11 +106,11 @@ Scans and proxies on Vercel are subject to function duration, instance lifetime,
 
 | Module | Connection |
 | --- | --- |
-| Video and short dramas | Add compatible video APIs or import a configuration; short-drama categories require corresponding source content |
+| Video and short dramas | Add compatible video APIs or import a configuration. Short dramas require a source that provides them. |
 | Title metadata | Configure providers such as TMDB or Douban as needed |
 | Private library | Connect OpenList, Emby, or Xiaoya in the admin panel |
 | TV channels | Import an authorized M3U channel list, optionally with a program guide |
-| Live platforms | Adapters for Huya, Bilibili, Douyin, and Douyu; official player embeds for YouTube Live and Twitch; custom live streams |
+| Live platforms | Huya, Bilibili, Douyin, Douyu, official YouTube Live and Twitch embeds, and custom streams |
 | Music | Connect a compatible LX music backend and configure authentication |
 | E-books | Add OPDS libraries or import Legado JSON subscriptions |
 | Manga | Connect a compatible manga service or use configured manga parsing sources |
@@ -162,10 +154,7 @@ Open [localhost:3000](http://localhost:3000). Development and production builds 
 
 ### Project structure and maintenance
 
-- Browse [pages and API routes](src/app), [shared components](src/components), and [services and storage](src/lib). See [layout.tsx](src/app/layout.tsx) for the global stylesheet order.
-- Define colors, gradients, shadows, and glass materials in [theme-palette.css](src/styles/theme-palette.css). Use the semantic variables in [theme-tokens.css](src/styles/theme-tokens.css).
-- For [ApexButton](src/components/ui/ApexButton.tsx), choose `primary` for the main action, `surface` for secondary actions on pages and in dialogs, and `media` for controls over posters or video. The last option uses native frosted glass by default so cross-origin artwork does not turn black during WebGL sampling.
-- Shared easing curves and spring tokens live in [motion.ts](src/lib/motion.ts), loaded on demand through the root [MotionProvider](src/components/MotionProvider.tsx) in `LazyMotion` strict mode alongside the reusable primitives in [src/components/motion](src/components/motion) for rolling numbers, gestural sheets/drawers, and micro-interaction icons.
+See [src/app](src/app) for pages and API routes, [src/components](src/components) for shared components, [src/lib](src/lib) for service integrations and storage, and [src/styles](src/styles) for themes and layouts.
 
 An optional [upstream synchronization workflow](.github/workflows/sync_fork.yml) prepares sync PRs for review. Review the differences before merging, and back up important settings and data before updates or database changes.
 
@@ -173,7 +162,7 @@ An optional [upstream synchronization workflow](.github/workflows/sync_fork.yml)
 
 ## 📌 Scope of use
 
-The project provides a media search and playback interface. Third-party service names describe compatibility and do not imply an official partnership, authorization, or endorsement.
+Third-party service names describe compatibility and do not imply an official partnership, authorization, or endorsement.
 
 Use APIs, media, and related assets in accordance with their terms and permissions. The repository license does not grant rights to third-party content or trademarks. Dependencies and assets retain their own licenses.
 
