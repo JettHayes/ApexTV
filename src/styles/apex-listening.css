@@ -130,7 +130,7 @@
 @media (max-width: 767px) {
   .f1-listening-scrim { padding: 0; }
   .f1-listening-room { height: 100dvh; border-radius: 0; border: 0; }
-  .f1-listening-heading { padding: max(12px,env(safe-area-inset-top)) 16px 12px; gap: 10px; }
+  .f1-listening-heading { padding: calc(max(12px, env(safe-area-inset-top)) + 10px) 16px 12px; gap: 10px; }
   .f1-listening-heading h2 { font-size: 16px; }
   .f1-listening-heading button {
     position: relative;
@@ -223,6 +223,7 @@ html[data-apextv] .f1-music-effects { border-radius: var(--f1-card-radius); colo
   .f1-listening-scrim { padding: 0; }
   .f1-listening-scrim .f1-listening-room { height: 100dvh; max-height: 100dvh; border-radius: 0; }
   .f1-listening-heading { padding-block: max(6px, env(safe-area-inset-top)) 6px; }
+  .f1-listening-grabber { display: none; }
   .f1-listening-stage { flex-direction: row; }
   .f1-listening-stage .f1-listening-art {
     width: 30%; height: 100%; min-width: 0; overflow-y: auto;

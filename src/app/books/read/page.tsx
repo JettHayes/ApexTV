@@ -1654,7 +1654,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                       {isMobileSettingsSheet ? (
                         <span
                           aria-hidden='true'
-                          className='mx-auto mb-2.5 block h-1 w-9 rounded-full bg-current opacity-25'
+                          className='pointer-events-none absolute left-1/2 -top-3 h-1 w-9 -translate-x-1/2 rounded-full bg-current opacity-25'
                         />
                       ) : null}
                       <ApexButton
@@ -4237,7 +4237,7 @@ export default function BookReadPage() {
                       {isMobileSettingsSheet ? (
                         <span
                           aria-hidden='true'
-                          className='mx-auto mb-2.5 block h-1 w-9 rounded-full bg-current opacity-25'
+                          className='pointer-events-none absolute left-1/2 -top-3 h-1 w-9 -translate-x-1/2 rounded-full bg-current opacity-25'
                         />
                       ) : null}
                       <ApexButton

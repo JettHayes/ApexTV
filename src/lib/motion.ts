@@ -13,14 +13,14 @@ export const motionDuration = (ms: number): number =>
 export const smoothScrollBehavior = (): 'auto' | 'smooth' =>
   prefersReducedMotion() ? 'auto' : 'smooth';
 
-/** F1 2.0 标准缓动曲线（与 src/styles/theme-tokens.css 保持完全一致） */
+/** 全站统一标准缓动曲线（与 src/styles/theme-tokens.css 保持完全一致） */
 export const F1_EASE = {
   enter: [0.16, 1, 0.3, 1] as const,
   exit: [0.4, 0, 1, 1] as const,
   standard: [0.2, 0, 0, 1] as const,
 };
 
-/** F1 2.0 标准时长（单位：秒） */
+/** 全站统一标准时长（单位：秒） */
 export const F1_DUR = {
   fast: 0.14,
   base: 0.18,
@@ -28,7 +28,7 @@ export const F1_DUR = {
   exit: 0.15,
 } as const;
 
-/** F1 2.0 物理弹簧参数（克制、零夸张回弹） */
+/** 全站统一物理弹簧参数（克制、零夸张回弹） */
 export const F1_SPRING = {
   sheet: { type: 'spring', stiffness: 420, damping: 38, mass: 0.85 } as const,
   drawer: { type: 'spring', stiffness: 440, damping: 40, mass: 0.85 } as const,
@@ -48,7 +48,7 @@ export const F1_TRANSITIONS = {
   collapse: { duration: F1_DUR.enter, ease: F1_EASE.enter } as Transition,
 };
 
-/** NumberFlow 专用 WAAPI EffectTiming（与 F1 曲线对齐） */
+/** NumberFlow 专用 WAAPI EffectTiming（与全站统一缓动曲线对齐） */
 export const F1_NUMBER_TIMING = {
   transform: {
     duration: 380,

@@ -12,8 +12,12 @@ export function markNoGlassSwap<T extends object>(component: T): T {
 }
 
 export function isNoGlassSwapElement(node: ReactNode): boolean {
-  if (!React.isValidElement(node)) return false;
-  return Boolean((node.type as NoGlassSwapComponent)?.__apexNoGlassSwap);
+  if (!React.isValidElement(node) || typeof node.type === 'string') {
+    return false;
+  }
+  return Boolean(
+    (node.type as unknown as NoGlassSwapComponent).__apexNoGlassSwap
+  );
 }
 
 /**

@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  AnimatePresence,
-  type PanInfo,
-  useDragControls,
-} from 'motion/react';
+import { AnimatePresence, type PanInfo } from 'motion/react';
 import * as m from 'motion/react-m';
 import React, { useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
@@ -52,7 +48,6 @@ export function MotionDrawer({
     getClientSnapshot,
     getServerSnapshot
   );
-  const dragControls = useDragControls();
 
   useEffect(() => {
     if (!open || !isClient) return;
@@ -119,7 +114,6 @@ export function MotionDrawer({
             animate={{ x: 0, transition: F1_SPRING.drawer }}
             exit={{ x: offscreenX, transition: F1_TRANSITIONS.modalExit }}
             drag={swipeToDismiss ? 'x' : false}
-            dragControls={dragControls}
             dragDirectionLock
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={

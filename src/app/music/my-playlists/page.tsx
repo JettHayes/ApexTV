@@ -230,7 +230,7 @@ export default function MusicMyPlaylistsPage() {
       await readJsonResponse(response, '调整歌单歌曲顺序');
       const nextCover = nextRawSongs[0]?.cover || nextRawSongs[0]?.pic;
       if (nextCover) {
-        setSelectedUserPlaylist((prev) =>
+        setSelectedUserPlaylist((prev: any) =>
           prev && prev.id === playlistId ? { ...prev, cover: nextCover } : prev
         );
         setUserPlaylists((prev) =>

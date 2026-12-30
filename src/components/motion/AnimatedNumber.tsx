@@ -17,7 +17,7 @@ export interface AnimatedNumberProps
 
 /**
  * 统一封装的滚动数字组件（基于 @number-flow/react）。
- * 默认启用等宽数字 tabular-nums、F1 2.0 缓动曲线以及系统减动效偏好。
+ * 默认启用等宽数字 tabular-nums、全站统一缓动曲线以及系统减动效偏好。
  */
 export function AnimatedNumber({
   value,

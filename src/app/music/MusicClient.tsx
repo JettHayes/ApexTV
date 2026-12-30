@@ -2934,7 +2934,8 @@ export default function MusicClient({ children: _children }: { children?: React.
                   >
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-current opacity-25 md:hidden"
+                      className="f1-listening-grabber pointer-events-none absolute left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-current opacity-25 md:hidden"
+                      style={{ top: 'max(6px, env(safe-area-inset-top))' }}
                     />
                     <div><span className="f1-listening-eyebrow">音乐</span><h2>正在聆听</h2></div>
                     <button type="button" className="f1-listening-queue-entry" onClick={() => setShowPlaylist(true)}><ListMusic size={18} />播放队列<span><AnimatedNumber value={Number.isFinite(playlist.length) ? playlist.length : 0} /></span></button>
@@ -3480,17 +3481,19 @@ export default function MusicClient({ children: _children }: { children?: React.
                     <div className="mb-2 flex justify-center" aria-hidden="true">
                       <span className="h-1 w-9 rounded-full bg-current opacity-25" />
                     </div>
-                    <h3 className="text-lg font-bold text-white text-center">睡眠定时</h3>
-                <button
-                  type="button"
-                  onClick={() => setShowSleepTimerMenu(false)}
-                  className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-music-ink-soft dark:text-music-night-ink-soft transition-colors hover:bg-music-card-2 dark:hover:bg-music-night-card-2 hover:text-music-ink dark:hover:text-music-night-ink"
-                  title="关闭"
-                >
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
+                    <div className="relative flex items-center justify-center">
+                      <h3 className="px-10 text-lg font-bold text-white text-center">睡眠定时</h3>
+                      <button
+                        type="button"
+                        onClick={() => setShowSleepTimerMenu(false)}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-music-ink-soft dark:text-music-night-ink-soft transition-colors hover:bg-music-card-2 dark:hover:bg-music-night-card-2 hover:text-music-ink dark:hover:text-music-night-ink"
+                        title="关闭"
+                      >
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
                 <p className="mt-1 text-center text-xs text-zinc-500">
                   {sleepTimerEndAt ? `剩余 ${formatSleepTimer(sleepTimerRemaining)} 后暂停播放` : '选择倒计时时长，到点后自动暂停'}
                 </p>
