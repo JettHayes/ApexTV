@@ -22,10 +22,51 @@ export interface DuanjuSource {
   typeName?: string;
 }
 
+const parsedDuanjuCacheSeconds = Number(process.env.DUANJU_CACHE_SECONDS);
+const DUANJU_CACHE_TTL_MS =
+  process.env.DUANJU_CACHE_SECONDS !== undefined &&
+  process.env.DUANJU_CACHE_SECONDS.trim() !== '' &&
+  Number.isFinite(parsedDuanjuCacheSeconds) &&
+  parsedDuanjuCacheSeconds >= 0
+    ? parsedDuanjuCacheSeconds * 1000
+    : 30 * 60 * 1000;
+
+let cachedDuanjuSources: { data: DuanjuSource[]; expiresAt: number } | null = null;
+let duanjuSourcesPromise: Promise<DuanjuSource[]> | null = null;
+
+export function invalidateDuanjuSourcesCache(): void {
+  cachedDuanjuSources = null;
+  duanjuSourcesPromise = null;
+}
+
 /**
  * 获取包含短剧分类的视频源列表
  */
 export async function getDuanjuSources(): Promise<DuanjuSource[]> {
+  if (
+    DUANJU_CACHE_TTL_MS > 0 &&
+    cachedDuanjuSources &&
+    cachedDuanjuSources.expiresAt > Date.now()
+  ) {
+    return cachedDuanjuSources.data;
+  }
+
+  if (duanjuSourcesPromise) {
+    return duanjuSourcesPromise;
+  }
+
+  const loadPromise = loadDuanjuSourcesFromDb();
+  duanjuSourcesPromise = loadPromise;
+  try {
+    return await loadPromise;
+  } finally {
+    if (duanjuSourcesPromise === loadPromise) {
+      duanjuSourcesPromise = null;
+    }
+  }
+}
+
+async function loadDuanjuSourcesFromDb(): Promise<DuanjuSource[]> {
   try {
     // 先查询数据库中是否有缓存
     const cachedData = await db.getGlobalValue('duanju');
@@ -38,6 +79,12 @@ export async function getDuanjuSources(): Promise<DuanjuSource[]> {
         cachedSources.length === 0 ||
         cachedSources.every((source) => source.typeId)
       ) {
+        if (DUANJU_CACHE_TTL_MS > 0) {
+          cachedDuanjuSources = {
+            data: cachedSources,
+            expiresAt: Date.now() + DUANJU_CACHE_TTL_MS,
+          };
+        }
         return cachedSources;
       }
 
@@ -109,6 +156,12 @@ export async function getDuanjuSources(): Promise<DuanjuSource[]> {
 
     // 存入数据库（即使是空数组也要存）
     await db.setGlobalValue('duanju', JSON.stringify(duanjuSources));
+    if (DUANJU_CACHE_TTL_MS > 0) {
+      cachedDuanjuSources = {
+        data: duanjuSources,
+        expiresAt: Date.now() + DUANJU_CACHE_TTL_MS,
+      };
+    }
 
     return duanjuSources;
   } catch (error) {

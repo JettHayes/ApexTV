@@ -1254,28 +1254,55 @@ function proxyChapterImages(content: string, source: BookSource) {
   });
 }
 
+function getDefaultLegadoCacheTTL(): number {
+  const ttl = Number(
+    process.env.LEGADO_CACHE_TTL_MS || process.env.OPDS_CACHE_TTL_MS || 10 * 60 * 1000
+  );
+  return Number.isFinite(ttl) && ttl > 0 ? ttl : 10 * 60 * 1000;
+}
+
+async function resolveLegadoCacheTTL(snapshot?: AdminConfig): Promise<number> {
+  const fallback = getDefaultLegadoCacheTTL();
+  try {
+    const config = snapshot || (await getConfig());
+    const configured = config.OPDSConfig?.CacheTTL;
+    if (typeof configured === 'number' && Number.isFinite(configured) && configured > 0) {
+      return configured;
+    }
+  } catch {
+    // 读取配置失败时回退默认缓存时长
+  }
+  return fallback;
+}
+
+function readEnvLegadoSources(): BookSource[] {
+  const envJson = process.env.LEGADO_SOURCES_JSON;
+  if (!envJson) return [];
+  try {
+    const parsed = JSON.parse(envJson);
+    return normalizeImportedSources(parsed);
+  } catch {
+    return [];
+  }
+}
+
 async function resolveLegadoConfig(snapshot?: AdminConfig): Promise<ResolvedLegadoConfig> {
   let enabled = process.env.OPDS_ENABLED === 'true' || process.env.LEGADO_ENABLED === 'true';
-  let sources: BookSource[] = [];
-  const cacheTTL = Number(process.env.LEGADO_CACHE_TTL_MS || process.env.OPDS_CACHE_TTL_MS || 10 * 60 * 1000);
-
-  const envJson = process.env.LEGADO_SOURCES_JSON;
-  if (envJson) {
-    try {
-      const parsed = JSON.parse(envJson);
-      sources = normalizeImportedSources(parsed);
-    } catch {}
-  }
+  let sources: BookSource[] = readEnvLegadoSources();
+  let cacheTTL = getDefaultLegadoCacheTTL();
 
   try {
     const config = snapshot || await getConfig();
     if (config.OPDSConfig) {
       enabled = config.OPDSConfig.Enabled ?? enabled;
+      if (typeof config.OPDSConfig.CacheTTL === 'number' && config.OPDSConfig.CacheTTL > 0) {
+        cacheTTL = config.OPDSConfig.CacheTTL;
+      }
       const subscriptionSources = await legadoSubscriptionStore.getSourcesForSubscriptions(config.OPDSConfig.LegadoSubscriptions || []);
       sources = [...sources, ...subscriptionSources];
     }
   } catch (error) {
-    if (snapshot || !envJson) throw error;
+    if (snapshot || !process.env.LEGADO_SOURCES_JSON) throw error;
   }
 
   return { enabled, cacheTTL, sources: sources.filter((source) => !!source.url && source.enabled !== false)
@@ -1392,7 +1419,7 @@ async function fetchText(source: BookSource, url: string, options: BookSearchOpt
   if (!safe) throw new Error(`书源地址未通过安全校验: ${request.url}`);
   const cacheKey = `text|${source.id}|${source.revision || bookSourceFingerprint(source)}|${request.method || 'GET'}|${request.url}|${request.body || ''}`;
   const cached = textCache.get(cacheKey);
-  const cacheTTL = options.cacheTTL ?? (await resolveLegadoConfig()).cacheTTL;
+  const cacheTTL = options.cacheTTL ?? (await resolveLegadoCacheTTL());
   if (!options.forceRefresh && cached && cached.expiresAt > Date.now()) return cached.data;
 
   let lastError: unknown;
@@ -1452,10 +1479,28 @@ async function fetchText(source: BookSource, url: string, options: BookSearchOpt
 }
 
 async function getSourceById(sourceId: string): Promise<BookSource> {
-  const config = await resolveLegadoConfig();
-  const source = config.sources.find((item) => item.id === sourceId);
-  if (!source) throw new Error('未找到对应的 Legado 书源');
-  return source;
+  const envHit = readEnvLegadoSources().find(
+    (item) => item.id === sourceId && !!item.url && item.enabled !== false
+  );
+  if (envHit) {
+    return resolveLegadoSource({
+      ...envHit,
+      revision: bookSourceFingerprint(envHit),
+    });
+  }
+
+  const config = await getConfig();
+  const hit = await legadoSubscriptionStore.getSourceById(
+    sourceId,
+    config.OPDSConfig?.LegadoSubscriptions || []
+  );
+  if (!hit || !hit.url || hit.enabled === false) {
+    throw new Error('未找到对应的 Legado 书源');
+  }
+  return resolveLegadoSource({
+    ...hit,
+    revision: bookSourceFingerprint(hit),
+  });
 }
 
 function getRule(source: BookSource): LegadoBookSourceRule {
@@ -1613,7 +1658,7 @@ export class LegadoClient {
     const startPage = options.startPage ?? 1;
     const pageLimit = options.pageLimit ?? DEFAULT_LEGADO_SEARCH_PAGES;
     const cacheKey = `search-v2|${source.id}|${source.revision || bookSourceFingerprint(source)}|${q}|${startPage}|${pageLimit}`;
-    const cacheTTL = options.cacheTTL ?? (await resolveLegadoConfig()).cacheTTL;
+    const cacheTTL = options.cacheTTL ?? (await resolveLegadoCacheTTL());
     const cached = searchCache.get(cacheKey);
     if (!options.forceRefresh && cached && cached.expiresAt > Date.now()) return { source, results: cached.data };
 
@@ -1825,7 +1870,7 @@ export class LegadoClient {
     const detailHref = href || fallback?.detailHref || (fallback?.id && (/^https?:\/\//i.test(fallback.id) || rule.bookInfoUrl) ? fallback.id : '');
     if (/\{\{|##|<\/?js>|@js:/i.test(detailHref)) throw new BookRuleParseError('书籍链接包含未解析的旧规则，请重新搜索后打开');
     const cacheKey = `detail-v2|${source.id}|${source.revision || bookSourceFingerprint(source)}|${detailHref}`;
-    const { cacheTTL } = await resolveLegadoConfig();
+    const cacheTTL = await resolveLegadoCacheTTL();
     const cached = detailCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) return {
       ...cached.data,
@@ -1914,7 +1959,7 @@ export class LegadoClient {
     const rule = getRule(source);
     if (!rule.ruleToc?.chapterList) throw new Error('该 Legado 书源缺少目录规则');
     const cacheKey = `toc-v2|${source.id}|${source.revision || bookSourceFingerprint(source)}|${tocHref}`;
-    const { cacheTTL } = await resolveLegadoConfig();
+    const cacheTTL = await resolveLegadoCacheTTL();
     const cached = tocCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) return cached.data;
 

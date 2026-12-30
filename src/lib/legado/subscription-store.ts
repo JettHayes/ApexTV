@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import crypto from 'crypto';
+import zlib from 'zlib';
 
 import type { AdminConfig } from '@/lib/admin.types';
 import type { BookSource, LegadoBookSourceRule } from '@/lib/book.types';
@@ -27,13 +28,44 @@ interface StoredManifest {
   updatedAt: number;
   etag?: string;
   lastModified?: string;
+  hasSourceIndex?: boolean;
+  compressed?: boolean;
 }
 
 const CHUNK_SIZE = Number(process.env.LEGADO_SUBSCRIPTION_CHUNK_SIZE || 100);
+const HASH_BATCH_SIZE = 50;
 const TIMEOUT_MS = Number(process.env.LEGADO_SUBSCRIPTION_TIMEOUT_MS || process.env.LEGADO_TIMEOUT_MS || 30000);
 const MAX_BYTES = Number(process.env.LEGADO_SUBSCRIPTION_MAX_BYTES || 20 * 1024 * 1024);
+const SOURCES_CACHE_TTL_MS = Math.max(
+  60_000,
+  Number(process.env.LEGADO_SOURCES_CACHE_TTL_MS || 6 * 60 * 60 * 1000)
+);
+const GZIP_PREFIX = 'gz1:';
 const sourcesCache = new Map<string, { sources: BookSource[]; expiresAt: number }>();
 const sourcesLoadPromises = new Map<string, Promise<BookSource[]>>();
+const singleSourceCache = new Map<string, { source: BookSource | null; expiresAt: number }>();
+const singleSourceLoadPromises = new Map<string, Promise<BookSource | null>>();
+const manifestCache = new Map<string, { manifest: StoredManifest | null; expiresAt: number }>();
+
+function encodeCompressedJson(value: unknown): string {
+  const raw = JSON.stringify(value);
+  if (raw.length < 512) return raw;
+  try {
+    const gz = zlib.gzipSync(Buffer.from(raw, 'utf8'), { level: 6 });
+    const encoded = GZIP_PREFIX + gz.toString('base64');
+    return encoded.length < raw.length ? encoded : raw;
+  } catch {
+    return raw;
+  }
+}
+
+function decodeCompressedJson<T>(raw: string): T {
+  if (raw.startsWith(GZIP_PREFIX)) {
+    const inflated = zlib.gunzipSync(Buffer.from(raw.slice(GZIP_PREFIX.length), 'base64')).toString('utf8');
+    return JSON.parse(inflated) as T;
+  }
+  return JSON.parse(raw) as T;
+}
 
 function stableId(input: string) {
   return crypto.createHash('sha1').update(input).digest('hex').slice(0, 16);
@@ -49,6 +81,10 @@ function manifestKey(id: string) {
 
 function chunkKey(id: string, index: number) {
   return `legado:subscription:${id}:chunk:${index}`;
+}
+
+function sourcesHashKey(id: string) {
+  return `legado:subscription:${id}:sources`;
 }
 
 function wait(ms: number) {
@@ -123,7 +159,27 @@ function normalizeRule(rule: LegadoBookSourceRule, subId: string, index: number)
   };
 }
 
-async function readManifest(id: string): Promise<StoredManifest | null> {
+async function readManifest(id: string, version?: number): Promise<StoredManifest | null> {
+  if (version !== undefined) {
+    const mKey = `${id}|${version}`;
+    const cached = manifestCache.get(mKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.manifest;
+    const raw = await db.getGlobalValue(manifestKey(id));
+    let manifest: StoredManifest | null = null;
+    if (raw) {
+      try {
+        manifest = JSON.parse(raw) as StoredManifest;
+      } catch {
+        manifest = null;
+      }
+    }
+    if (manifestCache.size >= 32) {
+      const oldest = manifestCache.keys().next().value;
+      if (oldest) manifestCache.delete(oldest);
+    }
+    manifestCache.set(mKey, { manifest, expiresAt: Date.now() + SOURCES_CACHE_TTL_MS });
+    return manifest;
+  }
   const raw = await db.getGlobalValue(manifestKey(id));
   if (!raw) return null;
   try {
@@ -133,15 +189,15 @@ async function readManifest(id: string): Promise<StoredManifest | null> {
   }
 }
 
-async function readSourcesFromDb(id: string): Promise<BookSource[]> {
-  const manifest = await readManifest(id);
+async function readSourcesFromDb(id: string, version?: number): Promise<BookSource[]> {
+  const manifest = await readManifest(id, version);
   if (!manifest) throw new Error('订阅规则尚未完整加载，请重新同步订阅');
   const chunks = await Promise.all(
     Array.from({ length: manifest.chunkCount }, async (_, index) => {
       const raw = await db.getGlobalValue(chunkKey(id, index));
       if (!raw) throw new Error('订阅规则分片缺失，请重新同步订阅');
       try {
-        const parsed = JSON.parse(raw);
+        const parsed = decodeCompressedJson<unknown>(raw);
         if (!Array.isArray(parsed)) throw new Error('invalid chunk');
         return parsed as BookSource[];
       } catch {
@@ -175,17 +231,51 @@ export const legadoSubscriptionStore = {
     const chunkCount = Math.ceil(sources.length / CHUNK_SIZE);
     const hash = crypto.createHash('sha1').update(JSON.stringify(sources)).digest('hex');
     for (let index = 0; index < chunkCount; index += 1) {
-      await db.setGlobalValue(chunkKey(id, index), JSON.stringify(sources.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE)));
+      const slice = sources.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE);
+      await db.setGlobalValue(chunkKey(id, index), encodeCompressedJson(slice));
     }
     if (previous && previous.chunkCount > chunkCount) {
       for (let index = chunkCount; index < previous.chunkCount; index += 1) {
         await db.deleteGlobalValue(chunkKey(id, index));
       }
     }
-    const manifest: StoredManifest = { id, name, url, hash, sourceCount: sources.length, chunkCount, updatedAt: Date.now(), etag, lastModified };
+
+    let hasSourceIndex = false;
+    if (db.hasGlobalHashSupport()) {
+      await db.deleteGlobalHash(sourcesHashKey(id));
+      for (let offset = 0; offset < sources.length; offset += HASH_BATCH_SIZE) {
+        const batch: Record<string, string> = {};
+        for (const source of sources.slice(offset, offset + HASH_BATCH_SIZE)) {
+          batch[source.id] = encodeCompressedJson(source);
+        }
+        await db.setGlobalHashFields(sourcesHashKey(id), batch);
+      }
+      hasSourceIndex = true;
+    }
+
+    const manifest: StoredManifest = {
+      id,
+      name,
+      url,
+      hash,
+      sourceCount: sources.length,
+      chunkCount,
+      updatedAt: Date.now(),
+      etag,
+      lastModified,
+      hasSourceIndex,
+      compressed: true,
+    };
     await db.setGlobalValue(manifestKey(id), JSON.stringify(manifest));
     this.clearCache(id);
-    sourcesCache.set(`${id}|${manifest.updatedAt}`, { sources, expiresAt: Date.now() + 60000 });
+    sourcesCache.set(`${id}|${manifest.updatedAt}`, {
+      sources,
+      expiresAt: Date.now() + SOURCES_CACHE_TTL_MS,
+    });
+    manifestCache.set(`${id}|${manifest.updatedAt}`, {
+      manifest,
+      expiresAt: Date.now() + SOURCES_CACHE_TTL_MS,
+    });
     return { id, name, url, enabled: true, sourceCount: sources.length, lastSyncAt: manifest.updatedAt, lastSuccessAt: manifest.updatedAt, lastError: '' };
   },
 
@@ -197,13 +287,13 @@ export const legadoSubscriptionStore = {
     const pending = sourcesLoadPromises.get(key);
     if (pending) return pending;
 
-    const promise = readSourcesFromDb(id)
+    const promise = readSourcesFromDb(id, version)
       .then((sources) => {
         if (sourcesCache.size >= 16) {
           const oldest = sourcesCache.keys().next().value;
           if (oldest) sourcesCache.delete(oldest);
         }
-        sourcesCache.set(key, { sources, expiresAt: Date.now() + 60000 });
+        sourcesCache.set(key, { sources, expiresAt: Date.now() + SOURCES_CACHE_TTL_MS });
         sourcesLoadPromises.delete(key);
         return sources;
       })
@@ -212,6 +302,122 @@ export const legadoSubscriptionStore = {
         throw error;
       });
     sourcesLoadPromises.set(key, promise);
+    return promise;
+  },
+
+  async getSourceById(
+    sourceId: string,
+    subscriptions: LegadoSubscriptionMeta[] = []
+  ): Promise<BookSource | null> {
+    const enabled = subscriptions.filter((item) => item.enabled !== false);
+    if (enabled.length === 0) return null;
+
+    const now = Date.now();
+    // 1. 先检查单条书源缓存
+    const versionSignature = enabled
+      .map((item) => `${item.id}:${item.lastSuccessAt || item.lastSyncAt || 0}`)
+      .join(',');
+    const cacheKey = `${sourceId}|${versionSignature}`;
+    const cachedSingle = singleSourceCache.get(cacheKey);
+    if (cachedSingle && cachedSingle.expiresAt > now) {
+      return cachedSingle.source;
+    }
+
+    // 2. 若某订阅全量已在当前实例内存中，直接 O(n) 内存命中，不触发任何 Redis 读取
+    let allWarmInMemory = true;
+    for (const item of enabled) {
+      const subKey = `${item.id}|${item.lastSuccessAt || item.lastSyncAt || 0}`;
+      const subCached = sourcesCache.get(subKey);
+      if (subCached && subCached.expiresAt > now) {
+        const hit = subCached.sources.find(
+          (source) => source.id === sourceId && source.enabled !== false
+        );
+        if (hit) {
+          if (singleSourceCache.size >= 256) {
+            const oldest = singleSourceCache.keys().next().value;
+            if (oldest) singleSourceCache.delete(oldest);
+          }
+          singleSourceCache.set(cacheKey, {
+            source: hit,
+            expiresAt: now + SOURCES_CACHE_TTL_MS,
+          });
+          return hit;
+        }
+      } else {
+        allWarmInMemory = false;
+      }
+    }
+    if (allWarmInMemory) {
+      singleSourceCache.set(cacheKey, {
+        source: null,
+        expiresAt: now + SOURCES_CACHE_TTL_MS,
+      });
+      return null;
+    }
+
+    const pending = singleSourceLoadPromises.get(cacheKey);
+    if (pending) return pending;
+
+    const promise = (async (): Promise<BookSource | null> => {
+      // 3. 快路径：走 Redis Hash 按 sourceId 精准单条 HGET（约 1~2 KB），避免拉取整包数 MB 分片
+      if (db.hasGlobalHashSupport()) {
+        const hits = await Promise.all(
+          enabled.map(async (item) => {
+            try {
+              const raw = await db.getGlobalHashField(
+                sourcesHashKey(item.id),
+                sourceId
+              );
+              if (!raw) return null;
+              const parsed = decodeCompressedJson<BookSource>(raw);
+              return parsed && parsed.enabled !== false ? parsed : null;
+            } catch {
+              return null;
+            }
+          })
+        );
+        const found = hits.find(Boolean) || null;
+        if (found) return found;
+      }
+
+      // 4. 兼容降级：仅对尚未建立单条 Hash 索引的旧订阅回退读取分片（避免新订阅误拉全量）
+      for (const item of enabled) {
+        const version = item.lastSuccessAt || item.lastSyncAt || 0;
+        const manifest = await readManifest(item.id, version);
+        if (manifest?.hasSourceIndex && db.hasGlobalHashSupport()) {
+          continue;
+        }
+        try {
+          const sources = await this.getSources(item.id, version);
+          const hit = sources.find(
+            (source) => source.id === sourceId && source.enabled !== false
+          );
+          if (hit) return hit;
+        } catch {
+          // 单个订阅异常不影响其余订阅查找
+        }
+      }
+
+      return null;
+    })()
+      .then((source) => {
+        if (singleSourceCache.size >= 256) {
+          const oldest = singleSourceCache.keys().next().value;
+          if (oldest) singleSourceCache.delete(oldest);
+        }
+        singleSourceCache.set(cacheKey, {
+          source,
+          expiresAt: Date.now() + SOURCES_CACHE_TTL_MS,
+        });
+        singleSourceLoadPromises.delete(cacheKey);
+        return source;
+      })
+      .catch((error) => {
+        singleSourceLoadPromises.delete(cacheKey);
+        throw error;
+      });
+
+    singleSourceLoadPromises.set(cacheKey, promise);
     return promise;
   },
 
@@ -229,17 +435,24 @@ export const legadoSubscriptionStore = {
         await db.deleteGlobalValue(chunkKey(id, index));
       }
     }
+    if (db.hasGlobalHashSupport()) {
+      await db.deleteGlobalHash(sourcesHashKey(id));
+    }
     await db.deleteGlobalValue(manifestKey(id));
   },
 
   clearCache(id?: string): void {
+    singleSourceLoadPromises.clear();
+    singleSourceCache.clear();
     if (id) {
       for (const key of Array.from(sourcesLoadPromises.keys())) if (key.startsWith(`${id}|`)) sourcesLoadPromises.delete(key);
       for (const key of Array.from(sourcesCache.keys())) if (key.startsWith(`${id}|`)) sourcesCache.delete(key);
+      for (const key of Array.from(manifestCache.keys())) if (key.startsWith(`${id}|`)) manifestCache.delete(key);
       return;
     }
     sourcesLoadPromises.clear();
     sourcesCache.clear();
+    manifestCache.clear();
   },
 
   mergeMeta(config: AdminConfig, meta: LegadoSubscriptionMeta): AdminConfig {

@@ -22,7 +22,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   if (ensured instanceof NextResponse) return ensured;
   const { id } = await context.params;
   try {
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const opds = config.OPDSConfig || { Enabled: false, Sources: [], LegadoSubscriptions: [], CacheTTL: 10 * 60 * 1000 };
     const current = (opds.LegadoSubscriptions || []).find((item) => item.id === id);
     if (!current) return NextResponse.json({ success: false, error: '订阅不存在' }, { status: 404 });
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     await setCachedConfig(nextConfig);
     return NextResponse.json({ success: true, subscription: { ...current, ...meta, enabled: current.enabled !== false } });
   } catch (error) {
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const opds = config.OPDSConfig || { Enabled: false, Sources: [], LegadoSubscriptions: [], CacheTTL: 10 * 60 * 1000 };
     const now = Date.now();
     const message = error instanceof Error ? error.message : '刷新 Legado 订阅失败';

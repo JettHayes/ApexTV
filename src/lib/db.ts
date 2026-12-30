@@ -1,7 +1,13 @@
 /* eslint-disable no-console, @typescript-eslint/no-explicit-any, @typescript-eslint/no-non-null-assertion */
 
 import { AdminConfig } from './admin.types';
-import { getAdminConfigSnapshot, mergeAdminConfig, removeUnsupportedLiveSources, trackAdminConfig } from './admin-config-snapshot';
+import {
+  getAdminConfigSnapshot,
+  mergeAdminConfig,
+  notifyAdminConfigSaved,
+  removeUnsupportedLiveSources,
+  trackAdminConfig,
+} from './admin-config-snapshot';
 import { MangaReadRecord, MangaShelfItem } from './manga.types';
 import { BookReadRecord, BookShelfItem } from './book.types';
 import {
@@ -919,18 +925,22 @@ export class DbManager {
       for (const key of Object.keys(config)) delete (config as any)[key];
       Object.assign(config, saved);
       trackAdminConfig(config);
+      notifyAdminConfigSaved(config);
       return;
     }
     if (typeof (this.storage as any).setAdminConfig !== 'function') throw new Error('当前存储不支持保存管理员配置');
     removeUnsupportedLiveSources(config);
     await (this.storage as any).setAdminConfig(config);
     trackAdminConfig(config);
+    notifyAdminConfigSaved(config);
   }
 
   async updateAdminConfig(update: (config: AdminConfig) => void): Promise<AdminConfig> {
     if (typeof (this.storage as any).updateAdminConfig === 'function') {
       const saved = await (this.storage as any).updateAdminConfig((config: AdminConfig) => { update(config); removeUnsupportedLiveSources(config); });
-      return trackAdminConfig(saved);
+      const tracked = trackAdminConfig(saved);
+      notifyAdminConfigSaved(tracked);
+      return tracked;
     }
     const config = await this.getAdminConfig();
     if (!config) throw new Error('配置不存在，请刷新页面');
@@ -938,7 +948,9 @@ export class DbManager {
     removeUnsupportedLiveSources(config);
     if (typeof (this.storage as any).setAdminConfig !== 'function') throw new Error('当前存储不支持保存管理员配置');
     await (this.storage as any).setAdminConfig(config);
-    return trackAdminConfig(config);
+    const tracked = trackAdminConfig(config);
+    notifyAdminConfigSaved(tracked);
+    return tracked;
   }
 
   // ---------- 本地设置云同步 ----------
@@ -1056,6 +1068,35 @@ export class DbManager {
   async deleteGlobalValue(key: string): Promise<void> {
     if (typeof (this.storage as any).deleteGlobalValue === 'function') {
       await (this.storage as any).deleteGlobalValue(key);
+    }
+  }
+
+  hasGlobalHashSupport(): boolean {
+    return (
+      typeof (this.storage as any)?.getGlobalHashField === 'function' &&
+      typeof (this.storage as any)?.setGlobalHashFields === 'function'
+    );
+  }
+
+  async getGlobalHashField(key: string, field: string): Promise<string | null> {
+    if (typeof (this.storage as any)?.getGlobalHashField === 'function') {
+      return (this.storage as any).getGlobalHashField(key, field);
+    }
+    return null;
+  }
+
+  async setGlobalHashFields(
+    key: string,
+    entries: Record<string, string>
+  ): Promise<void> {
+    if (typeof (this.storage as any)?.setGlobalHashFields === 'function') {
+      await (this.storage as any).setGlobalHashFields(key, entries);
+    }
+  }
+
+  async deleteGlobalHash(key: string): Promise<void> {
+    if (typeof (this.storage as any)?.deleteGlobalHash === 'function') {
+      await (this.storage as any).deleteGlobalHash(key);
     }
   }
 

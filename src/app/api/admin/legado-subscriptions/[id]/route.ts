@@ -22,7 +22,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   if (ensured instanceof NextResponse) return ensured;
   const { id } = await context.params;
   try {
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const opds = config.OPDSConfig || { Enabled: false, Sources: [], LegadoSubscriptions: [], CacheTTL: 10 * 60 * 1000 };
     const nextConfig = { ...config, OPDSConfig: { ...opds, LegadoSubscriptions: (opds.LegadoSubscriptions || []).filter((item) => item.id !== id) } };
     await db.saveAdminConfig(nextConfig, config);

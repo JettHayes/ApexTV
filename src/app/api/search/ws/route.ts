@@ -282,7 +282,7 @@ export async function GET(request: NextRequest) {
               const { getTMDBImageUrl } = await import('@/lib/tmdb.search');
               const { db } = await import('@/lib/db');
 
-              let metaInfo = getCachedMetaInfo();
+              let metaInfo = getCachedMetaInfo(config.OpenListConfig?.LastRefreshTime);
 
               if (!metaInfo) {
                 const metainfoJson = await db.getGlobalValue('video.metainfo');

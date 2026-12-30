@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     const url = String(body?.url || '').trim();
     const name = String(body?.name || '').trim() || 'Legado 订阅';
     const meta = await legadoSubscriptionStore.sync({ name, url });
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const nextConfig = legadoSubscriptionStore.mergeMeta(config, meta);
     await db.saveAdminConfig(nextConfig, config);
     await setCachedConfig(nextConfig);

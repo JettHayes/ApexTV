@@ -221,7 +221,7 @@ export default async function RootLayout({
     const authInfo = parseAuthInfo(cookieStore.get('auth')?.value);
     userFeatureAccess = await getUserFeatureAccess(authInfo?.username);
 
-    const config = await getConfig();
+    const config = siteRuntimeConfig;
     siteName = resolveSiteName(config.SiteConfig.SiteName);
     announcement = config.SiteConfig.Announcement;
     announcementDisplayMode =

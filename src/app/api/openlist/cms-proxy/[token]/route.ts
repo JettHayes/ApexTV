@@ -99,7 +99,7 @@ export async function GET(
     const { getCachedMetaInfo, setCachedMetaInfo } = await import('@/lib/openlist-cache');
     const { db } = await import('@/lib/db');
 
-    let metaInfo = getCachedMetaInfo();
+    let metaInfo = getCachedMetaInfo(openListConfig.LastRefreshTime);
 
     if (!metaInfo) {
       try {

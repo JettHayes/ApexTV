@@ -188,6 +188,13 @@ export interface IStorage {
   getGlobalValue(key: string): Promise<string | null>;
   setGlobalValue(key: string, value: string): Promise<void>;
   deleteGlobalValue(key: string): Promise<void>;
+  // 可选：通用 Hash 键值存储（Redis/Upstash/Kvrocks 支持单字段按需读取，避免拉取整包大对象）
+  getGlobalHashField?(key: string, field: string): Promise<string | null>;
+  setGlobalHashFields?(
+    key: string,
+    entries: Record<string, string>
+  ): Promise<void>;
+  deleteGlobalHash?(key: string): Promise<void>;
 
   // 通知相关
   getNotifications(userName: string): Promise<Notification[]>;

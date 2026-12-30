@@ -89,3 +89,19 @@ export function removeUnsupportedLiveSources(config: AdminConfig): AdminConfig {
   if (Array.isArray(config.WebLiveConfig)) config.WebLiveConfig = config.WebLiveConfig.filter((source) => source.platform !== 'kuaishou');
   return config;
 }
+
+const configSavedListeners = new Set<(config: AdminConfig) => void>();
+
+export function onAdminConfigSaved(listener: (config: AdminConfig) => void): void {
+  configSavedListeners.add(listener);
+}
+
+export function notifyAdminConfigSaved(config: AdminConfig): void {
+  configSavedListeners.forEach((listener) => {
+    try {
+      listener(config);
+    } catch {
+      // 忽略缓存刷新监听器的异常，避免影响已成功的数据库保存
+    }
+  });
+}

@@ -3,7 +3,11 @@
 import { resolveAnimeScheduleDataSourceSetting } from '@/lib/anime-schedule-source';
 import { resolveDefaultBangumiServerProxyMode } from '@/lib/bangumi-mirrors';
 import { db } from '@/lib/db';
-import { removeUnsupportedLiveSources, trackAdminConfig } from '@/lib/admin-config-snapshot';
+import {
+  onAdminConfigSaved,
+  removeUnsupportedLiveSources,
+  trackAdminConfig,
+} from '@/lib/admin-config-snapshot';
 import { DEFAULT_SITE_ANNOUNCEMENT, DEFAULT_SITE_NAME, resolveSiteName } from '@/lib/site-brand';
 import { normalizeApiBaseUrl } from '@/lib/url';
 
@@ -80,8 +84,29 @@ export const API_CONFIG = {
 };
 
 // 在模块加载时根据环境决定配置来源
-let cachedConfig: AdminConfig;
+let cachedConfig: AdminConfig | null = null;
+let cachedConfigAt = 0;
 let configInitPromise: Promise<AdminConfig> | null = null;
+
+// 数据库存储模式下使用短 TTL 进程内读缓存（默认 60 秒，可通过 CONFIG_CACHE_TTL_SECONDS 覆盖，0 为关闭）：
+// 既大幅降低 Upstash/Redis 读命令与带宽消耗，又通过管理端保存自动刷新 + CAS 合并保障多实例一致性。
+function getConfigCacheTtlMs(): number {
+  const raw = process.env.CONFIG_CACHE_TTL_SECONDS;
+  if (raw !== undefined && raw.trim() !== '') {
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      return parsed * 1000;
+    }
+  }
+  return 60 * 1000;
+}
+
+onAdminConfigSaved((saved) => {
+  const checked = configSelfCheck(structuredClone(saved));
+  trackAdminConfig(checked, saved);
+  cachedConfig = checked;
+  cachedConfigAt = Date.now();
+});
 
 // 从配置文件文本里读 special_source_apis（兼容驼峰写法）
 function readSpecialSourceApisFromFile(configFile?: string): string[] {
@@ -455,28 +480,36 @@ async function getInitConfig(
   return adminConfig;
 }
 
-export async function getConfig(): Promise<AdminConfig> {
-  // 数据库存储不能复用实例内永久快照：Vercel 各实例的快照互不失效。
-  if (cachedConfig && (process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage') === 'localstorage') {
-    return trackAdminConfig(structuredClone(cachedConfig), cachedConfig);
+export async function getConfig(options?: {
+  bypassCache?: boolean;
+}): Promise<AdminConfig> {
+  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
+  const bypassCache = options?.bypassCache === true;
+
+  if (!bypassCache && cachedConfig) {
+    if (storageType === 'localstorage') {
+      return trackAdminConfig(structuredClone(cachedConfig), cachedConfig);
+    }
+    const ttlMs = getConfigCacheTtlMs();
+    if (ttlMs > 0 && Date.now() - cachedConfigAt < ttlMs) {
+      return trackAdminConfig(structuredClone(cachedConfig), cachedConfig);
+    }
   }
 
-  // 如果正在初始化，等待初始化完成
-  if (configInitPromise) {
+  // 如果正在初始化且非强制绕过缓存，合并并发读取
+  if (!bypassCache && configInitPromise) {
     const config = await configInitPromise;
     return trackAdminConfig(structuredClone(config), config);
   }
 
-  // 创建初始化 Promise
-  configInitPromise = (async () => {
-    const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-
+  // 创建加载 Promise
+  const loadPromise = (async () => {
     // localStorage 模式下直接从环境变量初始化
     if (storageType === 'localstorage') {
       console.log('localStorage 模式：从环境变量初始化配置');
       const adminConfig = await getInitConfig('');
       cachedConfig = configSelfCheck(adminConfig);
-      configInitPromise = null;
+      cachedConfigAt = Date.now();
       return cachedConfig;
     }
 
@@ -515,6 +548,7 @@ export async function getConfig(): Promise<AdminConfig> {
 
     adminConfig = configSelfCheck(adminConfig);
     cachedConfig = adminConfig;
+    cachedConfigAt = Date.now();
 
     // 如果进行了Emby配置迁移，保存到数据库
     if (!dbReadFailed && needsEmbyMigration) {
@@ -542,6 +576,7 @@ export async function getConfig(): Promise<AdminConfig> {
           adminConfig.UserConfig.Users = [];
           await db.saveAdminConfig(adminConfig);
           cachedConfig = adminConfig;
+          cachedConfigAt = Date.now();
           console.log('用户自动迁移完成');
         }
       } catch (error) {
@@ -550,17 +585,19 @@ export async function getConfig(): Promise<AdminConfig> {
       }
     }
 
-    // 清除初始化 Promise
-    configInitPromise = null;
     return adminConfig;
   })();
 
-  const pending = configInitPromise;
-  try {
-    const config = await pending;
-    return trackAdminConfig(structuredClone(config), config);
+  if (!bypassCache) {
+    configInitPromise = loadPromise;
   }
-  finally { if (configInitPromise === pending) configInitPromise = null; }
+
+  try {
+    const config = await loadPromise;
+    return trackAdminConfig(structuredClone(config), config);
+  } finally {
+    if (configInitPromise === loadPromise) configInitPromise = null;
+  }
 }
 
 export function configSelfCheck(adminConfig: AdminConfig): AdminConfig {
@@ -1304,6 +1341,7 @@ export async function resetConfig() {
     originConfig.ConfigSubscribtion
   );
   cachedConfig = adminConfig;
+  cachedConfigAt = Date.now();
   await db.saveAdminConfig(adminConfig);
 
   return;
@@ -1390,9 +1428,11 @@ export async function getAvailableApiSites(
 
 export async function setCachedConfig(config: AdminConfig) {
   cachedConfig = config;
+  cachedConfigAt = Date.now();
 }
 
 export async function clearConfigCache() {
-  cachedConfig = null as any;
+  cachedConfig = null;
+  cachedConfigAt = 0;
   configInitPromise = null;
 }

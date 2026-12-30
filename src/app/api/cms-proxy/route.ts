@@ -297,8 +297,8 @@ async function handleOpenListProxy(request: NextRequest) {
     );
   }
 
-  // 读取 metainfo (从数据库或缓存)
-  let metaInfo: MetaInfo | null = getCachedMetaInfo();
+  // 读取 metainfo (从数据库或缓存，并校验 LastRefreshTime 防止读到旧快照)
+  let metaInfo: MetaInfo | null = getCachedMetaInfo(openListConfig.LastRefreshTime);
 
   if (!metaInfo) {
     try {

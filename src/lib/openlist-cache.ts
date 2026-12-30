@@ -1,4 +1,4 @@
-// metainfo.json 进程内短缓存（默认 30 秒，适配 Vercel Serverless 多实例；可通过 METAINFO_CACHE_SECONDS 覆写）
+// metainfo.json 进程内缓存（默认 30 分钟，配合 LastRefreshTime 做跨实例失效校验；可通过 METAINFO_CACHE_SECONDS 覆写）
 interface MetaInfoCacheEntry {
   expiresAt: number;
   data: MetaInfo;
@@ -11,13 +11,13 @@ interface VideoInfoCacheEntry {
 }
 
 const METAINFO_CACHE_SECONDS = parseInt(
-  process.env.METAINFO_CACHE_SECONDS || '30',
+  process.env.METAINFO_CACHE_SECONDS || '1800',
   10
 );
 const METAINFO_CACHE_TTL_MS =
   (Number.isFinite(METAINFO_CACHE_SECONDS) && METAINFO_CACHE_SECONDS >= 0
     ? METAINFO_CACHE_SECONDS
-    : 30) * 1000;
+    : 1800) * 1000;
 const VIDEOINFO_CACHE_TTL_MS = (parseInt(process.env.VIDEOINFO_CACHE_MINUTES || '1440', 10)) * 60 * 1000; // 默认1天
 
 const METAINFO_CACHE: Map<string, MetaInfoCacheEntry> = new Map();

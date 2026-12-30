@@ -44,10 +44,23 @@ export class BookProvider {
   }
 
   async getSourceById(sourceId: string): Promise<BookSource> {
-    const sources = await this.getSources();
-    const source = sources.find((item) => item.id === sourceId);
-    if (!source) throw new Error('未找到对应的电子书源');
-    return source;
+    if (sourceId.startsWith('legado_')) {
+      return legadoClient.getSourceById(sourceId);
+    }
+    const config = await getConfig();
+    const opdsSources = await opdsClient.getSources(config, false);
+    const opdsHit = opdsSources.find((item) => item.id === sourceId);
+    if (opdsHit) {
+      return {
+        ...opdsHit,
+        type: opdsHit.type || ('opds' as const),
+      };
+    }
+    try {
+      return await legadoClient.getSourceById(sourceId);
+    } catch {
+      throw new Error('未找到对应的电子书源');
+    }
   }
 
   async getCatalog(
@@ -77,18 +90,22 @@ export class BookProvider {
 
   async getSearchPlan(sourceId?: string, mode = 'quick', signal?: AbortSignal) {
     const config = await abortable(getConfig(), signal);
-    const [opds, legado] = await abortable(
-      Promise.all([
-        opdsClient.getSources(config, false),
-        legadoClient.getSources(config),
-      ]),
-      signal
-    );
-    let sources = [...opds, ...legado];
+    let sources: BookSource[];
     if (sourceId) {
-      sources = sources.filter((source) => source.id === sourceId);
-      if (!sources.length)
+      try {
+        sources = [await abortable(this.getSourceById(sourceId), signal)];
+      } catch {
         throw new Error('未找到对应的电子书源，请刷新书源列表');
+      }
+    } else {
+      const [opds, legado] = await abortable(
+        Promise.all([
+          opdsClient.getSources(config, false),
+          legadoClient.getSources(config),
+        ]),
+        signal
+      );
+      sources = [...opds, ...legado];
     }
     if (mode === 'deep')
       sources = sources.filter((source) => sourceKind(source) === 'legado');

@@ -336,6 +336,8 @@ async function refreshConfig() {
       // 清除短剧视频源缓存（因为配置文件可能包含新的视频源）
       try {
         await db.deleteGlobalValue('duanju');
+        const { invalidateDuanjuSourcesCache } = await import('@/lib/duanju');
+        invalidateDuanjuSourcesCache();
         console.log('已清除短剧视频源缓存');
       } catch (error) {
         console.error('清除短剧视频源缓存失败:', error);

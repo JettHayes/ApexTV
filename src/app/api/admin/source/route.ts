@@ -470,6 +470,8 @@ export async function POST(request: NextRequest) {
     // 清除短剧视频源缓存（因为视频源发生了变动）
     try {
       await db.deleteGlobalValue('duanju');
+      const { invalidateDuanjuSourcesCache } = await import('@/lib/duanju');
+      invalidateDuanjuSourcesCache();
       console.log('已清除短剧视频源缓存');
     } catch (error) {
       reportAppError(error, "清除短剧视频源缓存失败");

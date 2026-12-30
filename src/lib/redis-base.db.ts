@@ -2233,6 +2233,32 @@ export abstract class BaseRedisStorage implements IStorage {
     await this.withRetry(() => this.adapter.del(this.globalValueKey(key)));
   }
 
+  async getGlobalHashField(key: string, field: string): Promise<string | null> {
+    const val = await this.withRetry(() =>
+      this.adapter.hGet(this.globalValueKey(key), field)
+    );
+    return val ? ensureString(val) : null;
+  }
+
+  async setGlobalHashFields(
+    key: string,
+    entries: Record<string, string>
+  ): Promise<void> {
+    const keys = Object.keys(entries);
+    if (keys.length === 0) return;
+    const normalized: Record<string, string> = {};
+    for (const field of keys) {
+      normalized[field] = ensureString(entries[field]);
+    }
+    await this.withRetry(() =>
+      this.adapter.hSet(this.globalValueKey(key), normalized)
+    );
+  }
+
+  async deleteGlobalHash(key: string): Promise<void> {
+    await this.withRetry(() => this.adapter.del(this.globalValueKey(key)));
+  }
+
 
   private telegramBindingKey(userName: string) {
     return `telegram:binding:user:${userName}`;

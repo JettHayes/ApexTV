@@ -35,7 +35,6 @@ export async function GET(request: NextRequest) {
     const url = searchParams.get('url') || '';
     if (!sourceId || !url) return NextResponse.json({ error: '缺少 sourceId 或 url' }, { status: 400 });
     if (!(await validateProxyUrlServerSide(url))) return NextResponse.json({ error: '图片地址未通过安全校验' }, { status: 400 });
-    const source = await legadoClient.getSourceById(sourceId);
     let imageOptions: any = {};
     try {
       const rawOptions = searchParams.get('options') || '';
@@ -43,6 +42,14 @@ export async function GET(request: NextRequest) {
     } catch {
       imageOptions = {};
     }
+    const cacheKey = crypto.createHash('sha1').update(`${sourceId}|${url}|${JSON.stringify(imageOptions)}`).digest('hex');
+    const cached = imageCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now() && !request.headers.get('range')) {
+      const cachedBytes = new Uint8Array(cached.data.byteLength);
+      cachedBytes.set(cached.data);
+      return new NextResponse(cachedBytes, { headers: { 'Content-Type': cached.contentType, 'Cache-Control': 'public, max-age=86400' } });
+    }
+    const source = await legadoClient.getSourceById(sourceId);
     const headers: Record<string, string> = {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36',
       Referer: source.legado?.bookSourceUrl || source.url,
@@ -51,13 +58,6 @@ export async function GET(request: NextRequest) {
     };
     delete headers.Host;
     delete headers.host;
-    const cacheKey = crypto.createHash('sha1').update(`${sourceId}|${url}|${JSON.stringify(imageOptions)}`).digest('hex');
-    const cached = imageCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now() && !request.headers.get('range')) {
-      const cachedBytes = new Uint8Array(cached.data.byteLength);
-      cachedBytes.set(cached.data);
-      return new NextResponse(cachedBytes, { headers: { 'Content-Type': cached.contentType, 'Cache-Control': 'public, max-age=86400' } });
-    }
     const range = request.headers.get('range');
     if (range) headers.Range = range;
     const res = await fetch(url, { method: imageOptions.method || 'GET', headers, body: imageOptions.body, cache: 'no-store', redirect: 'manual' });
