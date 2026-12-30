@@ -1,9 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import crypto from 'crypto';
-import zlib from 'zlib';
 
 import type { AdminConfig } from '@/lib/admin.types';
 import type { BookSource, LegadoBookSourceRule } from '@/lib/book.types';
+import {
+  decodeCompressedJson,
+  encodeCompressedJson,
+} from '@/lib/compressed-json';
 import { db } from '@/lib/db';
 import { validateProxyUrlServerSide } from '@/lib/server/ssrf';
 
@@ -40,32 +43,11 @@ const SOURCES_CACHE_TTL_MS = Math.max(
   60_000,
   Number(process.env.LEGADO_SOURCES_CACHE_TTL_MS || 6 * 60 * 60 * 1000)
 );
-const GZIP_PREFIX = 'gz1:';
 const sourcesCache = new Map<string, { sources: BookSource[]; expiresAt: number }>();
 const sourcesLoadPromises = new Map<string, Promise<BookSource[]>>();
 const singleSourceCache = new Map<string, { source: BookSource | null; expiresAt: number }>();
 const singleSourceLoadPromises = new Map<string, Promise<BookSource | null>>();
 const manifestCache = new Map<string, { manifest: StoredManifest | null; expiresAt: number }>();
-
-function encodeCompressedJson(value: unknown): string {
-  const raw = JSON.stringify(value);
-  if (raw.length < 512) return raw;
-  try {
-    const gz = zlib.gzipSync(Buffer.from(raw, 'utf8'), { level: 6 });
-    const encoded = GZIP_PREFIX + gz.toString('base64');
-    return encoded.length < raw.length ? encoded : raw;
-  } catch {
-    return raw;
-  }
-}
-
-function decodeCompressedJson<T>(raw: string): T {
-  if (raw.startsWith(GZIP_PREFIX)) {
-    const inflated = zlib.gunzipSync(Buffer.from(raw.slice(GZIP_PREFIX.length), 'base64')).toString('utf8');
-    return JSON.parse(inflated) as T;
-  }
-  return JSON.parse(raw) as T;
-}
 
 function stableId(input: string) {
   return crypto.createHash('sha1').update(input).digest('hex').slice(0, 16);

@@ -1,6 +1,10 @@
 /* eslint-disable no-console, @typescript-eslint/no-explicit-any, @typescript-eslint/no-non-null-assertion */
 
 import { AdminConfig } from './admin.types';
+import {
+  decodeCompressedJson,
+  encodeCompressedJson,
+} from './compressed-json';
 import { MangaReadRecord, MangaShelfItem } from './manga.types';
 import { BookReadRecord, BookShelfItem } from './book.types';
 import {
@@ -1938,16 +1942,21 @@ export abstract class BaseRedisStorage implements IStorage {
     return 'admin:config';
   }
 
+  async ping(): Promise<boolean> {
+    await this.withRetry(() => this.adapter.exists(this.adminConfigKey()));
+    return true;
+  }
+
   async getAdminConfig(): Promise<AdminConfig | null> {
     const val = await this.withRetry(() =>
       this.adapter.get(this.adminConfigKey())
     );
-    return val ? (JSON.parse(val) as AdminConfig) : null;
+    return val ? decodeCompressedJson<AdminConfig>(val) : null;
   }
 
   async setAdminConfig(config: AdminConfig): Promise<void> {
     await this.withRetry(() =>
-      this.adapter.set(this.adminConfigKey(), JSON.stringify(config))
+      this.adapter.set(this.adminConfigKey(), encodeCompressedJson(config))
     );
   }
 
@@ -1957,7 +1966,11 @@ export abstract class BaseRedisStorage implements IStorage {
     return updateStoredAdminConfig(
       () => this.withRetry(() => this.adapter.get(this.adminConfigKey())),
       (expected, value) => this.adapter.compareAndSet!(this.adminConfigKey(), expected, value),
-      update
+      update,
+      {
+        parse: (raw) => decodeCompressedJson<AdminConfig>(raw),
+        serialize: (config) => encodeCompressedJson(config),
+      }
     );
   }
 

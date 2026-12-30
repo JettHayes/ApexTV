@@ -1100,6 +1100,13 @@ export class DbManager {
     }
   }
 
+  async pingStorage(): Promise<boolean> {
+    if (typeof (this.storage as any)?.ping === 'function') {
+      return Boolean(await (this.storage as any).ping());
+    }
+    return true;
+  }
+
 
   // ---------- Telegram Bot绑定相关 ----------
   async getTelegramBinding(userName: string) {

@@ -88,7 +88,7 @@ let cachedConfig: AdminConfig | null = null;
 let cachedConfigAt = 0;
 let configInitPromise: Promise<AdminConfig> | null = null;
 
-// 数据库存储模式下使用短 TTL 进程内读缓存（默认 60 秒，可通过 CONFIG_CACHE_TTL_SECONDS 覆盖，0 为关闭）：
+// 数据库存储模式下使用进程内读缓存（默认 300 秒 / 5 分钟，可通过 CONFIG_CACHE_TTL_SECONDS 覆盖，0 为关闭）：
 // 既大幅降低 Upstash/Redis 读命令与带宽消耗，又通过管理端保存自动刷新 + CAS 合并保障多实例一致性。
 function getConfigCacheTtlMs(): number {
   const raw = process.env.CONFIG_CACHE_TTL_SECONDS;
@@ -98,7 +98,7 @@ function getConfigCacheTtlMs(): number {
       return parsed * 1000;
     }
   }
-  return 60 * 1000;
+  return 300 * 1000;
 }
 
 onAdminConfigSaved((saved) => {

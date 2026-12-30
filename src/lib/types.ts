@@ -303,6 +303,9 @@ export interface IStorage {
     payload: string,
     opts: SetLocalSettingsSyncOptions
   ): Promise<SetLocalSettingsSyncResult>;
+
+  // 轻量级存储连通性探测（供 /api/health 使用，可选）
+  ping?(): Promise<boolean>;
 }
 
 // 本地设置云同步记录（与关系型表 user_local_settings 逐列对应；Redis 存为单 JSON 文档）
