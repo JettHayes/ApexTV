@@ -39,7 +39,10 @@ function TimelineSkeleton() {
               </div>
               {/* 时间节点占位 */}
               <div className='flex justify-center pt-1.5'>
-                <span className='w-2.5 h-2.5 rounded-full bg-gray-300 dark:bg-gray-600' />
+                <span
+                  aria-hidden='true'
+                  className='w-2.5 h-2.5 rounded-full bg-gray-300 dark:bg-gray-600'
+                />
               </div>
               {/* 横向卡片条占位 */}
               <div className='flex gap-3 overflow-hidden'>
@@ -179,7 +182,10 @@ function BangumiScheduleTimeline({
                     </div>
                     {/* 时间节点 */}
                     <div className='relative flex justify-center pt-1.5'>
-                      <span className="w-2.5 h-2.5 rounded-full bg-green-500 ring-4 ring-apex-accent/20" />
+                      <span
+                        aria-hidden='true'
+                        className="w-2.5 h-2.5 rounded-full bg-green-500 ring-4 ring-apex-accent/20"
+                      />
                     </div>
                     {/* 同一时间多部番横向排列 */}
                     <div className='flex gap-3 overflow-x-auto pt-2 -mt-2 pb-1 -mr-2 pr-2'>

@@ -1813,6 +1813,32 @@ function DuanjuPlayClient() {
         if (e.key === 'Escape') setDlOpen(false);
         return;
       }
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable ||
+          Boolean(target.closest('[contenteditable="true"]')))
+      ) {
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      if (e.key === 'Escape') {
+        setDrawer('');
+        setMenuOpen(false);
+        return;
+      }
+      if (
+        document.querySelector(
+          '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]'
+        )
+      ) {
+        return;
+      }
       if (e.key === 'ArrowUp') {
         e.preventDefault();
         goEpisodeRef.current(episodeIndexRef.current + 1);
@@ -1820,6 +1846,7 @@ function DuanjuPlayClient() {
         e.preventDefault();
         goEpisodeRef.current(episodeIndexRef.current - 1);
       } else if (e.key === ' ') {
+        if (target?.closest('button, a')) return;
         e.preventDefault();
         togglePlay();
       } else if (e.key === 'f' || e.key === 'F') {
@@ -1828,9 +1855,6 @@ function DuanjuPlayClient() {
       } else if (e.key === 'c' || e.key === 'C') {
         e.preventDefault();
         toggleClean();
-      } else if (e.key === 'Escape') {
-        setDrawer('');
-        setMenuOpen(false);
       }
     };
     document.addEventListener('keydown', onKey);
@@ -1931,7 +1955,7 @@ function DuanjuPlayClient() {
 
         {(loading || videoLoading) && (
           <div className='absolute inset-0 z-[2] flex items-center justify-center'>
-            <span className='h-7 w-7 animate-spin rounded-full border-2 border-white/30 border-t-white/80' />
+            <span className='h-7 w-7 motion-safe:animate-spin rounded-full border-2 border-white/30 border-t-white/80' />
           </div>
         )}
 
@@ -2500,7 +2524,7 @@ function DuanjuPlayClient() {
 function DuanjuPlayFallback() {
   return (
     <div className='fixed inset-0 flex items-center justify-center bg-black'>
-      <span className='h-7 w-7 animate-spin rounded-full border-2 border-white/30 border-t-white/80' />
+      <span className='h-7 w-7 motion-safe:animate-spin rounded-full border-2 border-white/30 border-t-white/80' />
     </div>
   );
 }

@@ -73,15 +73,15 @@ html[data-apextv] :where(button):disabled {
 }
 
 .f1-glass-surface {
-  background-color: var(--glass-surface-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow-l2);
+  background-color: var(--ptv-panel);
+  border: 1px solid var(--ptv-line);
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .f1-glass-quiet {
-  background-color: var(--glass-quiet-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow-quiet);
+  background-color: var(--ptv-surface);
+  border: 1px solid var(--ptv-line);
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .f1-glass-inner {
@@ -136,12 +136,15 @@ html[data-apextv] :is(
 }
 
 html[data-apextv] .ptv-brand-mark {
-  background: var(--ptv-accent);
-  -webkit-mask: url('/logo.svg') center / contain no-repeat;
-  mask: url('/logo.svg') center / contain no-repeat;
+  background: transparent;
 }
-html[data-apextv] .ptv-brand-mark > img { opacity: 0; }
-html[data-apextv] .f1-site-header[data-over-hero='true'][data-scrolled='false'] .ptv-brand-mark { background: var(--ptv-media-accent); }
+html[data-apextv] .ptv-brand-mark > img {
+  opacity: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.14));
+}
 .f1-auth-signature { display: none; }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -165,16 +168,19 @@ html[data-apextv] .f1-site-header[data-over-hero='true'][data-scrolled='false'] 
     backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
     -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
   }
+}
 
-  .f1-glass-surface {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
-
-  .f1-glass-quiet {
-    backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
-  }
+/* De-nest glass-on-glass: controls inside blurred L1 floating surfaces use crisp tinted fills instead of stacking backdrop-filter. */
+:is(
+  [data-glass-surface],
+  .f1-site-header:not([data-over-hero='true'][data-scrolled='false']),
+  .ptv-dialog,
+  .ptv-modal-surface,
+  .f1-music-dock-surface,
+  .f1-manga-reading-dock
+) :is(.apex-btn-surface, .apex-btn-ghost, .apex-btn-subtle, .f1-glass-inner, button:not([data-glass-host], .apex-btn-media)) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .ptv-brand-name {
@@ -353,14 +359,15 @@ html[data-apextv] .f1-site-header[data-over-hero='true'][data-scrolled='false'] 
 }
 
 .ptv-sidebar-brand .ptv-brand-mark {
-  width: 38px;
+  width: 32px;
   height: 32px;
   flex: none;
 }
 
 .ptv-sidebar-brand .ptv-brand-mark img {
-  width: 44px;
-  height: 44px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .ptv-sidebar-brand .ptv-brand > svg {
@@ -600,8 +607,8 @@ html.dark .ptv-mobile-nav-shell {
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .ptv-mobile-header:not([data-over-hero='true'][data-scrolled='false']),
   .ptv-mobile-nav-shell:not([data-glass-ready]) {
-    backdrop-filter: blur(22px) saturate(185%);
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
   }
 }
 
@@ -667,17 +674,10 @@ html.dark .ptv-mobile-nav .ptv-mobile-nav-link--active {
 
 /* Core Surface, Section Heading & Button Primitives */
 .f1-surface {
-  background-color: var(--glass-surface-bg);
-  border: 1px solid var(--glass-border);
+  background-color: var(--ptv-panel);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius, var(--f1-radius));
-  box-shadow: var(--glass-shadow-l2);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-surface {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .f1-section-title {

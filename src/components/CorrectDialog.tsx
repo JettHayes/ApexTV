@@ -111,6 +111,18 @@ export default function CorrectDialog({
     }
   }, [isOpen, currentTitle]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   // 当切换到手动输入模式时,自动填充数据
   useEffect(() => {
     if (showManualInput && isOpen) {

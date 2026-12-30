@@ -157,7 +157,7 @@ const AlertModal = ({
                 pull={false}
                 onClick={onClose}
               >
-                确定
+                知道了
               </ApexButton>
             )}
           </div>
@@ -438,12 +438,14 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               <div className="space-y-4">
                 {/* 密码输入 */}
                 <div>
-                  <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label htmlFor="data-migration-export-password" className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <Lock className="w-4 h-4" />
                     加密密码
                   </label>
                   <input
+                    id="data-migration-export-password"
                     type="password"
+                    autoComplete="new-password"
                     value={exportPassword}
                     onChange={(e) => setExportPassword(e.target.value)}
                     placeholder="设置强密码保护备份文件"
@@ -451,7 +453,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
                     disabled={isExporting}
                   />
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    导入时需要使用相同密码
+                    建议至少 8 位（含字母与数字），导入时需使用相同密码
                   </p>
                 </div>
 
@@ -568,12 +570,14 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
 
                 {/* 密码输入 */}
                 <div>
-                  <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label htmlFor="data-migration-import-password" className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <Lock className="w-4 h-4" />
                     解密密码
                   </label>
                   <input
+                    id="data-migration-import-password"
                     type="password"
+                    autoComplete="off"
                     value={importPassword}
                     onChange={(e) => setImportPassword(e.target.value)}
                     placeholder="输入导出时的加密密码"

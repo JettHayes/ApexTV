@@ -10,6 +10,7 @@ import { type CSSProperties, useCallback, useEffect, useRef, useState } from 're
 import { useVoiceChat } from '@/hooks/useVoiceChat';
 import { F1_SPRING, F1_TRANSITIONS, smoothScrollBehavior } from '@/lib/motion';
 
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import {
   AnimatedCopyCheckIcon,
   AnimatedMicIcon,
@@ -57,6 +58,7 @@ export default function ChatFloatingWindow() {
   const [message, setMessage] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showRoomInfo, setShowRoomInfo] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [inviteCopied, setInviteCopied] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [viewport, setViewport] = useState<ViewportBounds>(INITIAL_VIEWPORT_BOUNDS);
@@ -125,6 +127,7 @@ export default function ChatFloatingWindow() {
       setIsOpen(false);
       setIsMinimized(false);
       setShowRoomInfo(false);
+      setShowLeaveConfirm(false);
     }
   }, [watchRoom?.currentRoom?.id]);
 
@@ -175,6 +178,24 @@ export default function ChatFloatingWindow() {
       setUnreadCount(0);
     }
   }, [isOpen, isMinimized]);
+
+  // Escape 关闭房间信息弹窗、表情选择器或聊天悬浮窗
+  useEffect(() => {
+    if (!hasRoom || showLeaveConfirm || (!showRoomInfo && !showEmojiPicker && !chatOpen)) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (showRoomInfo) {
+        setShowRoomInfo(false);
+      } else if (showEmojiPicker) {
+        setShowEmojiPicker(false);
+      } else if (chatOpen) {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [hasRoom, showLeaveConfirm, showRoomInfo, showEmojiPicker, chatOpen]);
 
   // 处理手动重连
   const handleReconnect = async () => {
@@ -286,10 +307,13 @@ export default function ChatFloatingWindow() {
   };
 
   const handleLeaveRoom = () => {
-    if (confirm(isOwner ? '确定要解散房间吗？所有成员将被踢出房间。' : '确定要退出房间吗？')) {
-      leaveRoom();
-      setShowRoomInfo(false);
-    }
+    setShowLeaveConfirm(true);
+  };
+
+  const handleConfirmLeaveRoom = () => {
+    setShowLeaveConfirm(false);
+    leaveRoom();
+    setShowRoomInfo(false);
   };
 
   return (
@@ -855,6 +879,20 @@ export default function ChatFloatingWindow() {
           )}
         </AnimatePresence>
       </div>
+      <ConfirmDialog
+        isOpen={showLeaveConfirm}
+        title={isOwner ? '解散房间？' : '退出房间？'}
+        message={
+          isOwner
+            ? '确定要解散房间吗？所有成员将被踢出房间。'
+            : '确定要退出房间吗？'
+        }
+        confirmText={isOwner ? '解散房间' : '退出房间'}
+        cancelText='取消'
+        variant='danger'
+        onConfirm={handleConfirmLeaveRoom}
+        onCancel={() => setShowLeaveConfirm(false)}
+      />
     </>
   );
 }

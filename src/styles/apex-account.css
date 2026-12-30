@@ -146,18 +146,17 @@
   flex: none;
   width: 46px;
   height: 46px;
-  border-radius: 14px;
-  border: 1px solid rgb(var(--apex-action-rgb) / 0.28);
-  background: linear-gradient(145deg, rgb(var(--apex-action-rgb) / 0.16), rgb(var(--apex-accent-rgb) / 0.07));
-  box-shadow: var(--glass-highlight-top), 0 10px 24px -10px rgb(var(--apex-action-rgb) / 0.36);
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 18px rgb(0 0 0 / 0.16));
 }
-.f1-auth-emblem-mark {
+.f1-auth-emblem-img {
   display: block;
-  width: 34px;
-  height: 34px;
-  background: linear-gradient(135deg, var(--ptv-action), var(--ptv-accent));
-  -webkit-mask: url('/logo.svg') center / contain no-repeat;
-  mask: url('/logo.svg') center / contain no-repeat;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .f1-auth-wordmark {
   display: flex;
@@ -213,7 +212,7 @@
   font-weight: 550;
 }
 .f1-auth-highlights li > svg { color: var(--ptv-accent); flex: none; }
-html[data-apextv] .f1-auth-split .ptv-auth-panel { background-color: var(--glass-floating-bg); background-image: var(--glass-local-glow); border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); box-shadow: var(--glass-shadow-l1); padding: clamp(20px, 3vw, 40px); overflow: visible; }
+html[data-apextv] .f1-auth-split .ptv-auth-panel { background-color: var(--ptv-panel); border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); box-shadow: var(--f1-shadow-md); padding: clamp(20px, 3vw, 40px); overflow: visible; }
 .f1-auth-split .ptv-auth-panel::before { display: none; }
 .f1-auth-split .ptv-login-brand h1 { font-family: var(--f1-display); color: var(--ptv-text); letter-spacing: -.035em; }
 .f1-auth-split .ptv-login-brand h1.f1-oidc-title { color: var(--ptv-accent); }
@@ -262,23 +261,16 @@ html[data-apextv] .f1-auth-split .ptv-auth-panel { background-color: var(--glass
 .ls-content-heading { padding-bottom: 22px; border-bottom: 1px solid var(--glass-border); }
 .f1-more-page .apex-page-heading { padding-bottom: 24px; border-bottom: 1px solid var(--glass-border); }
 .f1-more-page .apex-destination-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-.f1-more-page .ptv-more-card { min-height: 84px; padding: 20px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
+.f1-more-page .ptv-more-card { min-height: 84px; padding: 20px; border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-panel); box-shadow: var(--f1-shadow-xs); }
 .f1-special-page :is(.bg-gray-50,.dark\:bg-white\/\[0\.03\]) { background: var(--glass-inner-bg); }
 .f1-special-page :is(h1,.text-gray-900,.dark\:text-white) { color: var(--ptv-text); }
 .f1-special-page :is(p,.text-gray-500,.text-gray-600) { color: var(--ptv-muted); }
 .f1-special-page a:not([data-glass-host], .apex-btn) { background: var(--ptv-action); color: var(--ptv-action-ink); border-radius: var(--f1-cta-radius); min-height: 44px; }
 .f1-warning-page { background: transparent; color: var(--ptv-text); }
-.f1-warning-panel { border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-surface); box-shadow: var(--glass-shadow-l2); }
+.f1-warning-panel { border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-surface); box-shadow: var(--f1-shadow-xs); }
 .f1-warning-code { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-more-page .ptv-more-card,
-  .f1-warning-panel {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
-}
 @media (hover: hover) and (pointer: fine) {
-  .f1-more-page .ptv-more-card:hover { background-color: var(--glass-floating-bg); border-color: var(--glass-border-strong); color: var(--ptv-accent); }
+  .f1-more-page .ptv-more-card:hover { background-color: var(--ptv-surface); border-color: var(--glass-border-strong); color: var(--ptv-accent); }
 }
 .f1-warning-panel :is(.text-gray-900,.text-gray-700) { color: var(--ptv-text); }
 .f1-warning-panel :is(.text-gray-500,.text-gray-600) { color: var(--ptv-muted); }
@@ -397,14 +389,7 @@ html[data-apextv] .f1-auth-split .ptv-auth-panel { background-color: var(--glass
   .f1-shake { animation: none; }
 }
 
-/* 账户菜单与模态面板分别沿用 .ptv-menu 和 .ptv-dialog 的材质。 */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-auth-brand,
-  .f1-auth-split .ptv-auth-panel {
-    backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
-  }
-}
+/* 账户菜单与模态面板分别沿用 .ptv-menu 和 .ptv-dialog 的材质；登录主内容面板保持清晰实色层。 */
 :is(.ptv-personal-center,.ptv-tv-access,.ptv-device-panel,.ptv-notification-settings,.ptv-remote-panel,.f1-task-dialog) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']),select,textarea) {
   background-color: var(--glass-inner-bg);
   border-color: var(--glass-border);
@@ -615,11 +600,6 @@ html[data-apextv] .f1-auth-split .ptv-auth-panel { background-color: var(--glass
     width: 42px;
     height: 42px;
     border-radius: 12px;
-  }
-
-  .f1-auth-emblem-mark {
-    width: 30px;
-    height: 30px;
   }
 
   .f1-auth-wordmark-name {

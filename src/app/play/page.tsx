@@ -8173,21 +8173,33 @@ function PlayPageClient() {
   // ---------------------------------------------------------------------------
   // 处理全局快捷键
   const handleKeyboardShortcuts = (e: KeyboardEvent) => {
-    // 忽略输入框中的按键事件
+    // 忽略输入框、可编辑元素及模态对话框打开时的按键事件
+    const target = e.target as HTMLElement | null;
     if (
-      (e.target as HTMLElement).tagName === 'INPUT' ||
-      (e.target as HTMLElement).tagName === 'TEXTAREA'
-    )
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable ||
+        Boolean(target.closest('[contenteditable="true"]')))
+    ) {
       return;
+    }
+
+    if (
+      document.querySelector(
+        '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]'
+      )
+    ) {
+      return;
+    }
+
+    const hasCtrlOrMeta = e.ctrlKey || e.metaKey;
+    const hasModifier = hasCtrlOrMeta || e.altKey;
+    const isInteractiveButtonOrLink = Boolean(target?.closest('button, a'));
 
     // L = 锁定 / 解锁画面（锁屏状态下仍允许按 L 解锁）
-    if (
-      !e.ctrlKey &&
-      !e.metaKey &&
-      !e.altKey &&
-      !e.shiftKey &&
-      e.key.toLowerCase() === 'l'
-    ) {
+    if (!hasModifier && !e.shiftKey && e.key.toLowerCase() === 'l') {
       if (playerEnhancementsRef.current) {
         playerEnhancementsRef.current.toggleLocked();
         e.preventDefault();
@@ -8201,13 +8213,7 @@ function PlayPageClient() {
     }
 
     // Shift + R = 顺时针旋转画面 90°
-    if (
-      !e.ctrlKey &&
-      !e.metaKey &&
-      !e.altKey &&
-      e.shiftKey &&
-      e.key.toLowerCase() === 'r'
-    ) {
+    if (!hasModifier && e.shiftKey && e.key.toLowerCase() === 'r') {
       if (playerEnhancementsRef.current) {
         playerEnhancementsRef.current.cycleRotation();
         e.preventDefault();
@@ -8216,32 +8222,38 @@ function PlayPageClient() {
     }
 
     // Alt + 左箭头 = 上一集
-    if (e.altKey && e.key === 'ArrowLeft') {
+    if (!hasCtrlOrMeta && e.altKey && e.key === 'ArrowLeft') {
       if (detailRef.current && currentEpisodeIndexRef.current > 0) {
         handlePreviousEpisode();
         e.preventDefault();
       }
+      return;
     }
 
     // Alt + 右箭头 = 下一集
-    if (e.altKey && e.key === 'ArrowRight') {
+    if (!hasCtrlOrMeta && e.altKey && e.key === 'ArrowRight') {
       const d = detailRef.current;
       const idx = currentEpisodeIndexRef.current;
       if (d && idx < d.episodes.length - 1) {
         handleNextEpisode();
         e.preventDefault();
       }
+      return;
+    }
+
+    if (hasModifier) {
+      return;
     }
 
     // P = 使用当前配置快捷快进
-    if (!e.altKey && e.key.toLowerCase() === 'p') {
+    if (e.key.toLowerCase() === 'p') {
       if (seekQuickForward()) {
         e.preventDefault();
       }
     }
 
     // 左箭头 = 按「快进/倒退时间」快退
-    if (!e.altKey && e.key === 'ArrowLeft') {
+    if (e.key === 'ArrowLeft') {
       if (artPlayerRef.current) {
         artPlayerRef.current.currentTime = calculateSeekTime(
           artPlayerRef.current.currentTime,
@@ -8257,7 +8269,7 @@ function PlayPageClient() {
     }
 
     // 右箭头 = 按「快进/倒退时间」快进
-    if (!e.altKey && e.key === 'ArrowRight') {
+    if (e.key === 'ArrowRight') {
       if (artPlayerRef.current) {
         artPlayerRef.current.currentTime = calculateSeekTime(
           artPlayerRef.current.currentTime,
@@ -8296,8 +8308,8 @@ function PlayPageClient() {
       }
     }
 
-    // 空格 = 播放/暂停
-    if (e.key === ' ') {
+    // 空格 = 播放/暂停（聚焦按钮/链接时不劫持）
+    if (e.key === ' ' && !isInteractiveButtonOrLink) {
       if (artPlayerRef.current) {
         artPlayerRef.current.toggle();
         e.preventDefault();
@@ -9693,7 +9705,7 @@ function PlayPageClient() {
                     <div class="ptv-seek-actions">
                       <button id="cancel-btn" type="button" data-action="cancel">取消</button>
                       <button id="clear-btn" type="button" data-action="clear">清除</button>
-                      <button id="confirm-btn" type="button" data-action="confirm" style="color: var(--ptv-action-ink);">确定</button>
+                      <button id="confirm-btn" type="button" data-action="confirm" style="color: var(--ptv-action-ink);">保存设置</button>
                     </div>
                   </div>
                 `;
@@ -11049,13 +11061,13 @@ function PlayPageClient() {
           name: 'seek-buttons',
           html: `
           <div class="seek-buttons-container" style="opacity: 0; pointer-events: none; transition: opacity 0.2s;">
-            <button class="seek-button seek-backward" style="position: fixed; left: 20px; top: 40%; transform: translateY(-50%); width: 48px; height: 48px; background: var(--ptv-media-bg-alpha-70); border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 9999; transition: opacity 0.2s;">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <button type="button" aria-label="快退" class="seek-button seek-backward" style="position: fixed; left: 20px; top: 40%; transform: translateY(-50%); width: 48px; height: 48px; background: var(--ptv-media-bg-alpha-70); border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 9999; transition: opacity 0.2s;">
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z" fill="white"/>
               </svg>
             </button>
-            <button class="seek-button seek-forward" style="position: fixed; right: 20px; top: 40%; transform: translateY(-50%); width: 48px; height: 48px; background: var(--ptv-media-bg-alpha-70); border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 9999; transition: opacity 0.2s;">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <button type="button" aria-label="快进" class="seek-button seek-forward" style="position: fixed; right: 20px; top: 40%; transform: translateY(-50%); width: 48px; height: 48px; background: var(--ptv-media-bg-alpha-70); border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 9999; transition: opacity 0.2s;">
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z" fill="white"/>
               </svg>
             </button>
@@ -11891,7 +11903,7 @@ function PlayPageClient() {
 
                   {/* 进度指示器 */}
                   <div className='mb-6 w-80 mx-auto'>
-                    <div className='flex justify-center space-x-2 mb-4'>
+                    <div className='flex justify-center space-x-2 mb-4' aria-hidden='true'>
                       <div
                         className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'searching' || loadingStage === 'fetching'
                           ? 'bg-green-500 scale-125'
@@ -11918,7 +11930,21 @@ function PlayPageClient() {
                     </div>
 
                     {/* 进度条 */}
-                    <div className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'>
+                    <div
+                      role='progressbar'
+                      aria-label='加载进度'
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={
+                        loadingStage === 'searching' ||
+                        loadingStage === 'fetching'
+                          ? 33
+                          : loadingStage === 'preferring'
+                            ? 66
+                            : 100
+                      }
+                      className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'
+                    >
                       <div
                         className="h-full bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-full transition-all duration-1000 ease-out"
                         style={{
@@ -11963,26 +11989,9 @@ function PlayPageClient() {
                   activeStepIdx={activeStepIdx}
                   message={error}
                   legacy={
-                    <>
-                      <div className='relative mx-auto flex h-24 w-24 items-center justify-center rounded-2xl bg-gradient-to-r from-red-500 to-orange-500 shadow-2xl transition-transform duration-300 hover:scale-105'>
-                        <div className='text-4xl text-white'>😵</div>
-                        {/* 脉冲效果 */}
-                        <div className='absolute -inset-2 animate-pulse rounded-2xl bg-gradient-to-r from-red-500 to-orange-500 opacity-20'></div>
-                      </div>
-
-                      {/* 浮动错误粒子 */}
-                      <div className='pointer-events-none absolute left-0 top-0 h-full w-full'>
-                        <div className='absolute left-2 top-2 h-2 w-2 animate-bounce rounded-full bg-red-400'></div>
-                        <div
-                          className='absolute right-4 top-4 h-1.5 w-1.5 animate-bounce rounded-full bg-orange-400'
-                          style={{ animationDelay: '0.5s' }}
-                        ></div>
-                        <div
-                          className='absolute bottom-3 left-6 h-1 w-1 animate-bounce rounded-full bg-yellow-400'
-                          style={{ animationDelay: '1s' }}
-                        ></div>
-                      </div>
-                    </>
+                    <div className='relative mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-red-200/80 bg-red-50 text-red-600 shadow-sm dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400'>
+                      <AlertCircle className='h-9 w-9' aria-hidden='true' />
+                    </div>
                   }
                 />
               </div>
@@ -11990,15 +11999,18 @@ function PlayPageClient() {
               {/* 错误信息 */}
               <div className='mb-8 space-y-4'>
                 <h2 className='text-2xl font-bold text-gray-800 dark:text-gray-200'>
-                  哎呀，出现了一些问题
+                  暂时无法播放该视频
                 </h2>
-                <div className='mtv-err-box rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20'>
+                <div
+                  role='alert'
+                  className='mtv-err-box rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20'
+                >
                   <p className='font-medium text-red-600 dark:text-red-400'>
                     {error}
                   </p>
                 </div>
                 <p className='text-sm text-gray-500 dark:text-gray-400'>
-                  请检查网络连接或尝试刷新页面
+                  请检查网络连接、更换片源或尝试重新加载
                 </p>
               </div>
 
@@ -13551,9 +13563,17 @@ function PlayPageClient() {
                     )}
                     {detail?.source_name && (
                       <span
+                        role='button'
+                        tabIndex={0}
                         className={`relative group cursor-pointer border px-2 py-[1px] rounded ${detail.source === 'xiaoya' ? 'border-blue-500' : isNetdiskSource(detail.source) ? "border-apex-accent" : detail.source === 'openlist' || detail.source === 'emby' || detail.source?.startsWith('emby_') ? 'border-yellow-500' : 'border-gray-500/60'
                           }`}
                         onClick={fetchCurrentSourceVideoInfo}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            void fetchCurrentSourceVideoInfo();
+                          }
+                        }}
                       >
                         {detail.source_name}
                         {/* 视频信息悬浮提示 */}

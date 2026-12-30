@@ -80,6 +80,18 @@ export default function EpisodeTitleCorrectDialog({
     setShowSeasonSelection(false);
   }, [isOpen, videoTitle]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   // 合并写入并刷新本地状态
   const update = (patch: Partial<EpisodeTitleCorrection>) => {
     setEpisodeTitleCorrection(videoTitle, patch);
@@ -179,6 +191,7 @@ export default function EpisodeTitleCorrectDialog({
         onClick={(e) => e.stopPropagation()}
         role='dialog'
         aria-modal='true'
+        aria-label='剧集标题修正'
       >
         {/* 头部 */}
         <div className='flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700'>
@@ -186,7 +199,7 @@ export default function EpisodeTitleCorrectDialog({
             手动矫正标题
           </span>
           <button
-            className='p-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors'
+            className="relative p-2 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors after:content-[''] after:absolute after:-inset-1.5"
             onClick={onClose}
             aria-label='关闭'
           >

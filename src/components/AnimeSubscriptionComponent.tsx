@@ -149,6 +149,7 @@ const AlertModal = ({
         ref={dialogRef}
         role={showConfirm && onConfirm ? 'alertdialog' : 'dialog'}
         aria-modal='true'
+        aria-label={title || '提示'}
         className={`ptv-dialog apex-admin-feedback relative rounded-lg max-w-md w-full mx-4 p-6 ${
           closing ? 'ptv-modal-out' : 'ptv-modal-in'
         }`}
@@ -749,10 +750,12 @@ export default function AnimeSubscriptionComponent({
               {editingSubscription ? '编辑订阅' : '添加订阅'}
             </h3>
             <button
+              type='button'
               onClick={resetForm}
-              className='text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+              aria-label='关闭'
+              className='inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200 transition-colors'
             >
-              <X size={20} />
+              <X size={20} aria-hidden='true' />
             </button>
           </div>
           <div className='space-y-4'>
@@ -820,9 +823,10 @@ export default function AnimeSubscriptionComponent({
                     <button
                       type='button'
                       onClick={() => setRecognition(null)}
-                      className='p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200'
+                      aria-label='关闭'
+                      className="relative p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 after:content-[''] after:absolute after:-inset-2.5"
                     >
-                      <X size={12} />
+                      <X size={12} aria-hidden='true' />
                     </button>
                   </div>
                   {recognition.fansubs.length === 0 ? (
@@ -834,7 +838,7 @@ export default function AnimeSubscriptionComponent({
                           <span className='text-xs font-medium text-gray-800 dark:text-gray-100'>
                             {fansub.fansub}
                           </span>
-                          <span className='text-[10px] text-gray-400'>
+                          <span className='text-[11px] text-gray-400'>
                             {fansub.count} 条
                           </span>
                         </div>
@@ -958,9 +962,10 @@ export default function AnimeSubscriptionComponent({
                     <button
                       type='button'
                       onClick={() => setTestResult(null)}
-                      className='p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200'
+                      aria-label='关闭'
+                      className="relative p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 after:content-[''] after:absolute after:-inset-2.5"
                     >
-                      <X size={12} />
+                      <X size={12} aria-hidden='true' />
                     </button>
                   </div>
                   {testResult.matched === 0 ? (

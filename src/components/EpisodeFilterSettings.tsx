@@ -344,6 +344,10 @@ export default function EpisodeFilterSettings({
                 </p>
               </div>
               <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(config.reverseMode)}
+                aria-label={config.reverseMode ? '关闭相反模式' : '开启相反模式'}
                 onClick={handleToggleReverseMode}
                 className="flex-shrink-0 active:scale-95 transition-transform duration-150"
                 title={config.reverseMode ? '关闭相反模式' : '开启相反模式'}
@@ -455,6 +459,10 @@ export default function EpisodeFilterSettings({
                           <div className='bg-gray-50 dark:bg-gray-800 rounded-xl p-4 flex items-center gap-3 active:bg-gray-100 dark:active:bg-gray-750 transition-colors duration-150'>
                           {/* 启用/禁用按钮 */}
                           <button
+                            type='button'
+                            role='switch'
+                            aria-checked={rule.enabled}
+                            aria-label={rule.enabled ? `禁用规则 ${rule.keyword}` : `启用规则 ${rule.keyword}`}
                             onClick={() => handleToggleRule(rule.id)}
                             className='flex-shrink-0 active:scale-95 transition-transform duration-150'
                           >

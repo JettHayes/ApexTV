@@ -4,7 +4,6 @@ import Link from 'next/link';
 
 import { cn } from '@/lib/cn';
 
-import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { AnimatedNumber } from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
 
@@ -134,12 +133,8 @@ export default function ContinueReadingCard({
               </span>
             </div>
           )}
-          <span
-            data-glass-host=''
-            className='apex-btn apex-btn-primary bg-apex-action text-apex-action-ink relative inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-sm font-semibold select-none'
-          >
-            <GlassLayer material='tinted' pull={false} />
-            <span className='relative z-[1]'>{ctaLabel}</span>
+          <span className='apex-btn apex-btn-primary inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--ptv-action)] px-5 text-sm font-semibold text-[var(--ptv-action-ink)] shadow-sm transition-colors duration-150 select-none group-hover:bg-[var(--ptv-action-hover)]'>
+            {ctaLabel}
           </span>
         </div>
       </div>

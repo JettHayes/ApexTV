@@ -982,8 +982,28 @@ function HomeClient() {
 
               <div className='f1-editorial-grid'>
                 <div
+                  role='button'
+                  tabIndex={0}
                   className='f1-editorial-lead cursor-pointer'
                   onClick={() => {
+                    const params = new URLSearchParams({
+                      title: editorialLead.item.title,
+                      stype: editorialLead.kind,
+                    });
+                    if (editorialLead.item.year) {
+                      params.set('year', editorialLead.item.year);
+                    }
+                    router.push(`/play?${params.toString()}`);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    if (
+                      e.target !== e.currentTarget &&
+                      (e.target as HTMLElement).closest('button, a')
+                    ) {
+                      return;
+                    }
+                    if (e.key === ' ') e.preventDefault();
                     const params = new URLSearchParams({
                       title: editorialLead.item.title,
                       stype: editorialLead.kind,

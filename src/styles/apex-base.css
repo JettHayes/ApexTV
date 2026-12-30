@@ -19,6 +19,7 @@ html[data-apextv] :where(.ptv-page, .ptv-auth, .ptv-dialog, .ptv-modal-surface, 
 
 :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-gray-900, .text-gray-800, .text-gray-700) { color: var(--ptv-text); }
 :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-gray-600, .text-gray-500) { color: var(--ptv-muted); }
+html[data-apextv]:not(.dark) :is(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-gray-400, .text-slate-400, .text-zinc-400) { color: var(--ptv-muted); }
 :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-blue-500, .text-blue-600, .text-blue-700) { color: var(--ptv-info); }
 :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.text-green-500, .text-green-600, .text-green-700) { color: var(--ptv-success); }
 :where(.ptv-page, .ptv-dialog, .ptv-modal-surface, .apex-admin-overlay, .ptv-popover, .ptv-menu) :is(.bg-white, .bg-gray-50):not([data-glass-highlight], [data-switch-thumb], [data-glass-slide], [data-glass-host]) { background-color: var(--ptv-surface); }
@@ -371,7 +372,7 @@ html[data-apextv].dark .ptv-login-error { color: var(--ptv-error); background: v
 .ptv-room-copy { flex: 1; min-width: 0; }
 .ptv-room-heading { display: flex; align-items: flex-start; gap: 12px; }
 .ptv-room-heading h2 { min-width: 0; margin: 0; font-size: clamp(17px, 1.3vw, 21px); font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
-.ptv-room-state { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; margin-top: 4px; color: var(--ptv-muted); font-size: 11px; line-height: 20px; }
+.ptv-room-state { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; margin-top: 4px; color: var(--ptv-muted); font-size: 11px; line-height: 1.5; }
 .ptv-room-state::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .ptv-room-state[data-state='ready'] { color: var(--ptv-accent); }
 .ptv-room-state[data-state='error'] { color: var(--ptv-error); }

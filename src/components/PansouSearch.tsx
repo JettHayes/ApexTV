@@ -466,6 +466,23 @@ export default function PansouSearch({
     setDownloadPath('');
   };
 
+  useEffect(() => {
+    if (!showNameDialog) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setShowNameDialog(false);
+        setSelectedDownloadLink(null);
+        setCustomName('');
+        setDownloadTool('aria2');
+        setDownloadSource('');
+        setDownloadPath('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showNameDialog]);
+
   const handleConfirmDownload = async () => {
     if (!selectedDownloadLink || !customName.trim()) {
       return;
@@ -1202,10 +1219,11 @@ export default function PansouSearch({
               value={downloadSource}
               onChange={setDownloadSource}
             />
-            <label className='mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300'>
+            <label htmlFor='pansou-download-path' className='mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300'>
               覆盖路径
             </label>
             <input
+              id='pansou-download-path'
               type='text'
               value={downloadPath}
               onChange={(e) => setDownloadPath(e.target.value)}
@@ -1233,7 +1251,7 @@ export default function PansouSearch({
                 onClick={handleConfirmDownload}
                 disabled={!customName.trim()}
               >
-                确定
+                开始下载
               </ApexButton>
             </div>
           </div>

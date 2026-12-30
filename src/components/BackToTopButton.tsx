@@ -88,7 +88,7 @@ export default function BackToTopButton() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
           transition={{ duration: F1_DUR.enter, ease: F1_EASE.enter }}
-          className='f1-back-to-top fixed right-3.5 bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+28px)] md:right-6 md:bottom-6 z-[75]'
+          className='f1-back-to-top fixed right-[calc(0.875rem+env(safe-area-inset-right))] bottom-[calc(var(--apex-nav-mobile,56px)+env(safe-area-inset-bottom)+28px)] md:right-[calc(1.5rem+env(safe-area-inset-right))] md:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-[75]'
         >
           <ApexButton
             type='button'

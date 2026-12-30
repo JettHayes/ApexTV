@@ -148,7 +148,7 @@ export default function TVLoginPage() {
             {qrImg ? <img src={qrImg} alt='扫码登录二维码' /> : <Loader2 className='h-10 w-10 animate-spin text-slate-900' aria-label='正在生成二维码' />}
           </div>
           <ol><li>打开手机浏览器扫码</li><li>登录你的账号</li><li>在手机上确认授权</li><li>登录成功后电视端自动进入</li></ol>
-          <div className='f1-tv-login-status'><strong>设备状态</strong><p>{status}</p><span>二维码有效期：{left} 秒</span>
+          <div className='f1-tv-login-status'><strong>设备状态</strong><p role='status' aria-live='polite'>{status}</p><span>二维码有效期：{left} 秒</span>
             <ApexButton
               ref={retryButtonRef}
               type='button'

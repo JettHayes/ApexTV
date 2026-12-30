@@ -434,7 +434,7 @@ function WatchRoomPageContent() {
                 disabled={reconnecting}
                 className="shrink-0 rounded-lg"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${reconnecting ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <RefreshCw className={`h-3.5 w-3.5 ${reconnecting ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
                 {reconnecting ? '重连中…' : '重新连接'}
               </ApexButton>
             )}
@@ -447,7 +447,7 @@ function WatchRoomPageContent() {
             <div className="flex flex-wrap items-center justify-between gap-4 text-white">
               <div className="flex min-w-0 items-center gap-4 flex-1">
                 <div className="relative shrink-0">
-                  <div className="w-12 h-12 border-4 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-12 h-12 border-4 border-white/30 border-t-white rounded-full motion-safe:animate-spin" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-lg font-bold mb-1">
@@ -737,6 +737,7 @@ function WatchRoomPageContent() {
                         <input
                           id="create-room-password"
                           type="password"
+                          autoComplete="new-password"
                           value={createForm.password}
                           onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
                           placeholder="留空表示无需密码"
@@ -957,6 +958,7 @@ function WatchRoomPageContent() {
                         <input
                           id="join-room-password"
                           type="password"
+                          autoComplete="off"
                           value={joinForm.password}
                           onChange={(e) => setJoinForm({ ...joinForm, password: e.target.value })}
                           placeholder="如果房间有密码，请输入"

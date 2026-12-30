@@ -51,7 +51,7 @@ const MobileBottomNav = ({ activePath }: { activePath?: string }) => {
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
                 data-active={active ? 'true' : 'false'}
-                className={`ptv-mobile-nav-link ptv-nav-link relative flex flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-medium transition-[color,background-color,transform] duration-150 [&_svg]:transition-transform [&_svg]:duration-[180ms] [&_svg]:ease-[cubic-bezier(0.16,1,0.3,1)] data-[active=true]:[&_svg]:-translate-y-[0.5px] ${
+                className={`ptv-mobile-nav-link ptv-nav-link relative flex flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium transition-[color,background-color,transform] duration-150 [&_svg]:transition-transform [&_svg]:duration-[180ms] [&_svg]:ease-[cubic-bezier(0.16,1,0.3,1)] data-[active=true]:[&_svg]:-translate-y-[0.5px] ${
                   active ? 'ptv-mobile-nav-link--active' : 'active:scale-95'
                 }`}
               >

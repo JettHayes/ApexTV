@@ -9,6 +9,7 @@ import * as m from 'motion/react-m';
 import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
 
 const emptySubscribe = () => () => {};
@@ -66,6 +67,8 @@ export function MotionSheet({
   const dragControls = useDragControls();
   const backdropPressStarted = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocusTrap(open && isClient, dialogRef);
 
   useEffect(() => {
     backdropPressStarted.current = false;
@@ -141,11 +144,18 @@ export function MotionSheet({
           <m.div
             key='motion-sheet-surface'
             ref={dialogRef}
+            tabIndex={-1}
             role='dialog'
             aria-modal='true'
             aria-label={ariaLabel}
-            className={`ptv-modal-surface ${surfaceClassName}`}
-            style={{ overscrollBehavior: 'contain', ...surfaceStyle }}
+            className={`ptv-modal-surface outline-none ${surfaceClassName}`}
+            style={{
+              overscrollBehavior: 'contain',
+              paddingBottom: 'env(safe-area-inset-bottom)',
+              paddingLeft: 'env(safe-area-inset-left)',
+              paddingRight: 'env(safe-area-inset-right)',
+              ...surfaceStyle,
+            }}
             initial={{ y: '100%' }}
             animate={{ y: 0, transition: F1_SPRING.sheet }}
             exit={{ y: '100%', transition: F1_TRANSITIONS.modalExit }}

@@ -152,6 +152,7 @@ export default function BookHistoryPage() {
     document.documentElement.style.overflow = 'hidden';
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      event.preventDefault();
       if (confirmAction) {
         setConfirmAction(null);
       } else {
@@ -650,7 +651,7 @@ export default function BookHistoryPage() {
             onClick={() => setConfirmAction(null)}
           >
             <div
-              role='dialog'
+              role='alertdialog'
               aria-modal='true'
               aria-labelledby='book-cache-confirm-title'
               className='ptv-modal-surface flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-hidden rounded-xl border p-5'
@@ -712,7 +713,9 @@ export default function BookHistoryPage() {
                   }}
                   className='!border-red-600/30 !bg-red-600 !text-white hover:!bg-red-700'
                 >
-                  确认
+                  {confirmAction.type === 'clear-all'
+                    ? '清空全部缓存'
+                    : '删除缓存'}
                 </ApexButton>
               </div>
             </div>

@@ -594,7 +594,7 @@ export default function WatchRoomMusicPage() {
       )}
       <div className={`absolute inset-0 ${isDark ? 'bg-zinc-950/80' : 'bg-white/75'}`} />
 
-      <section className="relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl flex-col px-5 py-6">
+      <section className="relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl flex-col pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[calc(1.25rem+env(safe-area-inset-left))] pr-[calc(1.25rem+env(safe-area-inset-right))]">
         <header className={`f1-shared-listening-header mb-4 flex flex-wrap items-center justify-between gap-3 text-sm ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>
           <div className="f1-shared-listening-actions flex shrink-0 items-center gap-2">
             <ApexButton
@@ -639,7 +639,7 @@ export default function WatchRoomMusicPage() {
                       className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left"
                       aria-label={showCoverPanel ? '切换到歌词视图' : '切换到封面视图'}
                     >
-                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-zinc-800">
+                      <div className={`h-11 w-11 shrink-0 overflow-hidden rounded-lg border ${isDark ? 'border-white/10 bg-zinc-800' : 'border-black/10 bg-zinc-100'}`}>
                         {song.pic ? (
                           <img src={song.pic} alt={song.name} className="h-full w-full object-cover" />
                         ) : (
@@ -862,7 +862,12 @@ export default function WatchRoomMusicPage() {
       </section>
 
       {needsActivation && song && (
-        <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur ${isDark ? 'bg-black/70' : 'bg-white/60'}`}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="开启声音播放"
+          className={`fixed inset-0 z-50 flex items-center justify-center pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] backdrop-blur ${isDark ? 'bg-black/70' : 'bg-white/60'}`}
+        >
           <ApexButton
             type="button"
             tone="primary"

@@ -1,15 +1,18 @@
 'use client';
 
 import {
+  AlertCircle,
   BookOpen,
   ChevronRight,
   ChevronUp,
   Gauge,
   Headphones,
+  List,
   Loader2,
   Moon,
   Pause,
   Play,
+  RefreshCw,
   SkipBack,
   SkipForward,
   Square,
@@ -20,6 +23,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, type PanInfo, useDragControls } from 'motion/react';
 import * as m from 'motion/react-m';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -802,6 +806,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
   const [loading, setLoading] = useState(true);
   const [chaptersLoaded, setChaptersLoaded] = useState(false);
   const [error, setError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [ttsVoices, setTtsVoices] = useState<BookTtsVoice[]>([]);
   const [ttsAvailable, setTtsAvailable] = useState(false);
   const [ttsSettings, setTtsSettings] = useState<TtsSettings>(() =>
@@ -1131,7 +1136,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
     return () => {
       cancelled = true;
     };
-  }, [initialChapterHref, manifest]);
+  }, [initialChapterHref, manifest, reloadNonce]);
 
   useEffect(() => {
     const item = chapters[currentIndex];
@@ -1178,6 +1183,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
     initialChapterHref,
     manifest,
     persistChapterProgress,
+    reloadNonce,
     stopTts,
   ]);
 
@@ -1230,6 +1236,47 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
     },
     [chapters.length, currentIndex, goNextChapter, goPrevChapter, settings.mode]
   );
+
+  useEffect(() => {
+    if (
+      settings.mode !== 'paginated' ||
+      tocOpen ||
+      settingsOpen ||
+      (ttsBarVisible && ttsPanelOpen)
+    ) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable ||
+          Boolean(target.closest('[contenteditable="true"]')))
+      ) {
+        return;
+      }
+      if (
+        document.querySelector(
+          '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]'
+        )
+      ) {
+        return;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        event.preventDefault();
+        turnPage(-1);
+      } else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+        event.preventDefault();
+        turnPage(1);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [settings.mode, tocOpen, settingsOpen, ttsBarVisible, ttsPanelOpen, turnPage]);
 
   const getChapterPlainText = useCallback(() => {
     const html = chapter?.content || '';
@@ -1464,8 +1511,65 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
       ? ((ttsCurrentChunkIndex + 1) / ttsChunks.length) * 100
       : 0;
   const palette = THEME_STYLES[settings.theme];
+  const bookDetailHref = `/books/detail?sourceId=${encodeURIComponent(
+    manifest.book.sourceId
+  )}&bookId=${encodeURIComponent(manifest.book.id)}`;
 
-  if (error) return <div className='p-4 text-sm text-red-500'>{error}</div>;
+  if (error) {
+    return (
+      <div
+        className={cn(
+          'flex book-reader-height items-center justify-center px-4',
+          LIBRARY_PAGE
+        )}
+      >
+        <div
+          role='alert'
+          className={cn(
+            READER_SHEET,
+            'w-full max-w-md px-6 py-6 text-center shadow-sm'
+          )}
+        >
+          <AlertCircle
+            className='mx-auto h-7 w-7 text-red-500 dark:text-red-400'
+            aria-hidden='true'
+          />
+          <h2 className='mt-3 text-base font-semibold text-library-ink dark:text-library-night-ink'>
+            暂时无法加载章节内容
+          </h2>
+          <p className='mt-1.5 text-sm text-red-600 dark:text-red-400'>
+            {error}
+          </p>
+          <div className='mt-5 flex flex-wrap items-center justify-center gap-2.5'>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              touchExpand
+              icon={<RefreshCw className='h-4 w-4' aria-hidden='true' />}
+              iconPosition='start'
+              onClick={() => {
+                setError('');
+                setReloadNonce((prev) => prev + 1);
+              }}
+            >
+              重新加载
+            </ApexButton>
+            <ApexButton
+              tone='surface'
+              size='md'
+              pull={false}
+              touchExpand
+              asChild
+            >
+              <Link href={bookDetailHref}>返回书籍详情</Link>
+            </ApexButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!chaptersLoaded || (loading && !chapter)) {
     return (
       <div className={cn('flex book-reader-height items-center justify-center px-4', LIBRARY_PAGE)}>
@@ -1759,6 +1863,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                     </div>
                     <input
                       type='range'
+                      aria-label='字体大小'
                       min='85'
                       max='140'
                       step='5'
@@ -1791,6 +1896,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                     </div>
                     <input
                       type='range'
+                      aria-label='行距'
                       min='1.4'
                       max='2.2'
                       step='0.1'
@@ -1873,10 +1979,48 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
             <div className='whitespace-pre-wrap'>{chapter.content}</div>
           ) : (
             <div className='flex min-h-[45vh] items-center justify-center px-4'>
-              <div className={cn(READER_SHEET, 'border-dashed px-6 py-5 text-center shadow-sm')}>
-                <BookOpen className='mx-auto h-7 w-7 text-library-ochre dark:text-library-night-ochre' />
+              <div className={cn(READER_SHEET, 'w-full max-w-md border-dashed px-6 py-6 text-center shadow-sm')}>
+                <BookOpen className='mx-auto h-7 w-7 text-library-ochre dark:text-library-night-ochre' aria-hidden='true' />
                 <div className='mt-3 text-sm font-medium text-library-muted dark:text-library-night-muted'>
                   本章暂无内容
+                </div>
+                <div className='mt-4 flex flex-wrap items-center justify-center gap-2.5'>
+                  {chapters.length > 0 ? (
+                    <ApexButton
+                      type='button'
+                      tone='surface'
+                      size='md'
+                      pull={false}
+                      touchExpand
+                      icon={<List className='h-4 w-4' aria-hidden='true' />}
+                      iconPosition='start'
+                      onClick={() => setTocOpen(true)}
+                    >
+                      打开目录
+                    </ApexButton>
+                  ) : null}
+                  {currentIndex < chapters.length - 1 ? (
+                    <ApexButton
+                      type='button'
+                      tone='primary'
+                      size='md'
+                      pull={false}
+                      touchExpand
+                      onClick={goNextChapter}
+                    >
+                      下一章
+                    </ApexButton>
+                  ) : (
+                    <ApexButton
+                      tone='surface'
+                      size='md'
+                      pull={false}
+                      touchExpand
+                      asChild
+                    >
+                      <Link href={bookDetailHref}>返回书籍详情</Link>
+                    </ApexButton>
+                  )}
                 </div>
               </div>
             </div>
@@ -1924,6 +2068,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
               <div className='px-2 pt-2'>
                 <input
                   type='range'
+                  aria-label='朗读进度'
                   min={0}
                   max={Math.max(ttsDuration, 0)}
                   step={0.1}
@@ -2175,6 +2320,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                   </ApexButton>
                 </div>
                 <select
+                  aria-label='朗读语音'
                   value={ttsSettings.voice}
                   onChange={(e) => {
                     stopTts(true);
@@ -2273,7 +2419,9 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
                   />
                 </label>
                 {ttsError ? (
-                  <div className='mt-3 text-xs text-red-500'>{ttsError}</div>
+                  <div role='alert' className='mt-3 text-xs text-red-500'>
+                    {ttsError}
+                  </div>
                 ) : null}
               </div>
             </m.div>
@@ -2978,6 +3126,58 @@ export default function BookReadPage() {
     },
     [ready, settings.mode]
   );
+
+  useEffect(() => {
+    if (
+      manifest?.format !== 'epub' ||
+      !ready ||
+      settings.mode !== 'paginated' ||
+      tocOpen ||
+      settingsOpen ||
+      (ttsBarVisible && ttsPanelOpen)
+    ) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable ||
+          Boolean(target.closest('[contenteditable="true"]')))
+      ) {
+        return;
+      }
+      if (
+        document.querySelector(
+          '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]'
+        )
+      ) {
+        return;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        event.preventDefault();
+        handleReaderTap('left');
+      } else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+        event.preventDefault();
+        handleReaderTap('right');
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [
+    manifest?.format,
+    ready,
+    settings.mode,
+    tocOpen,
+    settingsOpen,
+    ttsBarVisible,
+    ttsPanelOpen,
+    handleReaderTap,
+  ]);
 
   const cleanupTtsAudioUrls = useCallback(() => {
     Object.values(ttsChunkBlobCacheRef.current).forEach((item) =>
@@ -3981,8 +4181,66 @@ export default function BookReadPage() {
   const ttsPitchValue = parseSignedNumber(ttsSettings.pitch, 'Hz');
   const ttsVolumeValue = parseSignedNumber(ttsSettings.volume, '%');
   const displayedTtsTime = ttsSeeking ? ttsSeekValue : ttsCurrentTime;
+  const readerFallbackHref =
+    sourceId && bookId
+      ? `/books/detail?sourceId=${encodeURIComponent(
+          sourceId
+        )}&bookId=${encodeURIComponent(bookId)}`
+      : '/books';
+  const readerFallbackLabel = sourceId && bookId ? '返回书籍详情' : '返回书架';
 
-  if (error) return <div className='p-4 text-sm text-red-500'>{error}</div>;
+  if (error) {
+    return (
+      <div
+        className={cn(
+          'flex book-reader-height items-center justify-center px-4',
+          LIBRARY_PAGE
+        )}
+      >
+        <div
+          role='alert'
+          className={cn(
+            READER_SHEET,
+            'w-full max-w-md px-6 py-6 text-center shadow-sm'
+          )}
+        >
+          <AlertCircle
+            className='mx-auto h-7 w-7 text-red-500 dark:text-red-400'
+            aria-hidden='true'
+          />
+          <h2 className='mt-3 text-base font-semibold text-library-ink dark:text-library-night-ink'>
+            暂时无法打开电子书
+          </h2>
+          <p className='mt-1.5 text-sm text-red-600 dark:text-red-400'>
+            {error}
+          </p>
+          <div className='mt-5 flex flex-wrap items-center justify-center gap-2.5'>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              touchExpand
+              icon={<RefreshCw className='h-4 w-4' aria-hidden='true' />}
+              iconPosition='start'
+              onClick={() => window.location.reload()}
+            >
+              重新加载
+            </ApexButton>
+            <ApexButton
+              tone='surface'
+              size='md'
+              pull={false}
+              touchExpand
+              asChild
+            >
+              <Link href={readerFallbackHref}>{readerFallbackLabel}</Link>
+            </ApexButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!manifest) {
     return (
       <div className={cn('flex book-reader-height items-center justify-center px-4', LIBRARY_PAGE)}>
@@ -4349,6 +4607,7 @@ export default function BookReadPage() {
                     </div>
                     <input
                       type='range'
+                      aria-label='字体大小'
                       min='85'
                       max='140'
                       step='5'
@@ -4382,6 +4641,7 @@ export default function BookReadPage() {
                     </div>
                     <input
                       type='range'
+                      aria-label='行距'
                       min='1.4'
                       max='2.2'
                       step='0.1'
@@ -4437,6 +4697,7 @@ export default function BookReadPage() {
               <div className='px-2 pt-2'>
                 <input
                   type='range'
+                  aria-label='朗读进度'
                   min={0}
                   max={Math.max(ttsDuration, 0)}
                   step={0.1}
@@ -4729,6 +4990,7 @@ export default function BookReadPage() {
                       <span>音色</span>
                     </div>
                     <select
+                      aria-label='朗读语音'
                       value={ttsSettings.voice}
                       onChange={(e) => {
                         stopTts(true);
@@ -4858,7 +5120,9 @@ export default function BookReadPage() {
                 </div>
 
                 {ttsError ? (
-                  <div className='mt-3 text-xs text-red-500'>{ttsError}</div>
+                  <div role='alert' className='mt-3 text-xs text-red-500'>
+                    {ttsError}
+                  </div>
                 ) : null}
               </div>
             </m.div>

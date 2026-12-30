@@ -1336,7 +1336,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               from !== 'playrecord' && (
                 <div
                   data-button='true'
-                  className='absolute bottom-3 right-3 flex gap-3 opacity-0 translate-y-2 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.16,1,.3,1)] sm:group-hover:opacity-100 sm:group-hover:translate-y-0'
+                  className='absolute bottom-3 right-3 flex gap-3 opacity-0 translate-y-2 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.16,1,.3,1)] sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-y-0'
                   style={
                     {
                       WebkitUserSelect: 'none',
@@ -1649,7 +1649,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             {/* 豆瓣链接 */}
             {config.showDoubanLink && externalSubjectUrl && (
               <div
-                className='absolute top-2 left-2 opacity-0 -translate-x-2 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.16,1,.3,1)] sm:group-hover:opacity-100 sm:group-hover:translate-x-0'
+                className='absolute top-2 left-2 opacity-0 -translate-x-2 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.16,1,.3,1)] sm:group-hover:opacity-100 sm:group-hover:translate-x-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-x-0'
                 style={
                   {
                     WebkitUserSelect: 'none',
@@ -1701,7 +1701,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                     className={`absolute bottom-1 right-1 z-10 sm:bottom-2 sm:right-2 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${
                       from === 'search'
                         ? 'opacity-100'
-                        : 'opacity-0 sm:group-hover:opacity-100'
+                        : 'opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'
                     }`}
                     style={
                       {
@@ -1845,7 +1845,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                               {hasMore && (
                                 <div className='mt-1 border-t border-gray-700/50 pt-1 sm:mt-2 sm:pt-1.5'>
                                   <div className='flex items-center justify-center text-gray-400'>
-                                    <span className='text-[10px] font-medium sm:text-xs'>
+                                    <span className='text-[11px] font-medium sm:text-xs'>
                                       +{remainingCount} 播放源
                                     </span>
                                   </div>
@@ -2213,7 +2213,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           />
         )}
         {animeSubscribeToast ? (
-          <div className='ptv-fade-in fixed bottom-24 left-1/2 z-[500] -translate-x-1/2 rounded-full bg-apex-action px-4 py-2 text-sm font-semibold text-apex-action-ink shadow-lg'>
+          <div
+            role='status'
+            aria-live='polite'
+            className='ptv-fade-in fixed bottom-24 left-1/2 z-[500] -translate-x-1/2 rounded-full bg-apex-action px-4 py-2 text-sm font-semibold text-apex-action-ink shadow-lg'
+          >
             {animeSubscribeToast}
           </div>
         ) : null}

@@ -26,7 +26,7 @@
 .my-poster-image > img { width: 100%; height: 100%; object-fit: cover; transition: transform 240ms cubic-bezier(.16,1,.3,1); }
 .my-poster-fallback { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px; padding: 20px; height: 100%; color: var(--ptv-muted-on-soft); text-align: center; background: var(--ptv-soft); font-size: 12px; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .my-poster-play { display: flex; align-items: center; justify-content: center; position: absolute; inset: 0; background: var(--ptv-media-bg-alpha-28); color: var(--ptv-media-text); opacity: 0; transition: opacity 180ms ease-out; }
-.my-state-badge { position: absolute; left: 8px; top: 8px; padding: 4px 7px; border-radius: 4px; font-size: 10px; color: var(--ptv-media-text); background: var(--ptv-media-bg-alpha-85); }
+.my-state-badge { position: absolute; left: 8px; top: 8px; padding: 4px 7px; border-radius: 4px; font-size: 11px; color: var(--ptv-media-text); background: var(--ptv-media-bg-alpha-85); }
 .my-record-progress { position: absolute; inset-inline: 0; bottom: 0; height: 4px; background: var(--ptv-media-bg-alpha-35); }
 .my-record-progress > span { display: block; height: 100%; background: var(--ptv-accent); }
 .my-video-title { display: flex; align-items: flex-start; margin-top: 8px; gap: 3px; }
@@ -89,14 +89,6 @@
 .my-confirm > input { width: 100%; }
 .my-confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 22px; }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .my-collections button,
-  .my-search,
-  .my-filter select,
-  .my-page .my-button:not(.my-primary),
-  .my-notice {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
   .my-organizer,
   .my-confirm,
   .my-list-editor {

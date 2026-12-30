@@ -5,8 +5,6 @@ import { usePathname } from 'next/navigation';
 
 import { cn } from '@/lib/cn';
 
-import { GlassLayer } from '@/components/liquid-glass/glass-layer';
-
 import {
   MUSIC_BAR_SUB,
   MUSIC_BAR_TITLE,
@@ -52,13 +50,12 @@ export default function MusicPage({
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 data-active={active ? 'true' : 'false'}
-                data-glass-host={active ? '' : undefined}
                 className={cn(
                   'apex-music-nav-link relative',
-                  active && 'apex-music-nav-link--active'
+                  active &&
+                    'apex-music-nav-link--active bg-[var(--ptv-selected)] ring-1 ring-inset ring-[var(--ptv-selected-line)]'
                 )}
               >
-                {active && <GlassLayer material='tinted' />}
                 <span className='relative z-[1]'>{item.label}</span>
               </Link>
             );

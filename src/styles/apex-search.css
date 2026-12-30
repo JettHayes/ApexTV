@@ -220,7 +220,7 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
 .f1-suggestion-option { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 10px; border-radius: 8px; text-align: left; color: var(--ptv-text); }
 .f1-suggestion-option > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .f1-suggestion-option > svg { flex: none; color: var(--ptv-muted); }
-.f1-search-eyebrow { display: block; font-size: 10px; font-weight: 650; letter-spacing: .12em; color: var(--ptv-accent); }
+.f1-search-eyebrow { display: block; font-size: 11px; font-weight: 650; letter-spacing: .12em; color: var(--ptv-accent); }
 .f1-search-discovery { max-width: 1360px; margin: 20px auto 0; }
 .f1-discovery-bento {
   display: grid;
@@ -230,11 +230,10 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
 }
 .f1-discovery-card-shell {
   padding: 20px 22px 22px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-surface-bg);
-  background-image: var(--glass-local-glow);
-  box-shadow: var(--glass-shadow-l2);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
   min-width: 0;
 }
 .f1-discovery-main { min-width: 0; }
@@ -250,7 +249,7 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
 .f1-discovery-card { display: block; min-width: 0; text-align: left; border-radius: 12px; }
 .f1-discovery-poster { position: relative; overflow: hidden; aspect-ratio: 2 / 3; border-radius: 11px; background: var(--ptv-soft); border: 1px solid var(--glass-border); }
 .f1-discovery-poster > img { width: 100%; height: 100%; object-fit: cover; transition: transform 240ms var(--f1-ease-enter); }
-.f1-discovery-kind { position: absolute; top: 8px; left: 8px; padding: 2px 7px; border: 1px solid rgb(var(--apex-media-text-rgb) / .2); border-radius: 6px; background: rgb(var(--apex-media-bg-rgb) / .68); color: var(--ptv-media-text); font-size: 10px; font-weight: 600; }
+.f1-discovery-kind { position: absolute; top: 8px; left: 8px; padding: 2px 7px; border: 1px solid rgb(var(--apex-media-text-rgb) / .2); border-radius: 6px; background: rgb(var(--apex-media-bg-rgb) / .68); color: var(--ptv-media-text); font-size: 11px; font-weight: 600; }
 .f1-discovery-action { position: absolute; inset: auto 8px 8px; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; border-radius: 8px; background: var(--ptv-action); color: var(--ptv-action-ink); font-size: 12px; font-weight: 600; opacity: 0; transform: translateY(5px); transition: opacity 160ms var(--f1-ease-enter), transform 160ms var(--f1-ease-enter); }
 .f1-discovery-card > strong { display: block; margin-top: 8px; color: var(--ptv-text); font-size: 13px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .f1-discovery-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 3px; color: var(--ptv-muted); font-size: 11px; font-variant-numeric: tabular-nums; min-width: 0; }
@@ -302,7 +301,7 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
 .f1-search-page .ptv-video-card-title { padding-right: 0; text-align: left; }
 .f1-search-page .ptv-video-card-menu { top: 8px; right: 8px; bottom: auto; width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border: 1px solid rgb(var(--apex-media-text-rgb) / .25); border-radius: 50%; color: var(--ptv-media-text); background: rgb(var(--apex-media-bg-rgb) / .72); }
 .f1-search-page .ptv-poster-episodes { right: 48px; }
-.f1-search-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: clamp(40px, 8vh, 88px) 24px; border: 1px dashed var(--glass-border-strong); border-radius: var(--f1-card-radius); text-align: center; background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
+.f1-search-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: clamp(40px, 8vh, 88px) 24px; border: 1px dashed var(--ptv-line); border-radius: var(--f1-card-radius); text-align: center; background-color: var(--ptv-surface); box-shadow: none; }
 .f1-search-empty > svg { color: var(--ptv-muted); }
 .f1-search-empty h2 { color: var(--ptv-text); font-size: 18px; font-weight: 600; }
 .f1-search-empty p { max-width: 54ch; color: var(--ptv-muted); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
@@ -310,7 +309,7 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
 .f1-search-busy-mark { width: 25px; height: 25px; border: 2px solid var(--ptv-line); border-top-color: var(--ptv-action); border-radius: 50%; animation: f1-search-spin .8s linear infinite; }
 @keyframes f1-search-spin { to { transform: rotate(360deg); } }
 .f1-search-error { margin-top: 18px; padding: 13px 16px; border: 1px solid rgb(var(--apex-error-rgb) / .25); border-radius: 12px; background: rgb(var(--apex-error-rgb) / .06); color: var(--ptv-error); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-.f1-search-list-row { min-width: 0; padding: 18px; margin-bottom: 12px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard); }
+.f1-search-list-row { min-width: 0; padding: 18px; margin-bottom: 12px; border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-panel); box-shadow: var(--f1-shadow-xs); transition: border-color var(--f1-dur-fast) var(--f1-ease-standard), background-color var(--f1-dur-fast) var(--f1-ease-standard); }
 .f1-search-list-main { display: flex; align-items: center; gap: 20px; min-width: 0; border-radius: 8px; }
 .f1-search-list-content { flex: 1; min-width: 0; gap: 20px; }
 .f1-search-list-content h3 { color: var(--ptv-text); font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
@@ -344,13 +343,6 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
   .f1-search-advanced > div {
     backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
     -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
-  }
-  .f1-search-page[data-search-state='idle'] .f1-search-console::before,
-  .f1-discovery-card-shell,
-  .f1-search-list-row,
-  .f1-search-empty {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
   }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -400,7 +392,7 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
   /* 手机端搜索结果态取消整体吸顶，避免多行控制台 + 底栏锁死半屏视口 */
   .f1-search-page[data-search-state='results'] .f1-search-console { position: relative; top: auto; display: block; padding: 10px 12px 12px; border-radius: var(--f1-card-radius); }
   .f1-search-page[data-search-state='results'] .f1-search-console::before { border-top: 1px solid var(--glass-border); }
-  .f1-search-intro { margin-bottom: 10px; font-size: 9px; }
+  .f1-search-intro { margin-bottom: 10px; font-size: 11px; }
   .f1-search-intro-hint { display: none; }
   html[data-apextv] .f1-search-field > input { min-height: 48px; height: 48px; padding: 11px 42px 11px 40px; border-radius: var(--f1-cta-radius); }
   .f1-search-mode-bar { gap: 8px; margin-top: 10px; align-items: center; }
@@ -470,7 +462,7 @@ html[data-apextv] .f1-search-page[data-search-state='results'] .f1-search-field 
 }
 @media (max-width: 430px) {
   .f1-discovery-grid { gap: 14px 8px; }
-  .f1-discovery-meta { font-size: 10.5px; gap: 4px; }
+  .f1-discovery-meta { font-size: 11px; gap: 4px; }
   .f1-shortcut-tile { padding: 9px; gap: 8px; min-height: 50px; }
   .f1-shortcut-icon { width: 28px; height: 28px; border-radius: 8px; }
 }

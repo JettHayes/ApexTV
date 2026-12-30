@@ -10,13 +10,13 @@
 .f1-broadcast-list-heading span { color: var(--ptv-muted); font-size: 12px; }
 .f1-broadcast-room, .f1-broadcast-platform { border: 1px solid transparent; background: var(--glass-inner-bg); }
 .f1-broadcast-room:hover, .f1-broadcast-platform:hover { border-color: var(--glass-border); background: var(--glass-hover-row); }
-.f1-broadcast-console { margin-top: 16px; padding: 18px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-quiet-bg); box-shadow: var(--glass-shadow-quiet); }
+.f1-broadcast-console { margin-top: 16px; padding: 18px; border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-panel); box-shadow: var(--f1-shadow-xs); }
 .f1-broadcast-console-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
 .f1-broadcast-console-heading h2, .f1-broadcast-programs h2 { color: var(--ptv-text); font-size: 15px; font-weight: 700; }
 .f1-broadcast-console-heading span { color: var(--ptv-muted); font-size: 12px; }
 .f1-broadcast-console .ptv-live-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .f1-broadcast-console .ptv-live-field { flex: 1 1 140px; }
-.f1-broadcast-channel-info { margin-top: 20px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-quiet-bg); box-shadow: var(--glass-shadow-quiet); overflow: hidden; }
+.f1-broadcast-channel-info { margin-top: 20px; border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-panel); box-shadow: var(--f1-shadow-xs); overflow: hidden; }
 .f1-broadcast-channel-heading { padding: 20px; }
 .f1-broadcast-programs { border-top: 1px solid var(--glass-border); padding: 18px 20px; }
 .f1-broadcast-programs h2 { margin-bottom: 12px; }
@@ -172,10 +172,10 @@
 }
 
 .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-grid > .ptv-player-panel {
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-quiet-bg);
-  box-shadow: var(--glass-shadow-quiet);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
   min-width: 0;
   overflow: hidden;
 }
@@ -308,10 +308,10 @@ html[data-apextv].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-we
 }
 
 .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .f1-tv-channel-bar {
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-quiet-bg);
-  box-shadow: var(--glass-shadow-quiet);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
   overflow: hidden;
 }
 
@@ -366,7 +366,7 @@ html[data-apextv].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-we
   color: var(--ptv-text);
   font-size: 16px;
   font-weight: 500;
-  line-height: 36px;
+  line-height: 1.5;
   cursor: pointer;
   touch-action: manipulation;
   text-overflow: ellipsis;
@@ -450,10 +450,10 @@ html[data-apextv].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-we
 }
 
 .ptv-live-page.f1-tv-live-page .f1-tv-epg-card {
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-quiet-bg);
-  box-shadow: var(--glass-shadow-quiet);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
   padding: 16px 20px;
   min-width: 0;
 }
@@ -563,22 +563,11 @@ html[data-apextv].dark .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-we
 .f1-web-live-page .f1-room-panel .ptv-room-avatar { width: 48px; height: 48px; border-radius: 10px; }
 .f1-web-live-page .f1-broadcast-console {
   margin-top: 0;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-quiet-bg);
-  box-shadow: var(--glass-shadow-quiet);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
   padding: 18px 20px;
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .ptv-player-grid > .ptv-player-panel,
-  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page, .f1-web-live-page) .f1-tv-channel-bar,
-  .ptv-live-page:is(.f1-tv-live-page, .f1-live-page) .f1-tv-epg-card,
-  .f1-broadcast-console,
-  .f1-broadcast-channel-info {
-    backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
-  }
 }
 .f1-web-live-page [id] { scroll-margin-top: calc(var(--f1-header-height,72px) + 20px); }
 .f1-web-live-page .f1-room-identity .ptv-room-heading h2 {

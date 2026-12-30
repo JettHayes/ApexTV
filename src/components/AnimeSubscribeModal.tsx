@@ -121,6 +121,18 @@ export default function AnimeSubscribeModal({
     }
   }, [isOpen, initialTitle, initialLastEpisode]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const chipClass = (active: boolean) =>
@@ -376,9 +388,10 @@ export default function AnimeSubscribeModal({
                   <button
                     type='button'
                     onClick={() => setRecognition(null)}
-                    className='p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200'
+                    aria-label='关闭'
+                    className="relative p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 after:content-[''] after:absolute after:-inset-2.5"
                   >
-                    <X size={12} />
+                    <X size={12} aria-hidden='true' />
                   </button>
                 </div>
                 {recognition.fansubs.length === 0 ? (
@@ -390,7 +403,7 @@ export default function AnimeSubscribeModal({
                         <span className='text-xs font-medium text-gray-800 dark:text-gray-100'>
                           {fansub.fansub}
                         </span>
-                        <span className='text-[10px] text-gray-400'>
+                        <span className='text-[11px] text-gray-400'>
                           {fansub.count} 条
                         </span>
                       </div>
@@ -506,9 +519,10 @@ export default function AnimeSubscribeModal({
                   <button
                     type='button'
                     onClick={() => setTestResult(null)}
-                    className='p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200'
+                    aria-label='关闭'
+                    className="relative p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 after:content-[''] after:absolute after:-inset-2.5"
                   >
-                    <X size={12} />
+                    <X size={12} aria-hidden='true' />
                   </button>
                 </div>
                 {testResult.matched === 0 ? (

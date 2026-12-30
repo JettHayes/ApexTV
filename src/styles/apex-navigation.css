@@ -270,7 +270,7 @@ html.dark .f1-dock-avatar {
   border-radius: 999px;
   background: rgb(var(--apex-accent-rgb) / 0.12);
   color: var(--ptv-accent);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.45;
   letter-spacing: 0.02em;
@@ -416,7 +416,7 @@ html.dark .ptv-sidebar .f1-dock-bell {
   background: var(--ptv-danger-fill);
   color: var(--ptv-on-status);
   font-family: var(--f1-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
 }
@@ -513,10 +513,10 @@ html.dark .ptv-sidebar .f1-dock-bell {
   position: absolute;
   top: 3px;
   right: 4px;
-  min-width: 15px;
-  height: 15px;
+  min-width: 16px;
+  height: 16px;
   padding: 0 3.5px;
-  font-size: 9.5px;
+  font-size: 11px;
 }
 
 /* Primary Horizontal Navigation — Site-Wide Floating Glass Top Bar & Mega-Menu */
@@ -714,7 +714,7 @@ html[data-navigation-layout='top'] {
   padding: 2px 10px 6px;
   color: var(--ptv-muted);
   font-family: var(--f1-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -987,21 +987,19 @@ html[data-navigation-layout='top'] {
   position: relative;
   display: inline-flex;
   flex: none;
-  width: 42px;
+  width: 32px;
   height: 32px;
-  overflow: hidden;
+  overflow: visible;
   align-items: center;
   justify-content: center;
 }
 
 .ptv-brand .ptv-brand-mark > img {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 48px;
-  height: 48px;
-  max-width: none;
-  transform: translate(-50%, -50%);
+  position: static;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  transform: none;
   object-fit: contain;
 }
 
@@ -1379,12 +1377,8 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   }
 }
 
-/* 手机端沉浸式顶栏在深色 Hero 上同步反色品牌图标，并收敛右侧圆钮视觉尺寸与呼吸间距 */
+/* 手机端沉浸式顶栏收敛右侧圆钮视觉尺寸与呼吸间距 */
 @media (max-width: 767px) {
-  html[data-apextv] .ptv-mobile-header[data-over-hero='true'][data-scrolled='false'] .ptv-brand-mark {
-    background: var(--ptv-media-accent);
-  }
-
   .ptv-mobile-header .ptv-mobile-header-row {
     padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
     gap: 10px;
@@ -1422,13 +1416,13 @@ html[data-navigation-layout='top'] .mtv-load-overlay {
   }
 
   .ptv-brand .ptv-brand-mark {
-    width: 36px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
 
   .ptv-brand .ptv-brand-mark > img {
-    width: 42px;
-    height: 42px;
+    width: 100%;
+    height: 100%;
   }
 
   html[data-navigation-layout='sidebar'] .mtv-load-overlay {

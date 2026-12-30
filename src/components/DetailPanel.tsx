@@ -41,6 +41,19 @@ const emptySubscribe = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 
+const handleActivateKeyDown =
+  (
+    fn: () => void,
+    options?: { stopPropagation?: boolean; selfOnly?: boolean }
+  ) =>
+  (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (options?.selfOnly && e.target !== e.currentTarget) return;
+    if (options?.stopPropagation) e.stopPropagation();
+    if (e.key === ' ') e.preventDefault();
+    fn();
+  };
+
 interface DetailPanelProps {
   isOpen: boolean;
   onClose: () => void;
@@ -1423,8 +1436,13 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                 }}
               >
                 <div
+                  role='button'
+                  tabIndex={0}
                   className='relative w-full h-full overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800 cursor-pointer hover:opacity-90 transition-opacity'
                   onClick={() => handleImageClick(imageUrl)}
+                  onKeyDown={handleActivateKeyDown(() =>
+                    handleImageClick(imageUrl)
+                  )}
                 >
                   <ProxyImage
                     originalSrc={thumbUrl}
@@ -1629,8 +1647,13 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
             {episodeStills.map((stillUrl, index) => (
               <div
                 key={`${stillUrl}-${index}`}
+                role='button'
+                tabIndex={0}
                 className='relative aspect-video overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800 cursor-pointer hover:opacity-90 transition-opacity'
                 onClick={() => handleImageClick(stillUrl)}
+                onKeyDown={handleActivateKeyDown(() =>
+                  handleImageClick(stillUrl)
+                )}
               >
                 <ProxyImage
                   originalSrc={stillUrl}
@@ -1762,7 +1785,12 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
           return (
             <div
               key={`${result.media_type}-${result.id}`}
+              role='button'
+              tabIndex={0}
               onClick={() => handleSelectTmdbResult(result)}
+              onKeyDown={handleActivateKeyDown(() =>
+                handleSelectTmdbResult(result)
+              )}
               className={`flex items-start gap-3 p-2 rounded-lg cursor-pointer transition-colors ${
                 isActive
                   ? "bg-apex-selected ring-2 ring-apex-accent"
@@ -1788,7 +1816,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                   <p className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate'>
                     {resultTitle}
                   </p>
-                  <span className='flex-shrink-0 px-1.5 py-0.5 rounded text-[10px] bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300'>
+                  <span className='flex-shrink-0 px-1.5 py-0.5 rounded text-[11px] bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300'>
                     {result.media_type === 'tv' ? '剧集' : '电影'}
                   </span>
                 </div>
@@ -2031,8 +2059,13 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                 {detailData.poster && (
                   <div className='f1-detail-poster flex flex-col items-start gap-3'>
                     <div
+                      role='button'
+                      tabIndex={0}
                       className='relative w-32 h-48 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 cursor-pointer hover:opacity-90 transition-opacity'
                       onClick={() => handleImageClick(detailData.poster!)}
+                      onKeyDown={handleActivateKeyDown(() =>
+                        handleImageClick(detailData.poster!)
+                      )}
                     >
                       <ProxyImage
                         originalSrc={detailData.poster}
@@ -2183,6 +2216,8 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                           >
                             {actor.profile_path ? (
                               <div
+                                role='button'
+                                tabIndex={0}
                                 className='relative w-20 h-20 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700 mb-2 cursor-pointer hover:opacity-80 transition-opacity'
                                 onClick={() =>
                                   handleImageClick(
@@ -2192,6 +2227,14 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                     )
                                   )
                                 }
+                                onKeyDown={handleActivateKeyDown(() =>
+                                  handleImageClick(
+                                    getTMDBImageUrl(
+                                      actor.profile_path || null,
+                                      'w185'
+                                    )
+                                  )
+                                )}
                               >
                                 <ProxyImage
                                   originalSrc={getTMDBImageUrl(
@@ -2310,9 +2353,16 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                             {seasonData.seasons.map((season: any) => (
                               <div
                                 key={season.id}
+                                role='button'
+                                tabIndex={0}
                                 onClick={() =>
                                   handleSeasonChange(season.season_number)
                                 }
+                                onKeyDown={handleActivateKeyDown(
+                                  () =>
+                                    handleSeasonChange(season.season_number),
+                                  { selfOnly: true }
+                                )}
                                 className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
                                   selectedSeason === season.season_number
                                     ? "bg-apex-selected ring-2 ring-apex-accent"
@@ -2321,6 +2371,8 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                               >
                                 {season.poster_path && (
                                   <div
+                                    role='button'
+                                    tabIndex={0}
                                     className='relative w-12 h-16 rounded overflow-hidden bg-gray-200 dark:bg-gray-700 flex-shrink-0 hover:opacity-80 transition-opacity'
                                     onClick={(e) => {
                                       e.stopPropagation();
@@ -2331,6 +2383,16 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                         )
                                       );
                                     }}
+                                    onKeyDown={handleActivateKeyDown(
+                                      () =>
+                                        handleImageClick(
+                                          getTMDBImageUrl(
+                                            season.poster_path,
+                                            'w500'
+                                          )
+                                        ),
+                                      { stopPropagation: true }
+                                    )}
                                   >
                                     <ProxyImage
                                       originalSrc={getTMDBImageUrl(
@@ -2402,10 +2464,15 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                   >
                                     {episode.still_path && (
                                       <div
+                                        role='button'
+                                        tabIndex={0}
                                         className='relative w-full h-36 rounded overflow-hidden bg-gray-200 dark:bg-gray-700 mb-2 cursor-pointer hover:opacity-90 transition-opacity'
                                         onClick={() =>
                                           handleEpisodeStillsClick(episode)
                                         }
+                                        onKeyDown={handleActivateKeyDown(() =>
+                                          handleEpisodeStillsClick(episode)
+                                        )}
                                         title='查看该集剧照'
                                       >
                                         <ProxyImage
@@ -2425,6 +2492,9 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                     </p>
                                     {episode.overview && (
                                       <p
+                                        role='button'
+                                        tabIndex={0}
+                                        aria-expanded={isExpanded}
                                         onClick={() => {
                                           const newExpanded = new Set(
                                             expandedEpisodes
@@ -2436,6 +2506,17 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                           }
                                           setExpandedEpisodes(newExpanded);
                                         }}
+                                        onKeyDown={handleActivateKeyDown(() => {
+                                          const newExpanded = new Set(
+                                            expandedEpisodes
+                                          );
+                                          if (isExpanded) {
+                                            newExpanded.delete(episode.id);
+                                          } else {
+                                            newExpanded.add(episode.id);
+                                          }
+                                          setExpandedEpisodes(newExpanded);
+                                        })}
                                         className={`text-xs text-gray-600 dark:text-gray-400 cursor-pointer ${
                                           isExpanded ? '' : 'line-clamp-3'
                                         }`}
@@ -2653,8 +2734,13 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                 {detailData.poster && (
                   <div className='f1-detail-poster flex flex-col items-start gap-3'>
                     <div
+                      role='button'
+                      tabIndex={0}
                       className='relative w-32 h-48 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 cursor-pointer hover:opacity-90 transition-opacity'
                       onClick={() => handleImageClick(detailData.poster!)}
+                      onKeyDown={handleActivateKeyDown(() =>
+                        handleImageClick(detailData.poster!)
+                      )}
                     >
                       <ProxyImage
                         originalSrc={detailData.poster}
@@ -2805,6 +2891,8 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                           >
                             {actor.profile_path ? (
                               <div
+                                role='button'
+                                tabIndex={0}
                                 className='relative w-20 h-20 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700 mb-2 cursor-pointer hover:opacity-80 transition-opacity'
                                 onClick={() =>
                                   handleImageClick(
@@ -2814,6 +2902,14 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                     )
                                   )
                                 }
+                                onKeyDown={handleActivateKeyDown(() =>
+                                  handleImageClick(
+                                    getTMDBImageUrl(
+                                      actor.profile_path || null,
+                                      'w185'
+                                    )
+                                  )
+                                )}
                               >
                                 <ProxyImage
                                   originalSrc={getTMDBImageUrl(
@@ -2932,9 +3028,16 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                             {seasonData.seasons.map((season: any) => (
                               <div
                                 key={season.id}
+                                role='button'
+                                tabIndex={0}
                                 onClick={() =>
                                   handleSeasonChange(season.season_number)
                                 }
+                                onKeyDown={handleActivateKeyDown(
+                                  () =>
+                                    handleSeasonChange(season.season_number),
+                                  { selfOnly: true }
+                                )}
                                 className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
                                   selectedSeason === season.season_number
                                     ? "bg-apex-selected ring-2 ring-apex-accent"
@@ -2943,6 +3046,8 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                               >
                                 {season.poster_path && (
                                   <div
+                                    role='button'
+                                    tabIndex={0}
                                     className='relative w-12 h-16 rounded overflow-hidden bg-gray-200 dark:bg-gray-700 flex-shrink-0 hover:opacity-80 transition-opacity'
                                     onClick={(e) => {
                                       e.stopPropagation();
@@ -2953,6 +3058,16 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                         )
                                       );
                                     }}
+                                    onKeyDown={handleActivateKeyDown(
+                                      () =>
+                                        handleImageClick(
+                                          getTMDBImageUrl(
+                                            season.poster_path,
+                                            'w500'
+                                          )
+                                        ),
+                                      { stopPropagation: true }
+                                    )}
                                   >
                                     <ProxyImage
                                       originalSrc={getTMDBImageUrl(
@@ -3024,10 +3139,15 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                   >
                                     {episode.still_path && (
                                       <div
+                                        role='button'
+                                        tabIndex={0}
                                         className='relative w-full h-36 rounded overflow-hidden bg-gray-200 dark:bg-gray-700 mb-2 cursor-pointer hover:opacity-90 transition-opacity'
                                         onClick={() =>
                                           handleEpisodeStillsClick(episode)
                                         }
+                                        onKeyDown={handleActivateKeyDown(() =>
+                                          handleEpisodeStillsClick(episode)
+                                        )}
                                         title='查看该集剧照'
                                       >
                                         <ProxyImage
@@ -3047,6 +3167,9 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                     </p>
                                     {episode.overview && (
                                       <p
+                                        role='button'
+                                        tabIndex={0}
+                                        aria-expanded={isExpanded}
                                         onClick={() => {
                                           const newExpanded = new Set(
                                             expandedEpisodes
@@ -3058,6 +3181,17 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                                           }
                                           setExpandedEpisodes(newExpanded);
                                         }}
+                                        onKeyDown={handleActivateKeyDown(() => {
+                                          const newExpanded = new Set(
+                                            expandedEpisodes
+                                          );
+                                          if (isExpanded) {
+                                            newExpanded.delete(episode.id);
+                                          } else {
+                                            newExpanded.add(episode.id);
+                                          }
+                                          setExpandedEpisodes(newExpanded);
+                                        })}
                                         className={`text-xs text-gray-600 dark:text-gray-400 cursor-pointer ${
                                           isExpanded ? '' : 'line-clamp-3'
                                         }`}

@@ -6,16 +6,9 @@
 .f1-media-heading p { max-width: 64ch; line-height: 1.75; }
 .f1-media-heading > a:not([data-glass-host], .apex-btn) { min-height: 44px; flex-shrink: 0; }
 .f1-catalog-page .apex-catalog-intro { gap: 6px; }
-.f1-catalog-page .apex-filter-panel { padding: 20px 22px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
+.f1-catalog-page .apex-filter-panel { padding: 20px 22px; border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-panel); box-shadow: var(--f1-shadow-xs); }
 .f1-catalog-page .apex-page-heading { margin-bottom: 20px; }
-.f1-source-toolbar { min-width: 0; padding: 22px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-surface-bg); box-shadow: var(--glass-shadow-l2); }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-catalog-page .apex-filter-panel,
-  .f1-source-toolbar {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
-}
+.f1-source-toolbar { min-width: 0; padding: 22px; border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-panel); box-shadow: var(--f1-shadow-xs); }
 .f1-source-toolbar > div { min-width: 0; }
 .f1-source-toolbar input { font-size: 15px; }
 .f1-source-toolbar label { color: var(--ptv-muted); font-size: 12px; letter-spacing: .035em; }
@@ -473,10 +466,10 @@ html[data-apextv] #djplayer.f1-duanju-player .drawer { border-top: 1px solid var
 .f1-cinema-page .ptv-player-tools {
   margin-top: 12px;
   padding: 10px 12px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-quiet-bg);
-  box-shadow: var(--glass-shadow-quiet);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .ptv-page .f1-cinema-page .ptv-player-tools button:not([data-glass-host], .apex-btn) {
@@ -634,10 +627,10 @@ html[data-apextv].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools
 }
 
 .f1-cinema-page .ptv-player-grid > .f1-film-panel {
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-quiet-bg);
-  box-shadow: var(--glass-shadow-quiet);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
   overflow: hidden;
 }
 
@@ -665,15 +658,8 @@ html[data-apextv].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools
   flex: none;
   width: 100%;
   padding: 10px 12px;
-  background: var(--glass-floating-bg);
-  border-bottom: 1px solid var(--glass-border);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-film-side-tabs {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
+  background: var(--ptv-panel);
+  border-bottom: 1px solid var(--ptv-line);
 }
 
 .f1-film-side-tabs > [data-glass-host],
@@ -905,31 +891,21 @@ html[data-apextv].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools
 .f1-cinema-page .f1-film-summary {
   margin-top: 12px;
   padding: 20px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-quiet-bg);
-  box-shadow: var(--glass-shadow-quiet);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .f1-cinema-page .mt-6 > .rounded-xl[class*='bg-white/90'] {
-  border-color: var(--glass-border);
+  border-color: var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-quiet-bg);
-  box-shadow: var(--glass-shadow-quiet);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .f1-cinema-page .mt-6 > .rounded-xl[class*='bg-white/90'] > div:first-child {
-  border-color: var(--glass-border);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-cinema-page .ptv-player-tools,
-  .f1-cinema-page .ptv-player-grid > .f1-film-panel,
-  .f1-cinema-page .f1-film-summary,
-  .f1-cinema-page .mt-6 > .rounded-xl[class*='bg-white/90'] {
-    backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
-  }
+  border-color: var(--ptv-line);
 }
 
 .f1-film-summary h1 {
@@ -1547,7 +1523,7 @@ html[data-apextv].dark .ptv-page .ptv-play-page.f1-cinema-page .ptv-player-tools
   background: var(--ptv-action);
   color: var(--ptv-action-ink);
   font-family: var(--f1-mono);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.25;
   text-align: center;

@@ -401,6 +401,7 @@ export function LocalSettingsPanel({
   const [confirm, setConfirm] = useState<{
     title: string;
     message: string;
+    confirmLabel?: string;
     action: () => void | Promise<void>;
     slideConfirm?: {
       label: string;
@@ -868,6 +869,7 @@ export function LocalSettingsPanel({
                         <ApexButton
                           tone='surface'
                           size='sm'
+                          glass={false}
                           onClick={() => {
                             update(
                               'homeModules',
@@ -1057,6 +1059,7 @@ export function LocalSettingsPanel({
                         <ApexButton
                           tone='surface'
                           size='sm'
+                          glass={false}
                           disabled={cacheBusy}
                           onClick={() =>
                             setConfirm({
@@ -1166,6 +1169,7 @@ export function LocalSettingsPanel({
                                 <ApexButton
                                   tone='surface'
                                   size='sm'
+                                  glass={false}
                                   disabled={directoryBusy}
                                   onClick={() => void changeDirectory(true)}
                                 >
@@ -1175,6 +1179,7 @@ export function LocalSettingsPanel({
                             <ApexButton
                               tone='surface'
                               size='sm'
+                              glass={false}
                               disabled={directoryBusy}
                               onClick={() => void changeDirectory()}
                             >
@@ -1244,6 +1249,7 @@ export function LocalSettingsPanel({
                         <ApexButton
                           tone='primary'
                           size='md'
+                          glass={false}
                           icon={<HardDrive aria-hidden='true' />}
                           iconPosition='start'
                           onClick={onOpenDownloads}
@@ -1253,6 +1259,7 @@ export function LocalSettingsPanel({
                         <ApexButton
                           tone='surface'
                           size='md'
+                          glass={false}
                           onClick={() => void refreshStorage()}
                         >
                           刷新状态
@@ -1378,6 +1385,7 @@ export function LocalSettingsPanel({
                           <ApexButton
                             tone='surface'
                             size='sm'
+                            glass={false}
                             onClick={() =>
                               void worker
                                 .copyScript()
@@ -1408,6 +1416,7 @@ export function LocalSettingsPanel({
               <ApexButton
                 tone='surface'
                 size='sm'
+                glass={false}
                 icon={<RotateCcw aria-hidden='true' />}
                 iconPosition='start'
                 disabled={sync.busy}
@@ -1431,6 +1440,7 @@ export function LocalSettingsPanel({
                 <ApexButton
                   tone='primary'
                   size='sm'
+                  glass={false}
                   icon={<Cloud aria-hidden='true' />}
                   iconPosition='start'
                   disabled={sync.busy}
@@ -1439,6 +1449,7 @@ export function LocalSettingsPanel({
                       title: '备份当前设置？',
                       message:
                         '将覆盖账户的云端设置副本。不会上传下载目录权限、视频文件、收藏或观看记录。',
+                      confirmLabel: '备份到云端',
                       action: () => {
                         void sync.push();
                       },
@@ -1450,12 +1461,14 @@ export function LocalSettingsPanel({
                 <ApexButton
                   tone='surface'
                   size='sm'
+                  glass={false}
                   disabled={sync.busy}
                   onClick={() =>
                     setConfirm({
                       title: '恢复云端设置？',
                       message:
                         '将覆盖本机可同步的偏好设置。本机下载方式、目录权限、视频文件、收藏和观看记录会保留。',
+                      confirmLabel: '恢复云端设置',
                       action: () => {
                         void sync.pull();
                       },
@@ -1468,7 +1481,7 @@ export function LocalSettingsPanel({
             )}
             {(notice || sync.message) && (
               <p
-                role='status'
+                role={sync.error && !notice ? 'alert' : 'status'}
                 className={sync.error && !notice ? 'ls-error' : 'ls-status'}
               >
                 {notice || sync.message}
@@ -1515,6 +1528,7 @@ export function LocalSettingsPanel({
                       <ApexButton
                         size='sm'
                         tone='surface'
+                        glass={false}
                         data-autofocus=''
                         onClick={closeConfirm}
                       >
@@ -1527,6 +1541,7 @@ export function LocalSettingsPanel({
                     <ApexButton
                       size='md'
                       tone='surface'
+                      glass={false}
                       data-autofocus=''
                       onClick={closeConfirm}
                     >
@@ -1535,13 +1550,14 @@ export function LocalSettingsPanel({
                     <ApexButton
                       size='md'
                       tone='primary'
+                      glass={false}
                       onClick={() => {
                         const action = confirm?.action;
                         closeConfirm();
                         void action?.();
                       }}
                     >
-                      确认
+                      {activeConfirm?.confirmLabel || '恢复云端设置'}
                     </ApexButton>
                   </div>
                 )}

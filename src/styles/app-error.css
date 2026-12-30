@@ -59,7 +59,7 @@
   background: rgb(var(--apex-error-rgb, 194 39 30) / 0.08);
   color: var(--ptv-error, #c2271e);
   font-family: var(--f1-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 650;
   line-height: 1.45;
   white-space: nowrap;

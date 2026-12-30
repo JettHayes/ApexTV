@@ -128,6 +128,7 @@ const PiPLyricsContent = ({
             onChange={(e) => onOpacityChange(parseFloat(e.target.value))}
             style={{ width: '60px', cursor: 'pointer' }}
             title={`透明度: ${Math.round(opacity * 100)}%`}
+            aria-label="背景透明度"
           />
           {/* 最小化按钮 */}
           <ApexButton
@@ -146,6 +147,8 @@ const PiPLyricsContent = ({
           </ApexButton>
           {/* 关闭按钮 */}
           <button
+            type="button"
+            aria-label="关闭画中画歌词"
             onClick={onClose}
             style={{
               background: "var(--ptv-media-bg-alpha-80)",
@@ -167,7 +170,7 @@ const PiPLyricsContent = ({
             }}
             title="关闭"
           >
-            ×
+            <span aria-hidden="true">×</span>
           </button>
         </div>
       </div>

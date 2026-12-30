@@ -1455,14 +1455,14 @@ function LivePageClient() {
     setLineTestResults(next);
   };
 
-  const testLineGroup = (event: React.MouseEvent, channels: LiveChannel[]) => {
+  const testLineGroup = (event: React.SyntheticEvent, channels: LiveChannel[]) => {
     event.stopPropagation();
     if (isTestingLineGroup(channels)) return;
     handleTestLines(channels, ensureTestSignal());
   };
 
   // 测速并自动切换到推荐（最优）线路
-  const testAndPickLineGroup = (event: React.MouseEvent, channels: LiveChannel[], mergedKey?: string) => {
+  const testAndPickLineGroup = (event: React.SyntheticEvent, channels: LiveChannel[], mergedKey?: string) => {
     event.stopPropagation();
     if (isTestingLineGroup(channels)) return;
     handleTestAndPlayLines(channels, mergedKey);
@@ -2531,7 +2531,7 @@ function LivePageClient() {
 
                   {/* 进度指示器 */}
                   <div className='mb-6 w-80 mx-auto'>
-                    <div className='flex justify-center space-x-2 mb-4'>
+                    <div className='flex justify-center space-x-2 mb-4' aria-hidden='true'>
                       <div
                         className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'loading' ? 'bg-green-500 scale-125' : 'bg-green-500'
                           }`}
@@ -2547,7 +2547,16 @@ function LivePageClient() {
                     </div>
 
                     {/* 进度条 */}
-                    <div className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'>
+                    <div
+                      role='progressbar'
+                      aria-label='加载进度'
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={
+                        loadingStage === 'loading' ? 33 : loadingStage === 'fetching' ? 66 : 100
+                      }
+                      className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'
+                    >
                       <div
                         className="h-full bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-full transition-all duration-1000 ease-out"
                         style={{
@@ -2741,7 +2750,7 @@ function LivePageClient() {
                               </div>
                             </div>
                             <div className='space-y-2'>
-                              <p className='text-xl font-semibold text-white animate-pulse'>
+                              <p className='text-xl font-semibold text-white motion-safe:animate-pulse'>
                                 🔄 IPTV 加载中...
                               </p>
                             </div>
@@ -2776,7 +2785,7 @@ function LivePageClient() {
                             <h2 className='truncate text-base sm:text-lg font-bold tracking-tight text-apex-text'>
                               {currentChannel.name}
                             </h2>
-                            <span className='inline-flex items-center gap-1 rounded-md bg-apex-selected px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-apex-accent-on-soft flex-shrink-0'>
+                            <span className='inline-flex items-center gap-1 rounded-md bg-apex-selected px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-apex-accent-on-soft flex-shrink-0'>
                               <span className='h-1.5 w-1.5 rounded-full bg-apex-action animate-pulse' />
                               LIVE
                             </span>
@@ -2974,7 +2983,7 @@ function LivePageClient() {
                     <span>频道</span>
                     {mergedChannelItems?.length > 0 && (
                       <span
-                        className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                        className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
                           activeTab === 'channels'
                             ? 'bg-apex-selected text-apex-accent-on-soft'
                             : 'bg-apex-soft text-apex-muted'
@@ -2997,7 +3006,7 @@ function LivePageClient() {
                     <span>直播源</span>
                     {liveSources?.length > 0 && (
                       <span
-                        className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                        className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
                           activeTab === 'sources'
                             ? 'bg-apex-selected text-apex-accent-on-soft'
                             : 'bg-apex-soft text-apex-muted'
@@ -3041,7 +3050,7 @@ function LivePageClient() {
                       {/* 切换状态提示 */}
                       {isSwitchingSource && (
                         <div className='flex items-center gap-2 rounded-lg bg-apex-warning/10 px-2.5 py-1.5 text-xs font-medium text-apex-warning'>
-                          <span className='h-2 w-2 rounded-full bg-apex-warning animate-pulse' />
+                          <span className='h-2 w-2 rounded-full bg-apex-warning animate-pulse' aria-hidden='true' />
                           <span>正在切换直播源...</span>
                         </div>
                       )}
@@ -3150,9 +3159,18 @@ function LivePageClient() {
                                       </div>
                                       <span
                                         role='button'
+                                        tabIndex={0}
                                         aria-disabled={isTesting}
+                                        aria-label={isTesting ? '测速中' : '测速'}
                                         title={isTesting ? '测速中' : '测速'}
                                         onClick={(e) => testLineGroup(e, getItemChannels(item))}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            testLineGroup(e, getItemChannels(item));
+                                          }
+                                        }}
                                         className={iconButtonClassName(isTesting)}
                                       >
                                         {isTesting ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Gauge className='h-3.5 w-3.5' />}
@@ -3165,7 +3183,7 @@ function LivePageClient() {
                                       {testLabel && (
                                         <span
                                           title={testLabel}
-                                          className={`flex-shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
+                                          className={`flex-shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums ${
                                             testResult?.status === 'ok'
                                               ? 'bg-apex-selected text-apex-accent-on-soft border border-apex-accent/25'
                                               : testResult?.status === 'fail'
@@ -3233,28 +3251,55 @@ function LivePageClient() {
                                       <div className='flex items-center gap-1 flex-shrink-0'>
                                         <span
                                           role='button'
+                                          tabIndex={0}
                                           aria-disabled={isTestingLines}
+                                          aria-label={isTestingLines ? '测速中' : '测速全部线路'}
                                           title={isTestingLines ? '测速中' : '测速全部线路'}
                                           onClick={(e) => testLineGroup(e, getItemChannels(item))}
+                                          onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                              e.preventDefault();
+                                              e.stopPropagation();
+                                              testLineGroup(e, getItemChannels(item));
+                                            }
+                                          }}
                                           className={iconButtonClassName(isTestingLines)}
                                         >
                                           {isTestingLines ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Gauge className='h-3.5 w-3.5' />}
                                         </span>
                                         <span
                                           role='button'
+                                          tabIndex={0}
                                           aria-disabled={isTestingLines}
+                                          aria-label='测速并选择推荐线路'
                                           title='测速并选择推荐线路'
                                           onClick={(e) => testAndPickLineGroup(e, getItemChannels(item), item.key)}
+                                          onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                              e.preventDefault();
+                                              e.stopPropagation();
+                                              testAndPickLineGroup(e, getItemChannels(item), item.key);
+                                            }
+                                          }}
                                           className={iconButtonClassName(isTestingLines)}
                                         >
                                           <Wand2 className='h-3.5 w-3.5' />
                                         </span>
                                         <span
                                           role='button'
+                                          tabIndex={0}
+                                          aria-label={isExpanded ? '收起线路' : '展开线路'}
                                           title={isExpanded ? '收起线路' : '展开线路'}
                                           onClick={(e) => {
                                             e.stopPropagation();
                                             toggleMergedChannel(item.key);
+                                          }}
+                                          onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                              e.preventDefault();
+                                              e.stopPropagation();
+                                              toggleMergedChannel(item.key);
+                                            }
                                           }}
                                           className={iconButtonClassName(false, isExpanded)}
                                         >
@@ -3269,18 +3314,18 @@ function LivePageClient() {
                                         {`${item.group} · ${item.channels.length} 条线路`}
                                       </span>
                                       {isTestingLines ? (
-                                        <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-warning/15 px-1.5 py-0.5 text-[10px] font-medium leading-none text-apex-warning'>
+                                        <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-warning/15 px-1.5 py-0.5 text-[11px] font-medium leading-none text-apex-warning'>
                                           测速中
                                         </span>
                                       ) : bestLine ? (
                                         <span
                                           title={`推荐线路${bestLineIndex + 1}${bestLineLabel ? ` ${bestLineLabel}` : ''}`}
-                                          className='flex-shrink-0 whitespace-nowrap rounded-md border border-apex-accent/25 bg-apex-selected px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none tabular-nums text-apex-accent-on-soft'
+                                          className='flex-shrink-0 whitespace-nowrap rounded-md border border-apex-accent/25 bg-apex-selected px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none tabular-nums text-apex-accent-on-soft'
                                         >
                                           {`推荐${bestLineIndex + 1}${bestLineSpeed ? ` · ${bestLineSpeed}` : ''}`}
                                         </span>
                                       ) : hasActiveChild ? (
-                                        <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-action-ink'>
+                                        <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-action px-1.5 py-0.5 text-[11px] font-semibold leading-none text-apex-action-ink'>
                                           {`线路${activeLineIndex + 1}`}
                                         </span>
                                       ) : null}
@@ -3349,12 +3394,12 @@ function LivePageClient() {
                                                   </span>
                                                 )}
                                                 {isBestLine && (
-                                                  <span className='flex-shrink-0 whitespace-nowrap rounded-md border border-apex-accent/25 bg-apex-selected px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-accent-on-soft'>
+                                                  <span className='flex-shrink-0 whitespace-nowrap rounded-md border border-apex-accent/25 bg-apex-selected px-1.5 py-0.5 text-[11px] font-semibold leading-none text-apex-accent-on-soft'>
                                                     推荐
                                                   </span>
                                                 )}
                                                 {isActive && (
-                                                  <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-action-ink'>
+                                                  <span className='flex-shrink-0 whitespace-nowrap rounded-md bg-apex-action px-1.5 py-0.5 text-[11px] font-semibold leading-none text-apex-action-ink'>
                                                     播放中
                                                   </span>
                                                 )}
@@ -3428,7 +3473,7 @@ function LivePageClient() {
                                       {source.name}
                                     </div>
                                     {isCurrentSource && (
-                                      <span className='flex-shrink-0 rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold text-apex-action-ink'>
+                                      <span className='flex-shrink-0 rounded-md bg-apex-action px-1.5 py-0.5 text-[11px] font-semibold text-apex-action-ink'>
                                         当前
                                       </span>
                                     )}

@@ -84,7 +84,12 @@ export default function MovieRequestPage() {
       setHasSearched(true);
     } catch (err) {
       reportAppError(err, "搜索失败");
-      setAlertModal({ isOpen: true, type: 'error', title: '搜索失败', message: '请稍后重试' });
+      setAlertModal({
+        isOpen: true,
+        type: 'error',
+        title: '搜索失败',
+        message: '影片搜索请求失败，请检查网络连接后重试',
+      });
     } finally {
       setIsSearching(false);
     }
@@ -159,11 +164,21 @@ export default function MovieRequestPage() {
         setAlertModal({ isOpen: true, type: 'success', title: '求片成功', message: data.message });
         refreshMyRequests();
       } else {
-        setAlertModal({ isOpen: true, type: 'error', title: '求片失败', message: data.error || '请稍后重试' });
+        setAlertModal({
+          isOpen: true,
+          type: 'error',
+          title: '求片失败',
+          message: data.error || '提交求片请求失败，请检查网络后重试',
+        });
       }
     } catch (err) {
       reportAppError(err, "求片失败");
-      setAlertModal({ isOpen: true, type: 'error', title: '求片失败', message: '请稍后重试' });
+      setAlertModal({
+        isOpen: true,
+        type: 'error',
+        title: '求片失败',
+        message: '提交求片请求失败，请检查网络后重试',
+      });
     } finally {
       setSubmitting(false);
     }
@@ -531,7 +546,7 @@ export default function MovieRequestPage() {
               onClick={() => setAlertModal({ ...alertModal, isOpen: false })}
               className='w-full'
             >
-              确定
+              知道了
             </ApexButton>
           </div>
         </div>,

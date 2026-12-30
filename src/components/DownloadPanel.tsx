@@ -150,7 +150,7 @@ export function DownloadPanel() {
       {showDownloadPanel && (
         <div
           key='download-panel-overlay'
-          className='fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6'
+          className='fixed inset-0 z-[9999] flex items-center justify-center pt-[calc(0.75rem+env(safe-area-inset-top))] pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))] sm:pt-[calc(1.5rem+env(safe-area-inset-top))] sm:pr-[calc(1.5rem+env(safe-area-inset-right))] sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pl-[calc(1.5rem+env(safe-area-inset-left))]'
         >
           <m.div
             key='download-panel-scrim'
@@ -299,6 +299,7 @@ export function DownloadPanel() {
                       <ApexButton
                         tone='surface'
                         size='sm'
+                        glass={false}
                         pull={false}
                         onClick={() => retryFailedSegments(task.id)}
                       >
@@ -312,6 +313,7 @@ export function DownloadPanel() {
                     <ApexButton
                       tone='surface'
                       size='sm'
+                      glass={false}
                       pull={false}
                       icon={
                         <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
@@ -327,7 +329,7 @@ export function DownloadPanel() {
                       <span className='inline-flex items-center gap-1.5'>
                         <span>查看日志</span>
                         {task.segmentLogs.length > 0 && (
-                          <span className='rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-700 dark:bg-slate-700 dark:text-slate-200'>
+                          <span className='rounded-full bg-slate-200 px-1.5 py-0.5 text-[11px] text-slate-700 dark:bg-slate-700 dark:text-slate-200'>
                             <AnimatedNumber value={task.segmentLogs.length} />
                           </span>
                         )}
@@ -338,6 +340,7 @@ export function DownloadPanel() {
                       <ApexButton
                         tone='primary'
                         size='sm'
+                        glass={false}
                         pull={false}
                         icon={
                           <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
@@ -346,7 +349,7 @@ export function DownloadPanel() {
                         }
                         iconPosition='start'
                         onClick={() => pauseTask(task.id)}
-                        className='!bg-amber-500 !text-white !border-amber-500/30'
+                        className='!bg-amber-400 !text-neutral-950 !border-amber-500/40'
                       >
                         暂停
                       </ApexButton>
@@ -356,6 +359,7 @@ export function DownloadPanel() {
                       <ApexButton
                         tone='primary'
                         size='sm'
+                        glass={false}
                         pull={false}
                         icon={
                           <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
@@ -373,6 +377,7 @@ export function DownloadPanel() {
                     <ApexButton
                       tone='primary'
                       size='sm'
+                      glass={false}
                       pull={false}
                       icon={
                         <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
@@ -381,7 +386,7 @@ export function DownloadPanel() {
                       }
                       iconPosition='start'
                       onClick={() => cancelTask(task.id)}
-                      className='!bg-rose-500 !text-white !border-rose-500/30'
+                      className='!bg-[var(--ptv-danger-fill)] !text-white !border-[var(--ptv-danger-fill)]/30'
                     >
                       删除
                     </ApexButton>
@@ -418,7 +423,7 @@ export function DownloadPanel() {
             {logTask && (
               <div
                 key='download-log-overlay'
-                className='fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-6'
+                className='fixed inset-0 z-[10000] flex items-center justify-center pt-[calc(0.75rem+env(safe-area-inset-top))] pr-[calc(0.75rem+env(safe-area-inset-right))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))] sm:pt-[calc(1.5rem+env(safe-area-inset-top))] sm:pr-[calc(1.5rem+env(safe-area-inset-right))] sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pl-[calc(1.5rem+env(safe-area-inset-left))]'
               >
                 <m.div
                   key='download-log-scrim'
@@ -499,6 +504,7 @@ export function DownloadPanel() {
                     key={filter}
                     tone={logFilter === filter ? 'primary' : 'surface'}
                     size='sm'
+                    glass={false}
                     pull={false}
                     onClick={() => setLogFilter(filter)}
                   >

@@ -338,8 +338,8 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .f1-home-hero .f1-hero-genres span {
-    backdrop-filter: blur(10px) saturate(160%);
-    -webkit-backdrop-filter: blur(10px) saturate(160%);
+    backdrop-filter: blur(var(--glass-media-blur, 10px)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-media-blur, 10px)) saturate(160%);
   }
 }
 
@@ -539,8 +539,8 @@ html.dark .f1-home-hero .f1-hero-scrim {
 
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .f1-hero-filmstrip {
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(var(--glass-blur-l1, 18px)) saturate(160%);
+      -webkit-backdrop-filter: blur(var(--glass-blur-l1, 18px)) saturate(160%);
     }
   }
 
@@ -825,7 +825,7 @@ html[data-apextv].dark .f1-home-mobile-select select {
 .f1-section-kicker {
   display: block;
   font-family: var(--f1-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -914,20 +914,13 @@ html[data-apextv].dark .f1-home-mobile-select select {
 
 .f1-continue .ptv-video-card.f1-poster-card {
   border-radius: 16px;
-  background-color: var(--glass-surface-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow-l2);
+  background-color: var(--ptv-panel);
+  border: 1px solid var(--ptv-line);
+  box-shadow: var(--f1-shadow-xs);
   transition:
     transform 220ms var(--f1-ease-enter),
     border-color 180ms var(--f1-ease-standard),
     box-shadow 220ms var(--f1-ease-enter);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-continue .ptv-video-card.f1-poster-card {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
 }
 
 .f1-continue .ptv-video-card .f1-poster-art {
@@ -962,8 +955,8 @@ html[data-apextv].dark .f1-home-mobile-select select {
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .f1-cw-play-pill {
-    backdrop-filter: blur(12px) saturate(160%);
-    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    backdrop-filter: blur(var(--glass-media-blur, 12px)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-media-blur, 12px)) saturate(160%);
   }
 }
 
@@ -981,14 +974,15 @@ html[data-apextv].dark .f1-home-mobile-select select {
   background: rgb(var(--apex-media-bg-rgb) / 0.72);
   color: rgb(var(--palette-white-rgb) / 0.94);
   font-family: var(--f1-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
 }
 
 .f1-cw-time-chip--live {
-  background: rgb(var(--apex-error-rgb) / 0.88);
+  background: var(--ptv-danger-fill);
+  color: var(--ptv-media-text);
   border-color: rgb(var(--palette-white-rgb) / 0.25);
 }
 
@@ -1052,10 +1046,10 @@ html[data-apextv].dark .f1-home-mobile-select select {
   max-width: 46%;
   padding: 1px 6px;
   border-radius: 5px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   background: rgb(var(--apex-soft-rgb) / 0.7);
   color: var(--ptv-muted);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
@@ -1078,7 +1072,7 @@ html[data-apextv].dark .f1-home-mobile-select select {
 
 .f1-cw-source--live {
   border-color: rgb(var(--apex-error-rgb) / 0.38);
-  color: var(--ptv-danger-fill);
+  color: var(--ptv-error);
 }
 
 .f1-continue .ptv-video-card-title {
@@ -1341,11 +1335,11 @@ html[data-apextv].dark .f1-home-mobile-select select {
   border: 1px solid rgb(var(--palette-white-rgb) / 0.24);
   background: rgb(var(--apex-media-bg-rgb) / 0.54);
   color: rgb(var(--palette-white-rgb) / 0.94);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 650;
   white-space: nowrap;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-media-blur, 10px));
+  -webkit-backdrop-filter: blur(var(--glass-media-blur, 10px));
 }
 
 .f1-editorial-mini-rate {
@@ -1362,8 +1356,8 @@ html[data-apextv].dark .f1-home-mobile-select select {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-media-blur, 10px));
+  -webkit-backdrop-filter: blur(var(--glass-media-blur, 10px));
 }
 
 .f1-editorial-mini-copy {
@@ -1411,7 +1405,7 @@ html[data-apextv].dark .f1-home-mobile-select select {
   border-radius: 999px;
   background: rgb(var(--palette-white-rgb) / 0.16);
   color: var(--ptv-media-text);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 650;
   opacity: 0;
   transform: translateY(3px);
@@ -1559,22 +1553,15 @@ html[data-apextv].dark .f1-home-mobile-select select {
   align-items: center;
   padding: 10px 14px 10px 10px;
   border-radius: 16px;
-  border: 1px solid var(--glass-border);
-  background-color: var(--glass-surface-bg);
-  box-shadow: var(--glass-shadow-l2);
+  border: 1px solid var(--ptv-line);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
   text-decoration: none;
   transition:
     transform 200ms var(--f1-ease-enter),
     border-color 180ms var(--f1-ease-standard),
     background-color 180ms var(--f1-ease-standard),
     box-shadow 200ms var(--f1-ease-enter);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-bangumi-card {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
 }
 
 .f1-bangumi-cover {
@@ -1620,7 +1607,7 @@ html[data-apextv].dark .f1-home-mobile-select select {
   background: rgb(var(--apex-accent-rgb) / 0.1);
   color: var(--ptv-accent);
   font-family: var(--f1-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1754,9 +1741,9 @@ html.dark .f1-bangumi-score {
   padding: 1.5px 7px;
   border-radius: 999px;
   background: rgb(var(--apex-soft-rgb) / 0.9);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   color: var(--ptv-muted);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1772,21 +1759,14 @@ html.dark .f1-bangumi-score {
   flex-direction: column;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid var(--glass-border);
-  background-color: var(--glass-surface-bg);
-  box-shadow: var(--glass-shadow-l2);
+  border: 1px solid var(--ptv-line);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
   text-decoration: none;
   transition:
     transform 220ms var(--f1-ease-enter),
     border-color 180ms var(--f1-ease-standard),
     box-shadow 220ms var(--f1-ease-enter);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-upcoming-ticket {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
 }
 
 .f1-upcoming-stage {
@@ -1837,10 +1817,10 @@ html.dark .f1-bangumi-score {
   border: 1px solid rgb(var(--palette-white-rgb) / 0.24);
   background: rgb(var(--apex-media-bg-rgb) / 0.62);
   color: var(--ptv-media-text);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 650;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-media-blur, 10px));
+  -webkit-backdrop-filter: blur(var(--glass-media-blur, 10px));
 }
 
 .f1-upcoming-rate {
@@ -1859,8 +1839,8 @@ html.dark .f1-bangumi-score {
   font-family: var(--f1-mono);
   font-size: 11px;
   font-weight: 700;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--glass-media-blur, 10px));
+  -webkit-backdrop-filter: blur(var(--glass-media-blur, 10px));
 }
 
 /* 电影票根虚线分隔 */
@@ -1994,19 +1974,11 @@ html.dark .f1-bangumi-score {
   flex-wrap: wrap;
   padding: clamp(22px, 2.6vw, 32px) clamp(22px, 3vw, 36px);
   border-radius: var(--f1-card-radius);
-  border: 1px solid var(--glass-border-strong);
-  background-color: var(--glass-surface-bg);
+  border: 1px solid var(--ptv-line);
+  background-color: var(--ptv-panel);
   background-image:
-    var(--glass-local-glow),
-    radial-gradient(58% 150% at 92% 14%, rgb(var(--apex-action-rgb) / 0.14), transparent 65%);
-  box-shadow: var(--glass-shadow-l2);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-ai-curator-banner {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
+    radial-gradient(58% 150% at 92% 14%, rgb(var(--apex-action-rgb) / 0.12), transparent 65%);
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .f1-ai-curator-copy {
@@ -2039,18 +2011,11 @@ html.dark .f1-bangumi-score {
   gap: 8px;
   min-height: 124px;
   padding: 24px;
-  border: 1px dashed var(--glass-border-strong);
+  border: 1px dashed var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-surface-bg);
-  box-shadow: var(--glass-highlight-top), var(--f1-shadow-xs);
+  background-color: var(--ptv-surface);
+  box-shadow: none;
   color: var(--ptv-muted);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-home-empty {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
 }
 
 .f1-home-empty strong {

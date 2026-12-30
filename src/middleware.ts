@@ -177,7 +177,6 @@ function shouldSkipAuth(pathname: string): boolean {
     '/manifest.json',
     '/icons/',
     '/logo.png',
-    '/screenshot.png',
   ];
 
   return skipPaths.some((path) => pathname.startsWith(path));

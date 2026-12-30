@@ -35,6 +35,8 @@ export type ApexButtonProps = Omit<GlassButtonProps, 'material'> & {
   iconOnly?: boolean;
   /** Expands hit area by 2px on each side inside a >=44px layout slot without altering visual bounds. */
   touchExpand?: boolean;
+  /** Set to false inside blurred glass surfaces (headers, docks, dialogs) to avoid stacking WebGL glass-on-glass. */
+  glass?: boolean;
   /** Optional explicit override; primary/surface default to tinted WebGL glass, media defaults to native frosted glass. */
   material?: GlassMaterial;
 };
@@ -100,11 +102,20 @@ function stabilizeGlassNode(node: ReactNode): ReactNode {
   return node;
 }
 
+const NATIVE_TONE_INTERACTION: Record<ApexButtonTone, string> = {
+  primary:
+    'transition-[background-color,border-color,color,filter,transform,opacity] duration-150 hover:brightness-[0.96] dark:hover:brightness-110 active:scale-[0.97] motion-reduce:active:scale-100',
+  surface:
+    'transition-[background-color,border-color,color,transform,opacity] duration-150 hover:bg-[var(--ptv-soft)] active:scale-[0.97] motion-reduce:active:scale-100',
+  media: '',
+};
+
 export function ApexButton({
   tone = 'surface',
   size = 'md',
   iconOnly = false,
   touchExpand = false,
+  glass = true,
   material,
   tint,
   pull,
@@ -128,15 +139,17 @@ export function ApexButton({
     .join(' ');
 
   // 海报/视频上方的 media 控件默认采用原生透光毛玻璃（backdrop-filter），
-  // 避免跨域海报无法被 WebGL DOM 快照采样而发黑，同时真实透射背后彩色画面。
-  if (tone === 'media' && material === undefined) {
+  // 避免跨域海报无法被 WebGL DOM 快照采样而发黑，同时真实透射背后彩色画面；
+  // 当 glass={false} 时同样直接渲染非 WebGL 按钮，避免在模糊玻璃容器内叠加玻璃。
+  if (glass === false || (tone === 'media' && material === undefined)) {
     const own = asChild
       ? `${(Children.only(children) as ReactElement<{ className?: string }>).props.className ?? ''} ${classes}`
       : classes;
     const corners = /(^|\s)!?rounded-/.test(own) ? '' : 'rounded-full';
-    const baseClasses = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${MEDIA_SIZE_CLASSES[size]}`;
+    const interaction = NATIVE_TONE_INTERACTION[tone];
+    const baseClasses = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--ptv-accent)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${MEDIA_SIZE_CLASSES[size]} ${interaction}`.trim();
 
-    const renderMediaContent = (label: ReactNode) => (
+    const renderNativeContent = (label: ReactNode) => (
       <>
         {icon && iconPosition === 'start' && icon}
         {label}
@@ -161,7 +174,7 @@ export function ApexButton({
           ...(mergedChildStyle ? { style: mergedChildStyle } : {}),
           className: `${baseClasses} ${child.props.className ?? ''} ${classes}`,
         } as Record<string, unknown>,
-        renderMediaContent(child.props.children)
+        renderNativeContent(child.props.children)
       );
     }
 
@@ -172,7 +185,7 @@ export function ApexButton({
         style={style}
         {...rest}
       >
-        {renderMediaContent(children)}
+        {renderNativeContent(children)}
       </Button>
     );
   }

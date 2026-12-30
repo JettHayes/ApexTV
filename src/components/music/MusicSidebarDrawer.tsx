@@ -3,6 +3,7 @@
 import { ArrowLeft, Disc3, Heart, ListMusic, Search, X } from 'lucide-react';
 import { AnimatePresence, type PanInfo } from 'motion/react';
 import * as m from 'motion/react-m';
+import { useEffect } from 'react';
 
 import { cn } from '@/lib/cn';
 import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
@@ -51,6 +52,17 @@ export default function MusicSidebarDrawer({
   onClose,
   onNavigate,
 }: MusicSidebarDrawerProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   const navigate = (href: string) => {
     onClose();
     onNavigate(href);
@@ -94,7 +106,12 @@ export default function MusicSidebarDrawer({
             dragElastic={{ left: 0.4, right: 0.04 }}
             onDragEnd={handleDragEnd}
             className={MUSIC_DRAWER}
-            style={{ overscrollBehavior: 'contain' }}
+            style={{
+              overscrollBehavior: 'contain',
+              paddingTop: 'calc(1.5rem + env(safe-area-inset-top))',
+              paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))',
+              paddingLeft: 'calc(1.25rem + env(safe-area-inset-left))',
+            }}
           >
             <div className='mb-8 flex items-center justify-between gap-3'>
               <div className='flex min-w-0 items-center gap-3'>
@@ -107,6 +124,7 @@ export default function MusicSidebarDrawer({
                 </div>
               </div>
               <button
+                type='button'
                 onClick={onClose}
                 className={MUSIC_ICON_BUTTON}
                 aria-label='关闭'

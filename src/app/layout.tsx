@@ -78,6 +78,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: siteName,
     applicationName: siteName,
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: 'any' },
+        { url: '/logo.svg', type: 'image/svg+xml' },
+      ],
+      apple: [
+        { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+      ],
+    },
     openGraph: {
       title: siteName,
       siteName,
@@ -100,6 +109,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
   viewportFit: 'cover',
 };
 
@@ -461,11 +472,6 @@ export default async function RootLayout({
         />
         {/* 配套 moontvplus-extension 识别指纹；仅本项目部署站应带此标记 */}
         <meta name='moontvplus-site' content='1' />
-        <meta
-          name='viewport'
-          content='width=device-width, initial-scale=1.0, viewport-fit=cover'
-        />
-        <link rel='apple-touch-icon' href='/icons/icon-192x192.png' />
         {/* 自定义样式覆盖；配置版本变更时使用新的缓存地址。 */}
         <link rel='stylesheet' href={`/api/theme/css?v=${THEME_STYLESHEET_REVISION}&c=${themeCacheVersion}`} />
         {/* 将配置序列化后直接写入脚本，浏览器端可通过 window.RUNTIME_CONFIG 获取 */}

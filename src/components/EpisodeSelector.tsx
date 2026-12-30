@@ -211,7 +211,10 @@ const EpisodeButton: React.FC<EpisodeButtonProps> = ({
       title={isWatched && !isActive ? '已观看过' : undefined}
     >
       {isWatched && !isActive && (
-        <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-apex-action dark:bg-apex-action" />
+        <span
+          aria-hidden='true'
+          className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-apex-action dark:bg-apex-action"
+        />
       )}
       {displayLabel}
     </button>
@@ -281,6 +284,7 @@ const EpisodeListItem: React.FC<EpisodeListItemProps> = ({
       </span>
       {isWatched && !isActive && (
         <span
+          aria-hidden='true'
           className={`flex-shrink-0 ${multiline ? 'mt-2' : ''} h-1.5 w-1.5 rounded-full bg-apex-action dark:bg-apex-action`}
         />
       )}
@@ -1588,9 +1592,19 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                     return (
                       <div
                         key={`${source.source}-${source.id}`}
+                        role='button'
+                        tabIndex={0}
+                        aria-current={isCurrentSource ? 'true' : undefined}
                         onClick={() =>
                           !isCurrentSource && handleSourceClick(source)
                         }
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter' && e.key !== ' ') return;
+                          if (e.key === ' ') e.preventDefault();
+                          if (!isCurrentSource) {
+                            handleSourceClick(source);
+                          }
+                        }}
                         className={`flex items-start gap-3 px-2.5 py-3 rounded-xl transition-colors select-none duration-150 relative border
                       ${isCurrentSource
                          ? 'bg-apex-selected border-apex-accent/40'

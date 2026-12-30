@@ -445,6 +445,23 @@ export default function AcgSearch({
     setShowNameDialog(true);
   };
 
+  useEffect(() => {
+    if (!showNameDialog) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setShowNameDialog(false);
+        setSelectedItem(null);
+        setCustomName('');
+        setDownloadTool('aria2');
+        setDownloadSource('');
+        setDownloadPath('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showNameDialog]);
+
   // 确认下载
   const handleConfirmDownload = async () => {
     if (!selectedItem || !customName.trim()) {
@@ -758,10 +775,11 @@ export default function AcgSearch({
                 value={downloadSource}
                 onChange={setDownloadSource}
               />
-              <label className='mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300'>
+              <label htmlFor='acg-download-path' className='mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300'>
                 覆盖路径
               </label>
               <input
+                id='acg-download-path'
                 type='text'
                 value={downloadPath}
                 onChange={(e) => setDownloadPath(e.target.value)}
@@ -796,7 +814,7 @@ export default function AcgSearch({
                   onClick={handleConfirmDownload}
                   disabled={!customName.trim()}
                 >
-                  确定
+                  开始下载
                 </ApexButton>
               </div>
             </div>

@@ -2,9 +2,10 @@
 
 import { AnimatePresence, type PanInfo } from 'motion/react';
 import * as m from 'motion/react-m';
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
 
 const emptySubscribe = () => () => {};
@@ -48,6 +49,9 @@ export function MotionDrawer({
     getClientSnapshot,
     getServerSnapshot
   );
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocusTrap(open && isClient, dialogRef);
 
   useEffect(() => {
     if (!open || !isClient) return;
@@ -105,11 +109,20 @@ export function MotionDrawer({
           />
           <m.div
             key='motion-drawer-surface'
+            ref={dialogRef}
+            tabIndex={-1}
             role='dialog'
             aria-modal='true'
             aria-label={ariaLabel}
-            className={surfaceClassName}
-            style={surfaceStyle}
+            className={`${surfaceClassName} outline-none`}
+            style={{
+              paddingTop: 'var(--safe-top, 0px)',
+              paddingBottom: 'env(safe-area-inset-bottom)',
+              ...(isLeft
+                ? { paddingLeft: 'env(safe-area-inset-left)' }
+                : { paddingRight: 'env(safe-area-inset-right)' }),
+              ...surfaceStyle,
+            }}
             initial={{ x: offscreenX }}
             animate={{ x: 0, transition: F1_SPRING.drawer }}
             exit={{ x: offscreenX, transition: F1_TRANSITIONS.modalExit }}

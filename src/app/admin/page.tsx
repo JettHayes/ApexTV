@@ -131,7 +131,6 @@ import AppVersion from '@/components/AppVersion';
 import CorrectDialog from '@/components/CorrectDialog';
 import DataMigration from '@/components/DataMigration';
 import { GlassTabs } from '@/components/liquid-glass';
-import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 import OpenListPathInput from '@/components/OpenListPathInput';
 import PageLayout from '@/components/PageLayout';
@@ -247,8 +246,26 @@ interface AlertModalProps {
   message?: string;
   timer?: number;
   showConfirm?: boolean;
+  confirmText?: string;
   onConfirm?: () => void;
 }
+
+const resolveAlertConfirmLabel = (
+  title: string,
+  message?: string,
+  confirmText?: string
+) => {
+  if (confirmText?.trim()) return confirmText.trim();
+  const intent = `${title} ${message || ''}`;
+  if (intent.includes('批量删除')) return '批量删除';
+  if (intent.includes('删除')) return '删除';
+  if (intent.includes('清空')) return '清空';
+  if (intent.includes('重置')) return '重置';
+  if (intent.includes('迁移')) return '开始迁移';
+  if (intent.includes('移除')) return '移除';
+  if (intent.includes('覆盖')) return '覆盖';
+  return '确认操作';
+};
 
 const AlertModal = ({
   isOpen,
@@ -258,6 +275,7 @@ const AlertModal = ({
   message,
   timer,
   showConfirm = false,
+  confirmText,
   onConfirm,
 }: AlertModalProps) => {
   // 关闭时延迟卸载，让 -out 动画播完；入场由 CSS 动画负责
@@ -396,7 +414,9 @@ const AlertModal = ({
                   }}
                   className={adminBtnTone.danger}
                 >
-                  {confirming ? '处理中…' : title.includes('删除') ? '确认删除' : '确定'}
+                  {confirming
+                    ? '处理中…'
+                    : resolveAlertConfirmLabel(title, message, confirmText)}
                 </ApexButton>
               </div>
             ) : (
@@ -428,6 +448,7 @@ const useAlertModal = () => {
     message?: string;
     timer?: number;
     showConfirm?: boolean;
+    confirmText?: string;
     onConfirm?: () => void;
   }>({
     isOpen: false,
@@ -1626,6 +1647,7 @@ const UserConfig = ({
               <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
                 <input
                   type='text'
+                  aria-label='用户名'
                   placeholder='用户名'
                   value={newUser.username}
                   onChange={(e) =>
@@ -1638,6 +1660,8 @@ const UserConfig = ({
                 />
                 <input
                   type='password'
+                  autoComplete='new-password'
+                  aria-label='密码'
                   placeholder='密码'
                   value={newUser.password}
                   onChange={(e) =>
@@ -1650,10 +1674,11 @@ const UserConfig = ({
                 />
               </div>
               <div>
-                <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                <label htmlFor='admin-add-user-group' className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                   用户组（可选）
                 </label>
                 <select
+                  id='admin-add-user-group'
                   value={newUser.userGroup}
                   onChange={(e) =>
                     setNewUser((prev) => ({
@@ -1706,6 +1731,7 @@ const UserConfig = ({
             <div className='flex flex-col sm:flex-row gap-4 sm:gap-3'>
               <input
                 type='text'
+                aria-label='用户名'
                 placeholder='用户名'
                 value={changePasswordUser.username}
                 disabled
@@ -1713,6 +1739,8 @@ const UserConfig = ({
               />
               <input
                 type='password'
+                autoComplete='new-password'
+                aria-label='新密码'
                 placeholder='新密码'
                 value={changePasswordUser.password}
                 onChange={(e) =>
@@ -3695,6 +3723,7 @@ const UserConfig = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -4531,6 +4560,7 @@ const OpenListConfigComponent = ({
               </label>
               <input
                 type='password'
+                autoComplete='new-password'
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={!enabled}
@@ -4790,6 +4820,7 @@ const OpenListConfigComponent = ({
                                     </label>
                                     <input
                                       type='password'
+                                      autoComplete='new-password'
                                       value={source.password}
                                       onChange={(e) =>
                                         updateSource({
@@ -5012,7 +5043,7 @@ const OpenListConfigComponent = ({
           <button
             onClick={() => setDisableVideoPreview(!disableVideoPreview)}
             disabled={!enabled}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+            className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
               disableVideoPreview
                 ? 'bg-blue-600'
                 : 'bg-gray-200 dark:bg-gray-700'
@@ -5272,7 +5303,7 @@ const OpenListConfigComponent = ({
                                         )
                                       )
                                     }
-                                    className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
+                                    className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 flex-shrink-0 items-center rounded-full transition-colors ${
                                       row.refresh14m
                                         ? 'bg-blue-600'
                                         : 'bg-gray-200 dark:bg-gray-700'
@@ -5310,7 +5341,7 @@ const OpenListConfigComponent = ({
                                         )
                                       )
                                     }
-                                    className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
+                                    className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 flex-shrink-0 items-center rounded-full transition-colors ${
                                       row.proxyPlay
                                         ? 'bg-blue-600'
                                         : 'bg-gray-200 dark:bg-gray-700'
@@ -5439,10 +5470,8 @@ const OpenListConfigComponent = ({
                   className='apex-openlist-video-search-form'
                 >
                   <div
-                    data-glass-host
-                    className='apex-admin-glass-search'
+                    className='apex-admin-glass-search !bg-[var(--ptv-panel)] !border !border-[var(--ptv-field-line)]'
                   >
-                    <GlassLayer material='tinted' swell={false} pull={false} />
                     <Search
                       className='relative z-[1] h-4 w-4 shrink-0 text-apex-muted'
                       aria-hidden='true'
@@ -5463,7 +5492,7 @@ const OpenListConfigComponent = ({
                         disabled={refreshing}
                         aria-label='清空搜索'
                         title='清空'
-                        className='relative z-[1] inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-apex-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-apex-text transition-colors'
+                        className="relative z-[1] inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-apex-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-apex-text transition-colors after:content-[''] after:absolute after:-inset-2"
                       >
                         <X className='h-3.5 w-3.5' aria-hidden='true' />
                       </button>
@@ -5871,6 +5900,7 @@ const OpenListConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
 
@@ -6569,6 +6599,7 @@ const NetDiskConfigComponent = ({
             </label>
             <input
               type='password'
+              autoComplete='new-password'
               value={tianyiPassword}
               onChange={(e) => setTianyiPassword(e.target.value)}
               disabled={!tianyiEnabled}
@@ -6660,6 +6691,7 @@ const NetDiskConfigComponent = ({
             </label>
             <input
               type='password'
+              autoComplete='new-password'
               value={pan123Password}
               onChange={(e) => setPan123Password(e.target.value)}
               disabled={!pan123Enabled}
@@ -6890,6 +6922,7 @@ const NetDiskConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -7380,6 +7413,7 @@ const EmbyConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
 
@@ -7684,6 +7718,7 @@ const EmbyConfigComponent = ({
                   </label>
                   <input
                     type='password'
+                    autoComplete='off'
                     value={formData.ApiKey}
                     onChange={(e) =>
                       setFormData({ ...formData, ApiKey: e.target.value })
@@ -7744,6 +7779,7 @@ const EmbyConfigComponent = ({
                   </label>
                   <input
                     type='password'
+                    autoComplete='new-password'
                     value={formData.Password}
                     onChange={(e) =>
                       setFormData({ ...formData, Password: e.target.value })
@@ -7767,7 +7803,7 @@ const EmbyConfigComponent = ({
                 onClick={() =>
                   setFormData({ ...formData, enabled: !formData.enabled })
                 }
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
                   formData.enabled
                     ? 'bg-blue-600'
                     : 'bg-gray-200 dark:bg-gray-700'
@@ -7804,7 +7840,7 @@ const EmbyConfigComponent = ({
                       removeEmbyPrefix: !formData.removeEmbyPrefix,
                     })
                   }
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
                     formData.removeEmbyPrefix
                       ? 'bg-blue-600'
                       : 'bg-gray-200 dark:bg-gray-700'
@@ -7838,7 +7874,7 @@ const EmbyConfigComponent = ({
                       appendMediaSourceId: !formData.appendMediaSourceId,
                     })
                   }
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
                     formData.appendMediaSourceId
                       ? 'bg-blue-600'
                       : 'bg-gray-200 dark:bg-gray-700'
@@ -7871,7 +7907,7 @@ const EmbyConfigComponent = ({
                       transcodeMp4: !formData.transcodeMp4,
                     })
                   }
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
                     formData.transcodeMp4
                       ? 'bg-blue-600'
                       : 'bg-gray-200 dark:bg-gray-700'
@@ -7899,7 +7935,7 @@ const EmbyConfigComponent = ({
                   onClick={() =>
                     setFormData({ ...formData, proxyPlay: !formData.proxyPlay })
                   }
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
                     formData.proxyPlay
                       ? 'bg-blue-600'
                       : 'bg-gray-200 dark:bg-gray-700'
@@ -8910,7 +8946,7 @@ const VideoSourceConfig = ({
               handleToggleProxyMode(source.key);
             }}
             disabled={isLoading(`toggleProxyMode_${source.key}`)}
-            className={`relative inline-flex items-center h-6 w-11 rounded-full transition-colors ${
+            className={`relative inline-flex items-center h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 rounded-full transition-colors ${
               source.proxyMode
                 ? 'bg-blue-600 dark:bg-blue-500'
                 : 'bg-gray-200 dark:bg-gray-700'
@@ -9273,7 +9309,7 @@ const VideoSourceConfig = ({
                   <span className='inline-flex items-center gap-1.5'>
                     <span>特殊源设置</span>
                     {(config?.SpecialSourceApis?.length || 0) > 0 && (
-                      <span className='rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'>
+                      <span className='rounded-full bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'>
                         <AdminPillCount
                           data={{ value: config?.SpecialSourceApis?.length || 0 }}
                         />
@@ -9306,7 +9342,7 @@ const VideoSourceConfig = ({
                   <span className='inline-flex items-center gap-1.5'>
                     <span>客户端广告配置</span>
                     {(config?.ClientAdSourceApis?.length || 0) > 0 && (
-                      <span className='rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'>
+                      <span className='rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'>
                         <AdminPillCount
                           data={{ value: config?.ClientAdSourceApis?.length || 0 }}
                         />
@@ -9358,7 +9394,7 @@ const VideoSourceConfig = ({
                         : '启用全部源'}
                     </span>
                     {disabledSourceKeys.length > 0 && (
-                      <span className='rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold'>
+                      <span className='rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-semibold'>
                         <AdminPillCount
                           data={{ value: disabledSourceKeys.length }}
                         />
@@ -9388,7 +9424,7 @@ const VideoSourceConfig = ({
                   <span className='inline-flex items-center gap-1.5'>
                     <span>禁用无效源</span>
                     {invalidSourceKeys.length > 0 && (
-                      <span className='rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold'>
+                      <span className='rounded-full bg-red-500/15 px-1.5 py-0.5 text-[11px] font-semibold'>
                         <AdminPillCount
                           data={{ value: invalidSourceKeys.length }}
                         />
@@ -9418,7 +9454,7 @@ const VideoSourceConfig = ({
                   <span className='inline-flex items-center gap-1.5'>
                     <span>禁用无法搜索源</span>
                     {noResultSourceKeys.length > 0 && (
-                      <span className='rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold'>
+                      <span className='rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold'>
                         <AdminPillCount
                           data={{ value: noResultSourceKeys.length }}
                         />
@@ -10170,6 +10206,7 @@ const VideoSourceConfig = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
 
@@ -10251,7 +10288,10 @@ const VideoSourceConfig = ({
                     isLoading('batchSource_batch_disable') ||
                     isLoading('batchSource_batch_delete')
                       ? '操作中...'
-                      : '确认'}
+                      : resolveAlertConfirmLabel(
+                          confirmModal.title,
+                          confirmModal.message
+                        )}
                   </ApexButton>
                 </div>
               </div>
@@ -10672,6 +10712,7 @@ const CategoryConfig = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -11299,6 +11340,7 @@ const VideoSourceScriptLab = () => {
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -11583,7 +11625,7 @@ const ConfigFileComponent = ({
               type='button'
               onClick={() => setAutoUpdate(!autoUpdate)}
               disabled={false}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+              className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
                 autoUpdate ? buttonStyles.toggleOn : buttonStyles.toggleOff
               }`}
             >
@@ -11711,6 +11753,7 @@ const ConfigFileComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -12719,6 +12762,7 @@ const ThemeConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -13334,7 +13378,7 @@ const SiteConfigComponent = ({
                 DisableYellowFilter: !prev.DisableYellowFilter,
               }))
             }
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+            className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
               siteSettings.DisableYellowFilter
                 ? buttonStyles.toggleOn
                 : buttonStyles.toggleOff
@@ -13370,7 +13414,7 @@ const SiteConfigComponent = ({
                 FluidSearch: !prev.FluidSearch,
               }))
             }
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+            className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
               siteSettings.FluidSearch
                 ? buttonStyles.toggleOn
                 : buttonStyles.toggleOff
@@ -14145,6 +14189,7 @@ const SiteConfigComponent = ({
             </label>
             <input
               type='password'
+              autoComplete='new-password'
               placeholder='如果 Pansou 启用了认证，请输入密码'
               value={siteSettings.PansouPassword}
               onChange={(e) =>
@@ -14206,7 +14251,7 @@ const SiteConfigComponent = ({
                 onClick={() =>
                   handleCommentsToggle(!siteSettings.EnableComments)
                 }
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+                className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
                   siteSettings.EnableComments
                     ? buttonStyles.toggleOn
                     : buttonStyles.toggleOff
@@ -14258,7 +14303,7 @@ const SiteConfigComponent = ({
                   AnalyticsEnabled: !prev.AnalyticsEnabled,
                 }))
               }
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+              className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
                 siteSettings.AnalyticsEnabled
                   ? buttonStyles.toggleOn
                   : buttonStyles.toggleOff
@@ -14445,6 +14490,7 @@ const SiteConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
 
@@ -14711,7 +14757,7 @@ const RegistrationConfigComponent = ({
                       !registrationSettings.EnableRegistration
                     )
                   }
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+                  className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
                     registrationSettings.EnableRegistration
                       ? buttonStyles.toggleOn
                       : buttonStyles.toggleOff
@@ -14790,7 +14836,7 @@ const RegistrationConfigComponent = ({
                         !prev.RequireRegistrationInviteCode,
                     }))
                   }
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+                  className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
                     registrationSettings.RequireRegistrationInviteCode
                       ? buttonStyles.toggleOn
                       : buttonStyles.toggleOff
@@ -14851,7 +14897,7 @@ const RegistrationConfigComponent = ({
                         !prev.RegistrationRequireTurnstile,
                     }))
                   }
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+                  className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
                     !registrationSettings.TurnstileSiteKey ||
                     !registrationSettings.TurnstileSecretKey
                       ? 'opacity-50 cursor-not-allowed bg-gray-300 dark:bg-gray-600'
@@ -14900,7 +14946,7 @@ const RegistrationConfigComponent = ({
                       LoginRequireTurnstile: !prev.LoginRequireTurnstile,
                     }))
                   }
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+                  className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
                     !registrationSettings.TurnstileSiteKey ||
                     !registrationSettings.TurnstileSecretKey
                       ? 'opacity-50 cursor-not-allowed bg-gray-300 dark:bg-gray-600'
@@ -14959,6 +15005,7 @@ const RegistrationConfigComponent = ({
               </label>
               <input
                 type='password'
+                autoComplete='off'
                 placeholder='请输入Cloudflare Turnstile Secret Key'
                 value={registrationSettings.TurnstileSecretKey || ''}
                 onChange={(e) =>
@@ -14997,7 +15044,7 @@ const RegistrationConfigComponent = ({
                     EnableOIDCLogin: !prev.EnableOIDCLogin,
                   }))
                 }
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+                className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
                   registrationSettings.EnableOIDCLogin
                     ? buttonStyles.toggleOn
                     : buttonStyles.toggleOff
@@ -15033,7 +15080,7 @@ const RegistrationConfigComponent = ({
                     EnableOIDCRegistration: !prev.EnableOIDCRegistration,
                   }))
                 }
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+                className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
                   registrationSettings.EnableOIDCRegistration
                     ? buttonStyles.toggleOn
                     : buttonStyles.toggleOff
@@ -15223,6 +15270,7 @@ const RegistrationConfigComponent = ({
             </label>
             <input
               type='password'
+              autoComplete='off'
               placeholder='请输入Client Secret'
               value={registrationSettings.OIDCClientSecret || ''}
               onChange={(e) =>
@@ -15359,6 +15407,7 @@ const RegistrationConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
 
@@ -15718,6 +15767,7 @@ const CustomAdFilterConfig = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -15884,7 +15934,7 @@ const SuwayomiConfigComponent = ({
                 setEnabled(false);
               }
             }}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+            className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
               enabled ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
             }`}
           >
@@ -16024,6 +16074,7 @@ const SuwayomiConfigComponent = ({
               </label>
               <input
                 type='password'
+                autoComplete='new-password'
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder='登录密码'
@@ -16111,6 +16162,7 @@ const SuwayomiConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -16414,7 +16466,7 @@ const OPDSConfigComponent = ({
               setEnabled(false);
             }
           }}
-          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+          className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
             enabled ? 'bg-amber-600' : 'bg-gray-200 dark:bg-gray-700'
           }`}
         >
@@ -16585,7 +16637,7 @@ const OPDSConfigComponent = ({
                           )
                         )
                       }
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
                         sub.enabled !== false
                           ? 'bg-green-600'
                           : 'bg-gray-200 dark:bg-gray-700'
@@ -16684,7 +16736,7 @@ const OPDSConfigComponent = ({
                           enabled: source.enabled === false,
                         })
                       }
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
                         source.enabled !== false
                           ? 'bg-green-600'
                           : 'bg-gray-200 dark:bg-gray-700'
@@ -16814,6 +16866,7 @@ const OPDSConfigComponent = ({
                         />
                         <input
                           type='password'
+                          autoComplete='new-password'
                           value={source.password || ''}
                           onChange={(e) =>
                             updateSource(index, { password: e.target.value })
@@ -16836,6 +16889,7 @@ const OPDSConfigComponent = ({
                         />
                         <input
                           type='password'
+                          autoComplete='off'
                           value={source.headerValue || ''}
                           onChange={(e) =>
                             updateSource(index, { headerValue: e.target.value })
@@ -16876,6 +16930,7 @@ const OPDSConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -17002,7 +17057,7 @@ const XiaoyaConfigComponent = ({
           </div>
           <button
             onClick={() => setEnabled(!enabled)}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+            className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
               enabled ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
             }`}
           >
@@ -17036,6 +17091,7 @@ const XiaoyaConfigComponent = ({
           </label>
           <input
             type='password'
+            autoComplete='off'
             value={token}
             onChange={(e) => setToken(e.target.value)}
             placeholder='可选，使用 Token 认证'
@@ -17062,6 +17118,7 @@ const XiaoyaConfigComponent = ({
             </label>
             <input
               type='password'
+              autoComplete='new-password'
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder='可选'
@@ -17081,7 +17138,7 @@ const XiaoyaConfigComponent = ({
           </div>
           <button
             onClick={() => setDisableVideoPreview(!disableVideoPreview)}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+            className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
               disableVideoPreview
                 ? 'bg-blue-600'
                 : 'bg-gray-200 dark:bg-gray-700'
@@ -17133,6 +17190,7 @@ const XiaoyaConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -17300,7 +17358,7 @@ const TelegramConfigComponent = ({
           </div>
           <button
             onClick={() => setEnabled(!enabled)}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${enabled ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'}`}
+            className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${enabled ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'}`}
           >
             <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${enabled ? 'translate-x-6' : 'translate-x-1'}`} />
           </button>
@@ -17309,7 +17367,7 @@ const TelegramConfigComponent = ({
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
           <div className='apex-admin-field-row'>
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Bot Token *</label>
-            <input type='password' value={botToken} onChange={(e) => setBotToken(e.target.value)} placeholder='123456:ABC...' className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white' />
+            <input type='password' autoComplete='off' value={botToken} onChange={(e) => setBotToken(e.target.value)} placeholder='123456:ABC...' className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white' />
           </div>
           <div className='apex-admin-field-row'>
             <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Bot 用户名 *</label>
@@ -17319,7 +17377,7 @@ const TelegramConfigComponent = ({
 
         <div className='apex-admin-field-row'>
           <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1'>Webhook Secret</label>
-          <input type='password' value={webhookSecret} onChange={(e) => setWebhookSecret(e.target.value)} placeholder='建议填写随机长字符串' className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white' />
+          <input type='password' autoComplete='off' value={webhookSecret} onChange={(e) => setWebhookSecret(e.target.value)} placeholder='建议填写随机长字符串' className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white' />
           {webhookUrl && <p className='mt-2 break-all text-xs text-gray-500 dark:text-gray-400'>Webhook URL：{webhookUrl}</p>}
           <div className='mt-3 flex flex-col gap-2 sm:flex-row'>
             <ApexButton
@@ -17414,6 +17472,7 @@ const TelegramConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -17604,7 +17663,7 @@ const EmailConfigComponent = ({
           </div>
           <button
             onClick={() => setEnabled(!enabled)}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+            className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
               enabled ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
             }`}
           >
@@ -17715,6 +17774,7 @@ const EmailConfigComponent = ({
               </label>
               <input
                 type='password'
+                autoComplete='new-password'
                 value={smtpPassword}
                 onChange={(e) => setSmtpPassword(e.target.value)}
                 placeholder='应用专用密码'
@@ -17750,6 +17810,7 @@ const EmailConfigComponent = ({
               </label>
               <input
                 type='password'
+                autoComplete='off'
                 value={resendApiKey}
                 onChange={(e) => setResendApiKey(e.target.value)}
                 placeholder='re_xxxxx'
@@ -17843,6 +17904,7 @@ const EmailConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -18166,6 +18228,7 @@ const MovieRequestsComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -18459,6 +18522,7 @@ const AIConfigComponent = ({
             </label>
             <input
               type='password'
+              autoComplete='off'
               value={customApiKey}
               onChange={(e) => setCustomApiKey(e.target.value)}
               placeholder='your-api-key'
@@ -18602,6 +18666,7 @@ const AIConfigComponent = ({
               </label>
               <input
                 type='password'
+                autoComplete='off'
                 value={openaiApiKey}
                 onChange={(e) => setOpenaiApiKey(e.target.value)}
                 placeholder='sk-...'
@@ -18643,6 +18708,7 @@ const AIConfigComponent = ({
               </label>
               <input
                 type='password'
+                autoComplete='off'
                 value={claudeApiKey}
                 onChange={(e) => setClaudeApiKey(e.target.value)}
                 placeholder='sk-ant-...'
@@ -18733,6 +18799,7 @@ const AIConfigComponent = ({
                 </label>
                 <input
                   type='password'
+                  autoComplete='off'
                   value={tavilyApiKey}
                   onChange={(e) => setTavilyApiKey(e.target.value)}
                   placeholder='tvly-...'
@@ -18759,6 +18826,7 @@ const AIConfigComponent = ({
                 </label>
                 <input
                   type='password'
+                  autoComplete='off'
                   value={serperApiKey}
                   onChange={(e) => setSerperApiKey(e.target.value)}
                   placeholder='your-serper-key'
@@ -18785,6 +18853,7 @@ const AIConfigComponent = ({
                 </label>
                 <input
                   type='password'
+                  autoComplete='off'
                   value={serpApiKey}
                   onChange={(e) => setSerpApiKey(e.target.value)}
                   placeholder='your-serpapi-key'
@@ -18949,7 +19018,7 @@ const AIConfigComponent = ({
             </div>
             <button
               onClick={() => setEnableStreaming(!enableStreaming)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors ${
                 enableStreaming ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
               }`}
             >
@@ -19032,6 +19101,7 @@ const AIConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -19281,6 +19351,7 @@ const MusicConfigComponent = ({
           </label>
           <input
             type='password'
+            autoComplete='off'
             value={token}
             onChange={(e) => setToken(e.target.value)}
             placeholder='lx_tk_xxx'
@@ -19315,6 +19386,7 @@ const MusicConfigComponent = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -20125,6 +20197,7 @@ const LiveSourceConfig = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -20385,7 +20458,7 @@ const WebLiveConfig = ({
           <button
             onClick={handleToggleWebLiveEnabled}
             disabled={isLoading('toggleWebLiveEnabled')}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 ${
+            className={`relative inline-flex h-6 w-11 after:content-[''] after:absolute after:-inset-y-2.5 after:inset-x-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 ${
               config.WebLiveEnabled
                 ? buttonStyles.toggleOn
                 : buttonStyles.toggleOff
@@ -20531,6 +20604,7 @@ const WebLiveConfig = ({
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
     </div>
@@ -21617,6 +21691,7 @@ function AdminPageClient() {
         message={alertModal.message}
         timer={alertModal.timer}
         showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
         onConfirm={alertModal.onConfirm}
       />
 
@@ -21631,6 +21706,7 @@ function AdminPageClient() {
             <div
               role='dialog'
               aria-modal='true'
+              aria-label='确认重置配置'
               className={`apex-admin-dialog-shell ptv-dialog ${resetConfigPresence.closing ? 'ptv-modal-out' : 'ptv-modal-in'} flex max-h-[calc(100dvh-2rem)] max-w-2xl w-full flex-col overflow-hidden`}
               onClick={(e) => e.stopPropagation()}
             >

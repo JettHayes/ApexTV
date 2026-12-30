@@ -746,7 +746,7 @@ export default function PrivateLibraryPage() {
                       type='button'
                       onClick={clearLibrarySearch}
                       aria-label='清空搜索'
-                      className='rounded-md p-1.5 text-apex-muted hover:bg-apex-soft hover:text-apex-text'
+                      className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-2 text-apex-muted hover:bg-apex-soft hover:text-apex-text after:content-[''] after:absolute after:-inset-1.5"
                     >
                       <X className='h-4 w-4' aria-hidden='true' />
                     </button>
@@ -786,7 +786,7 @@ export default function PrivateLibraryPage() {
                 <SlidersHorizontal className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
                 <span className='truncate max-w-[200px]'>{mobileFilterSummary}</span>
                 {activeMobileFilterCount > 0 && (
-                  <span className='inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-apex-action px-1 text-[10px] font-bold text-apex-action-ink'>
+                  <span className='inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-apex-action px-1 text-[11px] font-bold text-apex-action-ink'>
                     {activeMobileFilterCount}
                   </span>
                 )}

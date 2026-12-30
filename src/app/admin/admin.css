@@ -114,7 +114,7 @@ html[data-apextv].dark .apex-btn-surface.apex-admin-tone--success {
 .apex-admin-finder-bar > svg { flex: none; color: var(--ptv-muted); transition: color 160ms; }
 .apex-admin-finder-bar:focus-within > svg { color: var(--ptv-accent); }
 .apex-admin-finder-bar input { flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; box-shadow: none; color: var(--ptv-text); font-size: 16px; }
-.apex-admin-finder-bar input::placeholder { color: var(--ptv-muted); opacity: .75; }
+.apex-admin-finder-bar input::placeholder { color: var(--ptv-muted); opacity: 1; }
 html[data-apextv] .apex-admin-finder-bar input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
 .apex-admin-finder-results { display: grid; align-content: start; min-height: 0; margin-top: 14px; max-height: min(480px, calc(100dvh - 180px)); overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--glass-border); scrollbar-width: thin; }
 .apex-admin-finder-hit { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 16px; border: 0; border-bottom: 1px solid var(--glass-border); background: transparent; color: var(--ptv-text); text-align: left; cursor: pointer; transition: background-color 140ms; }
@@ -134,7 +134,7 @@ html[data-apextv] .apex-admin-finder-bar input:is(:focus, :focus-visible) { outl
   .apex-admin-finder-close:hover, .apex-admin-finder-clear:hover { background: var(--glass-hover-row); color: var(--ptv-text); }
 }
 .apex-admin-workspace { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 22px; margin-top: 24px; }
-.apex-admin-navigation { min-width: 0; padding: 14px 16px; border: 1px solid var(--glass-border); border-radius: var(--f1-card-radius); background-color: var(--glass-quiet-bg); box-shadow: var(--glass-shadow-quiet); }
+.apex-admin-navigation { min-width: 0; padding: 14px 16px; border: 1px solid var(--ptv-line); border-radius: var(--f1-card-radius); background-color: var(--ptv-panel); box-shadow: var(--f1-shadow-xs); }
 .apex-admin-navigation-desktop { display: none; }
 .apex-admin-navigation-title { margin: 2px 12px 22px; color: var(--ptv-text); font-size: 14px; font-weight: 650; letter-spacing: -.015em; }
 .apex-admin-navigation-mobile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
@@ -192,17 +192,10 @@ html[data-apextv] .apex-admin-finder-bar input:is(:focus, :focus-visible) { outl
 .apex-admin-section {
   min-width: 0;
   scroll-margin-top: calc(5.5rem + var(--safe-top, 0px));
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-quiet-bg);
-  box-shadow: var(--glass-shadow-quiet);
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .apex-admin-navigation,
-  .apex-admin-section {
-    backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-quiet)) saturate(var(--glass-saturation));
-  }
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
 }
 .apex-admin-section-heading { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--glass-border); }
 .apex-admin-section-icon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--glass-border); border-radius: 10px; background: var(--glass-inner-bg); color: var(--ptv-accent); }

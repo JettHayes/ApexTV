@@ -27,7 +27,7 @@ export function ConfirmDialog({
   isOpen,
   title,
   message,
-  confirmText = '确定',
+  confirmText = '确认操作',
   cancelText = '取消',
   onConfirm,
   onCancel,
@@ -67,7 +67,10 @@ export function ConfirmDialog({
         </GlassDialogDescription>
         <GlassDialogFooter>
           <GlassDialogClose value='cancel'>{cancelText}</GlassDialogClose>
-          <GlassDialogClose variant='solid' value='confirm'>
+          <GlassDialogClose
+            variant={variant === 'danger' ? 'destructive' : 'solid'}
+            value='confirm'
+          >
             {confirmText}
           </GlassDialogClose>
         </GlassDialogFooter>

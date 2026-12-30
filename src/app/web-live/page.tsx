@@ -550,7 +550,7 @@ export default function WebLivePage() {
 
                   {/* 进度指示器 */}
                   <div className='mb-6 w-80 mx-auto'>
-                    <div className='flex justify-center space-x-2 mb-4'>
+                    <div className='flex justify-center space-x-2 mb-4' aria-hidden='true'>
                       <div
                         className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'loading' ? 'bg-green-500 scale-125' : 'bg-green-500'}`}
                       ></div>
@@ -563,7 +563,16 @@ export default function WebLivePage() {
                     </div>
 
                     {/* 进度条 */}
-                    <div className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'>
+                    <div
+                      role='progressbar'
+                      aria-label='加载进度'
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={
+                        loadingStage === 'loading' ? 33 : loadingStage === 'fetching' ? 66 : 100
+                      }
+                      className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'
+                    >
                       <div
                         className="h-full bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-full transition-all duration-1000 ease-out"
                         style={{
@@ -1032,7 +1041,7 @@ export default function WebLivePage() {
                                   {source.name}
                                 </div>
                                 {isActive && (
-                                  <span className='flex-shrink-0 rounded-md bg-apex-action px-1.5 py-0.5 text-[10px] font-semibold leading-none text-apex-action-ink'>
+                                  <span className='flex-shrink-0 rounded-md bg-apex-action px-1.5 py-0.5 text-[11px] font-semibold leading-none text-apex-action-ink'>
                                     播放中
                                   </span>
                                 )}

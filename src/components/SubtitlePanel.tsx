@@ -268,7 +268,7 @@ export default function SubtitlePanel({
                 type='button'
                 onClick={() => setQuery('')}
                 aria-label='清空关键词'
-                className='absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-apex-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-apex-text transition-colors'
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-apex-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-apex-text transition-colors after:content-[''] after:absolute after:-inset-2"
               >
                 <X className='h-3.5 w-3.5' aria-hidden='true' />
               </button>
@@ -499,7 +499,7 @@ export default function SubtitlePanel({
                       ) : isActive ? (
                         <Check className='h-3.5 w-3.5' aria-hidden='true' />
                       ) : (
-                        <span className='rounded bg-black/6 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-medium uppercase'>
+                        <span className='rounded bg-black/6 dark:bg-white/10 px-1.5 py-0.5 text-[11px] font-medium uppercase'>
                           {sub.sourceFormat || sub.format || 'SUB'}
                         </span>
                       )}
@@ -562,16 +562,16 @@ export default function SubtitlePanel({
                     </div>
                     <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
                       <span
-                        className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium leading-none ${
+                        className={`rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${
                           isActive
-                            ? 'border-white/30 bg-white/15 text-inherit'
+                            ? 'border-black/15 bg-black/15 dark:border-black/20 dark:bg-black/15 text-inherit'
                             : getLanguageBadgeTone(item.language, item.languageLabel)
                         }`}
                       >
                         {item.languageLabel}
                       </span>
                       <span
-                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium uppercase leading-none ${
+                        className={`rounded-md px-1.5 py-0.5 text-[11px] font-medium uppercase leading-none ${
                           isActive
                             ? 'bg-black/15 text-inherit'
                             : 'bg-black/5 dark:bg-white/10 text-apex-muted'
@@ -580,7 +580,7 @@ export default function SubtitlePanel({
                         {item.format}
                       </span>
                       <span
-                        className={`ml-auto text-[10px] ${
+                        className={`ml-auto text-[11px] ${
                           isActive ? 'text-inherit opacity-85' : 'text-apex-muted'
                         }`}
                       >

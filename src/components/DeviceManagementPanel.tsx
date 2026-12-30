@@ -3,6 +3,7 @@
 import { LucideIcon, Monitor, X } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 import { F1_TRANSITIONS } from '@/lib/motion';
@@ -40,6 +41,18 @@ export function DeviceManagementPanel({
   onRevokeAllDevices,
   getDeviceIcon,
 }: DeviceManagementPanelProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!mounted) return null;
 
   return createPortal(
@@ -83,9 +96,10 @@ export function DeviceManagementPanel({
               设备管理
             </h3>
             <button
+              type='button'
               onClick={onClose}
               className='flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
-              aria-label='Close'
+              aria-label='关闭'
             >
               <X className='w-5 h-5' aria-hidden='true' />
             </button>
@@ -106,7 +120,10 @@ export function DeviceManagementPanel({
             ) : devices.length === 0 ? (
               <div className='text-center py-8'>
                 <Monitor className='w-12 h-12 mx-auto text-gray-400 dark:text-gray-500 mb-3' />
-                <p className='text-sm text-gray-500 dark:text-gray-400'>暂无登录设备</p>
+                <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>暂无登录设备</p>
+                <p className='mt-1.5 max-w-xs mx-auto text-xs text-gray-500 dark:text-gray-400'>
+                  当前账号在其他终端登录后，可在此查看并管理会话。
+                </p>
               </div>
             ) : (
               <div className='space-y-3'>

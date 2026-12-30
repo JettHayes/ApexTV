@@ -114,6 +114,17 @@ export default function AddToPlaylistModal({
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   const loadPlaylists = async () => {
     try {
       setLoading(true);
@@ -203,11 +214,14 @@ export default function AddToPlaylistModal({
 
   return createPortal(
     <div
-      className="music-theme-portal f1-music-module ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[300] flex items-center justify-center p-4"
+      className="music-theme-portal f1-music-module ptv-modal-scrim ptv-scrim-in fixed inset-0 z-[300] flex items-center justify-center pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]"
       style={MUSIC_TYPE_SCALE}
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="添加到歌单"
         className="ptv-modal-surface ptv-modal-in flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-xl border"
         onClick={(e) => e.stopPropagation()}
       >
@@ -216,8 +230,10 @@ export default function AddToPlaylistModal({
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-bold text-white">添加到歌单</h3>
             <button
+              type="button"
+              aria-label="关闭"
               onClick={onClose}
-              className="text-zinc-400 hover:text-white transition-colors"
+              className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-[var(--ptv-muted)] hover:text-[var(--ptv-text)] transition-colors"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -258,12 +274,14 @@ export default function AddToPlaylistModal({
               <input
                 type="text"
                 placeholder="歌单名称"
+                aria-label="歌单名称"
                 value={newPlaylistName}
                 onChange={(e) => setNewPlaylistName(e.target.value)}
                 className="w-full px-3 py-2 bg-zinc-800 text-white rounded-lg border border-white/10 focus:border-apex-accent focus:outline-none mb-2"
               />
               <textarea
                 placeholder="歌单描述（可选）"
+                aria-label="歌单描述"
                 value={newPlaylistDescription}
                 onChange={(e) => setNewPlaylistDescription(e.target.value)}
                 className="w-full px-3 py-2 bg-zinc-800 text-white rounded-lg border border-white/10 focus:border-apex-accent focus:outline-none resize-none"
@@ -278,7 +296,7 @@ export default function AddToPlaylistModal({
                   disabled={creating}
                   className="flex-1"
                 >
-                  {creating ? <MusicLoadingIndicator size="sm" className="gap-2 text-apex-action-ink" /> : '确定'}
+                  {creating ? <MusicLoadingIndicator size="sm" className="gap-2 text-apex-action-ink" /> : '创建歌单'}
                 </ApexButton>
                 <ApexButton
                   tone="surface"

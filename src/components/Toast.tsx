@@ -14,7 +14,7 @@ export interface ToastProps {
 const DEFAULT_TOAST_DURATION: Record<NonNullable<ToastProps['type']>, number> = {
   success: 2200,
   info: 2600,
-  error: 4500,
+  error: Infinity,
 };
 
 export default function Toast({

@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { F1_TRANSITIONS } from '@/lib/motion';
 
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -55,18 +56,28 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
     getServerSnapshot
   );
   const [viewMode, setViewMode] = useState<'tasks' | 'library'>('tasks'); // 视图模式：任务列表或视频库
+  const [pendingDelete, setPendingDelete] = useState<{
+    title: string;
+    message: string;
+    confirmText: string;
+    taskIds: string[];
+  } | null>(null);
 
   // Escape 关闭
   useEffect(() => {
     if (!isOpen || !mounted) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        if (pendingDelete) {
+          setPendingDelete(null);
+        } else {
+          onClose();
+        }
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, mounted, onClose]);
+  }, [isOpen, mounted, onClose, pendingDelete]);
 
   // 获取任务列表
   const fetchTasks = async () => {
@@ -375,11 +386,14 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
                               data-inline-icon=''
                               aria-label={`删除第${ep.episodeIndex + 1}集`}
                               onClick={() => {
-                                if (confirm(`确定要删除第${ep.episodeIndex + 1}集吗？`)) {
-                                  handleDeleteTask(ep.id);
-                                }
+                                setPendingDelete({
+                                  title: '删除已下载剧集',
+                                  message: `确定要删除第${ep.episodeIndex + 1}集吗？删除后将无法离线观看。`,
+                                  confirmText: '删除剧集',
+                                  taskIds: [ep.id],
+                                });
                               }}
-                              className='ml-1 inline-flex h-4 w-4 items-center justify-center rounded opacity-0 group-hover:opacity-100 transition-opacity text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300'
+                              className="relative ml-1 inline-flex h-4 w-4 items-center justify-center rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 after:content-[''] after:absolute after:-inset-2.5"
                               title='删除此集'
                             >
                               <svg className='w-3 h-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -411,9 +425,12 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
                         }
                         iconPosition='start'
                         onClick={() => {
-                          if (confirm(`确定要删除《${video.metadata?.videoTitle || video.title}》的所有已下载集数吗？`)) {
-                            episodes.forEach((ep) => handleDeleteTask(ep.id));
-                          }
+                          setPendingDelete({
+                            title: '清空已下载剧集',
+                            message: `确定要删除《${video.metadata?.videoTitle || video.title}》的所有已下载集数吗？此操作不可恢复。`,
+                            confirmText: '清空全部下载',
+                            taskIds: episodes.map((ep) => ep.id),
+                          });
                         }}
                         className='!bg-red-600 !text-white !border-red-600/30'
                       >
@@ -437,6 +454,9 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
                 />
               </svg>
               <p className='text-lg'>暂无离线下载任务</p>
+              <p className='mt-2 max-w-sm text-center text-sm text-gray-500/80 dark:text-gray-400/80'>
+                在视频播放页或搜索结果中发起离线下载后，会显示在这里。
+              </p>
             </div>
           ) : (
             // 任务列表视图
@@ -587,5 +607,25 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
     </AnimatePresence>
   );
 
-  return createPortal(panelContent, document.body);
+  return (
+    <>
+      {createPortal(panelContent, document.body)}
+      <ConfirmDialog
+        isOpen={Boolean(pendingDelete)}
+        title={pendingDelete?.title ?? ''}
+        message={pendingDelete?.message ?? ''}
+        confirmText={pendingDelete?.confirmText ?? '删除'}
+        cancelText='取消'
+        variant='danger'
+        onConfirm={() => {
+          const ids = pendingDelete?.taskIds ?? [];
+          setPendingDelete(null);
+          ids.forEach((id) => {
+            void handleDeleteTask(id);
+          });
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
+    </>
+  );
 }

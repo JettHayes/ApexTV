@@ -1,29 +1,91 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 452 452" role="img" aria-label="ApexTV original high-speed A emblem">
-  <g transform="translate(18 62)">
-    <!-- Main aerodynamic letter A, flat solid cool silver -->
-    <path fill="#A5B3BD" d="
-      M 10 261
-      L 211 88
-      C 226 74, 242 67, 257 67
-      L 400 67
-      L 352 148
-      L 398 261
-      L 316 261
-      L 295 204
-      L 237 204
-      L 306 162
-      Q 313 158, 309 154
-      L 244 120
-      Q 239 117, 239 123
-      L 239 181
-      L 186 181
-      Q 182 181, 178 184
-      L 88 261
-      Z"/>
-    <!-- Dark teal upper aerodynamic slash -->
-    <path fill="#187B7B" d="M 46 183 L 137 97 L 186 97 L 85 183 Z"/>
-    <!-- Mint lower forward-leaning blade -->
-    <path fill="#28D1B3" d="M 102 261 L 169 205 L 296 205 L 241 261 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none" role="img" aria-label="ApexTV Logo">
+  <defs>
+    <clipPath id="sq">
+      <path d="M256 26C458 26 486 54 486 256S458 486 256 486 26 458 26 256 54 26 256 26Z"/>
+    </clipPath>
+    <linearGradient id="bg" x1="56" y1="456" x2="468" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B96FF"/>
+      <stop offset="30%" stop-color="#76A4FF"/>
+      <stop offset="58%" stop-color="#A8A6FF"/>
+      <stop offset="82%" stop-color="#E793D4"/>
+      <stop offset="100%" stop-color="#F78AB8"/>
+    </linearGradient>
+    <radialGradient id="gBlue" cx="0.18" cy="0.86" r="0.62">
+      <stop offset="0%" stop-color="#1E8AFF" stop-opacity="0.92"/>
+      <stop offset="48%" stop-color="#53A3FF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#53A3FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gPink" cx="0.92" cy="0.34" r="0.58">
+      <stop offset="0%" stop-color="#FF78B4" stop-opacity="0.9"/>
+      <stop offset="52%" stop-color="#F594C8" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#F594C8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sTL" cx="0.22" cy="0.16" r="0.64">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.82"/>
+      <stop offset="36%" stop-color="#E4ECFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sBR" cx="0.78" cy="0.88" r="0.5">
+      <stop offset="0%" stop-color="#FFF0FA" stop-opacity="0.65"/>
+      <stop offset="55%" stop-color="#F4D3F0" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimOut" x1="36" y1="472" x2="476" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3094FF" stop-opacity="0.92"/>
+      <stop offset="35%" stop-color="#9CB4FF" stop-opacity="0.86"/>
+      <stop offset="68%" stop-color="#C9A8F6" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#F78AB8" stop-opacity="0.94"/>
+    </linearGradient>
+    <linearGradient id="rimSpec" x1="72" y1="48" x2="440" y2="464" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="28%" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="82%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="wL" x1="108" y1="348" x2="318" y2="286" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0685FF" stop-opacity="0.94"/>
+      <stop offset="42%" stop-color="#2F8CFF" stop-opacity="0.86"/>
+      <stop offset="76%" stop-color="#7B74F6" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#A886F4" stop-opacity="0.36"/>
+    </linearGradient>
+    <linearGradient id="wR" x1="404" y1="348" x2="194" y2="286" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F672AC" stop-opacity="0.92"/>
+      <stop offset="40%" stop-color="#DF7CC8" stop-opacity="0.84"/>
+      <stop offset="76%" stop-color="#9A7AF4" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#6E82FA" stop-opacity="0.36"/>
+    </linearGradient>
+    <linearGradient id="aTop" x1="214" y1="142" x2="332" y2="342" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.97"/>
+      <stop offset="32%" stop-color="#EEF2FF" stop-opacity="0.9"/>
+      <stop offset="68%" stop-color="#E7DDFD" stop-opacity="0.76"/>
+      <stop offset="100%" stop-color="#FFD0E6" stop-opacity="0.82"/>
+    </linearGradient>
+    <linearGradient id="aCrest" x1="256" y1="138" x2="114" y2="336" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="55%" stop-color="#EBF6FF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#BCE2FF" stop-opacity="0.35"/>
+    </linearGradient>
+    <filter id="aSh" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#3E58B8" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect x="24" y="24" width="464" height="464" fill="url(#bg)"/>
+    <rect x="24" y="24" width="464" height="464" fill="url(#gBlue)"/>
+    <rect x="24" y="24" width="464" height="464" fill="url(#gPink)"/>
+    <rect x="24" y="24" width="464" height="464" fill="url(#sTL)"/>
+    <rect x="24" y="24" width="464" height="464" fill="url(#sBR)"/>
+    <path d="M256 35C450 35 477 62 477 256S450 477 256 477 35 450 35 256 62 35 256 35Z" stroke="url(#rimSpec)" stroke-width="7" stroke-opacity="0.9"/>
+    <path d="M256 42C444 42 470 68 470 256S444 470 256 470 42 444 42 256 68 42 256 42Z" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.45"/>
+  </g>
+  <path d="M256 26C458 26 486 54 486 256S458 486 256 486 26 458 26 256 54 26 256 26Z" stroke="url(#rimOut)" stroke-width="4.5"/>
+  <g filter="url(#aSh)">
+    <path d="M103 339C98 354 114 363 136 357L256 318 327 295C304 282 278 268 256 263 234 259 178 292 103 339Z" fill="url(#wL)"/>
+    <path d="M409 339C414 354 398 363 376 357L256 318 185 295C208 282 234 268 256 263 278 259 334 292 409 339Z" fill="url(#wR)"/>
+    <path d="M185 295C216 276 240 263 256 263 272 263 296 276 327 295L256 318Z" fill="#9E8BFF" fill-opacity="0.28"/>
+    <path d="M227 156C242 135 270 135 285 156L404 326C411 336 412 346 404 352 397 346 392 340 381 334L274 273C263 267 249 267 238 273L131 334C120 340 115 346 108 352 100 346 101 336 108 326Z" fill="url(#aTop)"/>
+    <path d="M107 346C100 340 102 332 108 324L227 156C242 135 270 135 285 156L404 324C410 332 412 340 405 346" stroke="url(#aCrest)" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M118 340L238 272C249 266 263 266 274 272L394 340" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"/>
   </g>
 </svg>

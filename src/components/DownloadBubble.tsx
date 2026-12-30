@@ -28,15 +28,50 @@ interface ViewportBounds {
 
 let cachedBounds: ViewportBounds | null = null;
 
+interface SafeAreaInsets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+let cachedSafeInsets: SafeAreaInsets | null = null;
+
+function readSafeAreaInsets(): SafeAreaInsets {
+  if (cachedSafeInsets) return cachedSafeInsets;
+  if (typeof document === 'undefined' || !document.body) {
+    return { top: 0, right: 0, bottom: 0, left: 0 };
+  }
+  const probe = document.createElement('div');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText =
+    'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+    'padding-top:var(--safe-top,0px);' +
+    'padding-right:env(safe-area-inset-right,0px);' +
+    'padding-bottom:env(safe-area-inset-bottom,0px);' +
+    'padding-left:env(safe-area-inset-left,0px);';
+  document.body.appendChild(probe);
+  const style = window.getComputedStyle(probe);
+  cachedSafeInsets = {
+    top: Number.parseFloat(style.paddingTop) || 0,
+    right: Number.parseFloat(style.paddingRight) || 0,
+    bottom: Number.parseFloat(style.paddingBottom) || 0,
+    left: Number.parseFloat(style.paddingLeft) || 0,
+  };
+  document.body.removeChild(probe);
+  return cachedSafeInsets;
+}
+
 function readSafeBounds(): ViewportBounds {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  const insets = readSafeAreaInsets();
   const isMobile = vw < 768;
   const padX = isMobile ? 12 : 20;
-  const minX = padX;
-  const maxX = Math.max(padX, vw - BUBBLE_SIZE - padX);
-  const minY = 72;
-  const bottomPad = isMobile ? 80 : 24;
+  const minX = padX + insets.left;
+  const maxX = Math.max(minX, vw - BUBBLE_SIZE - padX - insets.right);
+  const minY = 72 + insets.top;
+  const bottomPad = (isMobile ? 80 : 24) + insets.bottom;
   const maxY = Math.max(minY, vh - BUBBLE_SIZE - bottomPad);
   if (
     cachedBounds &&
@@ -57,14 +92,18 @@ const getClientBoundsSnapshot = (): ViewportBounds | null =>
 
 function subscribeViewportBounds(callback: () => void) {
   if (typeof window === 'undefined') return () => {};
+  const handleViewportChange = () => {
+    cachedSafeInsets = null;
+    callback();
+  };
   const vv = window.visualViewport;
-  window.addEventListener('resize', callback);
-  window.addEventListener('orientationchange', callback);
-  vv?.addEventListener('resize', callback);
+  window.addEventListener('resize', handleViewportChange);
+  window.addEventListener('orientationchange', handleViewportChange);
+  vv?.addEventListener('resize', handleViewportChange);
   return () => {
-    window.removeEventListener('resize', callback);
-    window.removeEventListener('orientationchange', callback);
-    vv?.removeEventListener('resize', callback);
+    window.removeEventListener('resize', handleViewportChange);
+    window.removeEventListener('orientationchange', handleViewportChange);
+    vv?.removeEventListener('resize', handleViewportChange);
   };
 }
 

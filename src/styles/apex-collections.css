@@ -15,14 +15,7 @@
 .f1-personal-library[data-view='history'] .my-section { margin-bottom:28px; }
 .f1-personal-library[data-view='history'] .my-section > h2 { margin-bottom:14px; font-size:15px; }
 .f1-personal-library[data-view='history'] .my-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr)); gap:16px; }
-.f1-personal-library[data-view='history'] .my-video { position:relative; display:grid; grid-template-columns:156px minmax(0,1fr); align-content:start; gap:4px 16px; min-width:0; min-height:156px; padding:16px; border:1px solid var(--glass-border); border-radius:var(--f1-card-radius); background-color:var(--glass-surface-bg); box-shadow:var(--glass-shadow-l2); }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .my-plan-states button,
-  .f1-personal-library[data-view='history'] .my-video {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
-}
+.f1-personal-library[data-view='history'] .my-video { position:relative; display:grid; grid-template-columns:156px minmax(0,1fr); align-content:start; gap:4px 16px; min-width:0; min-height:156px; padding:16px; border:1px solid var(--ptv-line); border-radius:var(--f1-card-radius); background-color:var(--ptv-panel); box-shadow:var(--f1-shadow-xs); }
 .f1-personal-library[data-view='history'] .my-poster { grid-column:1; grid-row:1 / span 5; align-self:start; aspect-ratio:16/9; border-radius:10px; }
 .f1-personal-library[data-view='history'] .my-video-title { grid-column:2; margin:0; align-items:center; padding-right:76px; }
 .f1-personal-library[data-view='history'] .my-video-title > a { padding-top:0; font-size:15px; line-height:1.5; }

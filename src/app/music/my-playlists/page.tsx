@@ -10,7 +10,9 @@ import { playMusicList } from '@/lib/music/actions';
 import { mapSong } from '@/lib/music/shared';
 import type { Song } from '@/lib/music/types';
 
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import ErrorNotice from '@/components/ErrorNotice';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { AnimatedNumber } from '@/components/motion';
 import MusicEmpty, {
   MusicRowListSkeleton,
@@ -83,6 +85,13 @@ export default function MusicMyPlaylistsPage() {
   );
   const [removingSongId, setRemovingSongId] = useState<string | null>(null);
   const [reordering, setReordering] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    payload:
+      | { type: 'deletePlaylist'; playlistId: string; playlistName: string }
+      | { type: 'removeSong'; song: Song }
+      | null;
+  }>({ open: false, payload: null });
   const selectedPlaylistIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -139,9 +148,14 @@ export default function MusicMyPlaylistsPage() {
     scrollToTopOnPhone();
   };
 
-  const deleteUserPlaylist = async (playlistId: string) => {
-    if (!window.confirm('确定要删除这个歌单吗？')) return;
+  const requestDeleteUserPlaylist = (playlistId: string, playlistName: string) => {
+    setConfirmDialog({
+      open: true,
+      payload: { type: 'deletePlaylist', playlistId, playlistName },
+    });
+  };
 
+  const executeDeleteUserPlaylist = async (playlistId: string) => {
     setDeletingPlaylistId(playlistId);
     try {
       const response = await fetch(`/api/music/v2/playlists/${playlistId}`, {
@@ -154,17 +168,22 @@ export default function MusicMyPlaylistsPage() {
         setUserPlaylistSongs([]);
       }
       loadUserPlaylists();
+      toast.success('已删除歌单');
     } catch (error) {
       reportAppError(error, '删除歌单');
-      window.alert(formatAppError(error, '删除歌单'));
+      toast.error(formatAppError(error, '删除歌单'));
     } finally {
       setDeletingPlaylistId(null);
     }
   };
 
-  const removeSongFromUserPlaylist = async (song: any) => {
+  const requestRemoveSongFromUserPlaylist = (song: Song) => {
     if (!selectedUserPlaylist || reordering || removingSongId !== null) return;
-    if (!window.confirm(`确定要从歌单中移除 "${song.name}" 吗？`)) return;
+    setConfirmDialog({ open: true, payload: { type: 'removeSong', song } });
+  };
+
+  const executeRemoveSongFromUserPlaylist = async (song: Song) => {
+    if (!selectedUserPlaylist || reordering || removingSongId !== null) return;
 
     setRemovingSongId(song.id);
     try {
@@ -177,9 +196,10 @@ export default function MusicMyPlaylistsPage() {
       await readJsonResponse(response, '移除歌曲');
 
       loadUserPlaylistSongs(selectedUserPlaylist.id);
+      toast.success(`已从歌单移除「${song.name}」`);
     } catch (error) {
       reportAppError(error, '移除歌曲');
-      window.alert(formatAppError(error, '移除歌曲'));
+      toast.error(formatAppError(error, '移除歌曲'));
     } finally {
       setRemovingSongId(null);
     }
@@ -246,7 +266,7 @@ export default function MusicMyPlaylistsPage() {
         setUserPlaylistSongs(previousSongs);
       }
       reportAppError(error, '调整歌单歌曲顺序');
-      window.alert(formatAppError(error, '调整歌单歌曲顺序'));
+      toast.error(formatAppError(error, '调整歌单歌曲顺序'));
     } finally {
       setReordering(false);
     }
@@ -427,7 +447,10 @@ export default function MusicMyPlaylistsPage() {
                       touchExpand
                       onClick={(event) => {
                         event.stopPropagation();
-                        void deleteUserPlaylist(selectedUserPlaylist.id);
+                        requestDeleteUserPlaylist(
+                          selectedUserPlaylist.id,
+                          selectedUserPlaylist.name
+                        );
                       }}
                       disabled={deletingPlaylistId !== null}
                       icon={<Trash2 strokeWidth={2} aria-hidden='true' />}
@@ -450,6 +473,11 @@ export default function MusicMyPlaylistsPage() {
                     className='mt-4'
                     title='这个歌单还是空的'
                     hint='在歌曲行上点那颗心，把歌加进来。'
+                    action={
+                      <ApexButton asChild tone='primary' size='md' pull={false}>
+                        <Link href='/music/search'>去搜索歌曲</Link>
+                      </ApexButton>
+                    }
                   />
                 ) : (
                   <SongList
@@ -465,7 +493,7 @@ export default function MusicMyPlaylistsPage() {
                         disabled={reordering || removingSongId !== null}
                         onClick={(event) => {
                           event.stopPropagation();
-                          void removeSongFromUserPlaylist(song);
+                          requestRemoveSongFromUserPlaylist(song);
                         }}
                         className={MUSIC_ICON_BUTTON_DANGER}
                       >
@@ -485,6 +513,32 @@ export default function MusicMyPlaylistsPage() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        isOpen={confirmDialog.open}
+        variant='danger'
+        title={confirmDialog.payload?.type === 'deletePlaylist' ? '删除歌单' : '移除歌曲'}
+        message={
+          confirmDialog.payload?.type === 'deletePlaylist'
+            ? `确定要删除歌单「${confirmDialog.payload.playlistName}」吗？此操作无法撤销。`
+            : confirmDialog.payload?.type === 'removeSong'
+              ? `确定要从歌单中移除「${confirmDialog.payload.song.name}」吗？`
+              : ''
+        }
+        confirmText={
+          confirmDialog.payload?.type === 'deletePlaylist' ? '删除歌单' : '移除歌曲'
+        }
+        onCancel={() => setConfirmDialog((prev) => ({ ...prev, open: false }))}
+        onConfirm={() => {
+          const pending = confirmDialog.open ? confirmDialog.payload : null;
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
+          if (!pending) return;
+          if (pending.type === 'deletePlaylist') {
+            void executeDeleteUserPlaylist(pending.playlistId);
+          } else {
+            void executeRemoveSongFromUserPlaylist(pending.song);
+          }
+        }}
+      />
     </MusicPage>
   );
 }

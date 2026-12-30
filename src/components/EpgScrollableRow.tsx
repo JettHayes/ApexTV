@@ -506,19 +506,27 @@ export default function EpgScrollableRow({
                           >
                             {program.title}
                           </div>
-                          {isPlaying && (
+                          {isPlaying ? (
                             <div className='mt-auto flex flex-shrink-0 items-center gap-1.5 pt-1.5'>
-                              <span className='h-1.5 w-1.5 rounded-full bg-apex-action animate-pulse' />
+                              <span
+                                aria-hidden='true'
+                                className='h-1.5 w-1.5 rounded-full bg-apex-action animate-pulse'
+                              />
                               <span className='text-[11px] font-semibold text-apex-accent-on-soft'>
                                 正在播出
                               </span>
                             </div>
+                          ) : (
+                            <span className='sr-only'>
+                              {isFinished ? '已结束' : '即将播出'}
+                            </span>
                           )}
                         </div>
 
                         {/* 时间线轴 */}
                         <div className='flex w-full flex-shrink-0 items-center'>
                           <div
+                            aria-hidden='true'
                             className={`h-2.5 w-2.5 flex-shrink-0 rounded-full border-2 ${
                               isPlaying
                                 ? 'border-apex-action bg-apex-action animate-pulse'
@@ -561,6 +569,7 @@ export default function EpgScrollableRow({
                       {/* 时间线轴 */}
                       <div className='relative flex flex-shrink-0 flex-col items-center pt-1.5'>
                         <div
+                          aria-hidden='true'
                           className={`z-10 h-2.5 w-2.5 rounded-full border-2 ${
                             isPlaying
                               ? 'border-apex-action bg-apex-action animate-pulse'
@@ -621,13 +630,20 @@ export default function EpgScrollableRow({
                         >
                           {program.title}
                         </div>
-                        {isPlaying && (
+                        {isPlaying ? (
                           <div className='mt-1.5 flex items-center gap-1.5'>
-                            <span className='h-1.5 w-1.5 rounded-full bg-apex-action animate-pulse' />
+                            <span
+                              aria-hidden='true'
+                              className='h-1.5 w-1.5 rounded-full bg-apex-action animate-pulse'
+                            />
                             <span className='text-[11px] font-semibold text-apex-accent-on-soft'>
                               正在播出
                             </span>
                           </div>
+                        ) : (
+                          <span className='sr-only'>
+                            {isFinished ? '已结束' : '即将播出'}
+                          </span>
                         )}
                       </div>
                     </div>

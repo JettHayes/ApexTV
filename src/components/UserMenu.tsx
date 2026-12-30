@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import './UserMenu.css';
@@ -31,6 +31,7 @@ import { usePresence } from '@/hooks/usePresence';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { AnimatedNumber } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -220,11 +221,13 @@ export const UserMenu: React.FC<{
     isOpen: boolean;
     title: string;
     message: string;
+    confirmText?: string;
     onConfirm: () => void;
   }>({
     isOpen: false,
     title: '',
     message: '',
+    confirmText: undefined,
     onConfirm: () => undefined,
   });
 
@@ -239,11 +242,40 @@ export const UserMenu: React.FC<{
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const newPasswordInputId = useId();
+  const confirmPasswordInputId = useId();
+  const confirmDialogTitleId = useId();
 
   // 确保组件已挂载
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // 账号下拉菜单、修改密码弹窗、破坏性确认弹窗的 Escape 键关闭（按层级优先关闭最顶层）
+  useEffect(() => {
+    if (!isOpen && !isChangePasswordOpen && !confirmDialog.isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (confirmDialog.isOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
+      } else if (isChangePasswordOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsChangePasswordOpen(false);
+        setNewPassword('');
+        setConfirmPassword('');
+        setPasswordError('');
+      } else if (isOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleEsc);
+    return () => document.removeEventListener('keydown', handleEsc);
+  }, [isOpen, isChangePasswordOpen, confirmDialog.isOpen]);
 
   // 加载未读通知数量（跨多实例去重，避免双头部重复请求）
   const loadUnreadCount = useCallback(async () => {
@@ -357,8 +389,9 @@ export const UserMenu: React.FC<{
       isOpen: true,
       title: '重置订阅Token',
       message: '确定要重置订阅token吗？重置后旧的订阅链接将失效。',
+      confirmText: '重置令牌',
       onConfirm: async () => {
-        setConfirmDialog({ ...confirmDialog, isOpen: false });
+        setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         setIsResettingToken(true);
 
         try {
@@ -737,8 +770,9 @@ export const UserMenu: React.FC<{
       isOpen: true,
       title: '撤销设备登录',
       message: '确定要撤销该设备的登录吗？',
+      confirmText: '撤销登录',
       onConfirm: async () => {
-        setConfirmDialog({ ...confirmDialog, isOpen: false });
+        setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         setRevoking(tokenId);
         try {
           const response = await fetch('/api/auth/devices', {
@@ -753,11 +787,11 @@ export const UserMenu: React.FC<{
               prevDevices.filter((device) => device.tokenId !== tokenId)
             );
           } else {
-            alert('撤销失败，请重试');
+            toast.error('未能撤销该设备登录，请检查网络后重试');
           }
         } catch (error) {
           console.error('撤销设备失败:', error);
-          alert('撤销失败，请重试');
+          toast.error('未能撤销该设备登录，请检查网络后重试');
         } finally {
           setRevoking(null);
         }
@@ -772,8 +806,9 @@ export const UserMenu: React.FC<{
       title: '登出所有设备',
       message:
         '确定要登出所有设备吗？这将清除所有设备的登录状态（包括当前设备）。',
+      confirmText: '登出所有设备',
       onConfirm: async () => {
-        setConfirmDialog({ ...confirmDialog, isOpen: false });
+        setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         try {
           const response = await fetch('/api/auth/devices', {
             method: 'POST',
@@ -783,11 +818,11 @@ export const UserMenu: React.FC<{
             // 登出所有设备后，重定向到首页
             window.location.href = '/';
           } else {
-            alert('操作失败，请重试');
+            toast.error('未能登出所有设备，请检查网络后重试');
           }
         } catch (error) {
           console.error('登出所有设备失败:', error);
-          alert('操作失败，请重试');
+          toast.error('未能登出所有设备，请检查网络后重试');
         }
       },
     });
@@ -1028,7 +1063,12 @@ export const UserMenu: React.FC<{
 
     // 验证密码
     if (!newPassword) {
-      setPasswordError('新密码不得为空');
+      setPasswordError('请输入新密码');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      setPasswordError('密码长度至少 6 位');
       return;
     }
 
@@ -1124,6 +1164,8 @@ export const UserMenu: React.FC<{
 
       {/* 菜单面板 */}
       <div
+        role='menu'
+        aria-label='用户菜单'
         className={`ptv-menu ptv-account-menu ${
           menuClosing ? 'ptv-pop-out' : 'ptv-pop-in'
         } origin-top-right fixed top-[calc(3.5rem+var(--safe-top))] right-[max(var(--ptv-gutter),env(safe-area-inset-right))] max-h-[calc(100dvh-4.5rem-var(--safe-top)-env(safe-area-inset-bottom))] bg-white dark:bg-gray-900 rounded-lg shadow-xl z-[1001] border border-gray-200/50 dark:border-gray-700/50 overflow-y-auto`}
@@ -1708,7 +1750,7 @@ export const UserMenu: React.FC<{
             <button
               onClick={handleCloseChangePassword}
               className='flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
-              aria-label='Close'
+              aria-label='关闭'
             >
               <X className='w-5 h-5' aria-hidden='true' />
             </button>
@@ -1718,26 +1760,39 @@ export const UserMenu: React.FC<{
           <div className='space-y-4'>
             {/* 新密码输入 */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+              <label
+                htmlFor={newPasswordInputId}
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+              >
                 新密码
               </label>
               <input
+                id={newPasswordInputId}
                 type='password'
+                autoComplete='new-password'
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-apex-accent focus:border-transparent transition-colors bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
                 placeholder='请输入新密码'
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 disabled={passwordLoading}
               />
+              <p className='mt-1.5 text-xs text-gray-500 dark:text-gray-400'>
+                密码长度至少 6 位
+              </p>
             </div>
 
             {/* 确认密码输入 */}
             <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+              <label
+                htmlFor={confirmPasswordInputId}
+                className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
+              >
                 确认密码
               </label>
               <input
+                id={confirmPasswordInputId}
                 type='password'
+                autoComplete='new-password'
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-apex-accent focus:border-transparent transition-colors bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
                 placeholder='请再次输入新密码'
                 value={confirmPassword}
@@ -1748,7 +1803,10 @@ export const UserMenu: React.FC<{
 
             {/* 错误信息 */}
             {passwordError && (
-              <div className='text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-md border border-red-200 dark:border-red-800'>
+              <div
+                role='alert'
+                className='text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-md border border-red-200 dark:border-red-800'
+              >
                 {passwordError}
               </div>
             )}
@@ -2035,13 +2093,19 @@ export const UserMenu: React.FC<{
             } fixed inset-0 z-[10000] flex items-center justify-center ptv-modal-scrim`}
           >
             <div
+              role='alertdialog'
+              aria-modal='true'
+              aria-labelledby={confirmDialogTitleId}
               className={`${
                 confirmClosing ? 'ptv-modal-out' : 'ptv-modal-in'
               } ptv-modal-surface rounded-lg w-full max-w-md m-4`}
             >
               {/* 标题 */}
               <div className='p-6 border-b border-gray-200 dark:border-gray-700'>
-                <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
+                <h3
+                  id={confirmDialogTitleId}
+                  className='text-lg font-semibold text-gray-900 dark:text-gray-100'
+                >
                   {confirmDialog.title}
                 </h3>
               </div>
@@ -2072,7 +2136,7 @@ export const UserMenu: React.FC<{
                   onClick={confirmDialog.onConfirm}
                   className='!bg-red-600 !text-white !border-red-600/30'
                 >
-                  确定
+                  {confirmDialog.confirmText ?? '确定'}
                 </ApexButton>
               </div>
             </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, List, X } from 'lucide-react';
+import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, List, RefreshCw, X } from 'lucide-react';
 import {
   AnimatePresence,
   type PanInfo,
@@ -19,7 +19,6 @@ import type { MangaChapter, MangaDetail, MangaReadRecord, MangaShelfItem } from 
 import { F1_SPRING, F1_TRANSITIONS, smoothScrollBehavior } from '@/lib/motion';
 import { processImageUrl } from '@/lib/utils';
 
-import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import {
   LIBRARY_FIELD,
   LIBRARY_FOCUS,
@@ -183,6 +182,7 @@ export default function MangaReadPage() {
   const [pages, setPages] = useState<string[]>([]);
   const [pagesLoading, setPagesLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [activePage, setActivePage] = useState(0);
   const [readMode, setReadMode] = useState<ReadMode>('vertical');
   const [scaleMode, setScaleMode] = useState<ScaleMode>('fit');
@@ -414,7 +414,7 @@ export default function MangaReadPage() {
       })
       .finally(() => { if (!controller.signal.aborted) setPagesLoading(false); });
     return () => controller.abort();
-  }, [chapterId]);
+  }, [chapterId, reloadNonce]);
 
   useEffect(() => {
     if (!mangaId || !sourceId) return;
@@ -430,7 +430,7 @@ export default function MangaReadPage() {
     requestJson<MangaDetail>(`/api/manga/detail?${params.toString()}`, undefined, '加载漫画详情')
       .then((data) => setMangaDetail(data))
       .catch((err) => { setMangaDetail(null); reportAppError(err, '加载漫画详情'); setError(formatAppError(err, '加载漫画详情')); });
-  }, [cover, mangaId, sourceId, sourceName, title]);
+  }, [cover, mangaId, reloadNonce, sourceId, sourceName, title]);
 
   useEffect(() => {
     setActivePage(0);
@@ -1043,6 +1043,50 @@ export default function MangaReadPage() {
     showChapterComplete,
   ]);
 
+  const pageNavRef = useRef<{ goPrev: () => void; goNext: () => void }>({
+    goPrev,
+    goNext,
+  });
+  useEffect(() => {
+    pageNavRef.current = { goPrev, goNext };
+  }, [goPrev, goNext]);
+
+  useEffect(() => {
+    if (anyOverlayOpen || (readMode !== 'single' && readMode !== 'double')) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable ||
+          Boolean(target.closest('[contenteditable="true"]')))
+      ) {
+        return;
+      }
+      if (
+        document.querySelector(
+          '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]'
+        )
+      ) {
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        pageNavRef.current.goPrev();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        pageNavRef.current.goNext();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [anyOverlayOpen, readMode]);
+
   useEffect(() => {
     const el = modeBarRef.current;
     if (!el) return;
@@ -1259,6 +1303,7 @@ export default function MangaReadPage() {
                   </div>
                   <input
                     type='range'
+                    aria-label='页间距'
                     min='0'
                     max='48'
                     step='2'
@@ -1547,6 +1592,7 @@ export default function MangaReadPage() {
                 </div>
                 <input
                   autoFocus
+                  aria-label='跳转到指定页'
                   type='number'
                   inputMode='numeric'
                   min={1}
@@ -1639,9 +1685,138 @@ export default function MangaReadPage() {
           </div>
         )}
 
-        {error && <p role='alert'>{error}</p>}
+        {error && (
+          <div
+            className='flex min-h-[60vh] items-center justify-center px-4'
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div
+              role='alert'
+              className={cn(
+                READER_SHEET,
+                'w-full max-w-md px-6 py-6 text-center shadow-sm'
+              )}
+            >
+              <AlertCircle
+                className='mx-auto h-7 w-7 text-red-500 dark:text-red-400'
+                aria-hidden='true'
+              />
+              <h2 className={cn('mt-3 text-base font-semibold', LIBRARY_TEXT)}>
+                暂时无法加载漫画页面
+              </h2>
+              <p className='mt-1.5 text-sm text-red-600 dark:text-red-400'>
+                {error}
+              </p>
+              <div className='mt-5 flex flex-wrap items-center justify-center gap-2.5'>
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  touchExpand
+                  icon={<RefreshCw className='h-4 w-4' aria-hidden='true' />}
+                  iconPosition='start'
+                  onClick={() => {
+                    setError('');
+                    setReloadNonce((prev) => prev + 1);
+                  }}
+                >
+                  重新加载
+                </ApexButton>
+                {mangaDetail?.chapters?.length ? (
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    touchExpand
+                    icon={<List className='h-4 w-4' aria-hidden='true' />}
+                    iconPosition='start'
+                    onClick={() => {
+                      captureOverlayTrigger();
+                      setChapterListOpen(true);
+                      setSettingsOpen(false);
+                    }}
+                  >
+                    返回目录
+                  </ApexButton>
+                ) : null}
+                <ApexButton
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  touchExpand
+                  asChild
+                >
+                  <Link href={buildDetailHref()}>返回漫画详情</Link>
+                </ApexButton>
+              </div>
+            </div>
+          </div>
+        )}
         {!error && pagesLoading && <MangaReadSkeleton readMode={readMode} pageGap={pageGap} />}
-        {!error && !pagesLoading && pages.length === 0 && <p>此章节暂无页面。</p>}
+        {!error && !pagesLoading && pages.length === 0 && (
+          <div
+            className='flex min-h-[60vh] items-center justify-center px-4'
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div
+              className={cn(
+                READER_SHEET,
+                'w-full max-w-md border-dashed px-6 py-6 text-center shadow-sm'
+              )}
+            >
+              <BookOpen
+                className='mx-auto h-7 w-7 text-library-ochre dark:text-library-night-ochre'
+                aria-hidden='true'
+              />
+              <p className={cn('mt-3 text-sm font-medium', LIBRARY_MUTED)}>
+                此章节暂无页面。
+              </p>
+              <div className='mt-5 flex flex-wrap items-center justify-center gap-2.5'>
+                <ApexButton
+                  type='button'
+                  tone='primary'
+                  size='md'
+                  pull={false}
+                  touchExpand
+                  icon={<RefreshCw className='h-4 w-4' aria-hidden='true' />}
+                  iconPosition='start'
+                  onClick={() => setReloadNonce((prev) => prev + 1)}
+                >
+                  重新加载
+                </ApexButton>
+                {mangaDetail?.chapters?.length ? (
+                  <ApexButton
+                    type='button'
+                    tone='surface'
+                    size='md'
+                    pull={false}
+                    touchExpand
+                    icon={<List className='h-4 w-4' aria-hidden='true' />}
+                    iconPosition='start'
+                    onClick={() => {
+                      captureOverlayTrigger();
+                      setChapterListOpen(true);
+                      setSettingsOpen(false);
+                    }}
+                  >
+                    返回目录
+                  </ApexButton>
+                ) : null}
+                <ApexButton
+                  tone='surface'
+                  size='md'
+                  pull={false}
+                  touchExpand
+                  asChild
+                >
+                  <Link href={buildDetailHref()}>返回漫画详情</Link>
+                </ApexButton>
+              </div>
+            </div>
+          </div>
+        )}
 
         {pages.length === 0 ? (
           null
@@ -1739,13 +1914,15 @@ export default function MangaReadPage() {
             <button
               key={option.value}
               type='button'
-              data-glass-host={active ? '' : undefined}
               tabIndex={showModeBar ? undefined : -1}
               aria-pressed={active}
-              className='relative'
+              className={cn(
+                'relative',
+                active &&
+                  '!bg-[var(--ptv-selected)] !text-[var(--ptv-accent-on-soft)] font-medium'
+              )}
               onClick={() => setReadMode(option.value)}
             >
-              {active && <GlassLayer material='tinted' pull={false} />}
               <span className='relative z-[1]'>{option.label}</span>
             </button>
           );

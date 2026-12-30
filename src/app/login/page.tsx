@@ -58,7 +58,7 @@ function LoginPageClient() {
   const [shaking, setShaking] = useState(false);
   const [loading, setLoading] = useState(false);
   const [shouldAskUsername, setShouldAskUsername] = useState(false);
-  const [rememberPassword, setRememberPassword] = useState(false);
+  const [rememberUsername, setRememberUsername] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [siteConfig, setSiteConfig] = useState<any>(null);
@@ -148,19 +148,31 @@ function LoginPageClient() {
       });
       setTelegramLoginEnabled(Boolean(runtimeConfig?.ENABLE_TELEGRAM_LOGIN));
 
-      // 从localStorage读取记住的密码信息
+      // 从 localStorage 读取记住的用户名，并清理历史遗留的明文密码字段
       const rememberedCredentials = localStorage.getItem('rememberedCredentials');
       if (rememberedCredentials) {
         try {
           const credentials = JSON.parse(rememberedCredentials);
-          if (credentials.password) {
-            setPassword(credentials.password);
+          const savedUsername =
+            typeof credentials?.username === 'string'
+              ? credentials.username.trim()
+              : '';
+          if (savedUsername) {
+            if (shouldAsk) {
+              setUsername(savedUsername);
+              setRememberUsername(true);
+            }
+            if ('password' in credentials) {
+              localStorage.setItem(
+                'rememberedCredentials',
+                JSON.stringify({ username: savedUsername })
+              );
+            }
+          } else {
+            // 清除仅含历史明文密码或无效的数据
+            localStorage.removeItem('rememberedCredentials');
           }
-          if (credentials.username && shouldAsk) {
-            setUsername(credentials.username);
-          }
-          setRememberPassword(true);
-        } catch (error) {
+        } catch {
           // 清除无效的数据
           localStorage.removeItem('rememberedCredentials');
         }
@@ -199,16 +211,13 @@ function LoginPageClient() {
       });
 
       if (res.ok) {
-        // 处理记住密码逻辑
-        if (rememberPassword) {
-          const credentials: any = { password };
-          // 如果需要用户名且有用户名，就保存用户名
-          if (shouldAskUsername && username) {
-            credentials.username = username;
-          }
-          localStorage.setItem('rememberedCredentials', JSON.stringify(credentials));
+        // 仅在启用记住用户名时持久化用户名，永不在 localStorage 保存明文密码
+        if (rememberUsername && shouldAskUsername && username.trim()) {
+          localStorage.setItem(
+            'rememberedCredentials',
+            JSON.stringify({ username: username.trim() })
+          );
         } else {
-          // 如果不记住密码，清除已存储的信息
           localStorage.removeItem('rememberedCredentials');
         }
 
@@ -225,7 +234,7 @@ function LoginPageClient() {
 
       let message = '服务器错误';
       if (res.status === 401) {
-        message = '密码错误';
+        message = shouldAskUsername ? '用户名或密码错误' : '密码错误';
       } else {
         const data = await readJsonResponse<any>(res, "账户登录");
         message = formatAppError(data.error ?? '服务器错误', "账户登录");
@@ -264,10 +273,12 @@ function LoginPageClient() {
       const createRes = await fetch('/api/telegram/login/create', { method: 'POST' });
       const createData = await readJsonResponse<any>(createRes, "账户登录");
       if (!createRes.ok) {
-        const configDetail = createData.config
-          ? `（enabled=${String(createData.config.enabled)}, loginEnabled=${String(createData.config.loginEnabled)}, hasBotToken=${String(createData.config.hasBotToken)}, hasBotUsername=${String(createData.config.hasBotUsername)}, botUsername=${createData.config.botUsername || '-'}）`
-          : `（HTTP ${createRes.status}）`;
-        triggerError(`${createData.error || 'Telegram 登录接口不可用'}${configDetail}`);
+        if (createData.config) {
+          // eslint-disable-next-line no-console
+          console.warn('Telegram 登录配置不可用:', createData.config, createRes.status);
+        }
+        triggerError('Telegram 登录暂不可用，请联系管理员检查机器人配置');
+        setTelegramLoginLoading(false);
         return;
       }
 
@@ -422,16 +433,18 @@ function LoginPageClient() {
             </p>
           )}
 
-          {/* 记住密码开关 */}
-          <div className='py-1'>
-            <Switch
-              checked={rememberPassword}
-              onChange={setRememberPassword}
-              label='记住密码'
-              size='sm'
-              name='remember-password'
-            />
-          </div>
+          {/* 记住用户名开关（密码交由浏览器密码管理器自动填充） */}
+          {shouldAskUsername && (
+            <div className='py-1'>
+              <Switch
+                checked={rememberUsername}
+                onChange={setRememberUsername}
+                label='记住用户名'
+                size='sm'
+                name='remember-username'
+              />
+            </div>
+          )}
 
           {/* 登录按钮 */}
           <GlassActionButton

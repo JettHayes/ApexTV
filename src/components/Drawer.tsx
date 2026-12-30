@@ -3,9 +3,10 @@
 import { X } from 'lucide-react';
 import { AnimatePresence, type PanInfo, useDragControls } from 'motion/react';
 import * as m from 'motion/react-m';
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
 
 const emptySubscribe = () => () => {};
@@ -35,6 +36,9 @@ export default function Drawer({
     getServerSnapshot
   );
   const dragControls = useDragControls();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocusTrap(isOpen && mounted, dialogRef);
 
   useEffect(() => {
     if (!isOpen || !mounted) return;
@@ -84,10 +88,16 @@ export default function Drawer({
           />
           <m.div
             key='drawer-surface'
+            ref={dialogRef}
+            tabIndex={-1}
             role='dialog'
             aria-modal='true'
             aria-label={title}
-            className={`ptv-dialog ptv-dialog-edge rounded-none relative ${width} h-full flex flex-col`}
+            className={`ptv-dialog ptv-dialog-edge rounded-none relative ${width} h-full flex flex-col outline-none`}
+            style={{
+              paddingLeft: isLeft ? 'env(safe-area-inset-left)' : undefined,
+              paddingRight: isLeft ? undefined : 'env(safe-area-inset-right)',
+            }}
             initial={{ x: offscreenX }}
             animate={{ x: 0, transition: F1_SPRING.drawer }}
             exit={{ x: offscreenX, transition: F1_TRANSITIONS.modalExit }}

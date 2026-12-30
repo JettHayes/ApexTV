@@ -1,6 +1,7 @@
 'use client';
 
 import { Bell, KeyRound, Monitor, X } from 'lucide-react';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 import { ApexButton } from '@/components/ui/ApexButton';
@@ -35,6 +36,17 @@ export function PersonalCenterPanel({
 }: PersonalCenterPanelProps) {
   const { mounted: panelMounted, closing } = usePresence(isOpen, 150);
 
+  useEffect(() => {
+    if (!isOpen || !mounted) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleEsc);
+    return () => document.removeEventListener('keydown', handleEsc);
+  }, [isOpen, mounted, onClose]);
+
   if (!panelMounted || !mounted) return null;
 
   return createPortal(
@@ -51,7 +63,12 @@ export function PersonalCenterPanel({
         style={{ touchAction: 'none' }}
       />
 
-      <div className={`ptv-dialog ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} ptv-personal-center fixed top-1/2 left-1/2 z-[1001] max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl`}>
+      <div
+        role='dialog'
+        aria-modal='true'
+        aria-label='个人中心'
+        className={`ptv-dialog ${closing ? 'ptv-modal-out' : 'ptv-modal-in'} ptv-personal-center fixed top-1/2 left-1/2 z-[1001] max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl`}
+      >
         <div
           className='p-6'
           data-panel-content

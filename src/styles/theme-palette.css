@@ -266,12 +266,12 @@ html[data-apextv].dark {
   --apex-warning-rgb: 240 207 133;
   --ptv-warning-bg: #312919;
   --apex-accent-on-soft-rgb: 255 140 140;
-  --apex-field-line-rgb: 98 98 108;
+  --apex-field-line-rgb: 108 108 120;
   --wallpaper-browse-opacity: 0.1;
   --wallpaper-reading-opacity: 0.06;
 }
 
-/* 仅在浏览器不支持背景模糊时回落实色；即使系统启用“减少透明度”本站仍保留玻璃材质。 */
+/* 浏览器不支持背景模糊，或用户开启系统“减少透明度”偏好时，回落为清晰不透明表面并关闭背景模糊。 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   html[data-apextv],
   html[data-apextv].dark {
@@ -296,6 +296,37 @@ html[data-apextv].dark {
   }
 }
 
+@media (prefers-reduced-transparency: reduce) {
+  html[data-apextv],
+  html[data-apextv].dark {
+    --glass-media-bg: var(--ptv-media-panel);
+    --glass-media-glow: none;
+    --glass-media-hover-bg: var(--ptv-media-panel);
+    --glass-media-active-bg: var(--ptv-media-panel);
+    --glass-media-nav-bg: var(--ptv-media-panel);
+    --glass-media-nav-glow: none;
+    --glass-media-action-bg: var(--ptv-media-panel);
+    --glass-media-nav-hover-bg: var(--ptv-media-panel);
+    --glass-media-icon-hover-bg: var(--ptv-media-panel);
+    --glass-floating-bg: var(--ptv-elevated);
+    --glass-modal-bg: var(--ptv-elevated);
+    --glass-modal-sidebar-bg: var(--ptv-panel);
+    --glass-modal-content-bg: var(--ptv-elevated);
+    --glass-modal-footer-bg: var(--ptv-panel);
+    --glass-surface-bg: var(--ptv-panel);
+    --glass-quiet-bg: var(--ptv-panel);
+    --f1-glass-bg: var(--ptv-panel);
+    --f1-glass-strong: var(--ptv-elevated);
+    --glass-blur-l1: 0px;
+    --glass-blur-l2: 0px;
+    --glass-blur-quiet: 0px;
+    --f1-blur: 0px;
+    --f1-blur-sm: 0px;
+    --glass-media-blur: 0px;
+    --glass-media-nav-hover-blur: 0px;
+  }
+}
+
 /* 触控端适当收紧模糊半径，兼顾平板/手机高刷帧率与玻璃通透感 */
 @media (pointer: coarse) {
   html[data-apextv] {
@@ -304,5 +335,34 @@ html[data-apextv].dark {
     --glass-blur-quiet: 10px;
     --f1-blur: 14px;
     --f1-blur-sm: 10px;
+  }
+}
+
+/* 响应系统“增强对比度”偏好：强化边框、分割线、弱化文本与玻璃底色不透明度 */
+@media (prefers-contrast: more) {
+  html[data-apextv] {
+    --apex-muted-rgb: 72 72 78;
+    --apex-muted-on-soft-rgb: 66 66 72;
+    --apex-line-rgb: 168 168 178;
+    --ptv-line: rgb(168 168 178);
+    --apex-field-line-rgb: 92 92 104;
+    --glass-border: rgb(140 140 152 / 0.96);
+    --glass-border-strong: rgb(110 110 122 / 1);
+    --glass-floating-bg: rgb(255 255 255 / 0.94);
+    --glass-surface-bg: rgb(255 255 255 / 0.92);
+    --glass-quiet-bg: rgb(255 255 255 / 0.94);
+  }
+
+  html[data-apextv].dark {
+    --apex-muted-rgb: 204 204 214;
+    --apex-muted-on-soft-rgb: 210 210 220;
+    --apex-line-rgb: 92 92 108;
+    --ptv-line: rgb(92 92 108);
+    --apex-field-line-rgb: 146 146 160;
+    --glass-border: rgb(255 255 255 / 0.3);
+    --glass-border-strong: rgb(255 255 255 / 0.42);
+    --glass-floating-bg: rgb(28 28 34 / 0.94);
+    --glass-surface-bg: rgb(28 28 34 / 0.92);
+    --glass-quiet-bg: rgb(28 28 34 / 0.94);
   }
 }

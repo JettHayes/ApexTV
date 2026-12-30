@@ -2,9 +2,10 @@
 
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
 import { F1_TRANSITIONS } from '@/lib/motion';
 
 const emptySubscribe = () => () => {};
@@ -43,6 +44,9 @@ export function MotionModal({
     getClientSnapshot,
     getServerSnapshot
   );
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocusTrap(open && isClient, dialogRef);
 
   useEffect(() => {
     if (!open || !isClient) return;
@@ -77,10 +81,12 @@ export function MotionModal({
           />
           <m.div
             key='motion-modal-surface'
+            ref={dialogRef}
+            tabIndex={-1}
             role='dialog'
             aria-modal='true'
             aria-label={ariaLabel}
-            className={surfaceClassName}
+            className={`${surfaceClassName} outline-none`}
             style={surfaceStyle}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}

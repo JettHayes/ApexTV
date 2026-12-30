@@ -1,6 +1,6 @@
 .ls-dialog, .ls-confirm-dialog { position: relative; z-index: 1100; color: var(--ptv-text); }
 .ls-confirm-dialog { z-index: 1150; }
-.ls-backdrop { position: fixed; inset: 0; background: var(--glass-modal-scrim); opacity: 1; transition: opacity var(--f1-dur-base, 180ms) var(--f1-ease-enter, cubic-bezier(.16,1,.3,1)); }
+.ls-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.45); opacity: 1; transition: opacity var(--f1-dur-base, 180ms) var(--f1-ease-enter, cubic-bezier(.16,1,.3,1)); }
 .ls-backdrop[data-leave] { transition-duration: var(--f1-dur-fast, 140ms); transition-timing-function: var(--f1-ease-exit, cubic-bezier(.4,0,1,1)); }
 .ls-backdrop[data-closed] { opacity: 0; }
 .ls-position { position: fixed; inset: var(--overlay-top, 0px) 0 auto; height: var(--overlay-height, 100dvh); display: flex; align-items: center; justify-content: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
@@ -38,7 +38,7 @@
 .ls-switch-slot { display: inline-flex; align-items: center; justify-content: flex-end; min-height: 36px; overflow: visible; }
 .ls-slider-control { width: 240px; max-width: 100%; overflow: visible; }
 .ls-fields:disabled .ls-slider-control { pointer-events: none; opacity: .45; }
-.ls-badge { display: inline-block; margin-left: 7px; padding: 2px 6px; border: 1px solid var(--glass-border); border-radius: 4px; background: var(--glass-inner-bg); color: var(--ptv-muted); font-size: 10px; line-height: 1.4; vertical-align: middle; }
+.ls-badge { display: inline-block; margin-left: 7px; padding: 2px 6px; border: 1px solid var(--glass-border); border-radius: 4px; background: var(--glass-inner-bg); color: var(--ptv-muted); font-size: 11px; line-height: 1.4; vertical-align: middle; }
 .ls-select { position: relative; width: 270px; max-width: 100%; }
 .ls-select select, .ls-panel input.ls-text, .ls-number input { height: 42px; min-width: 0; max-width: 100%; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-radius-sm); background: var(--glass-inner-bg); color: var(--ptv-text); font-size: 12px; }
 .ls-select select option { background-color: var(--ptv-panel); color: var(--ptv-text); }
@@ -53,7 +53,7 @@
 .ls-modules { margin: 0; padding: 0; list-style: none; }
 .ls-modules li { display: flex; align-items: center; gap: 10px; min-height: 54px; border-bottom: 1px solid var(--glass-border); }
 .ls-module-grip { width: 32px; min-width: 32px; }
-.ls-module-order { color: var(--ptv-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.ls-module-order { color: var(--ptv-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .ls-module-name { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
 .ls-module-actions { display: flex; flex: none; }
 .ls-module-actions button { display: grid; place-items: center; width: 38px; height: 44px; border: 0; border-radius: 7px; background: transparent; color: var(--ptv-muted); transition: background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, cubic-bezier(.2,0,0,1)), color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, cubic-bezier(.2,0,0,1)), transform var(--f1-dur-fast, 140ms) var(--f1-ease-standard, cubic-bezier(.2,0,0,1)); }
@@ -98,10 +98,6 @@
 .ls-error { color: var(--ptv-error); }
 .ls-confirm { width: min(400px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 26px; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); background-color: var(--glass-modal-bg); background-image: var(--glass-local-glow); box-shadow: var(--glass-shadow-l1); opacity: 1; transform: translateY(0) scale(1); transition: opacity var(--f1-dur-base, 180ms) var(--f1-ease-enter, cubic-bezier(.16,1,.3,1)), transform var(--f1-dur-base, 180ms) var(--f1-ease-enter, cubic-bezier(.16,1,.3,1)); }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .ls-backdrop {
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-  }
   .ls-panel,
   .ls-confirm {
     backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));

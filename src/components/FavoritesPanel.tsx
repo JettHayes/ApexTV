@@ -115,6 +115,23 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
     }
   }, [isOpen]);
 
+  // Escape 关闭确认弹窗或收藏面板
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (showConfirmDialog) {
+          setShowConfirmDialog(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, showConfirmDialog, onClose]);
+
   // 监听收藏变化,实时移除已取消收藏的项目
   useEffect(() => {
     const unsubscribe = subscribeToDataUpdates('favoritesUpdated', async (newFavorites: Record<string, any>) => {
@@ -193,9 +210,10 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
               </ApexButton>
             )}
             <button
+              type='button'
               onClick={onClose}
               className='flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
-              aria-label='Close'
+              aria-label='关闭'
             >
               <X className='w-5 h-5' aria-hidden='true' />
             </button>
@@ -211,7 +229,10 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
           ) : favoriteItems.length === 0 ? (
             <div className='flex flex-col items-center justify-center py-12 text-gray-500 dark:text-gray-400'>
               <Star className='w-12 h-12 mb-3 opacity-30' />
-              <p className='text-sm'>暂无收藏内容</p>
+              <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>暂无收藏内容</p>
+              <p className='mt-1.5 max-w-xs text-center text-xs text-gray-500 dark:text-gray-400'>
+                浏览影视详情或点击海报收藏后，这里会自动同步。
+              </p>
             </div>
           ) : (
             <div className='grid grid-cols-3 gap-x-2 gap-y-14 sm:gap-y-20 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,_minmax(11rem,_1fr))] sm:gap-x-8'>
@@ -256,7 +277,7 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
                 />
                 <m.div
                   key='favorites-confirm-dialog'
-                  role='dialog'
+                  role='alertdialog'
                   aria-modal='true'
                   aria-label='清空收藏'
                   className='ptv-modal-surface relative z-10 rounded-lg max-w-md w-full border'

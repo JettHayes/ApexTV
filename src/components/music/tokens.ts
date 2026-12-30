@@ -52,8 +52,8 @@ import { cn } from '@/lib/cn';
  * 封面），它得压得住整张版面，不能跟下沿的说明文字一个量级。
  */
 export const MUSIC_TYPE_SCALE = {
-  '--music-px': 'clamp(1px, 0.035vw + 0.832px, 1.3px)',
-  '--music-px-display': 'clamp(1px, 0.082vw + 0.605px, 1.7px)',
+  '--music-px': 'clamp(0.0625rem, 0.035vw + 0.052rem, 0.08125rem)',
+  '--music-px-display': 'clamp(0.0625rem, 0.082vw + 0.0378rem, 0.10625rem)',
 } as CSSProperties;
 
 /* ------------------------------------------------------------------ *
@@ -89,7 +89,7 @@ export const MUSIC_MONO = 'font-music-mono';
 
 /** 等宽小标签（"SEARCH"/"共 N 首"这种眉标）。 */
 export const MUSIC_LABEL =
-  'font-music-mono text-[calc(10*var(--music-px))] uppercase tracking-[0.14em] text-music-muted dark:text-music-night-muted';
+  'font-music-mono text-[calc(11*var(--music-px))] uppercase tracking-[0.14em] text-music-muted dark:text-music-night-muted';
 
 /** 统一焦点环，走主题色。 */
 export const MUSIC_FOCUS =
@@ -203,7 +203,7 @@ export const MUSIC_MENU_CHECK = 'ml-auto h-3 w-3 shrink-0';
  * 它只表示身份，选中与否都不变色。
  */
 export const MUSIC_MONOGRAM =
-  'grid h-5 w-5 shrink-0 place-items-center rounded-[3px] bg-music-ink-soft/18 font-music-mono text-[calc(9*var(--music-px))] font-semibold tracking-[0.02em] text-music-muted dark:bg-music-night-ink-soft/18 dark:text-music-night-muted';
+  'grid h-5 w-5 shrink-0 place-items-center rounded-[3px] bg-music-ink-soft/18 font-music-mono text-[calc(11*var(--music-px))] font-semibold tracking-[0.02em] text-music-muted dark:bg-music-night-ink-soft/18 dark:text-music-night-muted';
 
 /* ------------------------------------------------------------------ *
  * 分段控件（甲 · 两三个选项时摊开，比下拉少一次点击）
@@ -298,7 +298,7 @@ export const MUSIC_FACE = cn(
 );
 
 export const MUSIC_FACE_TOP =
-  'relative z-[2] font-music-mono text-[calc(9*var(--music-px))] uppercase tracking-[0.12em] opacity-80';
+  'relative z-[2] font-music-mono text-[calc(11*var(--music-px))] uppercase tracking-[0.12em] opacity-80';
 
 /**
  * 套面下半摞的那两行（名称 / 更新频率）。
@@ -327,7 +327,7 @@ export const MUSIC_FACE_NAME =
 
 /** 更新频率。同理只给一行：接口把 description 当兜底塞进来时不会糊成一团。 */
 export const MUSIC_FACE_META =
-  'truncate font-music-mono text-[calc(9*var(--music-px))] tracking-[0.1em] opacity-70';
+  'truncate font-music-mono text-[calc(11*var(--music-px))] tracking-[0.1em] opacity-70';
 
 /* ------------------------------------------------------------------ *
  * 歌单卡（有封面的一张方图）
@@ -366,13 +366,13 @@ export const MUSIC_ART_BROKEN =
   'flex h-full w-full flex-col items-center justify-center gap-1.5 text-music-muted/70 dark:text-music-night-muted/70';
 
 export const MUSIC_ART_BROKEN_LABEL =
-  'font-music-mono text-[calc(8*var(--music-px))] tracking-[0.1em] uppercase';
+  'font-music-mono text-[calc(11*var(--music-px))] tracking-[0.1em] uppercase';
 
 export const MUSIC_COVER_BODY = 'px-0.5 pt-2';
 export const MUSIC_COVER_NAME =
   'truncate font-music-display text-[calc(15*var(--music-px))] font-semibold tracking-[0.01em] text-music-ink dark:text-music-night-ink';
 export const MUSIC_COVER_META =
-  'mt-1 flex items-center justify-between gap-2 font-music-mono text-[calc(10*var(--music-px))] tracking-[0.05em] text-music-muted dark:text-music-night-muted';
+  'mt-1 flex items-center justify-between gap-2 font-music-mono text-[calc(11*var(--music-px))] tracking-[0.05em] text-music-muted dark:text-music-night-muted';
 
 /* ------------------------------------------------------------------ *
  * 歌手卡（搜索结果里的圆头像）
@@ -409,7 +409,7 @@ export const MUSIC_SINGER_ALIAS =
 
 export const MUSIC_SINGER_META = cn(
   MUSIC_LABEL,
-  'mt-1 block text-[calc(9*var(--music-px))]'
+  'mt-1 block text-[calc(11*var(--music-px))]'
 );
 
 /* ------------------------------------------------------------------ *
@@ -461,7 +461,7 @@ export const MUSIC_ROW_DURATION =
 
 /** 行尾的音源小标签：等宽两字母缩写，不抢戏。 */
 export const MUSIC_ROW_SOURCE =
-  'hidden shrink-0 font-music-mono text-[calc(10*var(--music-px))] uppercase tracking-[0.1em] text-music-muted/80 md:block dark:text-music-night-muted/80';
+  'hidden shrink-0 font-music-mono text-[calc(11*var(--music-px))] uppercase tracking-[0.1em] text-music-muted/80 md:block dark:text-music-night-muted/80';
 
 export const MUSIC_ROW_ACTIONS = 'flex shrink-0 items-center gap-0.5';
 
@@ -565,7 +565,7 @@ export const MUSIC_DRAWER_TITLE =
 
 export const MUSIC_DRAWER_SUB = cn(
   MUSIC_LABEL,
-  'text-[calc(9*var(--music-px))]'
+  'text-[calc(11*var(--music-px))]'
 );
 
 export const MUSIC_DRAWER_ITEM = cn(
@@ -640,7 +640,7 @@ export const MUSIC_PAGER_TEXT =
 
 /** 计数徽标（"共 N 首"），方角、描边、等宽。 */
 export const MUSIC_COUNT =
-  'shrink-0 border border-music-edge px-2 py-0.5 font-music-mono text-[calc(10*var(--music-px))] tracking-[0.08em] text-music-muted dark:border-music-night-edge dark:text-music-night-muted';
+  'shrink-0 border border-music-edge px-2 py-0.5 font-music-mono text-[calc(11*var(--music-px))] tracking-[0.08em] text-music-muted dark:border-music-night-edge dark:text-music-night-muted';
 
 /* ------------------------------------------------------------------ *
  * 返回键（手机上的"进入 / 返回"层级）
@@ -655,6 +655,6 @@ export const MUSIC_COUNT =
  * `-ml-2` 抵掉左内边距，让箭头和下面的标题左对齐。
  */
 export const MUSIC_BACK_BUTTON = cn(
-  'inline-flex cursor-pointer items-center gap-1.5 rounded-lg -ml-2 px-2 py-1 font-music-mono text-[calc(10*var(--music-px))] uppercase tracking-[0.14em] text-music-muted transition-colors duration-200 hover:text-music-accent dark:text-music-night-muted dark:hover:text-music-night-accent',
+  'inline-flex cursor-pointer items-center gap-1.5 rounded-lg -ml-2 px-2 py-1 font-music-mono text-[calc(11*var(--music-px))] uppercase tracking-[0.14em] text-music-muted transition-colors duration-200 hover:text-music-accent dark:text-music-night-muted dark:hover:text-music-night-accent',
   MUSIC_FOCUS
 );

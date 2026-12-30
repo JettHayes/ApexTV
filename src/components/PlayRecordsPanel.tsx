@@ -149,6 +149,26 @@ export default function PlayRecordsPanel({
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (showDeleteSelectedDialog) {
+          if (!deletingSelected) {
+            setShowDeleteSelectedDialog(false);
+          }
+        } else if (showConfirmDialog) {
+          setShowConfirmDialog(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, showConfirmDialog, showDeleteSelectedDialog, deletingSelected, onClose]);
+
+  useEffect(() => {
     const unsubscribe = subscribeToDataUpdates(
       'playRecordsUpdated',
       (newRecords: Record<string, PlayRecord>) => {
@@ -276,9 +296,10 @@ export default function PlayRecordsPanel({
                 </>
               ))}
             <button
+              type='button'
               onClick={onClose}
               className='flex min-h-11 min-w-11 h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
-              aria-label='Close'
+              aria-label='关闭'
             >
               <X className='w-5 h-5' aria-hidden='true' />
             </button>
@@ -293,7 +314,10 @@ export default function PlayRecordsPanel({
           ) : playRecords.length === 0 ? (
             <div className='flex flex-col items-center justify-center py-12 text-gray-500 dark:text-gray-400'>
               <History className='w-12 h-12 mb-3 opacity-30' />
-              <p className='text-sm'>暂无播放记录</p>
+              <p className='text-sm font-medium text-gray-700 dark:text-gray-300'>暂无播放记录</p>
+              <p className='mt-1.5 max-w-xs text-center text-xs text-gray-500 dark:text-gray-400'>
+                开始观看任意影片或剧集后，进度会自动保存在这里。
+              </p>
             </div>
           ) : (
             <div className='grid grid-cols-3 gap-x-2 gap-y-14 sm:gap-y-20 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,_minmax(11rem,_1fr))] sm:gap-x-8'>
@@ -384,7 +408,7 @@ export default function PlayRecordsPanel({
                 />
                 <m.div
                   key='play-records-clear-dialog'
-                  role='dialog'
+                  role='alertdialog'
                   aria-modal='true'
                   aria-label='清空播放记录'
                   className='ptv-modal-surface relative z-10 rounded-lg max-w-md w-full border'
@@ -456,7 +480,7 @@ export default function PlayRecordsPanel({
                 />
                 <m.div
                   key='play-records-delete-dialog'
-                  role='dialog'
+                  role='alertdialog'
                   aria-modal='true'
                   aria-label='删除播放记录'
                   className='ptv-modal-surface relative z-10 rounded-lg max-w-md w-full border'

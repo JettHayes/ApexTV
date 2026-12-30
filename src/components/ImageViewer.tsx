@@ -122,7 +122,12 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
   if (!isVisible || !mounted) return null;
 
   const content = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-0 sm:p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="图片预览"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-0 sm:p-4"
+    >
       {/* 背景遮罩 */}
       <div
         className={`absolute inset-0 bg-black/80 transition-opacity duration-200 ease-out ${
@@ -137,7 +142,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
 
       {/* 关闭按钮 */}
       <div
-        className={`absolute top-4 right-4 z-10 transition-opacity duration-200 ease-out ${
+        className={`absolute top-[calc(1rem+env(safe-area-inset-top))] right-[calc(1rem+env(safe-area-inset-right))] z-10 transition-opacity duration-200 ease-out ${
           isAnimating ? 'opacity-100' : 'opacity-0'
         }`}
       >

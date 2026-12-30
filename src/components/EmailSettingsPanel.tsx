@@ -1,8 +1,8 @@
 'use client';
 
 import { Bell, Info, Mail, MonitorSmartphone, Send, X } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useState } from 'react';
 
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -101,6 +101,18 @@ export function EmailSettingsPanel({
   statusType,
 }: EmailSettingsPanelProps) {
   const [notificationTab, setNotificationTab] = useState<NotificationTab>('email');
+  const emailInputId = useId();
+
+  useEffect(() => {
+    if (!isOpen || !mounted) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleEsc);
+    return () => document.removeEventListener('keydown', handleEsc);
+  }, [isOpen, mounted, onClose]);
 
   if (!isOpen || !mounted) return null;
 
@@ -127,7 +139,12 @@ export function EmailSettingsPanel({
         style={{ touchAction: 'none' }}
       />
 
-      <div className='ptv-dialog ptv-notification-settings ptv-modal-in fixed left-1/2 top-1/2 z-[1001] flex max-h-[min(85dvh,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl'>
+      <div
+        role='dialog'
+        aria-modal='true'
+        aria-label='邮件通知设置'
+        className='ptv-dialog ptv-notification-settings ptv-modal-in fixed left-1/2 top-1/2 z-[1001] flex max-h-[min(85dvh,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl'
+      >
         <div
           className='flex min-h-0 flex-1 flex-col overflow-hidden'
           data-panel-content
@@ -218,11 +235,16 @@ export function EmailSettingsPanel({
                     </div>
                   </div>
 
-                  <label className='mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300'>
+                  <label
+                    htmlFor={emailInputId}
+                    className='mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300'
+                  >
                     邮箱地址
                   </label>
                   <input
+                    id={emailInputId}
                     type='email'
+                    autoComplete='email'
                     value={userEmail}
                     onChange={(e) => onUserEmailChange(e.target.value)}
                     placeholder='输入您的邮箱地址'

@@ -41,7 +41,7 @@ export function AuthBrandLockup({
       className='f1-auth-lockup'
     >
       <span className='f1-auth-emblem' aria-hidden='true'>
-        <span className='f1-auth-emblem-mark' />
+        <img src='/logo.svg' alt='' width={46} height={46} decoding='async' className='f1-auth-emblem-img' />
       </span>
       <span className='f1-auth-wordmark'>
         <span className='f1-auth-wordmark-name'>{siteName}</span>

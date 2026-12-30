@@ -204,7 +204,7 @@ export default function TVMePage() {
 
   return (
     <TVLayout>
-      <section className='f1-tv-me-panel mx-auto max-w-6xl overflow-hidden rounded-[42px] border border-white/10 bg-slate-950/75 shadow-2xl shadow-black/60 backdrop-blur-xl'>
+      <section className='f1-tv-me-panel mx-auto max-w-6xl overflow-hidden rounded-[42px] border border-[var(--ptv-line)] bg-[var(--ptv-panel)] shadow-2xl shadow-black/40'>
         <div className='relative p-10 md:p-12'>
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,var(--ptv-media-bg-alpha-25),transparent_34%),radial-gradient(circle_at_85%_0%,var(--ptv-media-bg-alpha-28),transparent_30%)]" />
           <div className='mb-5 flex flex-wrap items-center justify-between gap-3'>

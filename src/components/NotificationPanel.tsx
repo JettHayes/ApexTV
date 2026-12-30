@@ -189,7 +189,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
       {isOpen && (
         <div
           key='notification-panel-overlay'
-          className='fixed inset-0 z-[1000] flex items-end justify-center sm:items-center sm:p-4'
+          className='fixed inset-0 z-[1000] flex items-end justify-center pt-[env(safe-area-inset-top)] sm:items-center sm:pt-[calc(1rem+env(safe-area-inset-top))] sm:pr-[calc(1rem+env(safe-area-inset-right))] sm:pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pl-[calc(1rem+env(safe-area-inset-left))]'
         >
           {/* 背景遮罩 */}
           <m.div
@@ -209,7 +209,11 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
             aria-modal='true'
             aria-labelledby='ptv-notification-title'
             className='ptv-dialog ptv-dialog-edge ptv-notification-panel relative z-10 flex flex-col overflow-hidden sm:w-full sm:max-w-lg sm:h-[min(520px,calc(100dvh-2rem))] sm:rounded-[var(--f1-radius-xl)] max-sm:h-[min(82dvh,600px)] max-sm:w-full max-sm:rounded-t-2xl max-sm:rounded-b-none'
-            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+            style={{
+              paddingBottom: 'env(safe-area-inset-bottom)',
+              paddingLeft: 'env(safe-area-inset-left)',
+              paddingRight: 'env(safe-area-inset-right)',
+            }}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
             exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}

@@ -32,10 +32,10 @@
 
 .f1-room-form > div,
 .apex-room-page .grid > .rounded-xl {
-  border-color: var(--glass-border);
+  border-color: var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-surface-bg);
-  box-shadow: var(--glass-shadow-l2);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .f1-room-form > div :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
@@ -81,10 +81,10 @@
   min-width: 0;
   min-height: 98px;
   padding: 20px 22px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
   text-align: left;
-  box-shadow: var(--glass-shadow-l2);
+  box-shadow: var(--f1-shadow-xs);
   transition: transform 180ms var(--ptv-ease), background-color 180ms, border-color 180ms, box-shadow 180ms;
 }
 
@@ -95,9 +95,9 @@
 
 .f1-room-entry-create,
 .f1-room-entry-join {
-  background-color: var(--glass-surface-bg);
+  background-color: var(--ptv-panel);
   color: var(--ptv-text);
-  border-color: var(--glass-border);
+  border-color: var(--ptv-line);
 }
 
 .f1-room-entry[aria-pressed='true'] {
@@ -188,10 +188,10 @@
 }
 
 .f1-room-state-card {
-  border-color: var(--glass-border);
+  border-color: var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-surface-bg);
-  box-shadow: var(--glass-shadow-l2);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .apex-room-page > .flex-1 > .ptv-content-in {
@@ -203,10 +203,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
   overflow: hidden;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-surface-bg);
-  box-shadow: var(--glass-shadow-l2);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .f1-room-card {
@@ -446,10 +446,10 @@
 }
 
 .f1-shared-listening-record {
-  border-color: var(--glass-border);
+  border-color: var(--ptv-line);
   border-radius: var(--f1-card-radius);
-  background-color: var(--glass-surface-bg);
-  box-shadow: var(--glass-shadow-l2);
+  background-color: var(--ptv-panel);
+  box-shadow: var(--f1-shadow-xs);
 }
 
 .f1-shared-listening-lyrics {
@@ -516,16 +516,6 @@
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .f1-room-form > div,
-  .f1-room-state-card,
-  .apex-room-page .grid > .rounded-xl,
-  .f1-room-entry,
-  .f1-room-directory,
-  .f1-shared-listening-record {
-    backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-    -webkit-backdrop-filter: blur(var(--glass-blur-l2)) saturate(var(--glass-saturation));
-  }
-
   .f1-room-chat {
     backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));
     -webkit-backdrop-filter: blur(var(--glass-blur-l1)) saturate(var(--glass-saturation));

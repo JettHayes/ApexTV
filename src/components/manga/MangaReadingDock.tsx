@@ -144,6 +144,7 @@ export default function MangaReadingDock() {
           tone='surface'
           size='md'
           iconOnly
+          glass={false}
           pull={false}
           touchExpand
           aria-label={collapsed ? '展开续读栏' : '收起续读栏'}

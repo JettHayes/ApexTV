@@ -340,6 +340,7 @@ export default function MusicSongListsPage() {
                 {/* 窄屏固定居中并限高内滚，桌面贴齐触发器向右/左自然展开。 */}
                 <div
                   role='dialog'
+                  aria-modal='true'
                   aria-label='选择歌单分类'
                   className='ptv-pop-in fixed inset-x-4 top-[calc(56px+var(--safe-top,0px)+16px)] z-[200] flex max-h-[min(65dvh,460px)] flex-col overflow-hidden rounded-[10px] border border-music-edge bg-music-paper shadow-[0_18px_40px_-18px_var(--ptv-media-bg-alpha-55)] sm:absolute sm:inset-x-auto sm:left-0 sm:top-[calc(100%+6px)] sm:w-[min(720px,calc(100vw-3rem))] sm:max-h-[min(65vh,480px)] dark:border-music-night-edge dark:bg-music-night-card'
                 >

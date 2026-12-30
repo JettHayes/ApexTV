@@ -13,6 +13,7 @@ import {
   getIndexedDBVideoSegments,
 } from '@/lib/indexeddb-video-cache';
 
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -58,6 +59,22 @@ export function DownloadManagementPanel({
       loadCompletedTasks();
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (showConfirmDialog) {
+          setShowConfirmDialog(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, showConfirmDialog, onClose]);
 
   const loadCompletedTasks = async () => {
     try {
@@ -405,7 +422,7 @@ export function DownloadManagementPanel({
         (task) => task.downloadMode === 'browser'
       );
       if (unsupportedTasks.length > 0) {
-        alert(
+        toast.warning(
           '浏览器下载模式的文件未保存在本地缓存中，无法从下载管理导出。请仅选择 File System API 或 IndexedDB 缓存记录。'
         );
         return;
@@ -415,7 +432,7 @@ export function DownloadManagementPanel({
       if (tasksToExport.some((task) => task.downloadMode === 'filesystem')) {
         dirHandle = await getStoredDownloadDirHandle();
         if (!dirHandle) {
-          alert('无法读取下载目录授权，请先在下载设置中重新选择保存目录。');
+          toast.warning('无法读取下载目录授权，请先在下载设置中重新选择保存目录。');
           return;
         }
 
@@ -423,7 +440,7 @@ export function DownloadManagementPanel({
           mode: 'read',
         });
         if (permission !== 'granted') {
-          alert('未获得下载目录读取权限，无法导出。');
+          toast.error('未获得下载目录读取权限，无法导出。');
           return;
         }
       }
@@ -448,12 +465,14 @@ export function DownloadManagementPanel({
       }
 
       if (exportedCount === 0) {
-        alert(`导出失败：${failedTitles.join('、') || '未找到可导出的内容'}`);
+        toast.error(`导出失败：${failedTitles.join('、') || '未找到可导出的内容'}`);
         return;
       }
 
       if (failedTitles.length > 0) {
-        alert(`已导出可读取的内容，但以下条目失败：${failedTitles.join('、')}`);
+        toast.warning(`已导出 ${exportedCount} 集，但以下条目失败：${failedTitles.join('、')}`);
+      } else {
+        toast.success(`已导出 ${exportedCount} 集下载文件`);
       }
     } catch (error) {
       reportAppError(error, '导出下载任务');
@@ -665,8 +684,24 @@ export function DownloadManagementPanel({
                         }`}
                       >
                         <div
+                          role='button'
+                          tabIndex={0}
+                          aria-expanded={isExpanded}
                           className='ptv-download-group-heading flex cursor-pointer items-start gap-2 p-3 hover:bg-gray-50 dark:hover:bg-gray-800/80 sm:gap-3 sm:p-4'
                           onClick={() => handleToggleGroupExpand(group.key)}
+                          onKeyDown={(event) => {
+                            if (
+                              (event.target as HTMLElement).closest(
+                                'button, input, a, select, textarea'
+                              )
+                            ) {
+                              return;
+                            }
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              handleToggleGroupExpand(group.key);
+                            }
+                          }}
                         >
                           <button
                             type='button'
@@ -746,12 +781,28 @@ export function DownloadManagementPanel({
                             {group.tasks.map((task) => (
                               <div
                                 key={task.id}
+                                role='button'
+                                tabIndex={0}
+                                aria-pressed={selectedIds.has(task.id)}
                                 className={`ptv-download-task flex cursor-pointer items-start gap-2 px-3 py-3.5 transition-colors sm:gap-3 sm:px-4 sm:py-3 ${
                                   selectedIds.has(task.id)
                                     ? 'bg-green-50 dark:bg-green-900/20'
                                     : 'hover:bg-gray-50 dark:hover:bg-gray-800'
                                 }`}
                                 onClick={() => handleToggleSelect(task.id)}
+                                onKeyDown={(event) => {
+                                  if (
+                                    (event.target as HTMLElement).closest(
+                                      'button, input, a, select, textarea'
+                                    )
+                                  ) {
+                                    return;
+                                  }
+                                  if (event.key === 'Enter' || event.key === ' ') {
+                                    event.preventDefault();
+                                    handleToggleSelect(task.id);
+                                  }
+                                }}
                               >
                                 <div className='flex-shrink-0 sm:mt-1'>
                                   <div
