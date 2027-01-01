@@ -11,9 +11,9 @@
 .ls-panel button:not([data-glass-host], .apex-btn):not([role='switch']), .ls-confirm button:not([data-glass-host], .apex-btn) { cursor: pointer; }
 .ls-panel button:not([data-glass-host], .apex-btn):not([role='switch']):disabled, .ls-confirm button:not([data-glass-host], .apex-btn):disabled { cursor: not-allowed; opacity: .45; }
 .ls-panel :is(button:not([data-glass-host], .apex-btn):not([role='switch']), input, select, textarea):focus-visible, .ls-confirm button:not([data-glass-host], .apex-btn):focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 3px; }
-.ls-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 26px; border-bottom: 1px solid var(--glass-border); background: var(--glass-modal-bg); }
+.ls-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; border-bottom: 1px solid var(--glass-divider); }
 .ls-header h2 { margin: 0; color: var(--ptv-text); font-size: clamp(20px, 2vw, 24px); font-weight: 700; letter-spacing: -.035em; }
-.ls-header p { margin: 6px 0 0; color: var(--ptv-muted); font-size: 12px; }
+.ls-header p { margin: 4px 0 0; line-height: 1.55; overflow-wrap: anywhere; color: var(--ptv-muted); font-size: 12px; }
 .ls-icon-button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--ptv-muted); transition: background-color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, cubic-bezier(.2,0,0,1)), color var(--f1-dur-fast, 140ms) var(--f1-ease-standard, cubic-bezier(.2,0,0,1)), transform var(--f1-dur-fast, 140ms) var(--f1-ease-standard, cubic-bezier(.2,0,0,1)); }
 .ls-layout { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .ls-nav { display: flex; flex: none; gap: 4px; overflow-x: auto; padding: 10px 16px; border-bottom: 1px solid var(--glass-border); background: var(--glass-modal-sidebar-bg); scrollbar-width: thin; }
@@ -26,7 +26,7 @@
 .ls-content-heading h2 { margin: 0; color: var(--ptv-text); font-size: 21px; font-weight: 650; letter-spacing: -.025em; }
 .ls-content-heading p { margin: 7px 0 0; color: var(--ptv-muted); font-size: 12px; line-height: 1.6; }
 .ls-fields { margin: 0; min-width: 0; padding: 0; border: 0; }
-.ls-section { margin: 0 0 32px; }
+.ls-section { margin: 0 0 28px; }
 .ls-section:last-child { margin-bottom: 0; }
 .ls-section h3 { margin: 0 0 4px; padding-bottom: 10px; border-bottom: 1px solid var(--glass-border); color: var(--ptv-text); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
 .ls-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 17px 0; border-bottom: 1px solid var(--glass-border); }
@@ -90,10 +90,11 @@
 .ls-worker { margin-top: 10px; }
 .ls-worker > summary { font-size: 12px; }
 .ls-worker textarea { width: 100%; margin: 12px 0; padding: 10px; resize: vertical; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-radius-sm); background: var(--glass-inner-bg); color: var(--ptv-muted); font-size: 11px; }
-.ls-footer { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 12px; padding: 12px 22px; border-top: 1px solid var(--glass-border); background: var(--glass-modal-footer-bg); }
+.ls-footer { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 12px 24px; border-top: 1px solid var(--glass-divider); }
 .ls-save-state { display: flex; align-items: center; gap: 7px; min-height: 32px; color: var(--ptv-muted); font-size: 11px; }
 .ls-save-state > svg { flex: none; color: var(--ptv-accent); }
-.ls-status, .ls-error { flex-basis: 100%; margin: 6px 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.ls-status, .ls-error { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.ls-section > :is(.ls-status, .ls-error) { margin-block-start: 10px; }
 .ls-status { color: var(--ptv-muted); }
 .ls-error { color: var(--ptv-error); }
 .ls-confirm { width: min(400px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 26px; border: 1px solid var(--glass-border-strong); border-radius: var(--f1-card-radius); background-color: var(--glass-modal-bg); background-image: var(--glass-local-glow); box-shadow: var(--glass-shadow-l1); opacity: 1; transform: translateY(0) scale(1); transition: opacity var(--f1-dur-base, 180ms) var(--f1-ease-enter, cubic-bezier(.16,1,.3,1)), transform var(--f1-dur-base, 180ms) var(--f1-ease-enter, cubic-bezier(.16,1,.3,1)); }

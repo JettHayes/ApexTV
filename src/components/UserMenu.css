@@ -1,24 +1,65 @@
 .ptv-menu.ptv-account-menu {
-  width: min(292px, calc(100vw - 2rem - env(safe-area-inset-right)));
+  width: min(292px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
   padding: 6px;
   border-radius: var(--f1-card-radius);
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
 }
-
-.ptv-account-header { margin: 0 4px; padding: 4px 0 10px; border-bottom: 1px solid var(--glass-divider); }
-.ptv-account-menu .ptv-account-profile { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px; border: 1px solid var(--glass-divider); background: var(--glass-inner-bg); border-radius: var(--f1-radius-sm); text-align: left; }
-.ptv-account-avatar { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ptv-selected); color: var(--ptv-accent); font-size: 18px; font-weight: 700; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-account-identity { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 5px; }
-.ptv-account-name { color: var(--ptv-text); font-size: 14px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
-.ptv-account-role { padding: 2px 7px; border-radius: 5px; background: var(--ptv-soft); color: var(--ptv-muted-on-soft); font-size: 11px; line-height: 1.4; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
-.ptv-account-menu > div > button:not(.ptv-account-profile) { margin-block: 2px; padding: 10px 12px; border-radius: var(--f1-radius-sm); }
-.ptv-account-menu .ptv-account-profile:hover { background: var(--glass-hover-row); }
-.ptv-account-menu button { min-height: 44px; transition: background-color var(--f1-fast) var(--f1-ease-standard), color var(--f1-fast) var(--f1-ease-standard); }
-.ptv-account-menu button:not([data-danger='true']):hover { background: var(--glass-hover-row); color: var(--ptv-text); }
-.ptv-account-menu button[data-danger='true']:hover { background: rgb(var(--apex-error-rgb) / 0.12); color: var(--ptv-error); }
-.ptv-account-menu button:is([aria-current='page'],[aria-selected='true'],[data-active='true']) { background: var(--glass-focus-row); color: var(--ptv-accent); }
-.ptv-account-menu button:focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: -2px; }
-.ptv-account-divider { margin: 6px 6px; border-top: 1px solid var(--glass-divider); }
-.ptv-account-version { margin: 2px 6px 0; padding-top: 4px; border-top: 1px solid var(--glass-divider); }
+.ptv-account-header { padding-bottom: 6px; }
+.ptv-account-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.ptv-account-menu :is(.ptv-account-profile, .ptv-account-action) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  border-radius: var(--f1-radius-sm);
+  color: var(--ptv-text);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: start;
+  transition: background-color var(--f1-fast) var(--f1-ease-standard), color var(--f1-fast) var(--f1-ease-standard);
+}
+.ptv-account-menu .ptv-account-profile { min-height: 66px; padding: 10px 12px; border-radius: 14px; }
+.ptv-account-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ptv-selected);
+  color: var(--ptv-accent-on-soft);
+  font-size: 18px;
+  font-weight: 700;
+}
+.ptv-account-identity { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.ptv-account-name { color: var(--ptv-text); font-size: 15px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.ptv-account-menu .ptv-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptv-account-role { color: var(--ptv-muted); font-size: 12px; line-height: 1.5; }
+.ptv-account-chevron, .ptv-account-action > svg { flex: none; width: 17px; height: 17px; color: var(--ptv-muted); }
+.ptv-account-action[data-danger='true'], .ptv-account-action[data-danger='true'] > svg { color: var(--ptv-error); }
+.ptv-account-menu button:active { background: var(--glass-hover-row); }
+.ptv-account-menu button:focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: -2px; background: var(--glass-focus-row); }
+@media (hover: hover) {
+  .ptv-account-menu :is(.ptv-account-profile, .ptv-account-action):hover { background: var(--glass-hover-row); }
+  .ptv-account-menu .ptv-account-profile:hover .ptv-account-chevron { color: var(--ptv-accent); }
+  .ptv-account-menu button[data-danger='true']:hover { background: rgb(var(--apex-error-rgb) / .1); }
+}
+.ptv-account-header::after, .ptv-account-divider, .ptv-account-version::before {
+  display: block;
+  content: '';
+  margin-inline: 12px;
+  border-top: 1px solid var(--glass-divider);
+}
+.ptv-account-header::after { margin-top: 6px; }
+.ptv-account-divider { margin-block: 4px; }
+.ptv-account-version { margin-top: 6px; }
+.ptv-account-version::before { margin-bottom: 4px; }
 .ptv-personal-avatar { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--ptv-selected); color: var(--ptv-accent); font-size: 22px; font-weight: 700; --ptv-muted: var(--ptv-muted-on-soft); --apex-muted-rgb: var(--apex-muted-on-soft-rgb); --ptv-accent: var(--ptv-accent-on-soft); --apex-accent-rgb: var(--apex-accent-on-soft-rgb); }
 .ptv-personal-center button:focus-visible { outline: 2px solid var(--ptv-accent); outline-offset: 2px; }
 

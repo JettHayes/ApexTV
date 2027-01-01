@@ -14,14 +14,12 @@ export function NetworkOptions({
 }) {
   const count = addresses.filter((value) => value?.trim()).length;
   return (
-    <details className='space-y-4 border-t border-apex-line pt-2'>
+    <details className='admin-network'>
       <summary>
         高级网络设置
-        <span className='ml-2 text-xs font-normal text-apex-muted'>
-          已填 {count} 个地址
-        </span>
+        <span className='admin-network-count'>已填 {count} 个地址</span>
       </summary>
-      {children}
+      <div className='admin-network-fields'>{children}</div>
     </details>
   );
 }
@@ -139,7 +137,7 @@ export function ServiceCheck({
   }
 
   return (
-    <div className='flex flex-wrap items-center gap-3' data-admin-ignore>
+    <div className='admin-service-check' data-admin-ignore>
       <ApexButton
         type='button'
         tone='surface'
@@ -148,9 +146,9 @@ export function ServiceCheck({
         disabled={busy || Boolean(blocked)}
         onClick={() => void check()}
       >
-        测试{spec.name}连接
+        测试 {spec.name} 连接
       </ApexButton>
-      <div className='min-w-0 flex-1 basis-48 space-y-1'>
+      <div className='admin-service-result'>
         <p className='text-xs text-apex-muted'>{blocked || spec.hint}</p>
         <p role='status' className='text-sm text-apex-text'>
           {result}

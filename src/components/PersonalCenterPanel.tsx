@@ -90,11 +90,11 @@ export function PersonalCenterPanel({
             </div>
             <div className='min-w-0'>
               <h3 className='ptv-account-name'>{username}</h3>
-              <span className='ptv-account-role inline-block mt-2'>{roleText}</span>
+              <span className='ptv-account-role block mt-1'>{roleText}</span>
             </div>
           </div>
 
-          <div className='space-y-3'>
+          <div className='ptv-personal-actions'>
             <ApexButton
               tone='surface'
               size='lg'

@@ -5,6 +5,7 @@
 import AppVersion from '@/components/AppVersion';
 import {
   Bell,
+  ChevronRight,
   ChevronsUpDown,
   Copy,
   Download,
@@ -1168,7 +1169,7 @@ export const UserMenu: React.FC<{
         aria-label='用户菜单'
         className={`ptv-menu ptv-account-menu ${
           menuClosing ? 'ptv-pop-out' : 'ptv-pop-in'
-        } origin-top-right fixed top-[calc(3.5rem+var(--safe-top))] right-[max(var(--ptv-gutter),env(safe-area-inset-right))] max-h-[calc(100dvh-4.5rem-var(--safe-top)-env(safe-area-inset-bottom))] bg-white dark:bg-gray-900 rounded-lg shadow-xl z-[1001] border border-gray-200/50 dark:border-gray-700/50 overflow-y-auto`}
+        } origin-top-right fixed top-[calc(3.5rem+var(--safe-top))] right-[max(var(--ptv-gutter),env(safe-area-inset-right))] max-h-[calc(100dvh-4.5rem-var(--safe-top)-env(safe-area-inset-bottom))] z-[1001] overflow-y-auto`}
         style={
           accountMenuBox == null
             ? undefined
@@ -1184,50 +1185,56 @@ export const UserMenu: React.FC<{
       >
         {/* 用户信息区域 */}
         <div className='ptv-account-header'>
-            <button
-              onClick={handleOpenProfileCenter}
-              className='ptv-account-profile'
-            >
-              <div className='ptv-account-avatar'>
-                <span>{avatarText}</span>
-              </div>
-              <div className='ptv-account-identity'>
-                <span className='ptv-account-name'>{currentUsername}</span>
-                <span className='ptv-account-role'>{currentRoleText}</span>
-              </div>
-            </button>
+          <button
+            type='button'
+            onClick={handleOpenProfileCenter}
+            className='ptv-account-profile'
+            aria-label={`打开个人中心，${currentUsername}，${currentRoleText}`}
+            aria-haspopup='dialog'
+          >
+            <span className='ptv-account-avatar' aria-hidden='true'>
+              {avatarText}
+            </span>
+            <span className='ptv-account-identity'>
+              <span className='ptv-account-name' title={currentUsername}>
+                {currentUsername}
+              </span>
+              <span className='ptv-account-role'>{currentRoleText}</span>
+            </span>
+            <ChevronRight className='ptv-account-chevron' aria-hidden='true' />
+          </button>
         </div>
 
         {/* 菜单项 */}
-        <div className='py-1'>
+        <div className='ptv-account-actions'>
           {/* 通知按钮 */}
           {!quickActions && (
-          <button
-            onClick={() => {
-              setIsOpen(false);
-              setIsNotificationPanelOpen(true);
-            }}
-            className='w-full px-3 py-2 text-left flex items-center gap-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-sm relative'
-          >
-            <Bell className='w-4 h-4 text-gray-500 dark:text-gray-400' />
-            <span className='font-medium'>通知中心</span>
-            {unreadCount > 0 && (
-              <span className='ml-auto px-2 py-0.5 text-xs font-medium bg-red-500 text-white rounded-full'>
-                <AnimatedNumber
-                  value={Math.min(unreadCount, 99)}
-                  suffix={unreadCount > 99 ? '+' : undefined}
-                />
-              </span>
-            )}
-          </button>
+            <button
+              onClick={() => {
+                setIsOpen(false);
+                setIsNotificationPanelOpen(true);
+              }}
+              className='ptv-account-action'
+            >
+              <Bell aria-hidden='true' />
+              <span className='font-medium'>通知中心</span>
+              {unreadCount > 0 && (
+                <span className='ml-auto px-2 py-0.5 text-xs font-medium bg-red-500 text-white rounded-full'>
+                  <AnimatedNumber
+                    value={Math.min(unreadCount, 99)}
+                    suffix={unreadCount > 99 ? '+' : undefined}
+                  />
+                </span>
+              )}
+            </button>
           )}
 
           {/* 设置按钮 */}
           <button
             onClick={handleSettings}
-            className='w-full px-3 py-2 text-left flex items-center gap-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-sm'
+            className='ptv-account-action'
           >
-            <Settings className='w-4 h-4 text-gray-500 dark:text-gray-400' />
+            <Settings aria-hidden='true' />
             <span className='font-medium'>个人设置</span>
           </button>
 
@@ -1235,9 +1242,9 @@ export const UserMenu: React.FC<{
           {showAdminPanel && (
             <button
               onClick={handleAdminPanel}
-              className='w-full px-3 py-2 text-left flex items-center gap-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-sm'
+              className='ptv-account-action'
             >
-              <Shield className='w-4 h-4 text-gray-500 dark:text-gray-400' />
+              <Shield aria-hidden='true' />
               <span className='font-medium'>管理面板</span>
             </button>
           )}
@@ -1250,9 +1257,9 @@ export const UserMenu: React.FC<{
                 setIsOfflineDownloadPanelOpen(true);
                 setIsOpen(false);
               }}
-              className='w-full px-3 py-2 text-left flex items-center gap-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-sm'
+              className='ptv-account-action'
             >
-              <Download className='w-4 h-4 text-gray-500 dark:text-gray-400' />
+              <Download aria-hidden='true' />
               <span className='font-medium'>离线下载</span>
             </button>
           )}
@@ -1260,9 +1267,9 @@ export const UserMenu: React.FC<{
           {/* 电视访问按钮 */}
           <button
             onClick={handleSubscribe}
-            className='w-full px-3 py-2 text-left flex items-center gap-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-sm'
+            className='ptv-account-action'
           >
-            <Monitor className='w-4 h-4 text-gray-500 dark:text-gray-400' />
+            <Monitor aria-hidden='true' />
             <span className='font-medium'>电视访问</span>
           </button>
 
@@ -1273,12 +1280,11 @@ export const UserMenu: React.FC<{
           <button
             data-danger='true'
             onClick={handleLogout}
-            className='w-full px-3 py-2 text-left flex items-center gap-2.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-sm'
+            className='ptv-account-action'
           >
-            <LogOut className='w-4 h-4' />
+            <LogOut aria-hidden='true' />
             <span className='font-medium'>登出</span>
           </button>
-
         </div>
         <footer className='ptv-account-version'>
           <AppVersion variant='menu' copyable />

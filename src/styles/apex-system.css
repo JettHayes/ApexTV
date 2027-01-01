@@ -1066,6 +1066,7 @@ html[data-apextv] .apex-admin-navigation-mobile select {
     padding-top: 12px;
     padding-bottom: calc(28px + env(safe-area-inset-bottom));
     --admin-action-size: 36px;
+    --admin-inset: 14px;
   }
 
   html[data-apextv] .apex-admin-overlay {
@@ -1187,8 +1188,8 @@ html[data-apextv] .apex-admin-navigation-mobile select {
   }
 
   html[data-apextv] .apex-admin-navigation-mobile select {
-    min-height: 40px;
-    height: 40px;
+    min-height: 44px;
+    height: 44px;
     padding-block: 6px;
     padding-inline: 36px 34px;
     border-radius: 9px;
@@ -1235,18 +1236,10 @@ html[data-apextv] .apex-admin-navigation-mobile select {
     border-radius: 12px;
   }
 
-  html[data-apextv] .apex-admin-config-group + .apex-admin-config-group {
-    margin-top: 16px;
-  }
-
   html[data-apextv] .apex-admin-group-title {
     padding-bottom: 10px;
-    margin-bottom: 14px;
-    font-size: 13.5px;
-  }
-
-  html[data-apextv] .apex-admin-field-row + .apex-admin-field-row {
-    margin-top: 16px;
+    margin-bottom: var(--admin-field-gap);
+    font-size: 15px;
   }
 
   html[data-apextv] .apex-admin-field-row > label.block {
@@ -1267,7 +1260,7 @@ html[data-apextv] .apex-admin-navigation-mobile select {
 
   html[data-apextv] .apex-admin-content :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select),
   html[data-apextv] .apex-admin-content .apex-admin-proxy-select select {
-    min-height: 40px;
+    min-height: 44px;
     padding-block: 8px;
     border-radius: 9px;
   }

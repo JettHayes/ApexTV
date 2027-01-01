@@ -412,11 +412,10 @@ html[data-apextv] .f1-auth-split .ptv-auth-panel { background-color: var(--glass
 :is(.ptv-device-panel,.ptv-notification-panel,.f1-task-dialog) > div:first-child { border-color: var(--glass-border); background: transparent; }
 .ptv-personal-center > div { padding: 20px; }
 .ptv-personal-center .ptv-personal-avatar { border-radius: 50%; }
-.ptv-personal-center > div > .space-y-3 { display: flex; flex-direction: column; gap: 10px; }
-.ptv-personal-center > div > .space-y-3 > * { margin-top: 0; }
-.ptv-personal-center > div > .space-y-3 > button:not([data-glass-host], .apex-btn) { min-height: 68px; margin: 0; padding: 12px 14px; border: 1px solid var(--glass-border); border-radius: var(--f1-radius-md); background: var(--glass-inner-bg); transition: background-color var(--f1-fast) var(--f1-ease-standard); }
-.ptv-personal-center > div > .space-y-3 > button:not([data-glass-host], .apex-btn):hover { background: var(--glass-hover-row); }
-.ptv-personal-center > div > .space-y-3 > button:not([data-glass-host], .apex-btn):is(:focus-visible,[data-active='true']) { background: var(--glass-focus-row); }
+.ptv-personal-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ptv-personal-actions .apex-btn { min-width: 0; overflow-wrap: anywhere; }
+.ptv-personal-center .ptv-account-name { font-size: 17px; }
+.ptv-personal-center .ptv-account-role { font-size: 13px; }
 .ptv-device-panel [data-panel-content] > div:first-child { padding: 16px 20px; border-color: var(--glass-border); background: transparent; }
 .ptv-device-panel [data-panel-content] > div:nth-child(2) { padding: 16px 20px; }
 .ptv-device-panel [data-panel-content] > div:last-child { padding: 16px 20px; border-color: var(--glass-border); background: transparent; }
