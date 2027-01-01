@@ -2,7 +2,7 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { validateKeywordExpr } from '@/lib/anime-keyword-expr';
 import { validateEpisodeRegex } from '@/lib/anime-subscription';
 import { getConfig } from '@/lib/config';
@@ -17,14 +17,11 @@ export const runtime = 'nodejs';
  * 获取订阅列表和配置
  */
 export async function GET(req: NextRequest) {
-  try {
-    // 权限检查
-    const authInfo = getAuthInfoFromCookie(req);
-    if (!authInfo || (authInfo.role !== 'admin' && authInfo.role !== 'owner')) {
-      return NextResponse.json({ error: '无权限访问' }, { status: 403 });
-    }
+  const owner = requireSiteOwner(req);
+  if (typeof owner !== 'string') return owner;
 
-    const config = await getConfig();
+  try {
+    const config = await getConfig({ bypassCache: true });
     const animeConfig = config.AnimeSubscriptionConfig || {
       Enabled: false,
       DownloadTool: 'aria2',
@@ -49,13 +46,10 @@ export async function GET(req: NextRequest) {
  * 创建新订阅
  */
 export async function POST(req: NextRequest) {
-  try {
-    // 权限检查
-    const authInfo = getAuthInfoFromCookie(req);
-    if (!authInfo || (authInfo.role !== 'admin' && authInfo.role !== 'owner')) {
-      return NextResponse.json({ error: '无权限访问' }, { status: 403 });
-    }
+  const owner = requireSiteOwner(req);
+  if (typeof owner !== 'string') return owner;
 
+  try {
     const {
       title,
       filterText,
@@ -107,7 +101,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     if (!config.AnimeSubscriptionConfig) {
       config.AnimeSubscriptionConfig = {
         Enabled: false,
@@ -175,7 +169,7 @@ export async function POST(req: NextRequest) {
       lastEpisode: episodeNum,
       createdAt: Date.now(),
       updatedAt: Date.now(),
-      createdBy: authInfo.username || 'unknown',
+      createdBy: owner,
     };
 
     config.AnimeSubscriptionConfig.Subscriptions.push(newSubscription);

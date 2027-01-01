@@ -2,10 +2,12 @@
 
 import { createContext, ReactNode, useContext } from 'react';
 
+import type { AdminBranding } from '@/lib/admin-branding';
 import { DEFAULT_SITE_ANNOUNCEMENT, DEFAULT_SITE_NAME, resolveSiteName } from '@/lib/site-brand';
 
 const SiteContext = createContext<{
   siteName: string;
+  branding?: AdminBranding;
   announcement?: string;
   announcementDisplayMode?: 'once' | 'every';
   tmdbEnabled: boolean;
@@ -23,6 +25,7 @@ export const useSite = () => useContext(SiteContext);
 
 export function SiteProvider({
   children,
+  branding,
   siteName,
   announcement = DEFAULT_SITE_ANNOUNCEMENT,
   announcementDisplayMode,
@@ -30,6 +33,7 @@ export function SiteProvider({
 }: {
   children: ReactNode;
   siteName: string;
+  branding?: AdminBranding;
   announcement?: string;
   announcementDisplayMode?: 'once' | 'every';
   tmdbEnabled?: boolean;
@@ -39,6 +43,7 @@ export function SiteProvider({
     <SiteContext.Provider
       value={{
         siteName: resolveSiteName(siteName),
+        branding,
         announcement,
         announcementDisplayMode,
         tmdbEnabled: configured,

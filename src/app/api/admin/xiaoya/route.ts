@@ -3,7 +3,7 @@ import { appErrorPayload } from '@/lib/app-error';
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { normalizeApiBaseUrl } from '@/lib/url';
@@ -16,12 +16,10 @@ export const runtime = 'nodejs';
  * 管理小雅配置
  */
 export async function POST(request: NextRequest) {
-  try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || (authInfo.role !== 'admin' && authInfo.role !== 'owner')) {
-      return NextResponse.json({ error: '无权限' }, { status: 403 });
-    }
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
 
+  try {
     const body = await request.json();
     const { action, ...configData } = body;
 
@@ -49,7 +47,7 @@ export async function POST(request: NextRequest) {
 
     if (action === 'save') {
       // 保存配置
-      const config = await getConfig();
+      const config = await getConfig({ bypassCache: true });
 
       config.XiaoyaConfig = {
         Enabled: configData.Enabled || false,

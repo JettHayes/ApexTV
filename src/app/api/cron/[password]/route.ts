@@ -298,8 +298,14 @@ async function refreshAllLiveChannels() {
 }
 
 async function refreshConfig() {
-  let config = await getConfig();
+  const config = await getConfig();
   if (config && config.ConfigSubscribtion && config.ConfigSubscribtion.URL && config.ConfigSubscribtion.AutoUpdate) {
+    const source = config.ConfigSubscribtion;
+    const stillCurrent = (latest: typeof config) =>
+      latest.ConfigSubscribtion?.AutoUpdate && latest.ConfigSubscribtion.URL === source.URL &&
+      latest.ConfigSubscribtion.Proxy === source.Proxy && latest.ConfigSubscribtion.LastCheck === source.LastCheck &&
+      latest.ConfigFile === config.ConfigFile;
+    let stage = '网络请求失败';
     try {
       const response = await fetchConfigSubscription(
         config.ConfigSubscribtion.URL,
@@ -312,6 +318,7 @@ async function refreshConfig() {
 
       const configContent = await response.text();
 
+      stage = '订阅编码无效';
       // 对 configContent 进行 base58 解码
       let decodedContent;
       try {
@@ -323,21 +330,25 @@ async function refreshConfig() {
         throw decodeError;
       }
 
+      stage = '订阅内容格式无效';
       try {
         JSON.parse(decodedContent);
       } catch (e) {
         throw new Error('配置文件格式错误，请检查 JSON 语法');
       }
-      config.ConfigFile = decodedContent;
-      config.ConfigSubscribtion.LastCheck = new Date().toISOString();
-      config = refineConfig(config);
-      await db.saveAdminConfig(config);
+      await db.updateAdminConfig(latest => {
+        if (!stillCurrent(latest)) return;
+        latest.ConfigFile = decodedContent;
+        refineConfig(latest);
+        latest.ConfigSubscribtion.LastCheck = new Date().toISOString();
+        delete latest.ConfigSubscribtion.LastFailure;
+        stage = '保存订阅失败';
+      });
 
       // 清除短剧视频源缓存（因为配置文件可能包含新的视频源）
       try {
-        await db.deleteGlobalValue('duanju');
-        const { invalidateDuanjuSourcesCache } = await import('@/lib/duanju');
-        invalidateDuanjuSourcesCache();
+        const { clearStoredDuanjuSources } = await import('@/lib/duanju');
+        await clearStoredDuanjuSources();
         console.log('已清除短剧视频源缓存');
       } catch (error) {
         console.error('清除短剧视频源缓存失败:', error);
@@ -345,6 +356,10 @@ async function refreshConfig() {
       }
     } catch (e) {
       console.error('刷新配置失败:', e);
+      await db.updateAdminConfig(latest => {
+        if (stillCurrent(latest)) latest.ConfigSubscribtion.LastFailure =
+          new Date().toISOString() + ' · ' + stage;
+      }).catch(() => console.warn('未能保存订阅检查状态'));
     }
   } else {
     console.log('跳过刷新：未配置订阅地址或自动更新');

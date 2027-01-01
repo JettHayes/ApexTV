@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any,no-console */
 
-import { API_CONFIG, getAvailableApiSites } from '@/lib/config';
+import { createHash } from 'crypto';
+
+import { API_CONFIG, getAvailableApiSites, getCacheTime } from '@/lib/config';
 import { db } from '@/lib/db';
 import { parseJsonLosslessIntegers } from '@/lib/json';
 import { isDuanjuTypeName } from '@/lib/duanju.client';
@@ -31,141 +33,130 @@ const DUANJU_CACHE_TTL_MS =
     ? parsedDuanjuCacheSeconds * 1000
     : 30 * 60 * 1000;
 
-let cachedDuanjuSources: { data: DuanjuSource[]; expiresAt: number } | null = null;
-let duanjuSourcesPromise: Promise<DuanjuSource[]> | null = null;
+interface Snapshot {
+  version: string;
+  expiresAt: number;
+  data: DuanjuSource[];
+}
+const KEY = 'duanju:v2';
+let epoch = 0;
+let cached: Snapshot | undefined;
+let pending: { version: string; task: Promise<DuanjuSource[]> } | undefined;
 
-export function invalidateDuanjuSourcesCache(): void {
-  cachedDuanjuSources = null;
-  duanjuSourcesPromise = null;
+export function invalidateDuanjuSourcesCache() {
+  epoch++;
+  cached = undefined;
+  pending = undefined;
 }
 
-/**
- * 获取包含短剧分类的视频源列表
- */
+export async function clearStoredDuanjuSources() {
+  invalidateDuanjuSourcesCache();
+  await Promise.all([
+    db.deleteGlobalValue(KEY),
+    db.deleteGlobalValue('duanju'),
+  ]);
+}
+
+export async function getDuanjuCacheTime() {
+  const remaining = cached ? Math.max(0, cached.expiresAt - Date.now()) : 0;
+  return Math.max(
+    0,
+    Math.min(await getCacheTime(), 300, Math.floor(remaining / 1000))
+  );
+}
+
+type Sites = Awaited<ReturnType<typeof getAvailableApiSites>>;
 export async function getDuanjuSources(): Promise<DuanjuSource[]> {
-  if (
-    DUANJU_CACHE_TTL_MS > 0 &&
-    cachedDuanjuSources &&
-    cachedDuanjuSources.expiresAt > Date.now()
-  ) {
-    return cachedDuanjuSources.data;
-  }
-
-  if (duanjuSourcesPromise) {
-    return duanjuSourcesPromise;
-  }
-
-  const loadPromise = loadDuanjuSourcesFromDb();
-  duanjuSourcesPromise = loadPromise;
+  const start = epoch;
+  const sites = await getAvailableApiSites();
+  if (start !== epoch) return getDuanjuSources();
+  const version = createHash('sha256')
+    .update(JSON.stringify(sites.map((s) => [s.key, s.name, s.api])))
+    .digest('hex');
+  if (cached?.version === version && cached.expiresAt > Date.now())
+    return cached.data;
+  if (pending?.version === version) return pending.task;
+  const task = loadSources(sites, version, ++epoch);
+  pending = { version, task };
   try {
-    return await loadPromise;
+    return await task;
   } finally {
-    if (duanjuSourcesPromise === loadPromise) {
-      duanjuSourcesPromise = null;
-    }
+    if (pending?.task === task) pending = undefined;
   }
 }
 
-async function loadDuanjuSourcesFromDb(): Promise<DuanjuSource[]> {
-  try {
-    // 先查询数据库中是否有缓存
-    const cachedData = await db.getGlobalValue('duanju');
-
-    if (cachedData !== null) {
-      // 有缓存，直接返回（getGlobalValue 已经处理了序列化问题）
-      const cachedSources: DuanjuSource[] = cachedData ? JSON.parse(cachedData) : [];
-      // 旧版本缓存只保存采集源，不包含短剧分类 ID。缺少 typeId 时自动重建缓存。
+async function loadSources(sites: Sites, version: string, start: number) {
+  const ttl = Math.min(DUANJU_CACHE_TTL_MS, 86400000);
+  if (ttl > 0) {
+    try {
+      const raw = await db.getGlobalValue(KEY);
+      const snapshot: Snapshot | undefined = raw ? JSON.parse(raw) : undefined;
       if (
-        cachedSources.length === 0 ||
-        cachedSources.every((source) => source.typeId)
+        snapshot?.version === version &&
+        snapshot.expiresAt > Date.now() &&
+        snapshot.expiresAt <= Date.now() + ttl &&
+        Array.isArray(snapshot.data) &&
+        snapshot.data.every(
+          (s) =>
+            s?.typeId &&
+            sites.some((site) => site.key === s.key && site.api === s.api)
+        )
       ) {
-        if (DUANJU_CACHE_TTL_MS > 0) {
-          cachedDuanjuSources = {
-            data: cachedSources,
-            expiresAt: Date.now() + DUANJU_CACHE_TTL_MS,
-          };
-        }
-        return cachedSources;
+        if (start === epoch) cached = snapshot;
+        return snapshot.data;
       }
-
-      console.log('短剧视频源缓存缺少分类信息，重新筛选...');
+    } catch {
+      console.warn('短剧缓存读取失败，重新筛选');
     }
-
-    // 没有缓存，开始筛选
-    console.log('开始筛选包含短剧分类的视频源...');
-    const allSources = await getAvailableApiSites();
-    const duanjuSources: DuanjuSource[] = [];
-
-    // 并发���求所有视频源的分类列表
-    const checkPromises = allSources.map(async (source) => {
+  }
+  let successes = 0;
+  const results = await Promise.all(
+    sites.map(async (source) => {
       try {
-        const classUrl = `${source.api}?ac=list`;
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-        const response = await fetch(classUrl, {
+        const response = await fetch(source.api + '?ac=list', {
           headers: API_CONFIG.search.headers,
-          signal: controller.signal,
+          signal: AbortSignal.timeout(5000),
+          cache: 'no-store',
         });
-
-        clearTimeout(timeoutId);
-
-        if (!response.ok) {
-          return null;
-        }
-
+        if (!response.ok) return;
         const data = parseJsonLosslessIntegers<CmsClassResponse>(
           await response.text()
         );
-
-        // 检查是否有短剧分类
-        if (data.class && Array.isArray(data.class)) {
-          const duanjuType = data.class.find((item) =>
-            isDuanjuTypeName(item.type_name || '')
-          );
-
-          if (duanjuType) {
-            return {
-              key: source.key,
-              name: source.name,
-              api: source.api,
-              typeId: duanjuType.type_id.toString(),
-              typeName: duanjuType.type_name,
-            };
-          }
-        }
-
-        return null;
-      } catch (error) {
-        // 请求失败或超时，忽略该源
-        console.error(`检查视频源 ${source.name} 失败:`, error);
-        return null;
+        if (!Array.isArray(data.class)) return;
+        const type = data.class.find(
+          (item) =>
+            item.type_id != null && isDuanjuTypeName(item.type_name || '')
+        );
+        successes++;
+        if (type)
+          return {
+            key: source.key,
+            name: source.name,
+            api: source.api,
+            typeId: String(type.type_id),
+            typeName: type.type_name,
+          };
+      } catch {
+        return;
       }
-    });
-
-    const results = await Promise.all(checkPromises);
-
-    // 过滤掉null值
-    results.forEach((result) => {
-      if (result) {
-        duanjuSources.push(result);
-      }
-    });
-
-    console.log(`找到 ${duanjuSources.length} 个包含短剧分类的视频源`);
-
-    // 存入数据库（即使是空数组也要存）
-    await db.setGlobalValue('duanju', JSON.stringify(duanjuSources));
-    if (DUANJU_CACHE_TTL_MS > 0) {
-      cachedDuanjuSources = {
-        data: duanjuSources,
-        expiresAt: Date.now() + DUANJU_CACHE_TTL_MS,
-      };
-    }
-
-    return duanjuSources;
-  } catch (error) {
-    console.error('获取短剧视频源失败:', error);
-    throw error;
+    })
+  );
+  const data: DuanjuSource[] = results.flatMap((s) => (s ? [s] : []));
+  if (start !== epoch || !ttl) return data;
+  if (!successes && sites.length) {
+    // 上游全部异常时只在本实例短暂退避，不能污染共享缓存。
+    const fallback = cached?.version === version ? cached.data : [];
+    cached = { version, expiresAt: Date.now() + 30000, data: fallback };
+    return fallback;
   }
+  const lifetime =
+    successes < sites.length && data.length === 0 ? Math.min(ttl, 60000) : ttl;
+  const snapshot = { version, expiresAt: Date.now() + lifetime, data };
+  cached = snapshot;
+  try {
+    await db.setGlobalValue(KEY, JSON.stringify(snapshot));
+  } catch {
+    console.warn('短剧缓存写入失败');
+  }
+  return data;
 }

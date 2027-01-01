@@ -3,8 +3,8 @@ import { formatAppError, reportAppError } from '@/lib/app-error';
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { API_CONFIG, getCacheTime } from '@/lib/config';
-import { getDuanjuSources } from '@/lib/duanju';
+import { API_CONFIG } from '@/lib/config';
+import { getDuanjuCacheTime, getDuanjuSources } from '@/lib/duanju';
 import { parseJsonLosslessIntegers } from '@/lib/json';
 import { SearchResult } from '@/lib/types';
 import { cleanHtmlTags } from '@/lib/utils';
@@ -121,7 +121,7 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    const cacheTime = await getCacheTime();
+    const cacheTime = await getDuanjuCacheTime();
     return NextResponse.json(
       {
         code: 200,

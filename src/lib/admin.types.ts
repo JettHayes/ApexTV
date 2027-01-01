@@ -14,6 +14,8 @@ export interface AdminConfig {
     URL: string;
     AutoUpdate: boolean;
     LastCheck: string;
+    LocalRules?: Record<string, string[]>;
+    LastFailure?: string;
     // 拉取配置代理：拉取配置订阅时使用的 HTTP 代理，留空则回退到环境变量
     // CONFIG_SUBSCRIPTION_PROXY
     Proxy?: string;
@@ -21,6 +23,18 @@ export interface AdminConfig {
   ConfigFile: string;
   SiteConfig: {
     SiteName: string;
+    Branding?: import('./admin-branding').AdminBranding;
+    AggregateSearchDefault?: boolean;
+    SearchTimeoutSeconds?: number;
+    SearchConcurrency?: number;
+    SearchKeywordBlocklist?: string;
+    DefaultPlaybackRate?: number;
+    AutoPlayNextDefault?: boolean;
+    DefaultSkipIntroSeconds?: number;
+    DefaultSkipOutroSeconds?: number;
+    AutoSwitchOnErrorDefault?: boolean;
+    DanmakuFallbackEnabled?: boolean;
+    EnableSimilarRecommendations?: boolean;
     Announcement: string;
     // 公告显示模式：once=单次显示（每个用户每条公告仅显示一次，换公告则重新显示）；every=每次显示（每次打开首页都显示）
     AnnouncementDisplayMode?: 'once' | 'every';
@@ -105,7 +119,7 @@ export interface AdminConfig {
     AnalyticsProvider?: 'umami' | 'google' | 'clarity' | 'custom'; // 统计服务提供商
     AnalyticsScriptUrl?: string; // 脚本URL（Umami: umami.js地址; GA: gtag URL; 自定义: 脚本src）
     AnalyticsWebsiteId?: string; // 网站ID（Umami: website_id; GA: Measurement ID如G-XXXX; 自定义: 留空）
-    AnalyticsCustomScript?: string; // 自定义统计代码（仅custom模式使用，完整的HTML脚本内容）
+    AnalyticsCustomScript?: string; // 自定义统计代码（仅custom模式使用，不含 script 标签的 JavaScript 代码）
   };
   UserConfig: {
     Users: {
@@ -380,6 +394,8 @@ export interface AdminConfig {
       enabled?: boolean;
       sourceCount?: number;
       lastSyncAt?: number;
+      storageVersion?: string;
+      needsSync?: boolean;
       lastSuccessAt?: number;
       lastError?: string;
     }>;

@@ -12,6 +12,7 @@ import { DEFAULT_SITE_ANNOUNCEMENT, DEFAULT_SITE_NAME, resolveSiteName } from '@
 import { normalizeApiBaseUrl } from '@/lib/url';
 
 import { AdminConfig } from './admin.types';
+import { planSubscription, type LocalRules } from './subscription-merge';
 import { fetchConfigSubscription } from './config-subscription';
 import { setServerTmdbImageBaseUrl } from './tmdb-image-base';
 
@@ -86,24 +87,34 @@ export const API_CONFIG = {
 // 在模块加载时根据环境决定配置来源
 let cachedConfig: AdminConfig | null = null;
 let cachedConfigAt = 0;
+let cacheEpoch = 0;
+let freshRead: Promise<AdminConfig> | null = null;
+function invalidateReads() {
+  cacheEpoch++;
+  freshRead = null;
+  configInitPromise = null;
+  cachedConfig = null;
+  cachedConfigAt = 0;
+}
 let configInitPromise: Promise<AdminConfig> | null = null;
 
-// 数据库存储模式下使用进程内读缓存（默认 300 秒 / 5 分钟，可通过 CONFIG_CACHE_TTL_SECONDS 覆盖，0 为关闭）：
+// 数据库存储模式下使用进程内读缓存（默认 300 秒 / 5 分钟，可通过 CONFIG_CACHE_TTL_SECONDS 覆盖，最长 30 分钟，0 为关闭）：
 // 既大幅降低 Upstash/Redis 读命令与带宽消耗，又通过管理端保存自动刷新 + CAS 合并保障多实例一致性。
 function getConfigCacheTtlMs(): number {
   const raw = process.env.CONFIG_CACHE_TTL_SECONDS;
   if (raw !== undefined && raw.trim() !== '') {
     const parsed = Number(raw);
     if (Number.isFinite(parsed) && parsed >= 0) {
-      return parsed * 1000;
+      return Math.min(parsed, 1800) * 1000;
     }
   }
   return 300 * 1000;
 }
 
 onAdminConfigSaved((saved) => {
+  invalidateReads();
   const checked = configSelfCheck(structuredClone(saved));
-  trackAdminConfig(checked, saved);
+  trackAdminConfig(checked);
   cachedConfig = checked;
   cachedConfigAt = Date.now();
 });
@@ -127,139 +138,10 @@ function readSpecialSourceApisFromFile(configFile?: string): string[] {
 }
 
 // 从配置文件补充管理员配置
-export function refineConfig(adminConfig: AdminConfig): AdminConfig {
-  let fileConfig: ConfigFileStruct;
-  try {
-    fileConfig = JSON.parse(adminConfig.ConfigFile) as ConfigFileStruct;
-  } catch (e) {
-    fileConfig = {} as ConfigFileStruct;
-  }
-
-  // 合并文件中的源信息
-  const apiSitesFromFile = Object.entries(fileConfig.api_site || []);
-  const currentApiSites = new Map(
-    (adminConfig.SourceConfig || []).map((s) => [s.key, s])
-  );
-
-  apiSitesFromFile.forEach(([key, site]) => {
-    const existingSource = currentApiSites.get(key);
-    if (existingSource) {
-      // 如果已存在，只覆盖 name、api、detail 和 from
-      existingSource.name = site.name;
-      existingSource.api = site.api;
-      existingSource.detail = site.detail;
-      existingSource.from = 'config';
-    } else {
-      // 如果不存在，创建新条目
-      currentApiSites.set(key, {
-        key,
-        name: site.name,
-        api: site.api,
-        detail: site.detail,
-        from: 'config',
-        disabled: false,
-      });
-    }
-  });
-
-  // 检查现有源是否在 fileConfig.api_site 中，如果不在则标记为 custom
-  const apiSitesFromFileKey = new Set(apiSitesFromFile.map(([key]) => key));
-  currentApiSites.forEach((source) => {
-    if (!apiSitesFromFileKey.has(source.key)) {
-      source.from = 'custom';
-    }
-  });
-
-  // 将 Map 转换回数组
-  adminConfig.SourceConfig = Array.from(currentApiSites.values());
-
-  const specialApisFromFile = Array.isArray(fileConfig.special_source_apis)
-    ? fileConfig.special_source_apis
-    : Array.isArray(fileConfig.specialSourceApis)
-    ? fileConfig.specialSourceApis
-    : undefined;
-  if (specialApisFromFile) {
-    const sourceKeys = new Set(adminConfig.SourceConfig.map((source) => source.key));
-    adminConfig.SpecialSourceApis = Array.from(new Set(specialApisFromFile)).filter((key) =>
-      sourceKeys.has(key)
-    );
-  }
-
-  // 覆盖 CustomCategories
-  const customCategoriesFromFile = fileConfig.custom_category || [];
-  const currentCustomCategories = new Map(
-    (adminConfig.CustomCategories || []).map((c) => [c.query + c.type, c])
-  );
-
-  customCategoriesFromFile.forEach((category) => {
-    const key = category.query + category.type;
-    const existedCategory = currentCustomCategories.get(key);
-    if (existedCategory) {
-      existedCategory.name = category.name;
-      existedCategory.query = category.query;
-      existedCategory.type = category.type;
-      existedCategory.from = 'config';
-    } else {
-      currentCustomCategories.set(key, {
-        name: category.name,
-        type: category.type,
-        query: category.query,
-        from: 'config',
-        disabled: false,
-      });
-    }
-  });
-
-  // 检查现有 CustomCategories 是否在 fileConfig.custom_category 中，如果不在则标记为 custom
-  const customCategoriesFromFileKeys = new Set(
-    customCategoriesFromFile.map((c) => c.query + c.type)
-  );
-  currentCustomCategories.forEach((category) => {
-    if (!customCategoriesFromFileKeys.has(category.query + category.type)) {
-      category.from = 'custom';
-    }
-  });
-
-  // 将 Map 转换回数组
-  adminConfig.CustomCategories = Array.from(currentCustomCategories.values());
-
-  const livesFromFile = Object.entries(fileConfig.lives || []);
-  const currentLives = new Map(
-    (adminConfig.LiveConfig || []).map((l) => [l.key, l])
-  );
-  livesFromFile.forEach(([key, site]) => {
-    const existingLive = currentLives.get(key);
-    if (existingLive) {
-      existingLive.name = site.name;
-      existingLive.url = site.url;
-      existingLive.ua = site.ua;
-      existingLive.epg = site.epg;
-    } else {
-      // 如果不存在，创建新条目
-      currentLives.set(key, {
-        key,
-        name: site.name,
-        url: site.url,
-        ua: site.ua,
-        epg: site.epg,
-        channelNumber: 0,
-        from: 'config',
-        disabled: false,
-      });
-    }
-  });
-
-  // 检查现有 LiveConfig 是否在 fileConfig.lives 中，如果不在则标记为 custom
-  const livesFromFileKeys = new Set(livesFromFile.map(([key]) => key));
-  currentLives.forEach((live) => {
-    if (!livesFromFileKeys.has(live.key)) {
-      live.from = 'custom';
-    }
-  });
-
-  // 将 Map 转换回数组
-  adminConfig.LiveConfig = Array.from(currentLives.values());
-
+export function refineConfig(adminConfig: AdminConfig, choices?: LocalRules): AdminConfig {
+  const plan = planSubscription(adminConfig, adminConfig.ConfigFile, choices);
+  Object.assign(adminConfig, plan.patch);
+  adminConfig.ConfigSubscribtion.LocalRules = plan.rules;
   return adminConfig;
 }
 
@@ -482,6 +364,7 @@ async function getInitConfig(
 
 export async function getConfig(options?: {
   bypassCache?: boolean;
+  maxAgeMs?: number;
 }): Promise<AdminConfig> {
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
   const bypassCache = options?.bypassCache === true;
@@ -490,27 +373,38 @@ export async function getConfig(options?: {
     if (storageType === 'localstorage') {
       return trackAdminConfig(structuredClone(cachedConfig), cachedConfig);
     }
-    const ttlMs = getConfigCacheTtlMs();
+    const ttlMs = Math.min(getConfigCacheTtlMs(), options?.maxAgeMs ?? Infinity);
     if (ttlMs > 0 && Date.now() - cachedConfigAt < ttlMs) {
       return trackAdminConfig(structuredClone(cachedConfig), cachedConfig);
     }
   }
 
   // 如果正在初始化且非强制绕过缓存，合并并发读取
-  if (!bypassCache && configInitPromise) {
+  if (!bypassCache && !freshRead && configInitPromise) {
     const config = await configInitPromise;
     return trackAdminConfig(structuredClone(config), config);
   }
 
+  if (freshRead) {
+    const current = await freshRead;
+    return trackAdminConfig(structuredClone(current), current);
+  }
+  const epoch = ++cacheEpoch;
+  // 保存、清空或更新的读取已发生时，旧请求不能重填缓存。
+  function publish(value: AdminConfig) {
+    if (epoch === cacheEpoch) {
+      cachedConfig = value;
+      cachedConfigAt = Date.now();
+    }
+    return cachedConfig ?? value;
+  }
   // 创建加载 Promise
   const loadPromise = (async () => {
     // localStorage 模式下直接从环境变量初始化
     if (storageType === 'localstorage') {
       console.log('localStorage 模式：从环境变量初始化配置');
       const adminConfig = await getInitConfig('');
-      cachedConfig = configSelfCheck(adminConfig);
-      cachedConfigAt = Date.now();
-      return cachedConfig;
+      return publish(configSelfCheck(adminConfig));
     }
 
     // 读 db
@@ -531,8 +425,7 @@ export async function getConfig(options?: {
       } else {
         // 数据库中确实没有配置，首次初始化并保存
         console.log('首次初始化配置');
-        adminConfig = await getInitConfig('');
-        await db.saveAdminConfig(adminConfig);
+        adminConfig = await db.initializeAdminConfig(await getInitConfig(''));
       }
     }
 
@@ -546,49 +439,24 @@ export async function getConfig(options?: {
       adminConfig.EmbyConfig.ServerURL &&
       !adminConfig.EmbyConfig.Sources;
 
-    adminConfig = configSelfCheck(adminConfig);
-    cachedConfig = adminConfig;
-    cachedConfigAt = Date.now();
-
-    // 如果进行了Emby配置迁移，保存到数据库
-    if (!dbReadFailed && needsEmbyMigration) {
-      try {
-        await db.saveAdminConfig(adminConfig);
-        console.log('[Config] Emby配置迁移已保存到数据库');
-      } catch (error) {
-        console.error('[Config] 保存迁移后的配置失败:', error);
-      }
-    }
-
-    // 自动迁移用户（如果配置中有用户且V2存储支持）
-    // 过滤掉站长后检查是否有需要迁移的用户
-    const nonOwnerUsers = adminConfig.UserConfig.Users.filter(
-      (u) => u.username !== process.env.USERNAME
-    );
-    if (!dbReadFailed && nonOwnerUsers.length > 0) {
-      try {
-        // 检查是否支持V2存储
-        const storage = (db as any).storage;
-        if (storage && typeof storage.createUserV2 === 'function') {
-          console.log('检测到配置中有用户，开始自动迁移...');
-          await db.migrateUsersFromConfig(adminConfig);
-          // 迁移完成后，清空配置中的用户列表并保存
-          adminConfig.UserConfig.Users = [];
-          await db.saveAdminConfig(adminConfig);
-          cachedConfig = adminConfig;
-          cachedConfigAt = Date.now();
-          console.log('用户自动迁移完成');
+    // 自检后的运行时配置不包含旧账号。禁止用它替换数据库中的待迁移列表。
+    const checked = configSelfCheck(structuredClone(adminConfig));
+    const oldEmby = adminConfig.EmbyConfig;
+    if (needsEmbyMigration && checked.EmbyConfig?.Sources) {
+      await db.updateAdminConfig(latest => {
+        if (latest.EmbyConfig?.ServerURL === oldEmby?.ServerURL &&
+            !latest.EmbyConfig?.Sources && JSON.stringify(latest.EmbyConfig) === JSON.stringify(oldEmby)) {
+          latest.EmbyConfig = checked.EmbyConfig;
         }
-      } catch (error) {
-        console.error('自动迁移用户失败:', error);
-        // 不影响主流程，继续执行
-      }
+      });
     }
-
-    return adminConfig;
+    adminConfig = trackAdminConfig(checked);
+    return publish(adminConfig);
   })();
 
-  if (!bypassCache) {
+  if (bypassCache) {
+    freshRead = loadPromise;
+  } else {
     configInitPromise = loadPromise;
   }
 
@@ -596,6 +464,7 @@ export async function getConfig(options?: {
     const config = await loadPromise;
     return trackAdminConfig(structuredClone(config), config);
   } finally {
+    if (freshRead === loadPromise) freshRead = null;
     if (configInitPromise === loadPromise) configInitPromise = null;
   }
 }
@@ -1327,24 +1196,14 @@ export function configSelfCheck(adminConfig: AdminConfig): AdminConfig {
 }
 
 export async function resetConfig() {
-  let originConfig: AdminConfig | null = null;
-  try {
-    originConfig = await db.getAdminConfig();
-  } catch (e) {
-    console.error('获取管理员配置失败:', e);
-  }
-  if (!originConfig) {
-    originConfig = {} as AdminConfig;
-  }
+  // 存储故障不能当作空配置继续执行重置。
+  const originConfig = await db.getAdminConfig();
+  if (!originConfig) throw new Error('管理员配置不存在，请先初始化');
   const adminConfig = await getInitConfig(
     originConfig.ConfigFile,
     originConfig.ConfigSubscribtion
   );
-  cachedConfig = adminConfig;
-  cachedConfigAt = Date.now();
-  await db.saveAdminConfig(adminConfig);
-
-  return;
+  await db.saveAdminConfig(adminConfig, originConfig);
 }
 
 export async function getCacheTime(): Promise<number> {
@@ -1356,7 +1215,10 @@ export async function getAvailableApiSites(
   user?: string,
   specialOnly = false
 ): Promise<ApiSite[]> {
-  const config = await getConfig();
+  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
+  const userInfoV2 = user && storageType !== 'localstorage' ? await db.getUserInfoV2(user) : null;
+  const restricted = userInfoV2?.tags?.length || userInfoV2?.enabledApis?.length;
+  const config = await getConfig(restricted ? { maxAgeMs: 60_000 } : undefined);
   const specialSourceSet = new Set(config.SpecialSourceApis || []);
   // 双向隔离：普通入口只给普通源，/under 入口只给特殊源
   const filterSpecialSources = <T extends { key: string }>(sites: T[]): T[] =>
@@ -1369,17 +1231,8 @@ export async function getAvailableApiSites(
     return allApiSites;
   }
 
-  // localStorage 模式下直接返回所有可用源
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return allApiSites;
-  }
-
-  // 从V2存储中获取用户信息
-  const userInfoV2 = await db.getUserInfoV2(user);
-  if (!userInfoV2) {
-    return allApiSites;
-  }
+  if (storageType === 'localstorage' || user === process.env.USERNAME) return allApiSites;
+  if (!userInfoV2 || userInfoV2.banned) return [];
 
   // 优先根据用户自己的 enabledApis 配置查找
   if (userInfoV2.enabledApis && userInfoV2.enabledApis.length > 0) {
@@ -1426,13 +1279,6 @@ export async function getAvailableApiSites(
   return allApiSites;
 }
 
-export async function setCachedConfig(config: AdminConfig) {
-  cachedConfig = config;
-  cachedConfigAt = Date.now();
-}
-
 export async function clearConfigCache() {
-  cachedConfig = null;
-  cachedConfigAt = 0;
-  configInitPromise = null;
+  invalidateReads();
 }

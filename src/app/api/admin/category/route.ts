@@ -44,11 +44,11 @@ export async function POST(request: NextRequest) {
     }
 
     // 获取配置与存储
-    const adminConfig = await getConfig();
+    const adminConfig = await getConfig({ bypassCache: true });
 
     // 权限与身份校验 - 使用v2用户系统
     if (username !== process.env.USERNAME) {
-      const userInfo = await db.getUserInfoV2(username);
+      const userInfo = await db.getUserInfoV2(username, { bypassCache: true });
       if (!userInfo || userInfo.role !== 'admin' || userInfo.banned) {
         return NextResponse.json({ error: '权限不足' }, { status: 401 });
       }

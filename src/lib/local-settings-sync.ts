@@ -15,6 +15,7 @@ export const LOCAL_SETTINGS_KEYS: string[] = [
   'saveLivePlayRecords',
   'liveAutoSpeedTest',
   'enableOptimization',
+  'autoSwitchOnError',
   'preferStrategy',
   'preferMode',
   'speedTestTimeout',

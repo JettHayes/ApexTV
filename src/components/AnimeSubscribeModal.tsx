@@ -284,7 +284,7 @@ export default function AnimeSubscribeModal({
         }),
       });
       if (res.status === 403) {
-        setError('无权限：仅管理员可添加追番订阅');
+        setError('无权限：仅站长可添加追番订阅');
         return;
       }
       if (!res.ok) {

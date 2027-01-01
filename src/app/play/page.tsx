@@ -780,8 +780,10 @@ function PlayPageClient() {
   const autoPlayNextRef = useRef(true);
   useEffect(() => {
     try {
-      autoPlayNextRef.current =
-        localStorage.getItem(AUTO_PLAY_NEXT_STORAGE_KEY) !== 'false';
+      const saved = localStorage.getItem(AUTO_PLAY_NEXT_STORAGE_KEY);
+      autoPlayNextRef.current = saved === null
+        ? (window as any).RUNTIME_CONFIG?.AutoPlayNextDefault !== false
+        : saved !== 'false';
     } catch {
       // 无法读取本地设置时保持默认开启
     }
@@ -2576,7 +2578,7 @@ function PlayPageClient() {
     }
 
     const raw = localStorage.getItem('preferredPlaybackRate');
-    const parsed = raw ? Number(raw) : 1;
+    const parsed = raw ? Number(raw) : Number((window as any).RUNTIME_CONFIG?.DefaultPlaybackRate ?? 1);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 1.0;
   };
 
@@ -2710,6 +2712,7 @@ function PlayPageClient() {
 
   // 优选和测速开关
   const optimizationEnabled = useLocalSetting('enableOptimization');
+  const autoSwitchOnError = useLocalSetting('autoSwitchOnError');
   const preferStrategy = useLocalSetting('preferStrategy');
   // 优选偏好：综合判定(balanced) / 分辨率优先(resolution) / 网速优先(speed)
   const preferMode = useLocalSetting('preferMode');
@@ -5694,14 +5697,20 @@ function PlayPageClient() {
       // 确保canvas背景透明，避免Firefox中的渲染问题
       outputCanvas.style.backgroundColor = 'transparent';
 
-      outputCanvas.addEventListener('click', () => {
-        if (playerEnhancementsRef.current?.isLocked()) return;
+      outputCanvas.addEventListener('click', (event: MouseEvent) => {
+        if (playerEnhancementsRef.current) {
+          playerEnhancementsRef.current.handleSurfaceClick(event);
+          return;
+        }
         if (artPlayerRef.current) {
           artPlayerRef.current.toggle();
         }
       });
-      outputCanvas.addEventListener('dblclick', () => {
-        if (playerEnhancementsRef.current?.isLocked()) return;
+      outputCanvas.addEventListener('dblclick', (event: MouseEvent) => {
+        if (playerEnhancementsRef.current) {
+          playerEnhancementsRef.current.handleSurfaceDblClick(event);
+          return;
+        }
         if (artPlayerRef.current) {
           artPlayerRef.current.fullscreen = !artPlayerRef.current.fullscreen;
         }
@@ -6698,6 +6707,13 @@ function PlayPageClient() {
         const config = await getSkipConfig(currentSource, currentId);
         if (config) {
           setSkipConfig(config);
+        } else {
+          const runtime = (window as any).RUNTIME_CONFIG;
+          const intro = runtime?.DefaultSkipIntroSeconds ?? 0;
+          const outro = runtime?.DefaultSkipOutroSeconds ?? 0;
+          if (intro > 0 || outro > 0) {
+            setSkipConfig({ enable: true, intro_time: intro, outro_time: -outro });
+          }
         }
       } catch (err) {
         reportAppError(err, '读取跳过片头片尾配置');
@@ -7417,6 +7433,17 @@ function PlayPageClient() {
       }
     }
   };
+
+  // 每次切集至多自动探测一次。使用当前集而非来源标识，避免多个失效源之间反复切换。
+  const autoSwitchEpisode = useRef<number | null>(null);
+  useEffect(() => {
+    if (autoSwitchEpisode.current !== currentEpisodeIndex) autoSwitchEpisode.current = null;
+    if (!videoError || !autoSwitchOnError || isCheckingSmartSources || !canSmartSwitchSources ||
+        autoSwitchEpisode.current !== null || isSourceChangingRef.current || playSync.shouldDisableControls) return;
+    autoSwitchEpisode.current = currentEpisodeIndex;
+    void handleSmartSourceChange().catch(error => reportAppError(error, '自动切源'));
+  }, [videoError, currentEpisodeIndex, autoSwitchOnError, canSmartSwitchSources,
+    isCheckingSmartSources, playSync.shouldDisableControls]);
 
   useEffect(() => {
     document.addEventListener('keydown', handleKeyboardShortcuts);
@@ -8884,6 +8911,8 @@ function PlayPageClient() {
         Artplayer.USE_RAF = true;
         Artplayer.SETTING_ITEM_HEIGHT = 40;
         Artplayer.SETTING_WIDTH = 264;
+        Artplayer.MOBILE_CLICK_PLAY = false;
+        Artplayer.MOBILE_DBCLICK_PLAY = true;
 
         // 获取当前集的字幕
         const currentSubtitles = (detailRef.current?.subtitles?.[currentEpisodeIndex] || []) as SourceSubtitleItem[];

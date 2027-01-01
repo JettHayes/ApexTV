@@ -139,9 +139,10 @@ const AlertModal = ({
                   取消
                 </ApexButton>
                 <ApexButton
-                  tone="primary"
+                  tone={type === 'warning' ? 'surface' : 'primary'}
                   size="md"
                   pull={false}
+                  className={type === 'warning' ? 'apex-admin-danger-cta' : undefined}
                   onClick={() => {
                     onConfirm();
                     onClose();
@@ -304,9 +305,13 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
   // 文件选择处理
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
+    if (file && (!file.name.toLowerCase().endsWith('.dat') || !file.size)) {
+      setSelectedFile(null);
+      event.target.value = '';
+      showAlert({ type: 'error', title: '备份文件无效', message: '请选择非空的 .dat 备份文件。' });
+      return;
     }
+    setSelectedFile(file || null);
   };
 
   // 导入数据
@@ -368,10 +373,10 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
           <div className="text-left">
             <p><strong>导入完成！</strong></p>
             <p className="mt-2">导入的用户数量: {result.importedUsers}</p>
-            <p>备份时间: {new Date(result.timestamp).toLocaleString('zh-CN')}</p>
+            <p>备份时间: {result.timestamp ? new Date(result.timestamp).toLocaleString('zh-CN') : '未知时间'}</p>
             <p>服务器版本: {result.serverVersion || '未知版本'}</p>
-            <p>漫画数据: {result.importedMangaData ? '已导入' : '未导入'}</p>
-            <p>电子书数据: {result.importedBookData ? '已导入' : '未导入'}</p>
+            <p>漫画数据: {result.importedMangaData ? '已导入' : '已保留同名用户的原记录'}</p>
+            <p>电子书数据: {result.importedBookData ? '已导入' : '已保留同名用户的原记录'}</p>
             <p className="mt-3 text-orange-600">请刷新页面以查看最新数据。</p>
           </div>
         ),
@@ -411,12 +416,12 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
 
   return (
     <>
-      <div className="max-w-6xl mx-auto space-y-5">
+      <div className="apex-admin-fields max-w-6xl mx-auto space-y-5" data-admin-dirty={isImporting || isExporting}>
         {/* 简洁警告提示 */}
         <div className="flex items-start gap-3 px-5 py-4 border border-amber-200 dark:border-amber-700 rounded-xl bg-amber-50/30 dark:bg-amber-900/5">
           <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
           <p className="text-sm text-amber-800 dark:text-amber-200">
-            数据迁移操作请谨慎，确保已备份重要数据
+            恢复前会检查备份格式和用户凭据。检查通过后将覆盖现有数据，请先创建加密备份，恢复时请勿关闭页面。
           </p>
         </div>
 
@@ -511,10 +516,10 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
                   }
                   iconPosition="start"
                   onClick={handleExport}
-                  disabled={isExporting || !exportPassword.trim()}
+                  disabled={isImporting || isExporting || !exportPassword.trim()}
                   className="w-full"
                 >
-                  {isExporting ? '导出中...' : '导出数据'}
+                  {isExporting ? '备份中…' : '创建加密备份'}
                 </ApexButton>
                 {isExporting && exportProgress && (
                   <div className="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 space-y-2">
@@ -541,7 +546,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               </div>
               <div>
                 <h3 className="font-semibold text-gray-900 dark:text-gray-100">数据导入</h3>
-                <p className="text-sm text-red-600 dark:text-red-400">⚠️ 将清空现有数据</p>
+                <p className="text-sm text-red-600 dark:text-red-400">恢复备份将覆盖当前数据</p>
               </div>
             </div>
 
@@ -549,7 +554,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
               <div className="space-y-4">
                 {/* 文件选择 */}
                 <div>
-                  <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label htmlFor="admin-restore-file" className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     <FileCheck className="w-4 h-4" />
                     备份文件
                     {selectedFile && (
@@ -559,6 +564,7 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
                     )}
                   </label>
                   <input
+                    id="admin-restore-file"
                     ref={fileInputRef}
                     type="file"
                     accept=".dat"
@@ -603,11 +609,19 @@ const DataMigration = ({ onRefreshConfig }: DataMigrationProps) => {
                     )
                   }
                   iconPosition="start"
-                  onClick={handleImport}
-                  disabled={isImporting || !selectedFile || !importPassword.trim()}
+                  onClick={() => showAlert({
+                    type: 'warning',
+                    title: '确认覆盖当前数据？',
+                    message: '检查通过后将清空现有配置、用户和个人记录，再写入备份。恢复中断无法自动回滚，请确认已另存完整备份。',
+                    content: <p className="break-all text-sm">所选文件 · {selectedFile?.name}</p>,
+                    confirmText: '覆盖并恢复',
+                    showConfirm: true,
+                    onConfirm: handleImport,
+                  })}
+                  disabled={isImporting || isExporting || !selectedFile || !importPassword.trim()}
                   className="apex-admin-danger-cta w-full"
                 >
-                  {isImporting ? '导入中...' : '导入数据'}
+                  {isImporting ? '恢复中…' : '从备份恢复'}
                 </ApexButton>
                 {isImporting && importProgress && (
                   <div className="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 space-y-2">

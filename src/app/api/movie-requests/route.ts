@@ -22,13 +22,21 @@ export async function GET(request: NextRequest) {
 
     const storage = getStorage();
 
-    if (myRequests) {
-      // 获取用户自己的求片
-      const requestIds = await storage.getUserMovieRequests(authInfo.username);
+    const owner = authInfo.username === process.env.USERNAME;
+    const user = owner ? null : await storage.getUserInfoV2?.(authInfo.username);
+    if (!owner && (!user || user.banned)) {
+      return NextResponse.json({ error: '无权查看求片' }, { status: 403 });
+    }
+    const manager = owner || user?.role === 'admin';
+    if (myRequests || (!manager && detail)) {
+      const username = authInfo.username;
+      const requestIds = await storage.getUserMovieRequests(username);
       const requests = await Promise.all(
         requestIds.map(id => storage.getMovieRequest(id))
       );
-      const filtered = requests.filter(r => r !== null) as MovieRequest[];
+      const filtered = requests
+        .filter((r): r is MovieRequest => Boolean(r?.requestedBy.includes(username) && (!status || r.status === status)))
+        .map((r) => ({ ...r, requestedBy: detail ? [username] : [] }));
       return NextResponse.json({ requests: filtered });
     }
 
@@ -88,12 +96,16 @@ export async function POST(request: NextRequest) {
 
     const storage = getStorage();
 
+    const owner = authInfo.username === process.env.USERNAME;
+    const userInfo = owner ? null : await storage.getUserInfoV2?.(authInfo.username);
+    if (!owner && (!userInfo || userInfo.banned)) {
+      return NextResponse.json({ error: '无权提交求片' }, { status: 403 });
+    }
     // 检查频率限制 - 使用配置中的冷却时间
     const cooldownSeconds = config.SiteConfig.MovieRequestCooldown ?? 3600;
     const rateLimit = cooldownSeconds * 1000;
 
-    if (storage.getUserInfoV2) {
-      const userInfo = await storage.getUserInfoV2(authInfo.username);
+    if (userInfo) {
       if (userInfo?.last_movie_request_time) {
         const elapsed = Date.now() - userInfo.last_movie_request_time;
         if (elapsed < rateLimit) {
@@ -150,7 +162,7 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json({
         message: '已加入求片',
-        request: existing
+        request: { ...existing, requestedBy: [authInfo.username] }
       });
     }
 

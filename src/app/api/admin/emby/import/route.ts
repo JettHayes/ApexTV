@@ -2,7 +2,7 @@ import { appErrorPayload } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getConfig, setCachedConfig } from '@/lib/config';
+import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 
 export const runtime = 'nodejs';
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '缺少导入数据' }, { status: 400 });
     }
 
-    const adminConfig = await getConfig();
+    const adminConfig = await getConfig({ bypassCache: true });
 
     // 追加和覆盖：合并Sources数组
     if (data.Sources && Array.isArray(data.Sources)) {
@@ -66,7 +66,6 @@ export async function POST(request: NextRequest) {
     await db.saveAdminConfig(adminConfig);
 
     // 更新内存缓存
-    await setCachedConfig(adminConfig);
 
     return NextResponse.json({
       success: true,

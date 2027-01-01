@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { isAnnouncementActive, readBranding } from '@/lib/admin-branding';
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 
@@ -75,11 +76,12 @@ export async function generateMetadata(): Promise<Metadata> {
     siteName = resolveSiteName(config.SiteConfig.SiteName);
   }
 
+  const brand = storageType === 'localstorage' ? undefined : readBranding(config.SiteConfig.Branding);
   return {
     title: siteName,
     applicationName: siteName,
     icons: {
-      icon: [
+      icon: brand?.favicon ? [{ url: brand.favicon }] : [
         { url: '/favicon.ico', sizes: 'any' },
         { url: '/logo.svg', type: 'image/svg+xml' },
       ],
@@ -91,9 +93,9 @@ export async function generateMetadata(): Promise<Metadata> {
       title: siteName,
       siteName,
       type: 'website',
-      description: SITE_DESCRIPTION,
+      description: brand?.description || SITE_DESCRIPTION,
     },
-    description: SITE_DESCRIPTION,
+    description: brand?.description || SITE_DESCRIPTION,
     manifest: '/manifest.json',
     // 供配套浏览器扩展（moontvplus-extension）识别本站部署（勿删）
     other: {
@@ -205,6 +207,9 @@ export default async function RootLayout({
   // 入口开关是本机 cookie，与存储模式无关，所以 localstorage 模式也要注入；
   // getConfig() 有模块级缓存，generateMetadata 里已经调过一次，这里不产生额外读取。
   const siteRuntimeConfig = await getConfig();
+  const branding = storageType === 'localstorage'
+    ? undefined
+    : readBranding(siteRuntimeConfig.SiteConfig.Branding);
   const specialSourceApis = siteRuntimeConfig.SpecialSourceApis || [];
   const tmdbEnabled = Boolean(siteRuntimeConfig.SiteConfig?.TMDBApiKey?.split(',').some((key) => key.trim()));
   let userFeatureAccess =
@@ -223,7 +228,7 @@ export default async function RootLayout({
 
     const config = siteRuntimeConfig;
     siteName = resolveSiteName(config.SiteConfig.SiteName);
-    announcement = config.SiteConfig.Announcement;
+    announcement = isAnnouncementActive(branding) ? config.SiteConfig.Announcement : '';
     announcementDisplayMode =
       config.SiteConfig.AnnouncementDisplayMode === 'every' ? 'every' : 'once';
 
@@ -386,6 +391,13 @@ export default async function RootLayout({
     CUSTOM_CATEGORIES: customCategories,
     FLUID_SEARCH: fluidSearch,
     EnableComments: enableComments,
+    EnableSimilarRecommendations: siteRuntimeConfig.SiteConfig.EnableSimilarRecommendations ?? enableComments,
+    AutoPlayNextDefault: siteRuntimeConfig.SiteConfig.AutoPlayNextDefault ?? true,
+    DefaultPlaybackRate: siteRuntimeConfig.SiteConfig.DefaultPlaybackRate ?? 1,
+    DefaultSkipIntroSeconds: siteRuntimeConfig.SiteConfig.DefaultSkipIntroSeconds ?? 0,
+    DefaultSkipOutroSeconds: siteRuntimeConfig.SiteConfig.DefaultSkipOutroSeconds ?? 0,
+    AutoSwitchOnErrorDefault: siteRuntimeConfig.SiteConfig.AutoSwitchOnErrorDefault ?? false,
+    AggregateSearchDefault: siteRuntimeConfig.SiteConfig.AggregateSearchDefault ?? true,
     DANMAKU_AUTO_LOAD_DEFAULT: danmakuAutoLoadDefault,
     RecommendationDataSource: recommendationDataSource,
     TMDB_IMAGE_BASE_URL: tmdbImageBaseUrl,
@@ -530,6 +542,7 @@ export default async function RootLayout({
             <RouteScrollReset />
             <TokenRefreshManager />
             <SiteProvider
+              branding={branding}
               siteName={siteName}
               announcement={announcement}
               announcementDisplayMode={announcementDisplayMode}

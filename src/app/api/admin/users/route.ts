@@ -24,32 +24,52 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 判定操作者角色
-    let operatorRole: 'owner' | 'admin' | 'user' = 'user';
-    if (authInfo.username === process.env.USERNAME) {
-      operatorRole = 'owner';
-    } else {
-      // 优先从新版本获取用户信息
-      const operatorInfo = await db.getUserInfoV2(authInfo.username);
-      if (operatorInfo) {
-        operatorRole = operatorInfo.role;
+    if (authInfo.username !== process.env.USERNAME) {
+      const operator = await db.getUserInfoV2(authInfo.username, { bypassCache: true });
+      if (!operator || operator.banned || operator.role !== 'admin') {
+        return NextResponse.json({ error: '权限不足' }, { status: 403 });
       }
-    }
-
-    // 只有站长和管理员可以查看用户列表
-    if (operatorRole !== 'owner' && operatorRole !== 'admin') {
-      return NextResponse.json({ error: '权限不足' }, { status: 401 });
     }
 
     // 获取分页参数
     const { searchParams } = new URL(request.url);
+    const group = searchParams.get('group');
+    if (group) {
+      const names = await db.getUsersByTag(group);
+      const members: { username: string; role: 'owner' | 'admin' | 'user' }[] =
+        [];
+      for (const username of new Set(names)) {
+        const info = await db.getUserInfoV2(username);
+        if (!info?.tags?.includes(group)) continue;
+        if (
+          username === process.env.USERNAME ||
+          info.role === 'owner' ||
+          (authInfo.username !== process.env.USERNAME && info.role !== 'user')
+        ) {
+          return NextResponse.json(
+            { error: '该用户组含受保护账号，请先由站长处理成员关系' },
+            { status: 403 }
+          );
+        }
+        members.push({ username, role: info.role });
+      }
+      return NextResponse.json(
+        { users: members, total: members.length },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '10', 10);
     const search = (searchParams.get('search') || '').trim();
     const offset = (page - 1) * limit;
 
     // 获取用户列表（优先使用新版本）
-    const result = await db.getUserListV2(offset, limit, process.env.USERNAME, search);
+    const result = await db.getUserListV2(
+      offset,
+      limit,
+      process.env.USERNAME,
+      search
+    );
 
     if (result.users.length > 0) {
       // 使用新版本数据
@@ -84,12 +104,15 @@ export async function GET(request: NextRequest) {
       }
     );
   } catch (error) {
-    reportAppError(error, "获取用户列表失败");
+    reportAppError(error, '获取用户列表失败');
     return NextResponse.json(
-      {...{
-        error: '获取用户列表失败',
-        details: (error as Error).message,
-      }, ...appErrorPayload(error, "后台配置服务", 500)},
+      {
+        ...{
+          error: '获取用户列表失败',
+          details: (error as Error).message,
+        },
+        ...appErrorPayload(error, '后台配置服务', 500),
+      },
       { status: 500 }
     );
   }

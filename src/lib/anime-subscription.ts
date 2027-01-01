@@ -7,7 +7,7 @@ import {
   matchesFilter,
   pickOnePerEpisode,
 } from '@/lib/anime-keyword-expr';
-import { getConfig, setCachedConfig } from '@/lib/config';
+import { getConfig } from '@/lib/config';
 import { getMagnetBaseUrl, universalMagnetFetch } from '@/lib/magnet.client';
 import { db, getStorage } from '@/lib/db';
 import { EmailService } from '@/lib/email.service';
@@ -731,7 +731,6 @@ export async function checkAnimeSubscriptions() {
   // 5. 保存配置并刷新缓存
   if (configChanged) {
     await db.saveAdminConfig(config);
-    await setCachedConfig(config);
     console.log('[AnimeSubscription] 配置已更新并保存');
   }
 

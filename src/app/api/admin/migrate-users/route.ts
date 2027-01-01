@@ -3,7 +3,7 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getConfig } from '@/lib/config';
+import { pendingUsers } from '@/lib/admin-user-migration';
 import { db } from '@/lib/db';
 
 export const runtime = 'nodejs';
@@ -30,47 +30,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '权限不足' }, { status: 401 });
     }
 
-    // 获取配置
-    const adminConfig = await getConfig();
-
-    // 检查是否有需要迁移的用户（排除站长）
-    const usersToMigrate = adminConfig.UserConfig.Users.filter(
-      u => u.role !== 'owner'
-    );
-
-    if (!usersToMigrate || usersToMigrate.length === 0) {
+    const original = await db.getAdminConfig();
+    if (!original || !pendingUsers(original).length) {
       return NextResponse.json(
         { error: '没有需要迁移的用户' },
         { status: 400 }
       );
     }
-
-    // 执行迁移
-    await db.migrateUsersFromConfig(adminConfig);
-
-    // 迁移完成后，清空配置中的用户列表
-    adminConfig.UserConfig.Users = [];
-    await db.saveAdminConfig(adminConfig);
-
-    // 更新配置缓存
-    const { setCachedConfig } = await import('@/lib/config');
-    await setCachedConfig(adminConfig);
-
+    const result = await db.migrateUsersFromConfig(original);
+    const remaining = pendingUsers(await db.getAdminConfig()).length;
+    const ok = !remaining && !result.failures.length;
+    const message =
+      '已核验 ' + result.verified + ' 个账号，待处理 ' + remaining + ' 个';
     return NextResponse.json(
-      { ok: true, message: '用户数据迁移成功' },
-      {
-        headers: {
-          'Cache-Control': 'no-store',
-        },
-      }
+      { ...result, remaining, ok, message, error: ok ? undefined : message },
+      { status: ok ? 200 : 409, headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
-    reportAppError(error, "用户数据迁移失败");
+    reportAppError(error, '用户数据迁移失败');
     return NextResponse.json(
-      {...{
-        error: '用户数据迁移失败',
-        details: (error as Error).message,
-      }, ...appErrorPayload(error, "后台配置服务", 500)},
+      {
+        ...{
+          error: '用户数据迁移失败',
+        },
+        ...appErrorPayload(error, '后台配置服务', 500),
+      },
       { status: 500 }
     );
   }

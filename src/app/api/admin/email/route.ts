@@ -2,9 +2,9 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import type { AdminConfig } from '@/lib/admin.types';
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { getConfig } from '@/lib/config';
-import { db, getStorage } from '@/lib/db';
+import { db } from '@/lib/db';
 import { EmailService } from '@/lib/email.service';
 
 export const runtime = 'nodejs';
@@ -13,21 +13,11 @@ export const runtime = 'nodejs';
  * GET - 获取邮件配置
  */
 export async function GET(request: NextRequest) {
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
 
   try {
-    const storage = getStorage();
-    const userInfo = await storage.getUserInfoV2?.(authInfo.username);
-
-    // 只有管理员和站长可以访问
-    if (!userInfo || (userInfo.role !== 'admin' && userInfo.role !== 'owner')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const adminConfig = await getConfig();
+    const adminConfig = await getConfig({ bypassCache: true });
     const emailConfig = adminConfig?.EmailConfig || {
       enabled: false,
       provider: 'smtp' as const,
@@ -69,20 +59,10 @@ export async function GET(request: NextRequest) {
  * POST - 保存邮件配置或发送测试邮件
  */
 export async function POST(request: NextRequest) {
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
 
   try {
-    const storage = getStorage();
-    const userInfo = await storage.getUserInfoV2?.(authInfo.username);
-
-    // 只有管理员和站长可以访问
-    if (!userInfo || (userInfo.role !== 'admin' && userInfo.role !== 'owner')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
     const body = await request.json();
     const { action, config, testEmail } = body;
 
@@ -104,7 +84,7 @@ export async function POST(request: NextRequest) {
       }
 
       try {
-        const adminConfig = await getConfig();
+        const adminConfig = await getConfig({ bypassCache: true });
         const siteName = adminConfig?.SiteConfig?.SiteName || 'Apex TV';
         await EmailService.sendTestEmail(emailConfig, testEmail, siteName);
         return NextResponse.json({ success: true, message: '测试邮件发送成功' });
@@ -147,7 +127,7 @@ export async function POST(request: NextRequest) {
       }
 
       // 获取现有配置
-      const adminConfig = await getConfig();
+      const adminConfig = await getConfig({ bypassCache: true });
       if (!adminConfig) {
         return NextResponse.json(
           { error: '管理员配置不存在' },

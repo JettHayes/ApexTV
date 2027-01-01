@@ -55,7 +55,6 @@ const cookieJar = new Map<string, string>();
 const variableStore = new Map<string, any>();
 const searchVariables = new AsyncLocalStorage<Map<string, any>>();
 const ruleVariables = () => searchVariables.getStore() || variableStore;
-const imageMemoryCache = new Map<string, { expiresAt: number; contentType: string; data: Uint8Array }>();
 
 function stableId(input: string) {
   return crypto.createHash('sha1').update(input).digest('hex').slice(0, 16);
@@ -1298,7 +1297,9 @@ async function resolveLegadoConfig(snapshot?: AdminConfig): Promise<ResolvedLega
       if (typeof config.OPDSConfig.CacheTTL === 'number' && config.OPDSConfig.CacheTTL > 0) {
         cacheTTL = config.OPDSConfig.CacheTTL;
       }
-      const subscriptionSources = await legadoSubscriptionStore.getSourcesForSubscriptions(config.OPDSConfig.LegadoSubscriptions || []);
+      const subscriptionSources = enabled
+        ? await legadoSubscriptionStore.getSourcesForSubscriptions(config.OPDSConfig.LegadoSubscriptions || [])
+        : [];
       sources = [...sources, ...subscriptionSources];
     }
   } catch (error) {
@@ -1330,30 +1331,6 @@ export function normalizeImportedSources(input: unknown): BookSource[] {
     })
     .filter((source) => !!source.url)
     .map((source) => resolveLegadoSource(source));
-}
-
-function normalizeConfiguredLegadoSource(item: any, index: number): BookSource | null {
-  if (!item || typeof item !== 'object') return null;
-  if (item.type === 'legado' || item.legado) {
-    const rule = item.legado || item;
-    const name = item.name || rule.bookSourceName || `Legado 书源 ${index + 1}`;
-    const url = item.url || rule.bookSourceUrl || '';
-    if (!url) return null;
-    return resolveLegadoSource({
-      ...item,
-      id: item.id || `legado_${stableId(`${name}|${url}|${index}`)}`,
-      name,
-      type: 'legado',
-      url,
-      enabled: item.enabled !== false && rule.enabled !== false,
-      authMode: item.authMode || 'none',
-      legado: { ...rule, bookSourceName: rule.bookSourceName || name, bookSourceUrl: rule.bookSourceUrl || url },
-    });
-  }
-  if (item.bookSourceUrl || item.searchUrl || item.ruleSearch) {
-    return normalizeImportedSources([item])[0] || null;
-  }
-  return null;
 }
 
 function wait(ms: number) {
@@ -1479,6 +1456,8 @@ async function fetchText(source: BookSource, url: string, options: BookSearchOpt
 }
 
 async function getSourceById(sourceId: string): Promise<BookSource> {
+  const config = await getConfig({ maxAgeMs: 60_000 });
+  if (config.OPDSConfig?.Enabled === false) throw new Error('电子书馆已关闭');
   const envHit = readEnvLegadoSources().find(
     (item) => item.id === sourceId && !!item.url && item.enabled !== false
   );
@@ -1489,7 +1468,6 @@ async function getSourceById(sourceId: string): Promise<BookSource> {
     });
   }
 
-  const config = await getConfig();
   const hit = await legadoSubscriptionStore.getSourceById(
     sourceId,
     config.OPDSConfig?.LegadoSubscriptions || []

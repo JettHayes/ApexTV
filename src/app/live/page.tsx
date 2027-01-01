@@ -42,6 +42,10 @@ import {
   normalizeExternalPlaybackUrl,
 } from '@/lib/external-player';
 import {
+  attachTouchTapController,
+  type TouchTapController,
+} from '@/lib/player-enhancements';
+import {
   F1_TRANSITIONS,
   motionDuration,
   smoothScrollBehavior,
@@ -419,6 +423,7 @@ function LivePageClient() {
 
   // 播放器引用
   const artPlayerRef = useRef<any>(null);
+  const touchTapControllerRef = useRef<TouchTapController | null>(null);
   const artRef = useRef<HTMLDivElement | null>(null);
   const syncAnime4KCanvasFlip = (flip?: string) => {
     const canvas = anime4kRef.current?.canvas as HTMLCanvasElement | undefined;
@@ -938,13 +943,21 @@ function LivePageClient() {
         }
       }
 
-      // 监听点击和双击事件
-      const handleCanvasClick = () => {
+      // 监听点击和双击事件（触控端单击切控制栏、双击播/停；桌面端单击播/停、双击全屏）
+      const handleCanvasClick = (event: MouseEvent) => {
+        if (touchTapControllerRef.current) {
+          touchTapControllerRef.current.handleSurfaceClick(event);
+          return;
+        }
         if (artPlayerRef.current) {
           artPlayerRef.current.toggle();
         }
       };
-      const handleCanvasDblClick = () => {
+      const handleCanvasDblClick = (event: MouseEvent) => {
+        if (touchTapControllerRef.current) {
+          touchTapControllerRef.current.handleSurfaceDblClick(event);
+          return;
+        }
         if (artPlayerRef.current) {
           artPlayerRef.current.fullscreen = !artPlayerRef.current.fullscreen;
         }
@@ -2229,6 +2242,8 @@ function LivePageClient() {
       try {
         // 创建新的播放器实例
         Artplayer.USE_RAF = true;
+        Artplayer.MOBILE_CLICK_PLAY = false;
+        Artplayer.MOBILE_DBCLICK_PLAY = true;
 
         artPlayerRef.current = new Artplayer({
           container: artRef.current,
@@ -2356,6 +2371,12 @@ function LivePageClient() {
               }
             ] : []),
           ],
+        });
+
+        touchTapControllerRef.current?.destroy();
+        touchTapControllerRef.current = attachTouchTapController(artPlayerRef.current);
+        artPlayerRef.current.on('destroy', () => {
+          touchTapControllerRef.current = null;
         });
 
         artPlayerRef.current.on('flip', syncAnime4KCanvasFlip);

@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 获取站点配置
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const siteConfig = config.SiteConfig;
 
     // 检查是否开启注册

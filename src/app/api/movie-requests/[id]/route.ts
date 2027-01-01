@@ -5,6 +5,13 @@ import { getStorage } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
+async function movieAccess(username: string) {
+  if (username === process.env.USERNAME) return 'manager';
+  const info = await getStorage().getUserInfoV2?.(username);
+  if (!info || info.banned) return null;
+  return info.role === 'admin' ? 'manager' : 'user';
+}
+
 // GET: 获取单个求片详情
 export async function GET(
   request: NextRequest,
@@ -17,14 +24,18 @@ export async function GET(
   }
 
   try {
+    const access = await movieAccess(authInfo.username);
+    if (!access) return NextResponse.json({ error: '无权操作' }, { status: 403 });
     const storage = getStorage();
     const movieRequest = await storage.getMovieRequest(params.id);
 
-    if (!movieRequest) {
+    if (!movieRequest || (access !== 'manager' && !movieRequest.requestedBy.includes(authInfo.username))) {
       return NextResponse.json({ error: '求片不存在' }, { status: 404 });
     }
 
-    return NextResponse.json({ request: movieRequest });
+    return NextResponse.json({
+      request: access === 'manager' ? movieRequest : { ...movieRequest, requestedBy: [authInfo.username] },
+    });
   } catch (error) {
     console.error('获取求片详情失败:', error);
     return NextResponse.json(
@@ -48,21 +59,15 @@ export async function PATCH(
   try {
     const storage = getStorage();
 
-    // 检查权限：只有管理员和站长可以操作
-    if (storage.getUserInfoV2) {
-      const userInfo = await storage.getUserInfoV2(authInfo.username);
-      if (userInfo?.role !== 'admin' && userInfo?.role !== 'owner') {
-        return NextResponse.json({ error: '无权限操作' }, { status: 403 });
-      }
-    } else {
-      // 如果不支持 getUserInfoV2，只允许站长操作
-      if (authInfo.username !== process.env.USERNAME) {
-        return NextResponse.json({ error: '无权限操作' }, { status: 403 });
-      }
+    if ((await movieAccess(authInfo.username)) !== 'manager') {
+      return NextResponse.json({ error: '无权限操作' }, { status: 403 });
     }
 
     const body = await request.json();
     const { status, fulfilledSource, fulfilledId } = body;
+    if (status !== 'pending' && status !== 'fulfilled') {
+      return NextResponse.json({ error: '求片状态无效' }, { status: 400 });
+    }
 
     const movieRequest = await storage.getMovieRequest(params.id);
     if (!movieRequest) {
@@ -127,17 +132,8 @@ export async function DELETE(
   try {
     const storage = getStorage();
 
-    // 检查权限：只有管理员和站长可以删除
-    if (storage.getUserInfoV2) {
-      const userInfo = await storage.getUserInfoV2(authInfo.username);
-      if (userInfo?.role !== 'admin' && userInfo?.role !== 'owner') {
-        return NextResponse.json({ error: '无权限操作' }, { status: 403 });
-      }
-    } else {
-      // 如果不支持 getUserInfoV2，只允许站长操作
-      if (authInfo.username !== process.env.USERNAME) {
-        return NextResponse.json({ error: '无权限操作' }, { status: 403 });
-      }
+    if ((await movieAccess(authInfo.username)) !== 'manager') {
+      return NextResponse.json({ error: '无权限操作' }, { status: 403 });
     }
 
     const movieRequest = await storage.getMovieRequest(params.id);

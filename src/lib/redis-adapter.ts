@@ -19,6 +19,10 @@ export interface RedisAdapter {
   set(key: string, value: string): Promise<void>;
   compareAndSet?(key: string, expected: string, value: string): Promise<boolean>;
   get(key: string): Promise<string | null>;
+  setIfAbsent?(key: string, value: string): Promise<boolean>;
+  getRaw?(key: string): Promise<string | null>;
+  setRaw?(key: string, value: string): Promise<void>;
+  expire?(key: string, seconds: number): Promise<void>;
   del(keys: string | string[]): Promise<number>;
   exists(...keys: string[]): Promise<number>;
   keys(pattern: string): Promise<string[]>;
@@ -74,6 +78,14 @@ export class StandardRedisAdapter implements RedisAdapter {
   // String 操作
   async set(key: string, value: string): Promise<void> {
     await this.client.set(key, value);
+  }
+
+  async setIfAbsent(key: string, value: string): Promise<boolean> {
+    return (await this.client.set(key, value, { NX: true })) === 'OK';
+  }
+
+  async expire(key: string, seconds: number): Promise<void> {
+    await this.client.expire(key, seconds);
   }
 
   async compareAndSet(key: string, expected: string, value: string): Promise<boolean> {
@@ -159,7 +171,23 @@ export class StandardRedisAdapter implements RedisAdapter {
  * 处理 API 命名差异和 Upstash 的自动序列化
  */
 export class UpstashRedisAdapter implements RedisAdapter {
-  constructor(private client: Redis) {}
+  constructor(private client: Redis, private rawClient: Redis) {}
+
+  async setIfAbsent(key: string, value: string): Promise<boolean> {
+    return (await this.rawClient.set(key, value, { nx: true })) === 'OK';
+  }
+
+  async getRaw(key: string): Promise<string | null> {
+    return this.rawClient.get<string>(key);
+  }
+
+  async setRaw(key: string, value: string): Promise<void> {
+    await this.rawClient.set(key, value);
+  }
+
+  async expire(key: string, seconds: number): Promise<void> {
+    await this.client.expire(key, seconds);
+  }
 
   // Hash 操作
   async hSet(key: string, fieldOrData: string | Record<string, string>, value?: string): Promise<number> {
@@ -208,7 +236,7 @@ export class UpstashRedisAdapter implements RedisAdapter {
   }
 
   async compareAndSet(key: string, expected: string, value: string): Promise<boolean> {
-    const result = await this.client.eval(
+    const result = await this.rawClient.eval(
       "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]); return 1 else return 0 end",
       [key], [expected, value]
     );

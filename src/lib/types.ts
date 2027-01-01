@@ -154,6 +154,7 @@ export interface IStorage {
 
   // 管理员配置相关
   getAdminConfig(): Promise<AdminConfig | null>;
+  initializeAdminConfig?(config: AdminConfig): Promise<AdminConfig>;
   setAdminConfig(config: AdminConfig): Promise<void>;
 
   // 跳过片头片尾配置相关
@@ -304,8 +305,7 @@ export interface IStorage {
     opts: SetLocalSettingsSyncOptions
   ): Promise<SetLocalSettingsSyncResult>;
 
-  // 轻量级存储连通性探测（供 /api/health 使用，可选）
-  ping?(): Promise<boolean>;
+  expireGlobalValue?(key: string, seconds: number): Promise<boolean>;
 }
 
 // 本地设置云同步记录（与关系型表 user_local_settings 逐列对应；Redis 存为单 JSON 文档）

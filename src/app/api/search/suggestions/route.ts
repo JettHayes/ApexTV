@@ -6,6 +6,7 @@ import { AdminConfig } from '@/lib/admin.types';
 import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getAvailableApiSites, getConfig } from '@/lib/config';
 import { searchFromApi } from '@/lib/downstream';
+import { isSearchBlocked } from '@/lib/video-search-policy';
 import { yellowWords } from '@/lib/yellow';
 
 export const runtime = 'nodejs';
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get('q')?.trim();
 
-    if (!query) {
+    if (!query || isSearchBlocked(query, config.SiteConfig.SearchKeywordBlocklist)) {
       return NextResponse.json({ suggestions: [] });
     }
 

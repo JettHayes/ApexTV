@@ -3,8 +3,8 @@ import { formatAppError, reportAppError } from '@/lib/app-error';
 
 import { NextResponse } from 'next/server';
 
-import { API_CONFIG, getCacheTime } from '@/lib/config';
-import { getDuanjuSources } from '@/lib/duanju';
+import { API_CONFIG } from '@/lib/config';
+import { getDuanjuCacheTime, getDuanjuSources } from '@/lib/duanju';
 import { parseJsonLosslessIntegers } from '@/lib/json';
 import { SearchResult } from '@/lib/types';
 import { cleanHtmlTags } from '@/lib/utils';
@@ -64,7 +64,7 @@ export async function GET() {
 
     if (cachedRecommends && now - cachedRecommends.timestamp < CACHE_DURATION) {
       console.log('使用缓存的短剧推荐数据');
-      const cacheTime = await getCacheTime();
+      const cacheTime = await getDuanjuCacheTime();
       return NextResponse.json(
         {
           code: 200,
@@ -227,7 +227,7 @@ export async function GET() {
       data: filteredVideos,
     };
 
-    const cacheTime = await getCacheTime();
+    const cacheTime = await getDuanjuCacheTime();
     return NextResponse.json(
       {
         code: 200,

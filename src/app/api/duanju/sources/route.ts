@@ -3,8 +3,7 @@ import { formatAppError, reportAppError } from '@/lib/app-error';
 
 import { NextResponse } from 'next/server';
 
-import { getCacheTime } from '@/lib/config';
-import { getDuanjuSources } from '@/lib/duanju';
+import { getDuanjuCacheTime, getDuanjuSources } from '@/lib/duanju';
 
 export const runtime = 'nodejs';
 
@@ -14,7 +13,7 @@ export const runtime = 'nodejs';
 export async function GET() {
   try {
     const sources = await getDuanjuSources();
-    const cacheTime = await getCacheTime();
+    const cacheTime = await getDuanjuCacheTime();
 
     return NextResponse.json(
       {

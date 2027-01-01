@@ -155,7 +155,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const siteConfig = config.SiteConfig;
 
     // 检查是否启用OIDC注册

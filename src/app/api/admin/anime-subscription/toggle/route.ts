@@ -2,7 +2,7 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 
@@ -20,13 +20,10 @@ function isDownloadTool(tool: unknown): tool is DownloadTool {
  * 切换追番功能启用状态
  */
 export async function PUT(req: NextRequest) {
-  try {
-    // 权限检查
-    const authInfo = getAuthInfoFromCookie(req);
-    if (!authInfo || (authInfo.role !== 'admin' && authInfo.role !== 'owner')) {
-      return NextResponse.json({ error: '无权限访问' }, { status: 403 });
-    }
+  const owner = requireSiteOwner(req);
+  if (typeof owner !== 'string') return owner;
 
+  try {
     const { enabled, downloadTool } = await req.json();
 
     if (typeof enabled !== 'boolean') {
@@ -43,7 +40,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     if (!config.AnimeSubscriptionConfig) {
       config.AnimeSubscriptionConfig = { Enabled: false, Subscriptions: [] };
     }

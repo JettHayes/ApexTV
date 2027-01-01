@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console */
 
-import { getConfig, setCachedConfig } from '@/lib/config';
+import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 
 const QUARK_SHARE_API_BASE = 'https://drive-h.quark.cn/1/clouddrive';
@@ -119,7 +119,6 @@ async function persistRenewedQuarkCookie(
         };
 
         await db.saveAdminConfig(config);
-        await setCachedConfig(config);
         console.log(`[quark] renewed cookie fields: ${names.join(', ')}`);
       } catch (error) {
         console.warn('[quark] persist renewed cookie failed:', error);

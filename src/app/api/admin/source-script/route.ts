@@ -3,8 +3,7 @@ import { appErrorPayload } from '@/lib/app-error';
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { db } from '@/lib/db';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import {
   deleteSourceScript,
   getDefaultSourceScriptTemplate,
@@ -17,36 +16,11 @@ import {
 
 export const runtime = 'nodejs';
 
-async function assertAdmin(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    throw new Error('不支持本地存储进行管理员配置');
-  }
-
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo?.username) {
-    return null;
-  }
-
-  if (authInfo.username === process.env.USERNAME) {
-    return authInfo.username;
-  }
-
-  const userInfoV2 = await db.getUserInfoV2(authInfo.username);
-  if (!userInfoV2 || (userInfoV2.role !== 'admin' && userInfoV2.role !== 'owner') || userInfoV2.banned) {
-    return null;
-  }
-
-  return authInfo.username;
-}
-
 export async function GET(request: NextRequest) {
-  try {
-    const username = await assertAdmin(request);
-    if (!username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
 
+  try {
     const items = await listSourceScripts();
     return NextResponse.json(
       {
@@ -68,12 +42,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  try {
-    const username = await assertAdmin(request);
-    if (!username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
 
+  try {
     const body = (await request.json()) as Record<string, any>;
     const action = body.action as string;
 

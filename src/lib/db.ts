@@ -1,5 +1,6 @@
 /* eslint-disable no-console, @typescript-eslint/no-explicit-any, @typescript-eslint/no-non-null-assertion */
 
+import { migrateLegacyUsers } from './admin-user-migration';
 import { AdminConfig } from './admin.types';
 import {
   getAdminConfigSnapshot,
@@ -487,7 +488,7 @@ export class DbManager {
     return false;
   }
 
-  async getUserInfoV2(userName: string): Promise<{
+  async getUserInfoV2(userName: string, options?: { bypassCache?: boolean }): Promise<{
     role: 'owner' | 'admin' | 'user';
     banned: boolean;
     tags?: string[];
@@ -499,6 +500,10 @@ export class DbManager {
     skip_migrated?: boolean;
   } | null> {
     if (typeof (this.storage as any).getUserInfoV2 === 'function') {
+      if (options?.bypassCache) {
+        const { userInfoCache } = await import('./user-cache');
+        userInfoCache.delete(userName);
+      }
       return (this.storage as any).getUserInfoV2(userName);
     }
     return null;
@@ -577,7 +582,20 @@ export class DbManager {
     if (typeof (this.storage as any).getUsersByTag === 'function') {
       return (this.storage as any).getUsersByTag(tagName);
     }
-    return [];
+    // Redis 等未提供按组索引的存储也要核对全部成员，不能把缺少索引当成空组。
+    if (typeof (this.storage as any).getUserListV2 !== 'function') {
+      throw new Error('当前存储不支持核对用户组成员');
+    }
+    const names = new Set<string>();
+    const limit = 100;
+    for (let offset = 0; ; offset += limit) {
+      const { users, total } = await this.getUserListV2(offset, limit, process.env.USERNAME);
+      for (const user of users) {
+        if (user.tags?.includes(tagName)) names.add(user.username);
+      }
+      if (offset + limit >= total) return [...names];
+      if (!users.length) throw new Error('用户列表读取不完整，请刷新后重试');
+    }
   }
 
   // ---------- TVBox订阅token ----------
@@ -623,96 +641,24 @@ export class DbManager {
   }
 
   // ---------- 数据迁移 ----------
-  async migrateUsersFromConfig(adminConfig: AdminConfig): Promise<void> {
-    if (typeof (this.storage as any).createUserV2 !== 'function') {
-      throw new Error('当前存储类型不支持新版用户存储');
+  // 由站长确认后执行。逐项核验写入结果，保留失败、冲突和并发修改的旧记录。
+  private migrationRunning = false;
+  async migrateUsersFromConfig(adminConfig: AdminConfig) {
+    if (this.migrationRunning) throw new Error('已有迁移任务正在运行');
+    this.migrationRunning = true;
+    try {
+      return await migrateLegacyUsers(adminConfig, this, async (username) => {
+        const storage = this.storage as any;
+        const reader = storage.adapter ?? storage.client;
+        if (typeof reader?.get !== 'function') return null;
+        const value = await reader.get('u:' + username + ':pwd');
+        if (value == null) return null;
+        const password = String(value);
+        return password && await this.verifyUser(username, password) ? password : null;
+      });
+    } finally {
+      this.migrationRunning = false;
     }
-
-    const users = adminConfig.UserConfig.Users;
-    if (!users || users.length === 0) {
-      return;
-    }
-
-    console.log(`开始迁移 ${users.length} 个用户...`);
-
-    for (const user of users) {
-      try {
-        // 跳过环境变量中的站长（站长使用环境变量认证，不需要迁移）
-        if (user.username === process.env.USERNAME) {
-          console.log(`跳过站长 ${user.username} 的迁移`);
-          continue;
-        }
-
-        // 检查用户是否已经迁移
-        const exists = await this.checkUserExistV2(user.username);
-        if (exists) {
-          console.log(`用户 ${user.username} 已存在，跳过迁移`);
-          continue;
-        }
-
-        // 获取密码
-        let password = '';
-
-        // 如果是OIDC用户，生成随机密码（OIDC用户不需要密码登录）
-        if ((user as any).oidcSub) {
-          password = crypto.randomUUID();
-          console.log(`用户 ${user.username} (OIDC用户) 使用随机密码迁移`);
-        }
-        // 尝试从旧的存储中获取密码
-        else {
-          try {
-            if ((this.storage as any).client) {
-              const storedPassword = await (this.storage as any).client.get(
-                `u:${user.username}:pwd`
-              );
-              if (storedPassword) {
-                password = storedPassword;
-                console.log(`用户 ${user.username} 使用旧密码迁移`);
-              } else {
-                // 没有旧密码，使用默认密码
-                password = 'defaultPassword123';
-                console.log(`用户 ${user.username} 没有旧密码，使用默认密码`);
-              }
-            } else {
-              password = 'defaultPassword123';
-            }
-          } catch (err) {
-            console.error(
-              `获取用户 ${user.username} 的密码失败，使用默认密码`,
-              err
-            );
-            password = 'defaultPassword123';
-          }
-        }
-
-        // 将站长角色转换为普通角色
-        const migratedRole = user.role === 'owner' ? 'user' : user.role;
-        if (user.role === 'owner') {
-          console.log(`用户 ${user.username} 的角色从 owner 转换为 user`);
-        }
-
-        // 创建新用户
-        await this.createUserV2(
-          user.username,
-          password,
-          migratedRole,
-          user.tags,
-          (user as any).oidcSub,
-          user.enabledApis
-        );
-
-        // 如果用户被封禁，更新状态
-        if (user.banned) {
-          await this.updateUserInfoV2(user.username, { banned: true });
-        }
-
-        console.log(`用户 ${user.username} 迁移成功`);
-      } catch (err) {
-        console.error(`迁移用户 ${user.username} 失败:`, err);
-      }
-    }
-
-    console.log('用户迁移完成');
   }
 
   // ---------- 搜索历史 ----------
@@ -913,6 +859,14 @@ export class DbManager {
     return null;
   }
 
+  async initializeAdminConfig(config: AdminConfig): Promise<AdminConfig> {
+    if (this.storage.initializeAdminConfig) {
+      return trackAdminConfig(await this.storage.initializeAdminConfig(config));
+    }
+    await this.saveAdminConfig(config);
+    return config;
+  }
+
   async saveAdminConfig(config: AdminConfig, origin?: AdminConfig): Promise<void> {
     const base = getAdminConfigSnapshot(origin || config);
     if (base) {
@@ -925,7 +879,6 @@ export class DbManager {
       for (const key of Object.keys(config)) delete (config as any)[key];
       Object.assign(config, saved);
       trackAdminConfig(config);
-      notifyAdminConfigSaved(config);
       return;
     }
     if (typeof (this.storage as any).setAdminConfig !== 'function') throw new Error('当前存储不支持保存管理员配置');
@@ -1046,6 +999,9 @@ export class DbManager {
   async clearAllData(): Promise<void> {
     if (typeof (this.storage as any).clearAllData === 'function') {
       await (this.storage as any).clearAllData();
+      const { userInfoCache, ownerExistenceCache } = await import('./user-cache');
+      userInfoCache.clear();
+      ownerExistenceCache.clear();
     } else {
       throw new Error('存储类型不支持清空数据操作');
     }
@@ -1100,13 +1056,9 @@ export class DbManager {
     }
   }
 
-  async pingStorage(): Promise<boolean> {
-    if (typeof (this.storage as any)?.ping === 'function') {
-      return Boolean(await (this.storage as any).ping());
-    }
-    return true;
+  async expireGlobalValue(key: string, seconds: number): Promise<boolean> {
+    return this.storage.expireGlobalValue?.(key, seconds) ?? false;
   }
-
 
   // ---------- Telegram Bot绑定相关 ----------
   async getTelegramBinding(userName: string) {

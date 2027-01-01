@@ -2,26 +2,12 @@ import { appErrorPayload } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import type { AdminConfig } from '@/lib/admin.types';
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { getConfig } from '@/lib/config';
-import { db, getStorage } from '@/lib/db';
+import { db } from '@/lib/db';
 import { getTelegramConfig, sendTelegramMessage, setTelegramBotCommands, setTelegramWebhook, TelegramApiError } from '@/lib/telegram';
 
 export const runtime = 'nodejs';
-
-
-async function assertAdmin(request: NextRequest) {
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo?.username) return { error: 'Unauthorized', status: 401 } as const;
-
-  const storage = getStorage();
-  const userInfo = await storage.getUserInfoV2?.(authInfo.username);
-  if (!userInfo || (userInfo.role !== 'admin' && userInfo.role !== 'owner')) {
-    return { error: 'Forbidden', status: 403 } as const;
-  }
-
-  return { storage } as const;
-}
 
 function maskTelegramConfig(config: AdminConfig['TelegramConfig']) {
   return {
@@ -40,16 +26,16 @@ function maskTelegramConfig(config: AdminConfig['TelegramConfig']) {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await assertAdmin(request);
-  if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
 
-  const adminConfig = await getConfig();
+  const adminConfig = await getConfig({ bypassCache: true });
   return NextResponse.json(maskTelegramConfig(adminConfig.TelegramConfig));
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await assertAdmin(request);
-  if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
 
   const body = await request.json();
   const { action, config, testChatId, webhookUrl, origin } = body;
@@ -120,7 +106,7 @@ export async function POST(request: NextRequest) {
         ? overrideConfig.botToken
         : savedConfig.botToken;
 
-    const siteName = (await getConfig()).SiteConfig.SiteName || 'Apex TV';
+    const siteName = (await getConfig({ bypassCache: true })).SiteConfig.SiteName || 'Apex TV';
     await sendTelegramMessage(
       String(testChatId),
       `${siteName} Telegram Bot 测试消息发送成功。`,
@@ -149,7 +135,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '启用 Telegram 时必须填写 Bot Token 和 Bot 用户名' }, { status: 400 });
   }
 
-  const adminConfig = await getConfig();
+  const adminConfig = await getConfig({ bypassCache: true });
   const oldConfig = adminConfig.TelegramConfig;
   if (telegramConfig.botToken === '******') telegramConfig.botToken = oldConfig?.botToken || '';
   if (telegramConfig.webhookSecret === '******') telegramConfig.webhookSecret = oldConfig?.webhookSecret || '';

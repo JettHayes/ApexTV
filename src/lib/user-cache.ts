@@ -14,7 +14,7 @@ interface CachedUserInfo {
 
 class UserInfoCache {
   private cache: Map<string, CachedUserInfo> = new Map();
-  private readonly TTL = 6 * 60 * 60 * 1000; // 6小时过期
+  private readonly TTL = 60_000; // 普通读请求最多沿用其他实例变更前的用户信息一分钟
 
   get(username: string): CachedUserInfo | null {
     const cached = this.cache.get(username);
@@ -30,6 +30,10 @@ class UserInfoCache {
   }
 
   set(username: string, userInfo: Omit<CachedUserInfo, 'cachedAt'>): void {
+    if (!this.cache.has(username) && this.cache.size >= 2048) {
+      const oldest = this.cache.keys().next().value;
+      if (oldest !== undefined) this.cache.delete(oldest);
+    }
     this.cache.set(username, {
       ...userInfo,
       cachedAt: Date.now(),

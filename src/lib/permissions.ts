@@ -44,7 +44,6 @@ async function getUserFeatureAccessMap(username: string): Promise<FeatureAccessM
     return createFullFeatureAccessMap();
   }
 
-  const config = await getConfig();
   const tags = Array.isArray(userInfo.tags) ? userInfo.tags : [];
 
   // 兼容旧用户：未分配用户组时，默认拥有全部功能权限
@@ -52,6 +51,8 @@ async function getUserFeatureAccessMap(username: string): Promise<FeatureAccessM
     return createFullFeatureAccessMap();
   }
 
+  // 图片等高频读请求共用短缓存，避免每张图片都下载完整站点配置。
+  const config = await getConfig({ maxAgeMs: 60_000 });
   const allowedPermissions = new Set<FeaturePermissionKey>();
 
   tags.forEach((tagName) => {

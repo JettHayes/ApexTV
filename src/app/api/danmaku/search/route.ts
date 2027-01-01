@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getConfig } from '@/lib/config';
-import { getDanmakuApiBaseUrl } from '@/lib/danmaku/config';
+import { fetchDanmaku } from '@/lib/danmaku/config';
 
 export const runtime = 'nodejs';
 
@@ -25,25 +25,18 @@ export async function GET(request: NextRequest) {
 
     // 从数据库读取弹幕配置
     const config = await getConfig();
-    const baseUrl = getDanmakuApiBaseUrl(config.SiteConfig);
 
-    const apiUrl = `${baseUrl}/api/v2/search/anime?keyword=${encodeURIComponent(keyword)}`;
+    const apiUrl = `/api/v2/search/anime?keyword=${encodeURIComponent(keyword)}`;
 
-    // 添加超时控制
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000); // 10秒超时
 
     try {
-      const response = await fetch(apiUrl, {
+      const response = await fetchDanmaku(config.SiteConfig, apiUrl, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
         },
-        signal: controller.signal,
         keepalive: true,
-      });
-
-      clearTimeout(timeoutId);
+      }, 30000, searchParams.get('probe') !== '1');
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -53,10 +46,9 @@ export async function GET(request: NextRequest) {
 
       return NextResponse.json(data);
     } catch (fetchError) {
-      clearTimeout(timeoutId);
 
       // 如果是超时错误，返回更友好的错误信息
-      if (fetchError instanceof Error && fetchError.name === 'AbortError') {
+      if (fetchError instanceof Error && ['AbortError', 'TimeoutError'].includes(fetchError.name)) {
         throw new Error('弹幕服务器请求超时，请稍后重试');
       }
 

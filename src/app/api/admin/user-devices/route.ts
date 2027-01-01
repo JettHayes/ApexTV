@@ -5,7 +5,6 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { invalidateDeviceAccessToken } from '@/lib/access-token-invalidation';
 import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getConfig } from '@/lib/config';
 import { db, getStorage } from '@/lib/db';
 import {
   getUserDevices,
@@ -17,31 +16,13 @@ export const runtime = 'nodejs';
 async function getOperatorRole(username: string): Promise<'owner' | 'admin' | 'user'> {
   if (username === process.env.USERNAME) return 'owner';
 
-  const operatorInfo = await db.getUserInfoV2(username);
-  if (operatorInfo) {
-    if (operatorInfo.banned) return 'user';
-    return operatorInfo.role;
-  }
-
-  const adminConfig = await getConfig();
-  const userEntry = adminConfig.UserConfig.Users.find(
-    (u) => u.username === username
-  );
-  if (userEntry?.banned) return 'user';
-  return userEntry?.role || 'user';
+  const operator = await db.getUserInfoV2(username, { bypassCache: true });
+  return operator?.role === 'admin' && !operator.banned ? 'admin' : 'user';
 }
 
 async function getTargetRole(username: string): Promise<'owner' | 'admin' | 'user' | null> {
   if (username === process.env.USERNAME) return 'owner';
-
-  const targetInfo = await db.getUserInfoV2(username);
-  if (targetInfo) return targetInfo.role;
-
-  const adminConfig = await getConfig();
-  const userEntry = adminConfig.UserConfig.Users.find(
-    (u) => u.username === username
-  );
-  return userEntry?.role || null;
+  return (await db.getUserInfoV2(username, { bypassCache: true }))?.role ?? null;
 }
 
 export async function GET(request: NextRequest) {
@@ -67,7 +48,7 @@ export async function GET(request: NextRequest) {
 
     const operatorRole = await getOperatorRole(authInfo.username);
     if (operatorRole !== 'owner' && operatorRole !== 'admin') {
-      return NextResponse.json({ error: '权限不足' }, { status: 401 });
+      return NextResponse.json({ error: '权限不足' }, { status: 403 });
     }
 
     const targetRole = await getTargetRole(targetUsername);
@@ -81,7 +62,7 @@ export async function GET(request: NextRequest) {
       targetUsername !== authInfo.username &&
       targetRole !== 'user'
     ) {
-      return NextResponse.json({ error: '权限不足' }, { status: 401 });
+      return NextResponse.json({ error: '权限不足' }, { status: 403 });
     }
 
     const devices = await getUserDevices(targetUsername);
@@ -124,7 +105,8 @@ export async function DELETE(request: NextRequest) {
       tokenId?: string;
     };
 
-    if (!targetUsername?.trim() || !tokenId?.trim()) {
+    if (typeof targetUsername !== 'string' || !targetUsername.trim() ||
+        typeof tokenId !== 'string' || !tokenId.trim()) {
       return NextResponse.json(
         { error: '缺少目标用户名或设备 Token' },
         { status: 400 }
@@ -133,7 +115,7 @@ export async function DELETE(request: NextRequest) {
 
     const operatorRole = await getOperatorRole(authInfo.username);
     if (operatorRole !== 'owner' && operatorRole !== 'admin') {
-      return NextResponse.json({ error: '权限不足' }, { status: 401 });
+      return NextResponse.json({ error: '权限不足' }, { status: 403 });
     }
 
     const targetRole = await getTargetRole(targetUsername);
@@ -147,7 +129,7 @@ export async function DELETE(request: NextRequest) {
       targetUsername !== authInfo.username &&
       targetRole !== 'user'
     ) {
-      return NextResponse.json({ error: '权限不足' }, { status: 401 });
+      return NextResponse.json({ error: '权限不足' }, { status: 403 });
     }
 
     // 避免通过管理面板误登出当前会话；当前设备可在个人设备管理中处理。
@@ -158,6 +140,10 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
+    const devices = await getUserDevices(targetUsername);
+    if (!devices.some((device) => device.tokenId === tokenId)) {
+      return NextResponse.json({ error: '该用户没有此设备' }, { status: 404 });
+    }
     invalidateDeviceAccessToken(targetUsername, tokenId);
     await revokeRefreshToken(targetUsername, tokenId);
     const storage = getStorage();

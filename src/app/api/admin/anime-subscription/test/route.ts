@@ -2,7 +2,7 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { validateKeywordExpr } from '@/lib/anime-keyword-expr';
 import {
   testEpisodeFilter,
@@ -16,13 +16,10 @@ export const runtime = 'nodejs';
  * 集数过滤测试：按表单参数实际搜索一次，返回关键词命中与集数提取结果
  */
 export async function POST(req: NextRequest) {
-  try {
-    // 权限检查
-    const authInfo = getAuthInfoFromCookie(req);
-    if (!authInfo || (authInfo.role !== 'admin' && authInfo.role !== 'owner')) {
-      return NextResponse.json({ error: '无权限访问' }, { status: 403 });
-    }
+  const owner = requireSiteOwner(req);
+  if (typeof owner !== 'string') return owner;
 
+  try {
     const {
       title,
       filterText,

@@ -3,7 +3,7 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { checkSubscription } from '@/lib/anime-subscription';
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 
@@ -17,15 +17,12 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const owner = requireSiteOwner(req);
+  if (typeof owner !== 'string') return owner;
+
   const params = await context.params;
   try {
-    // 权限检查
-    const authInfo = getAuthInfoFromCookie(req);
-    if (!authInfo || (authInfo.role !== 'admin' && authInfo.role !== 'owner')) {
-      return NextResponse.json({ error: '无权限访问' }, { status: 403 });
-    }
-
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const subscriptions = config.AnimeSubscriptionConfig?.Subscriptions || [];
 
     const subscription = subscriptions.find((sub) => sub.id === params.id);

@@ -1,10 +1,11 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
+
 import { ApexButton } from '@/components/ui/ApexButton';
 import { formatAppError, reportAppError } from '@/lib/app-error';
+import { attachTouchTapController } from '@/lib/player-enhancements';
 import { webLivePlatformName } from '@/lib/web-live';
-
-import { useEffect, useRef, useState } from 'react';
 
 export type WebLivePlayerState = 'connecting' | 'playing' | 'buffering' | 'paused' | 'blocked';
 
@@ -252,6 +253,8 @@ export default function WebLivePlayer({
       try {
         const Artplayer = (await import('artplayer')).default;
         if (cancelled) return;
+        Artplayer.MOBILE_CLICK_PLAY = false;
+        Artplayer.MOBILE_DBCLICK_PLAY = true;
         // 静态设置隔离在子类上，不改变其他播放器实例。
         const Player = managedPlayback ? class extends Artplayer {
           static RECONNECT_TIME_MAX = 0;
@@ -276,6 +279,7 @@ export default function WebLivePlayer({
               '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 100 100"><circle cx="50" cy="50" fill="none" stroke="currentColor" stroke-width="4" r="35" stroke-dasharray="164.93361431346415 56.97787143782138"><animateTransform attributeName="transform" type="rotate" repeatCount="indefinite" dur="1s" values="0 50 50;360 50 50" keyTimes="0;1"/></circle></svg>',
           },
         });
+        attachTouchTapController(art);
       } catch (error) {
         fail('播放器初始化失败，请重试', true, 'PLAYER_INIT_FAILED', error);
       }

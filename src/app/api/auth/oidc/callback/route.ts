@@ -145,7 +145,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const siteConfig = config.SiteConfig;
 
     // 检查OIDC配置
@@ -218,7 +218,7 @@ export async function GET(request: NextRequest) {
 
     if (username) {
       // 获取用户信息
-      const userInfoV2 = await db.getUserInfoV2(username);
+      const userInfoV2 = await db.getUserInfoV2(username, { bypassCache: true });
       if (userInfoV2) {
         userRole = userInfoV2.role;
         // 检查用户是否被封禁

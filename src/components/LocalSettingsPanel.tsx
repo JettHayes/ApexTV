@@ -892,6 +892,11 @@ export function LocalSettingsPanel({
                   <>
                     <SettingSection title='线路选择'>
                       {toggle(
+                        'autoSwitchOnError',
+                        '播放失败自动换源',
+                        '普通视频播放失败时，每集最多自动尝试一次智能切源。'
+                      )}
+                      {toggle(
                         'enableOptimization',
                         '自动优选与测速',
                         '进入影片时优选可用线路，换源面板也可查看测速结果。'

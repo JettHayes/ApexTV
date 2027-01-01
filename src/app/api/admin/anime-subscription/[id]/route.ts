@@ -2,7 +2,7 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { validateKeywordExpr } from '@/lib/anime-keyword-expr';
 import { validateEpisodeRegex } from '@/lib/anime-subscription';
 import { getConfig } from '@/lib/config';
@@ -19,15 +19,12 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const owner = requireSiteOwner(req);
+  if (typeof owner !== 'string') return owner;
+
   const params = await context.params;
   try {
-    // 权限检查
-    const authInfo = getAuthInfoFromCookie(req);
-    if (!authInfo || (authInfo.role !== 'admin' && authInfo.role !== 'owner')) {
-      return NextResponse.json({ error: '无权限访问' }, { status: 403 });
-    }
-
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const subscriptions = config.AnimeSubscriptionConfig?.Subscriptions || [];
 
     const index = subscriptions.findIndex((sub) => sub.id === params.id);
@@ -165,15 +162,12 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const owner = requireSiteOwner(req);
+  if (typeof owner !== 'string') return owner;
+
   const params = await context.params;
   try {
-    // 权限检查
-    const authInfo = getAuthInfoFromCookie(req);
-    if (!authInfo || (authInfo.role !== 'admin' && authInfo.role !== 'owner')) {
-      return NextResponse.json({ error: '无权限访问' }, { status: 403 });
-    }
-
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const subscriptions = config.AnimeSubscriptionConfig?.Subscriptions || [];
 
     const index = subscriptions.findIndex((sub) => sub.id === params.id);

@@ -22,6 +22,242 @@ export interface PlayerEnhancementOptions {
   onFitModeChange?: (mode: VideoFitMode) => void;
 }
 
+export interface TouchTapController {
+  markGestureEnd: () => void;
+  handleSurfaceClick: (event: MouseEvent) => void;
+  handleSurfaceDblClick: (event: MouseEvent) => void;
+  destroy: () => void;
+}
+
+export interface TouchTapControllerOptions {
+  isLocked?: () => boolean;
+  onControlsShown?: () => void;
+}
+
+/**
+ * 统一接管触控设备在播放画面上的轻点/双击交互：
+ * - 单击仅切换控制栏显隐（不暂停视频），避免 ArtPlayer 因 UA 盲区（如鸿蒙 OpenHarmony、桌面版 UA 手机、平板）
+ *   误判为桌面端导致单击画面直接暂停；
+ * - 双击切换播放/暂停；
+ * - 鼠标操作完全放行，保留桌面端单击播/停、双击全屏。
+ */
+export function attachTouchTapController(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  art: any,
+  options?: TouchTapControllerOptions
+): TouchTapController {
+  const $player = art?.template?.$player as HTMLElement | undefined;
+  const $video = art?.video as HTMLVideoElement | undefined;
+
+  let lastTouchStartAt = 0;
+  let lastTouchEndAt = 0;
+  let lastGestureEndAt = 0;
+  let controlsShownAtTouchStart = false;
+  let lastTapAt = 0;
+  let lastTapX = 0;
+  let lastTapY = 0;
+  let pendingHideTimer: number | null = null;
+  let destroyed = false;
+
+  const clearPendingHide = () => {
+    if (pendingHideTimer !== null) {
+      window.clearTimeout(pendingHideTimer);
+      pendingHideTimer = null;
+    }
+  };
+
+  const isRecentTouch = (now = Date.now()): boolean =>
+    now - lastTouchEndAt < 650 ||
+    (lastTouchStartAt > lastTouchEndAt && now - lastTouchStartAt < 900);
+
+  const isTouchEvent = (event: Event): boolean => {
+    const pointerType = (event as PointerEvent).pointerType;
+    if (pointerType === 'touch') return true;
+    return isRecentTouch();
+  };
+
+  const isLocked = (): boolean => Boolean(options?.isLocked?.() || art?.isLock);
+
+  const handleTouchTap = (event: MouseEvent) => {
+    const now = Date.now();
+    try {
+      art.isInput = false;
+      art.isFocus = true;
+    } catch {
+      // ignore
+    }
+
+    if (isLocked() || now - lastGestureEndAt < 450) return;
+
+    if (art?.contextmenu?.show) {
+      art.contextmenu.show = false;
+      return;
+    }
+
+    if (art?.setting?.show) {
+      art.setting.show = false;
+      if (art.controls) {
+        art.controls.isHover = false;
+        art.controls.timer = now;
+      }
+      return;
+    }
+
+    const dbClickTime = Number(art?.constructor?.DBCLICK_TIME) || 300;
+    const isDoubleTap =
+      lastTapAt > 0 &&
+      now - lastTapAt <= dbClickTime &&
+      Math.hypot(event.clientX - lastTapX, event.clientY - lastTapY) < 60;
+
+    if (isDoubleTap) {
+      clearPendingHide();
+      lastTapAt = 0;
+      try {
+        void Promise.resolve(art.toggle?.()).catch(() => {});
+      } catch {
+        // ignore
+      }
+      if (art?.controls) {
+        art.controls.isHover = false;
+        art.controls.show = true;
+        art.controls.timer = now;
+      }
+      options?.onControlsShown?.();
+      return;
+    }
+
+    lastTapAt = now;
+    lastTapX = event.clientX;
+    lastTapY = event.clientY;
+    clearPendingHide();
+
+    if (art?.controls) {
+      art.controls.isHover = false;
+    }
+
+    if (!controlsShownAtTouchStart) {
+      if (art?.controls) {
+        art.controls.show = true;
+        art.controls.timer = now;
+      }
+      options?.onControlsShown?.();
+      return;
+    }
+
+    pendingHideTimer = window.setTimeout(() => {
+      pendingHideTimer = null;
+      if (destroyed || isLocked() || art?.setting?.show) return;
+      if (art?.controls) {
+        art.controls.isHover = false;
+        art.controls.show = false;
+      }
+    }, Math.min(dbClickTime, 260));
+  };
+
+  const onPlayerTouchStartCapture = (event: TouchEvent) => {
+    if (destroyed) return;
+    lastTouchStartAt = Date.now();
+    if (
+      event.target instanceof Element &&
+      event.target.closest(
+        '.art-bottom, .art-settings, .art-contextmenus, .apex-side-tools, .seek-buttons-container, button, input, a'
+      )
+    ) {
+      clearPendingHide();
+      return;
+    }
+    controlsShownAtTouchStart = Boolean(art?.controls?.show);
+  };
+
+  const onPlayerTouchEndCapture = () => {
+    if (destroyed) return;
+    lastTouchEndAt = Date.now();
+  };
+
+  const suppressSyntheticTouchHover = (event: Event) => {
+    if (destroyed || !isRecentTouch()) return;
+    event.stopImmediatePropagation();
+  };
+
+  const onVideoClickCapture = (event: MouseEvent) => {
+    if (destroyed || !isTouchEvent(event)) return;
+    event.stopImmediatePropagation();
+    handleTouchTap(event);
+  };
+
+  const handleSurfaceClick = (event: MouseEvent) => {
+    if (destroyed || isLocked()) return;
+    if (isTouchEvent(event)) {
+      event.stopImmediatePropagation();
+      handleTouchTap(event);
+      return;
+    }
+    try {
+      void Promise.resolve(art?.toggle?.()).catch(() => {});
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSurfaceDblClick = (event: MouseEvent) => {
+    if (destroyed || isLocked()) return;
+    if (isTouchEvent(event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (art) {
+      art.fullscreen = !art.fullscreen;
+    }
+  };
+
+  $player?.addEventListener('touchstart', onPlayerTouchStartCapture, {
+    capture: true,
+    passive: true,
+  });
+  $player?.addEventListener('touchend', onPlayerTouchEndCapture, {
+    capture: true,
+    passive: true,
+  });
+  $player?.addEventListener('touchcancel', onPlayerTouchEndCapture, {
+    capture: true,
+    passive: true,
+  });
+  $player?.addEventListener('mousemove', suppressSyntheticTouchHover, {
+    capture: true,
+    passive: true,
+  });
+  $player?.addEventListener('mouseenter', suppressSyntheticTouchHover, {
+    capture: true,
+    passive: true,
+  });
+  $video?.addEventListener('click', onVideoClickCapture, true);
+
+  const destroy = () => {
+    if (destroyed) return;
+    destroyed = true;
+    clearPendingHide();
+    $player?.removeEventListener('touchstart', onPlayerTouchStartCapture, true);
+    $player?.removeEventListener('touchend', onPlayerTouchEndCapture, true);
+    $player?.removeEventListener('touchcancel', onPlayerTouchEndCapture, true);
+    $player?.removeEventListener('mousemove', suppressSyntheticTouchHover, true);
+    $player?.removeEventListener('mouseenter', suppressSyntheticTouchHover, true);
+    $video?.removeEventListener('click', onVideoClickCapture, true);
+  };
+
+  art?.on?.('destroy', destroy);
+
+  return {
+    markGestureEnd: () => {
+      lastGestureEndAt = Date.now();
+      clearPendingHide();
+    },
+    handleSurfaceClick,
+    handleSurfaceDblClick,
+    destroy,
+  };
+}
+
 export interface PlayerEnhancementController {
   isLocked: () => boolean;
   setLocked: (locked: boolean, silent?: boolean) => void;
@@ -41,6 +277,8 @@ export interface PlayerEnhancementController {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   attachHlsQualityLevels: (hls: any, hasExternalQualities: boolean) => void;
   reorderSettings: () => void;
+  handleSurfaceClick: (event: MouseEvent) => void;
+  handleSurfaceDblClick: (event: MouseEvent) => void;
   destroy: () => void;
 }
 
@@ -888,6 +1126,13 @@ export function createPlayerEnhancements(
     // ignore if setting panel disabled
   }
 
+  // 触控单击切控制栏、双击播/停（不依赖 ArtPlayer UA 判定）
+  const touchTapController = attachTouchTapController(art, {
+    isLocked: () => locked,
+    onControlsShown: bumpSideToolsVisible,
+  });
+  cleanups.push(() => touchTapController.destroy());
+
   // 移动端 / 平板单指触控手势（左半屏亮度、右半屏音量[iOS降级亮度]、横滑进度）
   if ($player) {
     let gestureMode: 'none' | 'seek' | 'brightness' | 'volume' = 'none';
@@ -995,13 +1240,17 @@ export function createPlayerEnhancements(
         }
       }
       if (gestureMode !== 'none') {
+        touchTapController.markGestureEnd();
         hideGestureHudDelayed();
       }
       tracking = false;
       gestureMode = 'none';
     };
 
-    const onPointerMove = () => bumpSideToolsVisible();
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      bumpSideToolsVisible();
+    };
     const onPointerLeave = () => syncControlsVisibility();
 
     $player.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -1117,6 +1366,8 @@ export function createPlayerEnhancements(
     syncTransform,
     attachHlsQualityLevels,
     reorderSettings,
+    handleSurfaceClick: touchTapController.handleSurfaceClick,
+    handleSurfaceDblClick: touchTapController.handleSurfaceDblClick,
     destroy,
   };
 }

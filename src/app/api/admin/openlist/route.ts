@@ -4,7 +4,7 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import type { OpenListExtraSource } from '@/lib/admin.types';
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { OpenListClient } from '@/lib/openlist.client';
@@ -71,15 +71,8 @@ function findUnknownSourceRef(
  * 保存 OpenList 配置
  */
 export async function POST(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return NextResponse.json(
-      {
-        error: '不支持本地存储进行管理员配置',
-      },
-      { status: 400 }
-    );
-  }
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
 
   try {
     const body = await request.json();
@@ -98,22 +91,8 @@ export async function POST(request: NextRequest) {
       PathMeta,
     } = body;
 
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const username = authInfo.username;
-
     // 获取配置
-    const adminConfig = await getConfig();
-
-    // 权限检查 - 使用v2用户系统
-    if (username !== process.env.USERNAME) {
-      const userInfo = await db.getUserInfoV2(username);
-      if (!userInfo || userInfo.role !== 'admin' || userInfo.banned) {
-        return NextResponse.json({ error: '权限不足' }, { status: 401 });
-      }
-    }
+    const adminConfig = await getConfig({ bypassCache: true });
 
     if (action === 'save') {
       const cleanedPathMeta = parsePathMeta(PathMeta);

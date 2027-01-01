@@ -3,9 +3,7 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getConfig } from '@/lib/config';
-import { db } from '@/lib/db';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { EmbyClient } from '@/lib/emby.client';
 import { clearEmbyCache } from '@/lib/emby-cache';
 
@@ -18,34 +16,12 @@ export const runtime = 'nodejs';
  * - clearCache: 清除 Emby 缓存
  */
 export async function POST(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return NextResponse.json(
-      { error: '不支持本地存储进行管理员配置' },
-      { status: 400 }
-    );
-  }
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
 
   try {
     const body = await request.json();
     const { action, ServerURL, ApiKey, Username, Password, embyAuthorizationHeader } = body;
-
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const username = authInfo.username;
-
-    // 获取配置
-    const adminConfig = await getConfig();
-
-    // 权限检查
-    if (username !== process.env.USERNAME) {
-      const userInfo = await db.getUserInfoV2(username);
-      if (!userInfo || userInfo.role !== 'admin' || userInfo.banned) {
-        return NextResponse.json({ error: '权限不足' }, { status: 401 });
-      }
-    }
 
     if (action === 'test') {
       // 测试连接

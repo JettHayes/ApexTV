@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Role changed' }, { status: 401 });
     }
   } else {
-    const userInfo = await db.getUserInfoV2(authInfo.username);
+    const userInfo = await db.getUserInfoV2(authInfo.username, { bypassCache: true });
 
     if (!userInfo) {
       return NextResponse.json({ error: 'User not found' }, { status: 401 });

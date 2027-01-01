@@ -3,8 +3,8 @@ import { formatAppError, reportAppError } from '@/lib/app-error';
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { API_CONFIG, getCacheTime, getConfig } from '@/lib/config';
-import { getDuanjuSources, isDuanjuTypeName } from '@/lib/duanju';
+import { API_CONFIG, getConfig } from '@/lib/config';
+import { getDuanjuCacheTime, getDuanjuSources, isDuanjuTypeName } from '@/lib/duanju';
 import { parseJsonLosslessIntegers } from '@/lib/json';
 import { yellowWords } from '@/lib/yellow';
 
@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
 
     const defaultCategory = categories[0] || null;
 
-    const cacheTime = await getCacheTime();
+    const cacheTime = await getDuanjuCacheTime();
     return NextResponse.json(
       { code: 200, message: '获取成功', data: categories, defaultCategory },
       {

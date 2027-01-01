@@ -74,88 +74,42 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '参数格式错误' }, { status: 400 });
     }
 
-    // 用户组操作和批量操作不需要targetUsername
-    if (!targetUsername && !['userGroup', 'batchUpdateUserGroups'].includes(action)) {
+    const isOwner = username === process.env.USERNAME;
+    if (!isOwner) {
+      const operator = await db.getUserInfoV2(username, { bypassCache: true });
+      if (!operator || operator.banned || operator.role !== 'admin') {
+        return NextResponse.json({ error: '权限不足' }, { status: 403 });
+      }
+      if (action === 'setAdmin' || action === 'cancelAdmin') {
+        return NextResponse.json({ error: '仅站长可授予或撤销管理员权限' }, { status: 403 });
+      }
+    }
+
+    const isSingle = action !== 'userGroup' && action !== 'batchUpdateUserGroups';
+    if (isSingle && (typeof targetUsername !== 'string' || !targetUsername.trim())) {
       return NextResponse.json({ error: '缺少目标用户名' }, { status: 400 });
     }
-
-    if (
-      action !== 'changePassword' &&
-      action !== 'deleteUser' &&
-      action !== 'updateUserApis' &&
-      action !== 'userGroup' &&
-      action !== 'updateUserGroups' &&
-      action !== 'batchUpdateUserGroups' &&
-      username === targetUsername
-    ) {
-      return NextResponse.json(
-        { error: '无法对自己进行此操作' },
-        { status: 400 }
-      );
-    }
-
-    // 获取配置与存储
-    const adminConfig = await getConfig();
-
-    // 判定操作者角色
-    let operatorRole: 'owner' | 'admin';
-    if (username === process.env.USERNAME) {
-      operatorRole = 'owner';
-    } else {
-      // 优先从新版本获取用户信息
-      const operatorInfo = await db.getUserInfoV2(username);
-      if (operatorInfo) {
-        if (operatorInfo.role !== 'admin' || operatorInfo.banned) {
-          return NextResponse.json({ error: '权限不足' }, { status: 401 });
-        }
-        operatorRole = 'admin';
-      } else {
-        // 回退到配置中查找
-        const userEntry = adminConfig.UserConfig.Users.find(
-          (u) => u.username === username
-        );
-        if (!userEntry || userEntry.role !== 'admin' || userEntry.banned) {
-          return NextResponse.json({ error: '权限不足' }, { status: 401 });
-        }
-        operatorRole = 'admin';
+    const targetEntry = isSingle && targetUsername
+      ? await db.getUserInfoV2(targetUsername, { bypassCache: true })
+      : null;
+    if (isSingle) {
+      const ownPassword = username === targetUsername && action === 'changePassword';
+      if (targetUsername === process.env.USERNAME || targetEntry?.role === 'owner' ||
+          (username === targetUsername && !ownPassword) ||
+          (!isOwner && targetEntry && targetEntry.role !== 'user' && !ownPassword)) {
+        return NextResponse.json({ error: '无权操作该账号' }, { status: 403 });
       }
     }
 
-    // 查找目标用户条目（用户组操作和批量操作不需要）
-    let targetEntry: any = null;
-    let isTargetAdmin = false;
-    let targetUserV2: any = null;
-
-    if (!['userGroup', 'batchUpdateUserGroups'].includes(action) && targetUsername) {
-      // 先从配置中查找
-      targetEntry = adminConfig.UserConfig.Users.find(
-        (u) => u.username === targetUsername
-      );
-
-      // 如果配置中没有，从新版本存储中查找
-      if (!targetEntry) {
-        targetUserV2 = await db.getUserInfoV2(targetUsername);
-        if (targetUserV2) {
-          // 构造一个兼容的targetEntry对象
-          targetEntry = {
-            username: targetUsername,
-            role: targetUserV2.role,
-            banned: targetUserV2.banned,
-            tags: targetUserV2.tags,
-          };
-        }
-      }
-
-      if (
-        targetEntry &&
-        targetEntry.role === 'owner' &&
-        !['changePassword', 'updateUserApis', 'updateUserGroups'].includes(action)
-      ) {
-        return NextResponse.json({ error: '无法操作站长' }, { status: 400 });
-      }
-
-      // 权限校验逻辑
-      isTargetAdmin = targetEntry?.role === 'admin';
+    const isStringList = (value: unknown): value is string[] =>
+      Array.isArray(value) && value.every((item) => typeof item === 'string' && item.trim());
+    if ((action === 'updateUserGroups' || action === 'batchUpdateUserGroups') &&
+        !isStringList(body.userGroups)) {
+      return NextResponse.json({ error: '用户组列表格式错误' }, { status: 400 });
+    }
+    if ((action === 'userGroup' || action === 'updateUserApis') &&
+        body.enabledApis !== undefined && !isStringList(body.enabledApis)) {
+      return NextResponse.json({ error: '采集源列表格式错误' }, { status: 400 });
     }
 
     switch (action) {
@@ -182,13 +136,6 @@ export async function POST(request: NextRequest) {
         // 使用新版本创建用户
         await db.createUserV2(targetUsername!, targetPassword, 'user', tags);
 
-        // 不再更新配置，因为用户已经存储在新版本中
-        // 构造一个虚拟的targetEntry用于后续逻辑
-        targetEntry = {
-          username: targetUsername!,
-          role: 'user',
-          tags,
-        };
         break;
       }
       case 'ban': {
@@ -198,16 +145,6 @@ export async function POST(request: NextRequest) {
             { status: 404 }
           );
         }
-        if (isTargetAdmin) {
-          // 目标是管理员
-          if (operatorRole !== 'owner') {
-            return NextResponse.json(
-              { error: '仅站长可封禁管理员' },
-              { status: 401 }
-            );
-          }
-        }
-
         // 只更新V2存储
         await db.updateUserInfoV2(targetUsername!, { banned: true });
         await terminateUserSessions(targetUsername!, 'user banned');
@@ -220,15 +157,6 @@ export async function POST(request: NextRequest) {
             { status: 404 }
           );
         }
-        if (isTargetAdmin) {
-          if (operatorRole !== 'owner') {
-            return NextResponse.json(
-              { error: '仅站长可操作管理员' },
-              { status: 401 }
-            );
-          }
-        }
-
         // 只更新V2存储
         await db.updateUserInfoV2(targetUsername!, { banned: false });
         break;
@@ -246,13 +174,6 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        if (operatorRole !== 'owner') {
-          return NextResponse.json(
-            { error: '仅站长可设置管理员' },
-            { status: 401 }
-          );
-        }
-
         // 只更新V2存储
         await db.updateUserInfoV2(targetUsername!, { role: 'admin' });
         break;
@@ -270,13 +191,6 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        if (operatorRole !== 'owner') {
-          return NextResponse.json(
-            { error: '仅站长可取消管理员' },
-            { status: 401 }
-          );
-        }
-
         // 只更新V2存储
         await db.updateUserInfoV2(targetUsername!, { role: 'user' });
         await terminateUserSessions(targetUsername!, 'admin role revoked');
@@ -293,26 +207,6 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: '缺少新密码' }, { status: 400 });
         }
 
-        // 权限检查：不允许修改站长密码
-        if (targetEntry.role === 'owner') {
-          return NextResponse.json(
-            { error: '无法修改站长密码' },
-            { status: 401 }
-          );
-        }
-
-        if (
-          isTargetAdmin &&
-          operatorRole !== 'owner' &&
-          username !== targetUsername
-        ) {
-          return NextResponse.json(
-            { error: '仅站长可修改其他管理员密码' },
-            { status: 401 }
-          );
-        }
-
-        // 使用新版本修改密码（SHA256加密）
         await db.changePasswordV2(targetUsername!, targetPassword);
         await terminateUserSessions(targetUsername!, 'password changed by admin');
         break;
@@ -322,21 +216,6 @@ export async function POST(request: NextRequest) {
           return NextResponse.json(
             { error: '目标用户不存在' },
             { status: 404 }
-          );
-        }
-
-        // 权限检查：站长可删除所有用户（除了自己），管理员可删除普通用户
-        if (username === targetUsername) {
-          return NextResponse.json(
-            { error: '不能删除自己' },
-            { status: 400 }
-          );
-        }
-
-        if (isTargetAdmin && operatorRole !== 'owner') {
-          return NextResponse.json(
-            { error: '仅站长可删除管理员' },
-            { status: 401 }
           );
         }
 
@@ -356,18 +235,6 @@ export async function POST(request: NextRequest) {
 
         const { enabledApis } = body as { enabledApis?: string[] };
 
-        // 权限检查：站长可配置所有人的采集源，管理员可配置普通用户和自己的采集源
-        if (
-          isTargetAdmin &&
-          operatorRole !== 'owner' &&
-          username !== targetUsername
-        ) {
-          return NextResponse.json(
-            { error: '仅站长可配置其他管理员的采集源' },
-            { status: 401 }
-          );
-        }
-
         // 更新V2存储中的采集源权限
         await db.updateUserInfoV2(targetUsername!, {
           enabledApis: enabledApis && enabledApis.length > 0 ? enabledApis : []
@@ -383,6 +250,10 @@ export async function POST(request: NextRequest) {
           enabledApis?: string[];
           permissions?: string[];
         };
+        if (typeof groupName !== 'string' || !groupName.trim()) {
+          return NextResponse.json({ error: '请填写用户组名称' }, { status: 400 });
+        }
+        const adminConfig = await getConfig({ bypassCache: true });
         const normalizedPermissions = sanitizeFeaturePermissions(permissions);
 
         if (!adminConfig.UserConfig.Tags) {
@@ -420,13 +291,19 @@ export async function POST(request: NextRequest) {
             // 查找使用该用户组的所有用户（从V2存储中查找）
             const affectedUsers = await db.getUsersByTag(groupName);
 
-            // 从用户的tags中移除该用户组
-            for (const username of affectedUsers) {
-              const userInfo = await db.getUserInfoV2(username);
-              if (userInfo && userInfo.tags) {
-                const newTags = userInfo.tags.filter(tag => tag !== groupName);
-                await db.updateUserInfoV2(username, { tags: newTags });
+            // 先验证全部成员，防止管理员通过删除用户组间接修改受保护账号。
+            const changes = new Map<string, string[]>();
+            for (const member of affectedUsers) {
+              const info = await db.getUserInfoV2(member);
+              if (!info?.tags?.includes(groupName)) continue;
+              if (member === process.env.USERNAME || info.role === 'owner' ||
+                  (!isOwner && info.role !== 'user')) {
+                return NextResponse.json({ error: '该用户组含受保护账号，请联系站长处理' }, { status: 403 });
               }
+              changes.set(member, info.tags.filter((tag) => tag !== groupName));
+            }
+            for (const [member, tags] of changes) {
+              await db.updateUserInfoV2(member, { tags });
             }
 
             // 删除用户组
@@ -440,6 +317,7 @@ export async function POST(request: NextRequest) {
           default:
             return NextResponse.json({ error: '未知的用户组操作' }, { status: 400 });
         }
+        await db.saveAdminConfig(adminConfig);
         break;
       }
       case 'updateUserGroups': {
@@ -448,15 +326,6 @@ export async function POST(request: NextRequest) {
         }
 
         const { userGroups } = body as { userGroups: string[] };
-
-        // 权限检查：站长可配置所有人的用户组，管理员可配置普通用户和自己的用户组
-        if (
-          isTargetAdmin &&
-          operatorRole !== 'owner' &&
-          username !== targetUsername
-        ) {
-          return NextResponse.json({ error: '仅站长可配置其他管理员的用户组' }, { status: 400 });
-        }
 
         // 更新用户的用户组
         if (userGroups && userGroups.length > 0) {
@@ -472,39 +341,28 @@ export async function POST(request: NextRequest) {
       case 'batchUpdateUserGroups': {
         const { usernames, userGroups } = body as { usernames: string[]; userGroups: string[] };
 
-        if (!usernames || !Array.isArray(usernames) || usernames.length === 0) {
-          return NextResponse.json({ error: '缺少用户名列表' }, { status: 400 });
+        if (!isStringList(usernames) || !usernames.length) {
+          return NextResponse.json({ error: '请提供有效的用户名列表' }, { status: 400 });
         }
-
-        // 权限检查：站长可批量配置所有人的用户组，管理员只能批量配置普通用户
-        if (operatorRole !== 'owner') {
-          for (const targetUsername of usernames) {
-            // 从V2存储中查找用户
-            const userV2 = await db.getUserInfoV2(targetUsername);
-            if (userV2 && userV2.role === 'admin' && targetUsername !== username) {
-              return NextResponse.json({ error: `管理员无法操作其他管理员 ${targetUsername}` }, { status: 400 });
-            }
+        const members = new Set(usernames);
+        for (const member of members) {
+          if (member === process.env.USERNAME) {
+            return NextResponse.json({ error: '无法批量操作站长' }, { status: 403 });
+          }
+          const info = await db.getUserInfoV2(member);
+          if (!info) return NextResponse.json({ error: '目标用户不存在' }, { status: 404 });
+          if (info.role === 'owner' || (!isOwner && info.role !== 'user')) {
+            return NextResponse.json({ error: '列表包含无权操作的用户' }, { status: 403 });
           }
         }
-
-        // 批量更新用户组
-        for (const targetUsername of usernames) {
-          // 只更新V2存储
-          if (userGroups && userGroups.length > 0) {
-            await db.updateUserInfoV2(targetUsername, { tags: userGroups });
-          } else {
-            await db.updateUserInfoV2(targetUsername, { tags: [] });
-          }
+        for (const member of members) {
+          await db.updateUserInfoV2(member, { tags: userGroups });
         }
-
         break;
       }
       default:
         return NextResponse.json({ error: '未知操作' }, { status: 400 });
     }
-
-    // 将更新后的配置写入数据库
-    await db.saveAdminConfig(adminConfig);
 
     return NextResponse.json(
       { ok: true },

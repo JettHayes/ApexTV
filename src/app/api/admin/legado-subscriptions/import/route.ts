@@ -1,36 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getConfig, setCachedConfig } from '@/lib/config';
-import { db } from '@/lib/db';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
+import { getConfig } from '@/lib/config';
 import { legadoSubscriptionStore } from '@/lib/legado/subscription-store';
 
 export const runtime = 'nodejs';
 
-async function ensureAdmin(request: NextRequest) {
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo?.username) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (authInfo.username !== process.env.USERNAME) {
-    const userInfo = await db.getUserInfoV2(authInfo.username);
-    if (!userInfo || (userInfo.role !== 'admin' && userInfo.role !== 'owner') || userInfo.banned) return NextResponse.json({ error: '权限不足' }, { status: 401 });
-  }
-  return authInfo.username;
-}
-
 export async function POST(request: NextRequest) {
-  const ensured = await ensureAdmin(request);
-  if (ensured instanceof NextResponse) return ensured;
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
   try {
     const body = await request.json();
     const url = String(body?.url || '').trim();
     const name = String(body?.name || '').trim() || 'Legado 订阅';
-    const meta = await legadoSubscriptionStore.sync({ name, url });
     const config = await getConfig({ bypassCache: true });
-    const nextConfig = legadoSubscriptionStore.mergeMeta(config, meta);
-    await db.saveAdminConfig(nextConfig, config);
-    await setCachedConfig(nextConfig);
+    const meta = await legadoSubscriptionStore.sync(config, { name, url });
     return NextResponse.json({ success: true, subscription: meta });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : '导入 Legado 订阅失败' }, { status: 400 });
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : '导入 Legado 订阅失败',
+      },
+      { status: 400 }
+    );
   }
 }

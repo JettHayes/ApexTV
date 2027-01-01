@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
-    const config = await getConfig();
+    const config = await getConfig({ bypassCache: true });
     const siteConfig = config.SiteConfig;
 
     // 检查是否启用OIDC登录

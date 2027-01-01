@@ -174,9 +174,9 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
     const [showOrganizeVideo, setShowOrganizeVideo] = useState(false);
     const [showAnimeSubscribe, setShowAnimeSubscribe] = useState(false);
     const [animeSubscribeToast, setAnimeSubscribeToast] = useState('');
-    const isAdminUser = useMemo(() => {
+    const isSiteOwner = useMemo(() => {
       const auth = getAuthInfoFromBrowserCookie();
-      return auth?.role === 'admin' || auth?.role === 'owner';
+      return auth?.role === 'owner';
     }, []);
     const resolvedIsAnime = useMemo(
       () =>
@@ -987,9 +987,9 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           onClick: () => { setShowMobileActions(false); window.setTimeout(() => setShowOrganizeVideo(true), 220); }, color: 'default' as const });
       }
 
-      // 添加追番订阅（仅管理员 + 判定为动漫）
+      // 添加追番订阅（仅站长 + 判定为动漫）
       if (
-        isAdminUser &&
+        isSiteOwner &&
         resolvedIsAnime &&
         origin !== 'live' &&
         actualTitle
@@ -1033,7 +1033,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       origin,
       tmdb_id,
       openTrailerPicker,
-      isAdminUser,
+      isSiteOwner,
       resolvedIsAnime,
     ]);
 

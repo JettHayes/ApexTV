@@ -7,15 +7,28 @@ import { BaseRedisStorage } from './redis-base.db';
 
 const DEFAULT_UPSTASH_TIMEOUT_MS =
   process.env.NODE_ENV === 'development' ? 2500 : 8000;
-const UPSTASH_TIMEOUT_MS = Math.max(
+function boundedInteger(
+  value: string | undefined,
+  fallback: number,
+  min: number,
+  max: number
+) {
+  const parsed = Number(value);
+  return value?.trim() && Number.isSafeInteger(parsed)
+    ? Math.min(max, Math.max(min, parsed))
+    : fallback;
+}
+const UPSTASH_TIMEOUT_MS = boundedInteger(
+  process.env.UPSTASH_TIMEOUT_MS,
+  DEFAULT_UPSTASH_TIMEOUT_MS,
   1000,
-  Number(process.env.UPSTASH_TIMEOUT_MS || DEFAULT_UPSTASH_TIMEOUT_MS)
+  60000
 );
-const DEFAULT_UPSTASH_RETRIES =
-  process.env.NODE_ENV === 'development' ? 1 : 3;
-const UPSTASH_MAX_RETRIES = Math.max(
+const UPSTASH_MAX_RETRIES = boundedInteger(
+  process.env.UPSTASH_MAX_RETRIES,
+  process.env.NODE_ENV === 'development' ? 1 : 3,
   1,
-  Number(process.env.UPSTASH_MAX_RETRIES || DEFAULT_UPSTASH_RETRIES)
+  5
 );
 
 function createUpstashAbortSignal() {
@@ -41,8 +54,7 @@ async function withRetry<T>(
         err.message?.includes('Aborted') ||
         err.message?.includes('Timeout') ||
         err.code === 'ECONNRESET' ||
-        err.code === 'EPIPE' ||
-        err.name === 'UpstashError';
+        err.code === 'EPIPE';
 
       if (isConnectionError && !isLastAttempt) {
         console.log(
@@ -65,14 +77,19 @@ async function withRetry<T>(
 export class UpstashRedisStorage extends BaseRedisStorage {
   constructor() {
     const client = getUpstashRedisClient();
-    const adapter = new UpstashRedisAdapter(client);
+    const adapter = new UpstashRedisAdapter(
+      client,
+      getUpstashRedisClient(true)
+    );
     super(adapter, withRetry);
   }
 }
 
 // 单例 Upstash Redis 客户端
-function getUpstashRedisClient(): Redis {
-  const globalKey = Symbol.for('__APEXTV_UPSTASH_REDIS_CLIENT__');
+function getUpstashRedisClient(raw = false): Redis {
+  const globalKey = Symbol.for(
+    raw ? '__APEXTV_UPSTASH_RAW_CLIENT__' : '__APEXTV_UPSTASH_REDIS_CLIENT__'
+  );
   let client: Redis | undefined = (global as any)[globalKey];
 
   if (!client) {
@@ -89,13 +106,10 @@ function getUpstashRedisClient(): Redis {
     client = new Redis({
       url: upstashUrl,
       token: upstashToken,
+      automaticDeserialization: !raw,
       signal: createUpstashAbortSignal,
-      // 可选配置
-      retry: {
-        retries: UPSTASH_MAX_RETRIES,
-        backoff: (retryCount: number) =>
-          Math.min(500 * Math.pow(2, retryCount), 5000),
-      },
+      // 仅由外层处理瞬时连接错误，避免 SDK 与应用重试相乘。
+      retry: { retries: 0 },
     });
 
     console.log('Upstash Redis client created successfully');

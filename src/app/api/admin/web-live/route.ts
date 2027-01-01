@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     if (!username)
       return NextResponse.json({ error: '请先登录' }, { status: 401 });
     if (username !== process.env.USERNAME) {
-      const user = await db.getUserInfoV2(username);
+      const user = await db.getUserInfoV2(username, { bypassCache: true });
       if (!user || user.role !== 'admin' || user.banned)
         return NextResponse.json({ error: '权限不足' }, { status: 403 });
     }

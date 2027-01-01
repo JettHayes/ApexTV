@@ -510,7 +510,7 @@ export async function finalizeOpenListScan(
   const resourceCount = Object.keys(metaInfo.folders).length;
   const config = await getConfig();
   if (config.OpenListConfig) {
-    config.OpenListConfig.LastRefreshTime = Date.now();
+    config.OpenListConfig.LastRefreshTime = metaInfo.last_refresh;
     config.OpenListConfig.ResourceCount = resourceCount;
     await db.saveAdminConfig(config);
   }
@@ -860,7 +860,7 @@ async function performMultiRootScan(
     setCachedMetaInfo(metaInfo);
 
     const config = await getConfig();
-    config.OpenListConfig!.LastRefreshTime = Date.now();
+    config.OpenListConfig!.LastRefreshTime = metaInfo.last_refresh;
     config.OpenListConfig!.ResourceCount = Object.keys(metaInfo.folders).length;
     await db.saveAdminConfig(config);
 

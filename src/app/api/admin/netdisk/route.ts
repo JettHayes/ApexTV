@@ -3,8 +3,10 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 
 import { NextRequest, NextResponse } from 'next/server';
 
+import { adminConfigVersion } from '@/lib/admin-config-version';
+import type { AdminConfig } from '@/lib/admin.types';
 import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getConfig, setCachedConfig } from '@/lib/config';
+import { configSelfCheck } from '@/lib/config';
 import { db } from '@/lib/db';
 import { assertBaiduCookieHeaderSafe, normalizeBaiduCookie } from '@/lib/netdisk/baidu.client';
 import {
@@ -31,9 +33,28 @@ import {
 
 export const runtime = 'nodejs';
 
-function requireOwner(username: string | undefined) {
-  return username === process.env.USERNAME;
-}
+// 默认值仅用于首次添加服务。旧版未提交的网盘和字段一律保留。
+const diskDefaults = {
+  Quark: { Enabled: false, Cookie: '', SavePath: '/', PlayMode: 'transcode_first', MultiThreadPlayback: false },
+  Mobile: { Enabled: false, Authorization: '' },
+  Baidu: { Enabled: false, Cookie: '' },
+  Tianyi: { Enabled: false, Account: '', Password: '' },
+  Pan123: { Enabled: false, Account: '', Password: '' },
+  UC: { Enabled: false, Cookie: '', Token: '', SavePath: '/' },
+  Pan115: { Enabled: false, Cookie: '' },
+} satisfies Required<NonNullable<AdminConfig['NetDiskConfig']>>;
+
+type Disk = keyof typeof diskDefaults;
+const diskNames = Object.keys(diskDefaults) as Disk[];
+const normalizeFields: Record<Disk, Partial<Record<string, (value: string) => string>>> = {
+  Quark: { Cookie: assertQuarkCookieHeaderSafe },
+  Mobile: { Authorization: assertMobileAuthorizationHeaderSafe },
+  Baidu: { Cookie: assertBaiduCookieHeaderSafe },
+  Tianyi: { Account: normalizeTianyiAccount, Password: normalizeTianyiPassword },
+  Pan123: { Account: normalizePan123Account, Password: normalizePan123Password },
+  UC: { Cookie: assertUCCookieHeaderSafe, Token: (value) => value.trim() },
+  Pan115: { Cookie: assertPan115CookieHeaderSafe },
+};
 
 export async function POST(request: NextRequest) {
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
@@ -50,70 +71,60 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!requireOwner(authInfo.username)) {
-      const userInfo = await db.getUserInfoV2(authInfo.username);
-      if (!userInfo || userInfo.role !== 'admin' || userInfo.banned) {
-        return NextResponse.json({ error: '权限不足' }, { status: 401 });
-      }
+    if (authInfo.username !== process.env.USERNAME) {
+      return NextResponse.json({ error: '仅站长可管理网盘' }, { status: 403 });
     }
 
     const body = await request.json();
     const { action, Quark, Mobile, Baidu, Tianyi, Pan123, UC, Pan115, provider } = body;
-    const adminConfig = await getConfig();
 
     if (action === 'save') {
-      const normalizedCookie = Quark?.Cookie ? assertQuarkCookieHeaderSafe(Quark.Cookie) : '';
-      const normalizedMobileAuthorization = Mobile?.Authorization
-        ? assertMobileAuthorizationHeaderSafe(Mobile.Authorization)
-        : '';
-      const normalizedBaiduCookie = Baidu?.Cookie ? assertBaiduCookieHeaderSafe(Baidu.Cookie) : '';
-      const normalizedTianyiAccount = Tianyi?.Account ? normalizeTianyiAccount(Tianyi.Account) : '';
-      const normalizedTianyiPassword = Tianyi?.Password ? normalizeTianyiPassword(Tianyi.Password) : '';
-      const normalizedPan123Account = Pan123?.Account ? normalizePan123Account(Pan123.Account) : '';
-      const normalizedPan123Password = Pan123?.Password ? normalizePan123Password(Pan123.Password) : '';
-      const normalizedUCCookie = UC?.Cookie ? assertUCCookieHeaderSafe(UC.Cookie) : '';
-      const normalizedUCToken = UC?.Token ? String(UC.Token).trim() : '';
-      const normalizedPan115Cookie = Pan115?.Cookie ? assertPan115CookieHeaderSafe(Pan115.Cookie) : '';
+      const disk = diskNames.find((key) => key.toLowerCase() === provider);
+      if (provider !== undefined && (!disk || typeof body[disk]?.Enabled !== 'boolean')) {
+        return NextResponse.json({ error: '网盘配置无效' }, { status: 400 });
+      }
 
-      adminConfig.NetDiskConfig = adminConfig.NetDiskConfig || {};
-      adminConfig.NetDiskConfig.Quark = {
-        Enabled: Boolean(Quark?.Enabled),
-        Cookie: normalizedCookie,
-        SavePath: Quark?.SavePath || '/',
-        PlayMode: Quark?.PlayMode === 'direct_first' ? 'direct_first' : 'transcode_first',
-        MultiThreadPlayback: Boolean(Quark?.MultiThreadPlayback),
-      };
-      adminConfig.NetDiskConfig.Mobile = {
-        Enabled: Boolean(Mobile?.Enabled),
-        Authorization: normalizedMobileAuthorization,
-      };
-      adminConfig.NetDiskConfig.Baidu = {
-        Enabled: Boolean(Baidu?.Enabled),
-        Cookie: normalizedBaiduCookie,
-      };
-      adminConfig.NetDiskConfig.Tianyi = {
-        Enabled: Boolean(Tianyi?.Enabled),
-        Account: normalizedTianyiAccount,
-        Password: normalizedTianyiPassword,
-      };
-      adminConfig.NetDiskConfig.Pan123 = {
-        Enabled: Boolean(Pan123?.Enabled),
-        Account: normalizedPan123Account,
-        Password: normalizedPan123Password,
-      };
-      adminConfig.NetDiskConfig.UC = {
-        Enabled: Boolean(UC?.Enabled),
-        Cookie: normalizedUCCookie,
-        Token: normalizedUCToken,
-        SavePath: UC?.SavePath || '/',
-      };
-      adminConfig.NetDiskConfig.Pan115 = {
-        Enabled: Boolean(Pan115?.Enabled),
-        Cookie: normalizedPan115Cookie,
-      };
-
-      await db.saveAdminConfig(adminConfig);
-      await setCachedConfig(adminConfig);
+      const updates = new Map<Disk, Record<string, string | boolean>>();
+      for (const key of disk ? [disk] : diskNames) {
+        const input = body[key];
+        if (input === undefined) continue;
+        if (!input || typeof input !== 'object' || Array.isArray(input)) {
+          return NextResponse.json({ error: '网盘配置格式无效' }, { status: 400 });
+        }
+        const patch: Record<string, string | boolean> = {};
+        for (const [field, fallback] of Object.entries(diskDefaults[key])) {
+          const value = input[field];
+          if (value === undefined) continue;
+          if (typeof value !== typeof fallback ||
+              (field === 'PlayMode' && !['direct_first', 'transcode_first'].includes(value))) {
+            return NextResponse.json({ error: '请检查网盘设置：' + key + '.' + field }, { status: 400 });
+          }
+          const normalize = normalizeFields[key][field];
+          try {
+            patch[field] = normalize && value ? normalize(value) : (value || fallback);
+          } catch {
+            return NextResponse.json({ error: '网盘凭据格式有误：' + key + '.' + field }, { status: 400 });
+          }
+        }
+        if (Object.keys(patch).length) updates.set(key, patch);
+      }
+      if (!updates.size) {
+        return NextResponse.json({ error: '未提供可保存的网盘设置' }, { status: 400 });
+      }
+      const revision = request.headers.get('if-match')?.replace(/^"|"$/g, '');
+      if (disk && !revision) {
+        return NextResponse.json({ error: '请刷新配置后重试' }, { status: 428 });
+      }
+      await db.updateAdminConfig((current) => {
+        if (revision && adminConfigVersion(configSelfCheck(structuredClone(current))) !== revision) {
+          throw new Error('CONFIG_VERSION_CONFLICT');
+        }
+        const next = { ...current.NetDiskConfig };
+        updates.forEach((patch, key) => {
+          Object.assign(next, { [key]: { ...(next[key] ?? diskDefaults[key]), ...patch } });
+        });
+        current.NetDiskConfig = next;
+      });
 
       return NextResponse.json({ success: true, message: '保存成功' });
     }
@@ -200,6 +211,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ error: '未知操作' }, { status: 400 });
   } catch (error) {
+    if (error instanceof Error && error.message === 'CONFIG_VERSION_CONFLICT') {
+      return NextResponse.json({ error: '配置已变更，请刷新后重试' }, { status: 409 });
+    }
     reportAppError(error, "[Admin NetDisk] 操作失败");
     return NextResponse.json(
       {...{ error: error instanceof Error ? error.message : '操作失败' }, ...appErrorPayload(error, "后台配置服务", 500)},

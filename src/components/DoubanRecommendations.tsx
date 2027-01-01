@@ -32,7 +32,7 @@ export default function DoubanRecommendations({ doubanId }: DoubanRecommendation
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const enableComments = useEnableComments();
+  const enableSimilarRecommendations = useEnableComments('similar');
 
   const fetchRecommendations = useCallback(async () => {
     try {
@@ -74,12 +74,12 @@ export default function DoubanRecommendations({ doubanId }: DoubanRecommendation
   }, [doubanId]);
 
   useEffect(() => {
-    if (enableComments && doubanId) {
+    if (enableSimilarRecommendations && doubanId) {
       fetchRecommendations();
     }
-  }, [enableComments, doubanId, fetchRecommendations]);
+  }, [enableSimilarRecommendations, doubanId, fetchRecommendations]);
 
-  if (!enableComments) {
+  if (!enableSimilarRecommendations) {
     return null;
   }
 

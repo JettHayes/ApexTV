@@ -5,6 +5,7 @@ import { AlertCircle, FlaskConical, Loader2, Plus, RefreshCw, Sparkles, Trash2, 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { AdminSwitch as Switch } from '@/app/admin/AdminControls';
 import OpenListPathInput from '@/components/OpenListPathInput';
 import { ApexButton } from '@/components/ui/ApexButton';
 import {
@@ -41,30 +42,6 @@ const downloadToolOptions: Array<{ value: AnimeSubscriptionDownloadTool; label: 
   { value: 'qBittorrent', label: 'qBittorrent' },
   { value: 'Transmission', label: 'Transmission' },
 ];
-
-// Switch 组件
-const Switch = ({ checked, onChange, disabled }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) => (
-  <button
-    type='button'
-    role='switch'
-    aria-checked={checked}
-    disabled={disabled}
-    onClick={() => onChange(!checked)}
-    className={`
-      relative inline-flex h-6 w-11 items-center rounded-full transition-colors
-      ${checked ? 'bg-green-600' : 'bg-gray-200 dark:bg-gray-700'}
-      ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-    `}
-  >
-    <span
-      data-switch-thumb=''
-      className={`
-        inline-block h-4 w-4 transform rounded-full bg-white transition-transform
-        ${checked ? 'translate-x-6' : 'translate-x-1'}
-      `}
-    />
-  </button>
-);
 
 // AlertModal 组件
 interface AlertModalProps {
@@ -219,6 +196,7 @@ export default function AnimeSubscriptionComponent({
   const [loading, setLoading] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingSubscription, setEditingSubscription] = useState<AnimeSubscription | null>(null);
+  const [reports, setReports] = useState<Record<string, string>>({});
   const [checkingId, setCheckingId] = useState<string | null>(null);
   const [recognizing, setRecognizing] = useState(false);
   const [recognizeError, setRecognizeError] = useState('');
@@ -610,23 +588,24 @@ export default function AnimeSubscriptionComponent({
         method: 'POST',
       });
 
-      if (!response.ok) {
-        throw new Error('检查失败');
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) throw new Error(result?.error || '检查失败');
+      const partial = result.downloaded < result.found;
+      const report = result.found
+        ? '找到 ' + result.found + ' 条更新，加入下载队列 ' + result.downloaded + ' 条' +
+          (partial ? '。部分资源未入队，请检查 OpenList 和下载服务。' : '')
+        : '未发现新集数';
+      setReports((prev) => ({ ...prev, [id]: report }));
+      showAlert({ type: partial ? 'warning' : 'success', title: '检查完成', message: report });
+      try {
+        await refreshConfig();
+      } catch {
+        showAlert({ type: 'warning', title: '已完成检查，列表刷新失败', message: report });
       }
-
-      const result = await response.json();
-      showAlert({
-        type: 'success',
-        title: '检查完成',
-        message: `发现 ${result.found} 个新集数，已下载 ${result.downloaded} 个`,
-      });
-      await refreshConfig();
     } catch (error) {
-      showAlert({
-        type: 'error',
-        title: '检查失败',
-        message: error instanceof Error ? error.message : '检查失败',
-      });
+      const message = error instanceof Error ? error.message : '检查失败';
+      setReports((prev) => ({ ...prev, [id]: '检查失败 · ' + message }));
+      showAlert({ type: 'error', title: '检查失败', message });
     } finally {
       setCheckingId(null);
     }
@@ -679,7 +658,7 @@ export default function AnimeSubscriptionComponent({
   };
 
   return (
-    <div className='space-y-6'>
+    <div className='apex-admin-fields space-y-6'>
       {/* 顶部控制 */}
       <div className='apex-anime-sub-toolbar flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
         <div className='apex-anime-sub-toolbar-controls flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6'>
@@ -687,13 +666,14 @@ export default function AnimeSubscriptionComponent({
             <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
               启用追番功能
             </span>
-            <Switch checked={enabled} onChange={handleToggleEnabled} disabled={loading} />
+            <Switch label='启用追番功能' checked={enabled} onChange={handleToggleEnabled} disabled={loading} />
           </div>
           <div className='flex flex-wrap items-center gap-2'>
             <label className='text-sm font-medium text-gray-700 dark:text-gray-300'>
               下载方式
             </label>
             <select
+              aria-label='下载方式'
               value={downloadTool}
               onChange={(e) => handleDownloadToolChange(e.target.value as AnimeSubscriptionDownloadTool)}
               disabled={loading}
@@ -715,12 +695,23 @@ export default function AnimeSubscriptionComponent({
           icon={<Plus size={16} aria-hidden='true' />}
           iconPosition='start'
           onClick={handleAdd}
-          disabled={loading || showAddForm}
+          disabled={loading || showAddForm || !!editingSubscription}
         >
           添加订阅
         </ApexButton>
       </div>
 
+      <div className='flex flex-wrap items-center justify-between gap-2 text-sm text-apex-muted'>
+        <span>已启用 {subscriptions.filter((item) => item.enabled).length} / {subscriptions.length} 条订阅</span>
+        <span>追番总开关和下载方式修改后立即生效</span>
+      </div>
+      {!config?.OpenListConfig?.OfflineDownloadPath && (
+        <p className='rounded-lg border border-amber-500/40 p-3 text-sm'>
+          尚未设置 OpenList 离线下载目录。请在「OpenList 影库」配置，或为每条订阅指定覆盖路径。
+        </p>
+      )}
+      <details className='apex-admin-config-group'>
+        <summary className='cursor-pointer text-sm font-semibold'>下载依赖与过滤规则</summary>
       {/* 说明 */}
       <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4'>
         <div className='flex gap-2'>
@@ -742,9 +733,11 @@ export default function AnimeSubscriptionComponent({
         </div>
       </div>
 
+      </details>
+
       {/* 添加/编辑表单 */}
       {(showAddForm || editingSubscription) && (
-        <div className='bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6'>
+        <div data-admin-editor='' className='bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6'>
           <div className='flex items-center justify-between mb-4'>
             <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
               {editingSubscription ? '编辑订阅' : '添加订阅'}
@@ -1087,6 +1080,7 @@ export default function AnimeSubscriptionComponent({
                   启用此订阅
                 </span>
                 <Switch
+                  label='启用此订阅'
                   checked={formData.enabled}
                   onChange={(checked) => setFormData({ ...formData, enabled: checked })}
                 />
@@ -1096,6 +1090,7 @@ export default function AnimeSubscriptionComponent({
                   单集只下载一次
                 </span>
                 <Switch
+                  label='单集只下载一次'
                   checked={formData.onePerEpisode}
                   onChange={(checked) => setFormData({ ...formData, onePerEpisode: checked })}
                 />
@@ -1105,6 +1100,7 @@ export default function AnimeSubscriptionComponent({
                   缺集重新检索
                 </span>
                 <Switch
+                  label='缺集重新检索'
                   checked={formData.refillMissingEpisodes}
                   onChange={(checked) =>
                     setFormData({ ...formData, refillMissingEpisodes: checked })
@@ -1155,6 +1151,9 @@ export default function AnimeSubscriptionComponent({
               key={sub.id}
               className='min-w-0 bg-[var(--ptv-panel)] border border-[var(--ptv-line)] rounded-xl p-4 sm:p-5'
             >
+              {reports[sub.id] && (
+                <p role='status' className='mb-3 break-words text-sm text-apex-muted'>上次手动检查 · {reports[sub.id]}</p>
+              )}
               {/* 桌面端布局 */}
               <div className='hidden md:flex items-start justify-between gap-4'>
                 <div className='flex-1 min-w-0 space-y-3'>
@@ -1189,6 +1188,7 @@ export default function AnimeSubscriptionComponent({
                 </div>
                 <div className='flex items-center gap-2'>
                   <Switch
+                    label={'启用订阅 ' + sub.title}
                     checked={sub.enabled}
                     onChange={() => handleToggleSubscription(sub)}
                     disabled={loading}
@@ -1200,7 +1200,7 @@ export default function AnimeSubscriptionComponent({
                     iconOnly
                     pull={false}
                     onClick={() => handleCheckSubscription(sub.id)}
-                    disabled={checkingId === sub.id}
+                    disabled={loading || checkingId !== null}
                     title='立即检查'
                     aria-label='立即检查'
                     icon={
@@ -1218,7 +1218,7 @@ export default function AnimeSubscriptionComponent({
                     iconOnly
                     pull={false}
                     onClick={() => handleEdit(sub)}
-                    disabled={loading}
+                    disabled={loading || showAddForm || !!editingSubscription}
                     title='编辑'
                     aria-label='编辑'
                     icon={
@@ -1234,7 +1234,7 @@ export default function AnimeSubscriptionComponent({
                     iconOnly
                     pull={false}
                     onClick={() => handleDelete(sub.id, sub.title)}
-                    disabled={loading}
+                    disabled={loading || checkingId === sub.id || editingSubscription?.id === sub.id}
                     title='删除'
                     aria-label='删除'
                     className='text-red-600 dark:text-red-400'
@@ -1267,6 +1267,7 @@ export default function AnimeSubscriptionComponent({
                     </div>
                   </div>
                   <Switch
+                    label={'启用订阅 ' + sub.title}
                     checked={sub.enabled}
                     onChange={() => handleToggleSubscription(sub)}
                     disabled={loading}
@@ -1292,7 +1293,7 @@ export default function AnimeSubscriptionComponent({
                     size='sm'
                     pull={false}
                     onClick={() => handleCheckSubscription(sub.id)}
-                    disabled={checkingId === sub.id}
+                    disabled={loading || checkingId !== null}
                     className='flex-1'
                     icon={
                       checkingId === sub.id ? (
@@ -1311,7 +1312,7 @@ export default function AnimeSubscriptionComponent({
                     size='sm'
                     pull={false}
                     onClick={() => handleEdit(sub)}
-                    disabled={loading}
+                    disabled={loading || showAddForm || !!editingSubscription}
                     className='flex-1'
                     icon={
                       <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
@@ -1328,7 +1329,7 @@ export default function AnimeSubscriptionComponent({
                     size='sm'
                     pull={false}
                     onClick={() => handleDelete(sub.id, sub.title)}
-                    disabled={loading}
+                    disabled={loading || checkingId === sub.id || editingSubscription?.id === sub.id}
                     className='flex-1 text-red-600 dark:text-red-400'
                     icon={<Trash2 size={15} aria-hidden='true' />}
                     iconPosition='start'

@@ -2,7 +2,7 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { recognizeFansubGroups } from '@/lib/anime-fansub-recognize';
 import { searchACG } from '@/lib/anime-subscription';
 
@@ -13,13 +13,10 @@ export const runtime = 'nodejs';
  * 智能识别：按番剧名搜索一次，对结果做「字幕组 × 字幕形态」分组
  */
 export async function POST(req: NextRequest) {
-  try {
-    // 权限检查
-    const authInfo = getAuthInfoFromCookie(req);
-    if (!authInfo || (authInfo.role !== 'admin' && authInfo.role !== 'owner')) {
-      return NextResponse.json({ error: '无权限访问' }, { status: 403 });
-    }
+  const owner = requireSiteOwner(req);
+  if (typeof owner !== 'string') return owner;
 
+  try {
     const { title, source } = await req.json();
     const keyword = typeof title === 'string' ? title.trim() : '';
     if (!keyword) {

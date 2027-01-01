@@ -13,6 +13,7 @@ import {
   normalizeScriptSearchResults,
   normalizeScriptSources,
 } from '@/lib/source-script';
+import { isSearchBlocked, scheduleVideoSources } from '@/lib/video-search-policy';
 import { yellowWords } from '@/lib/yellow';
 
 export const runtime = 'nodejs';
@@ -44,6 +45,9 @@ export async function GET(request: NextRequest) {
   }
 
   const config = await getConfig();
+  if (isSearchBlocked(query, config.SiteConfig.SearchKeywordBlocklist)) {
+    return NextResponse.json({ results: [] }, { headers: { 'Cache-Control': 'no-store' } });
+  }
   const apiSites = privateOnly
     ? []
     : await getAvailableApiSites(authInfo.username, specialOnly);
@@ -186,7 +190,8 @@ export async function GET(request: NextRequest) {
     : Promise.resolve([]);
 
   // 添加超时控制和错误处理，避免慢接口拖累整体响应
-  const searchPromises = apiSites.map((site) =>
+  const searchPromises = scheduleVideoSources(apiSites, config.SiteConfig.SearchConcurrency, (site) =>
+    request.signal.aborted ? Promise.resolve([]) :
     Promise.race([
       searchFromApi(site, query),
       new Promise((_, reject) =>

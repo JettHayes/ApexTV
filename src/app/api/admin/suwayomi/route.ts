@@ -1,26 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { db } from '@/lib/db';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { SuwayomiClient } from '@/lib/suwayomi.client';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
+
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const username = authInfo.username;
-    if (username !== process.env.USERNAME) {
-      const userInfo = await db.getUserInfoV2(username);
-      if (!userInfo || userInfo.role !== 'admin' || userInfo.banned) {
-        return NextResponse.json({ error: '权限不足' }, { status: 401 });
-      }
-    }
-
     const body = await request.json();
     const {
       ServerURL,

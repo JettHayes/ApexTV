@@ -3,7 +3,7 @@
 import { AdminConfig } from './admin.types';
 import {
   decodeCompressedJson,
-  encodeCompressedJson,
+  encodeAdminConfig,
 } from './compressed-json';
 import { MangaReadRecord, MangaShelfItem } from './manga.types';
 import { BookReadRecord, BookShelfItem } from './book.types';
@@ -1942,21 +1942,42 @@ export abstract class BaseRedisStorage implements IStorage {
     return 'admin:config';
   }
 
-  async ping(): Promise<boolean> {
-    await this.withRetry(() => this.adapter.exists(this.adminConfigKey()));
-    return true;
+  private readRawConfig() {
+    const key = this.adminConfigKey();
+    return this.withRetry(() => this.adapter.getRaw ? this.adapter.getRaw(key) : this.adapter.get(key));
+  }
+
+  private parseConfig(raw: string): AdminConfig {
+    const config = decodeCompressedJson<AdminConfig>(raw);
+    if (!config || typeof config !== 'object' || Array.isArray(config) ||
+        (!config.SiteConfig && !config.SourceConfig && !config.UserConfig && typeof config.ConfigFile !== 'string')) {
+      throw new Error('管理员配置格式异常，未覆盖原数据');
+    }
+    return config;
   }
 
   async getAdminConfig(): Promise<AdminConfig | null> {
-    const val = await this.withRetry(() =>
-      this.adapter.get(this.adminConfigKey())
+    const val = await this.readRawConfig();
+    return val === null ? null : this.parseConfig(val);
+  }
+
+  async initializeAdminConfig(config: AdminConfig): Promise<AdminConfig> {
+    if (!this.adapter.setIfAbsent) throw new Error('当前存储不支持安全初始化');
+    const value = encodeAdminConfig(config);
+    const created = await this.withRetry(() =>
+      this.adapter.setIfAbsent!(this.adminConfigKey(), value)
     );
-    return val ? decodeCompressedJson<AdminConfig>(val) : null;
+    if (created) return config;
+    const existing = await this.getAdminConfig();
+    if (!existing) throw new Error('初始化期间配置发生变更，请重试');
+    return existing;
   }
 
   async setAdminConfig(config: AdminConfig): Promise<void> {
+    const key = this.adminConfigKey();
+    const value = encodeAdminConfig(config);
     await this.withRetry(() =>
-      this.adapter.set(this.adminConfigKey(), encodeCompressedJson(config))
+      this.adapter.setRaw ? this.adapter.setRaw(key, value) : this.adapter.set(key, value)
     );
   }
 
@@ -1964,12 +1985,12 @@ export abstract class BaseRedisStorage implements IStorage {
     if (!this.adapter.compareAndSet) throw new Error('当前存储不支持安全配置更新');
     const { updateStoredAdminConfig } = await import('./admin-config-update');
     return updateStoredAdminConfig(
-      () => this.withRetry(() => this.adapter.get(this.adminConfigKey())),
+      () => this.readRawConfig(),
       (expected, value) => this.adapter.compareAndSet!(this.adminConfigKey(), expected, value),
       update,
       {
-        parse: (raw) => decodeCompressedJson<AdminConfig>(raw),
-        serialize: (config) => encodeCompressedJson(config),
+        parse: (raw) => this.parseConfig(raw),
+        serialize: (config) => encodeAdminConfig(config),
       }
     );
   }
@@ -2266,6 +2287,12 @@ export abstract class BaseRedisStorage implements IStorage {
     await this.withRetry(() =>
       this.adapter.hSet(this.globalValueKey(key), normalized)
     );
+  }
+
+  async expireGlobalValue(key: string, seconds: number) {
+    if (!this.adapter.expire) return false;
+    await this.adapter.expire(this.globalValueKey(key), seconds);
+    return true;
   }
 
   async deleteGlobalHash(key: string): Promise<void> {

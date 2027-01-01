@@ -30,10 +30,11 @@ export function getLocalSettingsDefaults(runtime?: RuntimeSettings) {
       : (window as Window & { RUNTIME_CONFIG?: RuntimeSettings })
           .RUNTIME_CONFIG ?? {});
   return {
-    defaultAggregateSearch: true,
+    defaultAggregateSearch: config.AggregateSearchDefault !== false,
     saveLivePlayRecords: false,
     liveAutoSpeedTest: false,
     enableOptimization: true,
+    autoSwitchOnError: config.AutoSwitchOnErrorDefault === true,
     preferStrategy: 'fast' as 'fast' | 'full',
     preferMode: 'balanced' as 'balanced' | 'resolution' | 'speed',
     speedTestTimeout: 4000,

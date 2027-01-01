@@ -1,35 +1,55 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getConfig, setCachedConfig } from '@/lib/config';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
+import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { legadoSubscriptionStore } from '@/lib/legado/subscription-store';
 
 export const runtime = 'nodejs';
 
-async function ensureAdmin(request: NextRequest) {
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo?.username) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (authInfo.username !== process.env.USERNAME) {
-    const userInfo = await db.getUserInfoV2(authInfo.username);
-    if (!userInfo || (userInfo.role !== 'admin' && userInfo.role !== 'owner') || userInfo.banned) return NextResponse.json({ error: '权限不足' }, { status: 401 });
-  }
-  return authInfo.username;
-}
-
-export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const ensured = await ensureAdmin(request);
-  if (ensured instanceof NextResponse) return ensured;
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const owner = requireSiteOwner(request);
+  if (typeof owner !== 'string') return owner;
   const { id } = await context.params;
   try {
     const config = await getConfig({ bypassCache: true });
-    const opds = config.OPDSConfig || { Enabled: false, Sources: [], LegadoSubscriptions: [], CacheTTL: 10 * 60 * 1000 };
-    const nextConfig = { ...config, OPDSConfig: { ...opds, LegadoSubscriptions: (opds.LegadoSubscriptions || []).filter((item) => item.id !== id) } };
-    await db.saveAdminConfig(nextConfig, config);
-    await legadoSubscriptionStore.delete(id);
-    await setCachedConfig(nextConfig);
+    const opds = config.OPDSConfig || {
+      Enabled: false,
+      Sources: [],
+      LegadoSubscriptions: [],
+      CacheTTL: 10 * 60 * 1000,
+    };
+    const previous = opds.LegadoSubscriptions?.find((item) => item.id === id);
+    if (!previous)
+      return NextResponse.json(
+        { success: false, error: '订阅不存在' },
+        { status: 404 }
+      );
+    await db.updateAdminConfig((latest) => {
+      const list = latest.OPDSConfig?.LegadoSubscriptions;
+      const item = list?.find((entry) => entry.id === id);
+      if (
+        !list ||
+        !item ||
+        item.storageVersion !== previous.storageVersion ||
+        item.lastSuccessAt !== previous.lastSuccessAt
+      )
+        throw new Error('订阅已变更，请刷新重试');
+      list.splice(list.indexOf(item), 1);
+    });
+    await legadoSubscriptionStore.retire(previous);
+    legadoSubscriptionStore.clearCache();
     return NextResponse.json({ success: true });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : '删除 Legado 订阅失败' }, { status: 400 });
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : '删除 Legado 订阅失败',
+      },
+      { status: 400 }
+    );
   }
 }

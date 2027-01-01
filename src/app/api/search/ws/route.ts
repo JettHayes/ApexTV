@@ -6,6 +6,7 @@ import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getAvailableApiSites, getConfig } from '@/lib/config';
 import { searchFromApi } from '@/lib/downstream';
 import { hasFeaturePermission } from '@/lib/permissions';
+import { isSearchBlocked, scheduleVideoSources } from '@/lib/video-search-policy';
 import { yellowWords } from '@/lib/yellow';
 import { getProxyToken } from '@/lib/emby-token';
 import {
@@ -41,6 +42,12 @@ export async function GET(request: NextRequest) {
   }
 
   const config = await getConfig();
+  if (isSearchBlocked(query, config.SiteConfig.SearchKeywordBlocklist)) {
+    const event = { type: 'complete', totalResults: 0, completedSources: 0, timestamp: Date.now() };
+    return new Response('data: ' + JSON.stringify(event) + '\n\n', {
+      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' },
+    });
+  }
   const apiSites = privateOnly
     ? []
     : await getAvailableApiSites(authInfo.username, specialOnly);
@@ -366,7 +373,8 @@ export async function GET(request: NextRequest) {
       }
 
       // 为每个源创建搜索 Promise
-      const searchPromises = sortedApiSites.map(async (site) => {
+      const searchPromises = scheduleVideoSources(sortedApiSites, config.SiteConfig.SearchConcurrency, async (site) => {
+        if (streamClosed || request.signal.aborted) return;
         try {
           // 添加超时控制
           const searchPromise = Promise.race([

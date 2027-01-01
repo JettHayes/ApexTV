@@ -9,6 +9,7 @@ import {
   normalizeScriptSearchResults,
   normalizeScriptSources,
 } from '@/lib/source-script';
+import { isSearchBlocked } from '@/lib/video-search-policy';
 import { yellowWords } from '@/lib/yellow';
 
 export const runtime = 'nodejs';
@@ -40,6 +41,9 @@ export async function GET(request: NextRequest) {
   }
 
   const config = await getConfig();
+  if (isSearchBlocked(query, config.SiteConfig.SearchKeywordBlocklist)) {
+    return NextResponse.json({ results: [] }, { headers: { 'Cache-Control': 'no-store' } });
+  }
   const apiSites = await getAvailableApiSites(authInfo.username);
 
   try {

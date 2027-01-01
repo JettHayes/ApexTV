@@ -8,6 +8,7 @@ import { gzip } from 'zlib';
 import { getAuthInfoFromCookie } from '@/lib/auth';
 import { SimpleCrypto } from '@/lib/crypto';
 import { db } from '@/lib/db';
+import { legadoSubscriptionStore } from '@/lib/legado/subscription-store';
 import { CURRENT_VERSION } from '@/lib/version';
 import { updateProgress, clearProgress } from '@/lib/data-migration-progress';
 
@@ -57,6 +58,7 @@ export async function POST(req: NextRequest) {
       data: {
         // 管理员配置
         adminConfig: config,
+        legadoRules: await legadoSubscriptionStore.exportRules(config),
         // 所有用户数据
         userData: {} as { [username: string]: any },
         // V2用户信息
@@ -86,7 +88,8 @@ export async function POST(req: NextRequest) {
     updateProgress(username, 'export', 'collecting', 0, allUsers.length, '开始收集用户数据...');
 
     // 分块处理用户，每批处理数量可通过环境变量配置
-    const CHUNK_SIZE = parseInt(process.env.DATA_MIGRATION_CHUNK_SIZE || '10', 10);
+    const batchSize = Number(process.env.DATA_MIGRATION_CHUNK_SIZE);
+    const CHUNK_SIZE = Number.isSafeInteger(batchSize) && batchSize > 0 ? batchSize : 10;
     let exportedCount = 0;
 
     for (let i = 0; i < allUsers.length; i += CHUNK_SIZE) {
@@ -186,11 +189,20 @@ export async function POST(req: NextRequest) {
       console.log(`已完成 ${exportedCount}/${allUsers.length} 个用户`);
     }
 
+    if (config.UserConfig?.Users?.some(user => !Object.prototype.hasOwnProperty.call(exportData.data.userData, user.username))) {
+      return NextResponse.json({error: '旧账号尚未迁移。请先在原存储中完整备份，待账号迁移完成后再导出站点数据'}, {status: 409});
+    }
+    if (exportedCount !== allUsers.length) {
+      return NextResponse.json({error: '部分账号读取失败，本次未生成不完整的备份，请检查存储后重试'}, {status: 409});
+    }
     console.log(`成功导出 ${exportedCount} 个用户的数据`);
 
     // 将数据转换为JSON字符串
     updateProgress(username, 'export', 'serializing', exportedCount, exportedCount, '正在序列化数据...');
     const jsonData = JSON.stringify(exportData);
+    if (Buffer.byteLength(jsonData) > 128 * 1024 * 1024) {
+      throw new Error('备份超过可恢复的容量上限（128 MiB）');
+    }
 
     // 先压缩数据
     updateProgress(username, 'export', 'compressing', exportedCount, exportedCount, '正在压缩数据...');

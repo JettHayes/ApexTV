@@ -198,7 +198,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 获取站点配置
-    const adminConfig = await getConfig();
+    const adminConfig = await getConfig({ bypassCache: true });
     const siteConfig = adminConfig.SiteConfig;
 
     // 本地 / localStorage 模式——仅校验固定密码
@@ -337,7 +337,7 @@ export async function POST(req: NextRequest) {
     let isBanned = false;
 
     // 验证用户
-    const userInfoV2 = await db.getUserInfoV2(username);
+    const userInfoV2 = await db.getUserInfoV2(username, { bypassCache: true });
 
     if (userInfoV2) {
       // 使用新版本验证

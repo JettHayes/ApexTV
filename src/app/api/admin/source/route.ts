@@ -75,12 +75,12 @@ export async function POST(request: NextRequest) {
     }
 
     // 获取配置与存储
-    const adminConfig = await getConfig();
+    const adminConfig = await getConfig({ bypassCache: true });
 
     // 权限与身份校验
     if (username !== process.env.USERNAME) {
       // 从V2存储中获取用户信息
-      const userInfoV2 = await db.getUserInfoV2(username);
+      const userInfoV2 = await db.getUserInfoV2(username, { bypassCache: true });
       if (!userInfoV2 || userInfoV2.role !== 'admin' || userInfoV2.banned) {
         return NextResponse.json({ error: '权限不足' }, { status: 401 });
       }
@@ -380,84 +380,45 @@ export async function POST(request: NextRequest) {
         );
         break;
       }
+      case 'update_weight':
       case 'batch_update_weights': {
-        const { weights, order } = body as {
-          weights?: Array<{ key?: string; weight?: number }>;
-          order?: string[];
-        };
-        if (!Array.isArray(weights) || weights.length === 0) {
-          return NextResponse.json(
-            { error: '缺少 weights 参数或为空' },
-            { status: 400 }
-          );
+        // 单项请求沿用旧格式，与批量请求共享校验和写入逻辑。
+        const single = action === 'update_weight';
+        const weights = single ? [body] : body.weights;
+        const order = single ? undefined : body.order;
+        if (!Array.isArray(weights) || !weights.length) {
+          return NextResponse.json({ error: '请提供视频源权重' }, { status: 400 });
         }
 
+        const sources = new Map(adminConfig.SourceConfig.map((source) => [source.key, source]));
+        const updates = new Map<string, number>();
         for (const item of weights) {
-          if (!item?.key) {
-            return NextResponse.json(
-              { error: 'weights 中存在无效 key' },
-              { status: 400 }
-            );
+          if (typeof item?.key !== 'string' || !item.key || updates.has(item.key)) {
+            return NextResponse.json({ error: '视频源标识为空或重复' }, { status: 400 });
           }
-          if (
-            typeof item.weight !== 'number' ||
-            item.weight < 0 ||
-            item.weight > 100
-          ) {
-            return NextResponse.json(
-              { error: '权重必须是 0-100 之间的数字' },
-              { status: 400 }
-            );
+          if (!Number.isFinite(item.weight) || item.weight < 0 || item.weight > 100) {
+            return NextResponse.json({ error: '权重必须是 0-100 之间的数字' }, { status: 400 });
           }
-          const entry = adminConfig.SourceConfig.find(
-            (source) => source.key === item.key
-          );
-          if (!entry) {
-            return NextResponse.json(
-              { error: `源不存在: ${item.key}` },
-              { status: 404 }
-            );
+          if (!sources.has(item.key)) {
+            return NextResponse.json({ error: '视频源不存在，请刷新后重试' }, { status: 404 });
           }
-          entry.weight = item.weight;
+          updates.set(item.key, item.weight);
         }
 
-        if (Array.isArray(order)) {
-          const map = new Map(
-            adminConfig.SourceConfig.map((source) => [source.key, source])
-          );
-          const newList: typeof adminConfig.SourceConfig = [];
-          order.forEach((key) => {
-            const item = map.get(key);
-            if (item) {
-              newList.push(item);
-              map.delete(key);
-            }
-          });
-          adminConfig.SourceConfig.forEach((item) => {
-            if (map.has(item.key)) newList.push(item);
-          });
-          adminConfig.SourceConfig = newList;
+        if (order !== undefined) {
+          if (!Array.isArray(order) || new Set(order).size !== order.length ||
+              order.some((key) => !sources.has(key))) {
+            return NextResponse.json({ error: '视频源排序无效，请刷新后重试' }, { status: 400 });
+          }
+          const ordered = new Set<string>(order);
+          adminConfig.SourceConfig = [
+            ...order.map((key) => sources.get(key)!),
+            ...adminConfig.SourceConfig.filter((source) => !ordered.has(source.key)),
+          ];
         }
-        break;
-      }
-      case 'update_weight': {
-        const { key, weight } = body as { key?: string; weight?: number };
-        if (!key)
-          return NextResponse.json({ error: '缺少 key 参数' }, { status: 400 });
-        if (weight === undefined || weight === null)
-          return NextResponse.json(
-            { error: '缺少 weight 参数' },
-            { status: 400 }
-          );
-        if (typeof weight !== 'number' || weight < 0 || weight > 100)
-          return NextResponse.json(
-            { error: '权重必须是 0-100 之间的数字' },
-            { status: 400 }
-          );
-        const entry = adminConfig.SourceConfig.find((s) => s.key === key);
-        if (!entry)
-          return NextResponse.json({ error: '源不存在' }, { status: 404 });
-        entry.weight = weight;
+        updates.forEach((weight, key) => {
+          sources.get(key)!.weight = weight;
+        });
         break;
       }
       default:
@@ -469,9 +430,8 @@ export async function POST(request: NextRequest) {
 
     // 清除短剧视频源缓存（因为视频源发生了变动）
     try {
-      await db.deleteGlobalValue('duanju');
-      const { invalidateDuanjuSourcesCache } = await import('@/lib/duanju');
-      invalidateDuanjuSourcesCache();
+      const { clearStoredDuanjuSources } = await import('@/lib/duanju');
+      await clearStoredDuanjuSources();
       console.log('已清除短剧视频源缓存');
     } catch (error) {
       reportAppError(error, "清除短剧视频源缓存失败");

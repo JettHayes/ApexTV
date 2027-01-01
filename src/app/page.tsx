@@ -8,7 +8,7 @@ import { DEFAULT_HOME_MODULES, readLocalSetting } from '@/lib/local-settings';
 import { Calendar, ChevronDown, ChevronRight, Play, Sparkles, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Fragment, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { usePresence } from '@/hooks/usePresence';
@@ -125,7 +125,7 @@ function HomeClient() {
     BangumiCalendarData[]
   >([]);
   const [loading, setLoading] = useState(true);
-  const { announcement, announcementDisplayMode } = useSite();
+  const { announcement, announcementDisplayMode, branding } = useSite();
   // 首页模块配置状态
   const [homeModules, setHomeModules] = useState<HomeModule[]>(DEFAULT_HOME_MODULES);
   const [top10Tab, setTop10Tab] = useState<HomeRankingTab>('movie');
@@ -954,24 +954,16 @@ function HomeClient() {
   const activeRanking = availableRankings.find((group) => group.id === top10Tab) || availableRankings[0];
   const top10Items = activeRanking?.items.slice(0, 10) || [];
 
-  return (
-    <PageLayout immersiveHeader={false}>
-      <FireworksCanvas />
-      {/* 悬浮影院轮播画框 */}
-      {homeBannerEnabled && (
-        <div hidden={!bannerAvailable} className='ptv-home-hero-wrap f1-home-hero f1-home-hero--fullbleed'>
-          <BannerCarousel delayLoad={true} onAvailabilityChange={setBannerAvailable} />
-        </div>
-      )}
-
-      <div
-        className='ptv-home-content f1-home-content overflow-visible'
-        data-no-banner={homeBannerEnabled && bannerAvailable ? undefined : 'true'}
-      >
-        <div className='w-full mx-auto'>
+  const sections = {
+    history: (
+      <Fragment key="history">
           {/* 1. 16:9 宽屏继续观看 */}
           {homeContinueWatchingEnabled && <ContinueWatching />}
 
+      </Fragment>
+    ),
+    editorial: (
+      <Fragment key="editorial">
           {/* 2. 非对称编辑焦点双栏（左宽幅主推 + 右 3 张精装卡） */}
           {editorialLead && editorialSide.length > 0 && (
             <section className='f1-home-section f1-editorial-section ptv-content-in' aria-label='高分精选'>
@@ -1120,6 +1112,10 @@ function HomeClient() {
             </section>
           )}
 
+      </Fragment>
+    ),
+    ranking: (
+      <Fragment key="ranking">
           {/* 3. 今日热门 Top 10 镂空大数字榜单 */}
           {activeRanking && (
             <section className='f1-home-section f1-top10-section ptv-content-in' aria-label='今日热门榜单'>
@@ -1216,11 +1212,19 @@ function HomeClient() {
             </section>
           )}
 
+      </Fragment>
+    ),
+    gallery: (
+      <Fragment key="gallery">
           {/* 热门内容统一收纳到榜单，独立保留番剧排期与即将上映。 */}
           <div className='f1-home-gallery'>
             {enabledHomeModules.filter((module) => ['bangumiCalendar', 'upcomingContent'].includes(module.id)).map((module) => renderModule(module.id))}
           </div>
 
+      </Fragment>
+    ),
+    ai: (
+      <Fragment key="ai">
           {/* 5. AI 问片收尾横幅 */}
           {aiEnabled && (
             <section className='f1-home-section f1-ai-curator-banner ptv-content-in' aria-label='AI 问片'>
@@ -1243,6 +1247,28 @@ function HomeClient() {
               </div>
             </section>
           )}
+      </Fragment>
+    ),
+  };
+
+  return (
+    <PageLayout immersiveHeader={false}>
+      <FireworksCanvas />
+      {/* 悬浮影院轮播画框 */}
+      {homeBannerEnabled && branding?.banner !== false && (
+        <div hidden={!bannerAvailable} className='ptv-home-hero-wrap f1-home-hero f1-home-hero--fullbleed'>
+          <BannerCarousel delayLoad={true} onAvailabilityChange={setBannerAvailable} />
+        </div>
+      )}
+
+      <div
+        className='ptv-home-content f1-home-content overflow-visible'
+        data-no-banner={homeBannerEnabled && branding?.banner !== false && bannerAvailable ? undefined : 'true'}
+      >
+        <div className='w-full mx-auto'>
+          {(branding?.order ?? (Object.keys(sections) as (keyof typeof sections)[]))
+            .filter((key) => !branding?.hidden.includes(key))
+            .map((key: keyof typeof sections) => sections[key])}
         </div>
       </div>
 

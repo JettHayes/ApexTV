@@ -1,27 +1,31 @@
+import { BoundedCache } from './bounded-cache';
+
 // metainfo.json 进程内缓存（默认 30 分钟，配合 LastRefreshTime 做跨实例失效校验；可通过 METAINFO_CACHE_SECONDS 覆写）
 interface MetaInfoCacheEntry {
   expiresAt: number;
   data: MetaInfo;
 }
 
-// videoinfo.json 缓存 (1天)
-interface VideoInfoCacheEntry {
-  expiresAt: number;
-  data: VideoInfo;
+function ttl(value: string | undefined, fallback: number, unit: number) {
+  const n = value?.trim() ? Number(value) : fallback;
+  return (
+    (Number.isSafeInteger(n) && n >= 0
+      ? Math.min(n, 86400000 / unit)
+      : fallback) * unit
+  );
 }
-
-const METAINFO_CACHE_SECONDS = parseInt(
-  process.env.METAINFO_CACHE_SECONDS || '1800',
-  10
+const METAINFO_CACHE_TTL_MS = ttl(
+  process.env.METAINFO_CACHE_SECONDS,
+  1800,
+  1000
 );
-const METAINFO_CACHE_TTL_MS =
-  (Number.isFinite(METAINFO_CACHE_SECONDS) && METAINFO_CACHE_SECONDS >= 0
-    ? METAINFO_CACHE_SECONDS
-    : 1800) * 1000;
-const VIDEOINFO_CACHE_TTL_MS = (parseInt(process.env.VIDEOINFO_CACHE_MINUTES || '1440', 10)) * 60 * 1000; // 默认1天
-
+const VIDEOINFO_CACHE_TTL_MS = ttl(
+  process.env.VIDEOINFO_CACHE_MINUTES,
+  1440,
+  60000
+);
 const METAINFO_CACHE: Map<string, MetaInfoCacheEntry> = new Map();
-const VIDEOINFO_CACHE: Map<string, VideoInfoCacheEntry> = new Map();
+const VIDEOINFO_CACHE = new BoundedCache<VideoInfo>(512, 16 * 1024 * 1024);
 
 export interface MetaInfo {
   folders: {
@@ -60,7 +64,9 @@ export interface VideoInfo {
 // MetaInfo 缓存操作（使用固定键）
 const METAINFO_CACHE_KEY = 'openlist_meta';
 
-export function getCachedMetaInfo(expectedRefreshTime?: number): MetaInfo | null {
+export function getCachedMetaInfo(
+  expectedRefreshTime?: number
+): MetaInfo | null {
   const entry = METAINFO_CACHE.get(METAINFO_CACHE_KEY);
   if (!entry) return null;
 
@@ -99,25 +105,16 @@ export function invalidateMetaInfoCache(): void {
 
 // VideoInfo 缓存操作
 export function getCachedVideoInfo(folderPath: string): VideoInfo | null {
-  const entry = VIDEOINFO_CACHE.get(folderPath);
-  if (!entry) return null;
-
-  if (entry.expiresAt <= Date.now()) {
-    VIDEOINFO_CACHE.delete(folderPath);
-    return null;
-  }
-
-  return entry.data;
+  return VIDEOINFO_CACHE.get(folderPath) ?? null;
 }
 
-export function setCachedVideoInfo(
-  folderPath: string,
-  data: VideoInfo
-): void {
-  VIDEOINFO_CACHE.set(folderPath, {
-    expiresAt: Date.now() + VIDEOINFO_CACHE_TTL_MS,
+export function setCachedVideoInfo(folderPath: string, data: VideoInfo): void {
+  VIDEOINFO_CACHE.set(
+    folderPath,
     data,
-  });
+    VIDEOINFO_CACHE_TTL_MS,
+    JSON.stringify(data).length * 2
+  );
 }
 
 export function invalidateVideoInfoCache(folderPath: string): void {

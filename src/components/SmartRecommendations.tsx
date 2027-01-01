@@ -35,7 +35,7 @@ export default function SmartRecommendations({
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const enableComments = useEnableComments();
+  const enableSimilarRecommendations = useEnableComments('similar');
   const recommendationDataSource = useRecommendationDataSource();
 
   // 是否允许在豆瓣数据为空/失败时回退到 TMDB（仅混合模式）
@@ -55,17 +55,17 @@ export default function SmartRecommendations({
         return 'tmdb';
       case 'Douban':
         // 豆瓣类型需要检查开关和豆瓣ID
-        return enableComments && doubanId ? 'douban' : null;
+        return enableSimilarRecommendations && doubanId ? 'douban' : null;
       case 'Mixed':
-        // 混合模式：优先豆瓣，无豆瓣ID或关闭评论开关时使用TMDB
-        if (!enableComments || !doubanId) {
+        // 混合模式：优先豆瓣，无豆瓣ID或关闭豆瓣相似推荐时使用TMDB
+        if (!enableSimilarRecommendations || !doubanId) {
           return 'tmdb';
         }
         return 'douban';
       default:
-        return doubanId && enableComments ? 'douban' : 'tmdb';
+        return doubanId && enableSimilarRecommendations ? 'douban' : 'tmdb';
     }
-  }, [recommendationDataSource, enableComments, doubanId]);
+  }, [recommendationDataSource, enableSimilarRecommendations, doubanId]);
 
   const fetchTMDBRecommendations = useCallback(async () => {
     if (!videoTitle) return;
