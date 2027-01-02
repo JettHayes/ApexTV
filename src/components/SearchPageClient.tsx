@@ -1745,59 +1745,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
   };
 
   const handleSuggestionSelect = (suggestion: string) => {
-    setShowHistoryDropdown(false);
-    let processedSuggestion = suggestion;
-
-    // 如果开启了繁体转简体，进行转换
-    if (typeof window !== 'undefined') {
-      const searchTraditionalToSimplified = localStorage.getItem(
-        'searchTraditionalToSimplified'
-      );
-      if (searchTraditionalToSimplified === 'true' && converterRef.current) {
-        try {
-          processedSuggestion = converterRef.current(suggestion);
-        } catch (error) {
-          console.error('繁体转简体转换失败:', error);
-        }
-      }
-    }
-
-    setSearchQuery(processedSuggestion);
-    setShowSuggestions(false);
-
-    // 自动执行搜索
-    setShowResults(true);
-    // 立即设置加载状态，避免显示"未找到相关结果"
-    setIsLoading(true);
-
-    if (
-      activeTab === 'video' &&
-      processedSuggestion.trim() === searchParams.get('q')?.trim()
-    ) {
-      clearCachedResults(processedSuggestion);
-      setRefreshToken((prev) => prev + 1);
-    }
-
-    // 根据当前选项卡执行不同的搜索
-    if (activeTab === 'video') {
-      // 影视搜索
-      router.push(
-        `${searchBase}?q=${encodeURIComponent(processedSuggestion)}&type=video`
-      );
-      // 其余由 searchParams 变化的 effect 处理
-    } else if (activeTab === 'pansou') {
-      // 网盘搜索 - 触发搜索
-      router.push(
-        `${searchBase}?q=${encodeURIComponent(processedSuggestion)}&type=pansou`
-      );
-      setTriggerPansouSearch((prev) => !prev);
-    } else if (activeTab === 'acg') {
-      // ACG 磁力搜索 - 触发搜索
-      router.push(
-        `${searchBase}?q=${encodeURIComponent(processedSuggestion)}&type=acg`
-      );
-      setTriggerAcgSearch((prev) => !prev);
-    }
+    submitSearchQuery(suggestion);
   };
 
   const togglePansouCloudType = (cloudType: string) => {
@@ -1950,6 +1898,90 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
     setFilterAgg({ source: 'all', title: 'all', year: 'all', yearOrder: 'none' });
     setFilterAll({ source: 'all', title: 'all', year: 'all', yearOrder: 'none' });
   };
+
+  const renderAdvancedSearchControl = (
+    slotIndex: 0 | 1,
+    panelPositionClass: string
+  ) => (
+    <>
+      <ApexButton
+        ref={(el) => {
+          if (el) advancedButtonRefs.current[slotIndex] = el;
+        }}
+        type='button'
+        tone={advancedOpen ? 'primary' : 'surface'}
+        size='sm'
+        pull={false}
+        onClick={() => setAdvancedOpen((prev) => !prev)}
+        className='f1-search-advanced-trigger'
+        aria-expanded={advancedOpen}
+        aria-haspopup='dialog'
+        aria-label='高级搜索选项'
+        icon={
+          <ChevronUp
+            className={`transition-transform ${
+              advancedOpen ? '' : 'rotate-180'
+            }`}
+            aria-hidden='true'
+          />
+        }
+        iconPosition='end'
+      >
+        高级
+      </ApexButton>
+      {advancedPresence.mounted && (
+        <div
+          ref={(el) => {
+            if (el) {
+              advancedDropdownRefs.current[slotIndex] = el;
+              el.toggleAttribute('inert', !advancedOpen);
+            }
+          }}
+          aria-hidden={!advancedOpen}
+          className={`f1-search-advanced-panel ptv-popover ${
+            advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'
+          } origin-top-right absolute ${panelPositionClass} z-[200] mt-2 w-56 p-3`}
+        >
+          <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
+            <span className='text-sm text-apex-text'>聚合</span>
+            <div className='relative'>
+              <input
+                type='checkbox'
+                className='peer sr-only'
+                checked={viewMode === 'agg'}
+                onChange={() =>
+                  setViewMode(viewMode === 'agg' ? 'all' : 'agg')
+                }
+              />
+              <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
+              <div
+                data-switch-thumb=''
+                className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'
+              ></div>
+            </div>
+          </label>
+          {privateLibrarySearchEnabled && !isSpecialEntry && (
+            <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
+              <span className='text-sm text-apex-text'>只搜私人影库</span>
+              <div className='relative'>
+                <input
+                  type='checkbox'
+                  className='peer sr-only'
+                  checked={privateLibraryOnly}
+                  onChange={(e) => setPrivateLibraryOnly(e.target.checked)}
+                />
+                <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
+                <div
+                  data-switch-thumb=''
+                  className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'
+                ></div>
+              </div>
+            </label>
+          )}
+        </div>
+      )}
+    </>
+  );
   return (
     <PageLayout activePath={searchBase}>
       <div className='ptv-search-page f1-search-page overflow-visible' data-search-state={showResults ? 'results' : 'idle'}>
@@ -2161,81 +2193,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
           {activeTab === 'video' && !showResults && (
             <div className='ptv-content-in apex-search-options f1-search-mode-controls'>
               <div className='relative'>
-                <ApexButton
-                  ref={(el) => {
-                    if (el) advancedButtonRefs.current[0] = el;
-                  }}
-                  type='button'
-                  tone={advancedOpen ? 'primary' : 'surface'}
-                  size='sm'
-                  pull={false}
-                  onClick={() => setAdvancedOpen((prev) => !prev)}
-                  className='f1-search-advanced-trigger'
-                  aria-expanded={advancedOpen}
-                  aria-haspopup='dialog'
-                  aria-label='高级搜索选项'
-                  icon={
-                    <ChevronUp
-                      className={`transition-transform ${
-                        advancedOpen ? '' : 'rotate-180'
-                      }`}
-                      aria-hidden='true'
-                    />
-                  }
-                  iconPosition='end'
-                >
-                  高级
-                </ApexButton>
-                {advancedPresence.mounted && (
-                  <div
-                    ref={(el) => {
-                      if (el) {
-                        advancedDropdownRefs.current[0] = el;
-                        el.toggleAttribute('inert', !advancedOpen);
-                      }
-                    }}
-                    aria-hidden={!advancedOpen}
-                    className={`f1-search-advanced-panel ptv-popover ${advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-right absolute right-0 z-[200] mt-2 w-56 p-3`}
-                  >
-                    <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
-                      <span className='text-sm text-apex-text'>
-                        聚合
-                      </span>
-                      <div className='relative'>
-                        <input
-                          type='checkbox'
-                          className='peer sr-only'
-                          checked={viewMode === 'agg'}
-                          onChange={() =>
-                            setViewMode(viewMode === 'agg' ? 'all' : 'agg')
-                          }
-                        />
-                        <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
-                        <div data-switch-thumb='' className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
-                      </div>
-                    </label>
-                    {privateLibrarySearchEnabled && !isSpecialEntry && (
-                      <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
-                        <span className='text-sm text-apex-text'>
-                          只搜私人影库
-                        </span>
-                        <div className='relative'>
-                          <input
-                            type='checkbox'
-                            className='peer sr-only'
-                            checked={privateLibraryOnly}
-                            onChange={(e) =>
-                              setPrivateLibraryOnly(e.target.checked)
-                            }
-                          />
-                          <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
-                          <div data-switch-thumb='' className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
-                        </div>
-                      </label>
-                    )}
-                    
-                  </div>
-                )}
+                {renderAdvancedSearchControl(0, 'right-0')}
               </div>
             </div>
           )}
@@ -2419,81 +2377,7 @@ export function SearchPageClient({ searchBase = '/search' }: { searchBase?: stri
                       )}
                     </div>
                     <div className='f1-search-advanced relative'>
-                      <ApexButton
-                        ref={(el) => {
-                          if (el) advancedButtonRefs.current[1] = el;
-                        }}
-                        type='button'
-                        tone={advancedOpen ? 'primary' : 'surface'}
-                        size='sm'
-                        pull={false}
-                        onClick={() => setAdvancedOpen((prev) => !prev)}
-                        className='f1-search-advanced-trigger'
-                        aria-expanded={advancedOpen}
-                        aria-haspopup='dialog'
-                        aria-label='高级搜索选项'
-                        icon={
-                          <ChevronUp
-                            className={`transition-transform ${
-                              advancedOpen ? '' : 'rotate-180'
-                            }`}
-                            aria-hidden='true'
-                          />
-                        }
-                        iconPosition='end'
-                      >
-                        高级
-                      </ApexButton>
-                      {advancedPresence.mounted && (
-                        <div
-                          ref={(el) => {
-                            if (el) {
-                              advancedDropdownRefs.current[1] = el;
-                              el.toggleAttribute('inert', !advancedOpen);
-                            }
-                          }}
-                          aria-hidden={!advancedOpen}
-                          className={`f1-search-advanced-panel ptv-popover ${advancedPresence.closing ? 'ptv-pop-out' : 'ptv-pop-in'} origin-top-right absolute right-0 top-full z-[200] mt-2 w-56 p-3`}
-                        >
-                          <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
-                            <span className='text-sm text-apex-text'>
-                              聚合
-                            </span>
-                            <div className='relative'>
-                              <input
-                                type='checkbox'
-                                className='peer sr-only'
-                                checked={viewMode === 'agg'}
-                                onChange={() =>
-                                  setViewMode(viewMode === 'agg' ? 'all' : 'agg')
-                                }
-                              />
-                              <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
-                              <div data-switch-thumb='' className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
-                            </div>
-                          </label>
-                          {privateLibrarySearchEnabled && !isSpecialEntry && (
-                            <label className='flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-1.5 py-2 hover:bg-apex-soft/60'>
-                              <span className='text-sm text-apex-text'>
-                                只搜私人影库
-                              </span>
-                              <div className='relative'>
-                                <input
-                                  type='checkbox'
-                                  className='peer sr-only'
-                                  checked={privateLibraryOnly}
-                                  onChange={(e) =>
-                                    setPrivateLibraryOnly(e.target.checked)
-                                  }
-                                />
-                                <div className='h-5 w-9 rounded-full bg-apex-soft border border-apex-line transition-colors peer-checked:bg-apex-action peer-checked:border-transparent'></div>
-                                <div data-switch-thumb='' className='absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4'></div>
-                              </div>
-                            </label>
-                          )}
-                          
-                        </div>
-                      )}
+                      {renderAdvancedSearchControl(1, 'right-0 top-full')}
                     </div>
                   </div>
 

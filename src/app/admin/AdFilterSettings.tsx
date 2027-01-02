@@ -13,8 +13,7 @@ import { ApexButton } from '@/components/ui/ApexButton';
 
 import { AdminSaveButton } from './AdminSaveButton';
 import {
-  AlertModal,
-  useAlertModal,
+  useAdminAlert,
   showError,
   showSuccess,
   useLoadingState,
@@ -28,7 +27,7 @@ export const CustomAdFilterConfig = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [adFilterCode, setAdFilterCode] = useState('');
 
@@ -286,19 +285,6 @@ export const CustomAdFilterConfig = ({
           />
         </div>
       </div>
-
-      {/* 通用弹窗组件 */}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };

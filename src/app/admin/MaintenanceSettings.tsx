@@ -13,8 +13,7 @@ import { ApexButton } from '@/components/ui/ApexButton';
 import { AdminSaveButton } from './AdminSaveButton';
 import { AdminSwitch } from './AdminControls';
 import {
-  AlertModal,
-  useAlertModal,
+  useAdminAlert,
   showError,
   showSuccess,
   useLoadingState,
@@ -36,7 +35,7 @@ export const ConfigFileComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [configContent, setConfigContent] = useState('');
   const [subscriptionUrl, setSubscriptionUrl] = useState('');
@@ -624,19 +623,6 @@ export const ConfigFileComponent = ({
           />
         </div>
       </div>
-
-      {/* 通用弹窗组件 */}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };

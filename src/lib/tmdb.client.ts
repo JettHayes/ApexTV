@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any,no-console */
 
+import { isCloudflareEnvironment } from './runtime-env';
 import { safeFetch } from './safe-http';
 
 import { getTmdbImageBaseUrl } from './tmdb-image-base';
@@ -11,16 +12,9 @@ const DEFAULT_TMDB_BASE_URL = 'https://api.themoviedb.org';
 let currentKeyIndex = 0;
 
 /**
- * 检测是否在 Cloudflare 环境中运行
- */
-function isCloudflareEnvironment(): boolean {
-  return process.env.CF_PAGES === '1' || process.env.BUILD_TARGET === 'cloudflare';
-}
-
-/**
  * 统一的 fetch 函数，根据环境选择使用 node-fetch 或原生 fetch
  */
-async function universalFetch(url: string, proxy?: string): Promise<Response> {
+export async function universalFetch(url: string, proxy?: string): Promise<Response> {
   const isCloudflare = isCloudflareEnvironment();
 
   if (isCloudflare) {

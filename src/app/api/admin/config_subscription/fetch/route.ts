@@ -1,28 +1,31 @@
-import { appErrorPayload, reportAppError } from '@/lib/app-error';
 /* eslint-disable no-console */
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { getConfig } from '@/lib/config';
 import { fetchConfigSubscription } from '@/lib/config-subscription';
+import {
+  ProxyResponseSizeLimitError,
+  readResponseTextWithLimit,
+} from '@/lib/server/ssrf';
+
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 
 export const runtime = 'nodejs';
+
+const MAX_CONFIG_SUBSCRIPTION_BYTES = 8 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
   try {
     // 权限检查：仅站长可以拉取配置订阅
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    if (authInfo.username !== process.env.USERNAME) {
-      return NextResponse.json(
-        { error: '权限不足，只有站长可以拉取配置订阅' },
-        { status: 401 }
-      );
-    }
+    const owner = requireSiteOwner(request, {
+      allowLocalStorage: true,
+      unauthorizedError: 'Unauthorized',
+      forbiddenError: '权限不足，只有站长可以拉取配置订阅',
+      forbiddenStatus: 401,
+    });
+    if (typeof owner !== 'string') return owner;
 
     const { url, proxy } = await request.json();
 
@@ -45,7 +48,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const configContent = await response.text();
+    const configContent = await readResponseTextWithLimit(
+      response,
+      MAX_CONFIG_SUBSCRIPTION_BYTES
+    );
 
     // 对 configContent 进行 base58 解码
     let decodedContent;
@@ -65,6 +71,12 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
+    if (error instanceof ProxyResponseSizeLimitError) {
+      return NextResponse.json(
+        { error: '配置订阅内容过大，最大支持 8MB' },
+        { status: 413 }
+      );
+    }
     reportAppError(error, "拉取配置失败");
     return NextResponse.json(
       {...{ error: '拉取配置失败' }, ...appErrorPayload(error, "后台配置服务", 500)},

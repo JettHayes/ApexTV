@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import { createQuarkMultiThreadStream } from '@/lib/netdisk/quark-multithread-proxy';
 import {
   ensureQuarkPlayFolder,
@@ -11,6 +10,7 @@ import {
 } from '@/lib/netdisk/quark.client';
 import { refreshQuarkNetdiskSession } from '@/lib/netdisk/quark-session-cache';
 import { resolveQuarkSession } from '@/lib/netdisk/quark-session-resolver';
+import { requireNetdiskTempPlayUser } from '@/lib/netdisk/session-cache-factory';
 
 export const runtime = 'nodejs';
 
@@ -146,10 +146,8 @@ function buildRangeHeaders(start: number, end: number, total: number) {
 
 export async function GET(request: NextRequest) {
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: '未授权' }, { status: 401 });
-    }
+    const username = await requireNetdiskTempPlayUser(request);
+    if (username instanceof NextResponse) return username;
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -164,7 +162,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '无效的 episodeIndex' }, { status: 400 });
     }
 
-    const { session, cookie, savePath, playMode, multiThreadPlayback } = await resolveQuarkSession(id);
+    const { session, cookie, savePath, playMode, multiThreadPlayback } = await resolveQuarkSession(id, username);
     const file = session.files[episodeIndex];
     if (!file) {
       return NextResponse.json({ error: '播放文件不存在' }, { status: 404 });
@@ -189,7 +187,7 @@ export async function GET(request: NextRequest) {
       });
       session.savedFileIds[file.fid] = savedFileId;
     }
-    refreshQuarkNetdiskSession(id);
+    refreshQuarkNetdiskSession(id, username);
 
     session.playUrlCaches = session.playUrlCaches || {};
     const playUrlCacheKey = `${savedFileId}:${playMode}`;

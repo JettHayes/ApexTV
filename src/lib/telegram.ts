@@ -11,6 +11,7 @@ import {
 import { getConfig } from './config';
 import { db, getStorage } from './db';
 import { lockManager } from './lock';
+import { isCloudflareEnvironment } from './runtime-env';
 import type { IStorage, Notification } from './types';
 import { normalizeApiBaseUrl } from './url';
 import { getNotificationClickUrl } from './web-push';
@@ -232,14 +233,6 @@ export async function bindTelegramUser(input: {
   return binding;
 }
 
-export async function unbindTelegramUser(telegramUserId: string): Promise<boolean> {
-  const binding = await getTelegramBindingByTelegramUser(telegramUserId);
-  if (!binding) return false;
-
-  await db.deleteTelegramBindingByTelegramUserId(telegramUserId);
-  return true;
-}
-
 export async function registerTelegramUser(input: {
   username: string;
   password: string;
@@ -352,8 +345,14 @@ export async function getTelegramLoginSession(token?: string | null): Promise<Te
 
 async function getUserRole(username: string): Promise<'owner' | 'admin' | 'user'> {
   if (username === process.env.USERNAME) return 'owner';
-  const userInfo = await db.getUserInfoV2(username);
-  return userInfo?.role || 'user';
+  const userInfo = await db.getUserInfoV2(username, { bypassCache: true });
+  if (!userInfo) {
+    throw new Error('绑定的站内账号不存在');
+  }
+  if (userInfo.banned) {
+    throw new Error('绑定的站内账号已被封禁');
+  }
+  return userInfo.role || 'user';
 }
 
 export async function requestTelegramLoginConfirm(token: string, telegramUserId: string): Promise<TelegramLoginSession> {
@@ -362,6 +361,8 @@ export async function requestTelegramLoginConfirm(token: string, telegramUserId:
 
   const binding = await getTelegramBindingByTelegramUser(telegramUserId);
   if (!binding) throw new Error('当前 Telegram 账号尚未绑定站内账号');
+
+  await getUserRole(binding.username);
 
   const siteName = (await getConfig()).SiteConfig.SiteName || 'Apex TV';
 
@@ -417,12 +418,9 @@ export async function consumeConfirmedTelegramLogin(token: string): Promise<Tele
   const session = await getTelegramLoginSession(token);
   if (!session || session.status !== 'confirmed' || !session.authToken) return session;
   session.status = 'used';
+  delete session.authToken;
   await writeJson(loginSessionKey(token), session);
   return session;
-}
-
-function isCloudflareEnvironment(): boolean {
-  return process.env.CF_PAGES === '1' || process.env.BUILD_TARGET === 'cloudflare';
 }
 
 function normalizeTelegramApiBaseUrl(input?: string | null): string {

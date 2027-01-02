@@ -3,148 +3,46 @@
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 
+import {
+  assertHeaderAsciiSafe,
+  createCloudDriveCookieManager,
+  createVideoFileChecker,
+  normalizeCookieValue,
+  parseJsonResponse,
+} from './shared-utils';
+
 const QUARK_SHARE_API_BASE = 'https://drive-h.quark.cn/1/clouddrive';
 const QUARK_DRIVE_API_BASE = 'https://drive-pc.quark.cn/1/clouddrive';
 const QUARK_QUERY = 'pr=ucpro&fr=pc';
 const QUARK_API_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) quark-cloud-drive/2.5.20 Chrome/100.0.4896.160 Electron/18.3.5.4-b478491100 Safari/537.36 Channel/pckk_other_ch';
 
-type QuarkRenewableCookieName = '__puus' | '__pus';
+const quarkCookieManager = createCloudDriveCookieManager({
+  renewableCookieNames: ['__puus', '__pus'] as const,
+  logPrefix: 'quark',
+  persistCookie: async (applyUpdates, requestCookie) => {
+    const config = await getConfig();
+    const quarkConfig = config.NetDiskConfig?.Quark;
+    const currentCookie = quarkConfig?.Cookie || requestCookie;
+    const updatedCookie = applyUpdates(currentCookie);
 
-const QUARK_RENEWABLE_COOKIE_NAMES: QuarkRenewableCookieName[] = [
-  '__puus',
-  '__pus',
-];
-const runtimeCookieValues: Partial<Record<QuarkRenewableCookieName, string>> =
-  {};
-let quarkCookiePersistQueue: Promise<void> = Promise.resolve();
-
-function setCookieField(cookie: string, name: string, value: string): string {
-  const normalized = normalizeQuarkCookie(cookie);
-  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = new RegExp(`(^|;\\s*)${escapedName}=[^;]*`);
-
-  if (pattern.test(normalized)) {
-    return normalized.replace(pattern, `$1${name}=${value}`);
-  }
-
-  return `${normalized}${
-    normalized && !normalized.endsWith(';') ? '; ' : ''
-  }${name}=${value}`;
-}
-
-function applyRuntimeCookieValues(cookie: string): string {
-  let updated = normalizeQuarkCookie(cookie);
-  for (const name of QUARK_RENEWABLE_COOKIE_NAMES) {
-    const value = runtimeCookieValues[name];
-    if (value) {
-      updated = setCookieField(updated, name, value);
+    if (!quarkConfig || updatedCookie === normalizeQuarkCookie(currentCookie)) {
+      return false;
     }
-  }
-  return updated;
-}
 
-function getResponseSetCookieHeaders(response: Response): string[] {
-  const headers = response.headers as Headers & {
-    getSetCookie?: () => string[];
-  };
-  if (typeof headers.getSetCookie === 'function') {
-    return headers.getSetCookie();
-  }
+    config.NetDiskConfig = config.NetDiskConfig || {};
+    config.NetDiskConfig.Quark = {
+      ...quarkConfig,
+      Cookie: updatedCookie,
+    };
 
-  const setCookie = response.headers.get('set-cookie');
-  return setCookie ? [setCookie] : [];
-}
+    await db.saveAdminConfig(config);
+    return true;
+  },
+});
 
-function extractRenewableCookieValues(
-  response: Response
-): Partial<Record<QuarkRenewableCookieName, string>> {
-  const values: Partial<Record<QuarkRenewableCookieName, string>> = {};
-  const setCookieHeaders = getResponseSetCookieHeaders(response);
-
-  for (const header of setCookieHeaders) {
-    for (const name of QUARK_RENEWABLE_COOKIE_NAMES) {
-      const match = header.match(
-        new RegExp(`(?:^|[,;]\\s*)${name}=([^;,\\s]+)`)
-      );
-      if (match?.[1]) {
-        values[name] = match[1];
-      }
-    }
-  }
-
-  return values;
-}
-
-async function persistRenewedQuarkCookie(
-  requestCookie: string,
-  renewedValues: Partial<Record<QuarkRenewableCookieName, string>>
-): Promise<void> {
-  const names = QUARK_RENEWABLE_COOKIE_NAMES.filter(
-    (name) => renewedValues[name]
-  );
-  if (names.length === 0) return;
-
-  for (const name of names) {
-    runtimeCookieValues[name] = renewedValues[name];
-  }
-
-  quarkCookiePersistQueue = quarkCookiePersistQueue
-    .catch(() => undefined)
-    .then(async () => {
-      try {
-        const config = await getConfig();
-        const quarkConfig = config.NetDiskConfig?.Quark;
-        const currentCookie = quarkConfig?.Cookie || requestCookie;
-        let updatedCookie = normalizeQuarkCookie(currentCookie);
-
-        for (const name of names) {
-          const value = renewedValues[name];
-          if (value) {
-            updatedCookie = setCookieField(updatedCookie, name, value);
-          }
-        }
-
-        if (
-          !quarkConfig ||
-          updatedCookie === normalizeQuarkCookie(currentCookie)
-        ) {
-          return;
-        }
-
-        config.NetDiskConfig = config.NetDiskConfig || {};
-        config.NetDiskConfig.Quark = {
-          ...quarkConfig,
-          Cookie: updatedCookie,
-        };
-
-        await db.saveAdminConfig(config);
-        console.log(`[quark] renewed cookie fields: ${names.join(', ')}`);
-      } catch (error) {
-        console.warn('[quark] persist renewed cookie failed:', error);
-      }
-    });
-
-  await quarkCookiePersistQueue;
-}
-
-async function renewQuarkCookieFromResponse(
-  response: Response,
-  requestCookie: string
-): Promise<void> {
-  const renewedValues = extractRenewableCookieValues(response);
-  await persistRenewedQuarkCookie(requestCookie, renewedValues);
-}
-
-async function quarkFetch(
-  input: RequestInfo | URL,
-  init: RequestInit,
-  requestCookie: string
-): Promise<Response> {
-  const response = await fetch(input, init);
-  await renewQuarkCookieFromResponse(response, requestCookie);
-  return response;
-}
+const applyRuntimeCookieValues = quarkCookieManager.applyRuntimeCookieValues;
+const quarkFetch = quarkCookieManager.fetchWithCookieRenewal;
 
 export interface QuarkShareLinkInfo {
   pwdId: string;
@@ -185,7 +83,7 @@ export interface QuarkShareVideoListResult {
 export type QuarkPlayMode = 'direct_first' | 'transcode_first';
 export type QuarkRangeWindow = { start: number; end: number; total: number };
 
-const VIDEO_EXTENSIONS = [
+const VIDEO_EXTENSIONS = new Set([
   '.mp4',
   '.mkv',
   '.avi',
@@ -203,7 +101,8 @@ const VIDEO_EXTENSIONS = [
   '.f4v',
   '.m4v',
   '.vob',
-];
+]);
+const isVideoFile = createVideoFileChecker(VIDEO_EXTENSIONS);
 
 function buildApiUrl(base: string, path: string, query = '') {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
@@ -228,23 +127,14 @@ export function getQuarkPlayHeaders(cookie: string): Record<string, string> {
 }
 
 export function normalizeQuarkCookie(cookie: string): string {
-  return cookie
-    .replace(/；/g, ';')
-    .replace(/：/g, ':')
-    .replace(/，/g, ',')
-    .trim();
+  return normalizeCookieValue(cookie);
 }
 
 export function assertQuarkCookieHeaderSafe(cookie: string): string {
-  const normalized = normalizeQuarkCookie(cookie);
-  for (let i = 0; i < normalized.length; i += 1) {
-    if (normalized.charCodeAt(i) > 255) {
-      throw new Error(
-        '夸克 Cookie 含有非法字符，请确认没有中文标点、中文空格或说明文字'
-      );
-    }
-  }
-  return normalized;
+  return assertHeaderAsciiSafe(
+    normalizeQuarkCookie(cookie),
+    '夸克 Cookie 含有非法字符，请确认没有中文标点、中文空格或说明文字'
+  );
 }
 
 function normalizePath(path: string): string {
@@ -268,12 +158,9 @@ function sanitizeFolderName(name: string) {
 }
 
 async function parseJson(response: Response) {
-  const text = await response.text();
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error(`夸克接口返回异常：${text.slice(0, 200)}`);
-  }
+  return parseJsonResponse<any>(response, {
+    errorPrefix: '夸克接口返回异常',
+  });
 }
 
 function ensureOk(data: any, fallbackMessage: string) {
@@ -609,11 +496,6 @@ async function collectShareItemsRecursive(
   }
 
   return result;
-}
-
-function isVideoFile(fileName: string) {
-  const lower = fileName.toLowerCase();
-  return VIDEO_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
 async function submitSaveTask(

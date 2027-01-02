@@ -1,23 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
+import { requireNetdiskTempPlayUser } from '@/lib/netdisk/session-cache-factory';
 import { NETDISK_TIANYI_SOURCE } from '@/lib/netdisk/source';
 import { listTianyiShareVideos } from '@/lib/netdisk/tianyi.client';
 import { createTianyiNetdiskSession } from '@/lib/netdisk/tianyi-session-cache';
-import { hasFeaturePermission } from '@/lib/permissions';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: '未登录' }, { status: 401 });
-    }
-    if (!(await hasFeaturePermission(authInfo.username, 'netdisk_temp_play'))) {
-      return NextResponse.json({ error: '无权限使用临时播放' }, { status: 403 });
-    }
+    const username = await requireNetdiskTempPlayUser(request);
+    if (username instanceof NextResponse) return username;
 
     const { shareUrl, passcode, title } = await request.json();
     if (!shareUrl) {
@@ -37,6 +31,7 @@ export async function POST(request: NextRequest) {
       passcode || ''
     );
     const session = createTianyiNetdiskSession({
+      ownerUsername: username,
       title: title || result.title,
       shareUrl,
       passcode,

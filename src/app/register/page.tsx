@@ -1,19 +1,19 @@
 'use client';
 
-import { AlertCircle, CheckCircle, Eye, EyeOff, KeyRound, Lock, Send, User } from 'lucide-react';
+import { AlertCircle, CheckCircle, KeyRound, Send, User } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
-import { formatAppError, readJsonResponse,reportAppError } from '@/lib/app-error';
+import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import AuthBrandPanel, {
-  AuthAmbientStage,
-  AuthBrandLockup,
-} from '@/components/AuthBrandPanel';
+import {
+  AuthPageShell,
+  AuthPasswordField,
+  pickRandomBackgroundImage,
+} from '@/components/AuthPageShell';
 import { GlassActionButton } from '@/components/liquid-glass';
 import { useSite } from '@/components/SiteProvider';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import TurnstileWidget, { type TurnstileWidgetHandle } from '@/components/TurnstileWidget';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -27,8 +27,6 @@ function RegisterPageClient() {
   const [inviteCode, setInviteCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [siteConfig, setSiteConfig] = useState<any>(null);
   const turnstileRef = useRef<TurnstileWidgetHandle>(null);
@@ -45,18 +43,9 @@ function RegisterPageClient() {
       const runtimeConfig = (window as any).RUNTIME_CONFIG;
 
       // 设置背景图（支持多张随机选择）
-      const registerBg = runtimeConfig?.REGISTER_BACKGROUND_IMAGE;
-      if (registerBg) {
-        const urls = registerBg
-          .split('\n')
-          .map((url: string) => url.trim())
-          .filter((url: string) => url !== '');
-
-        if (urls.length > 0) {
-          // 随机选择一张背景图
-          const randomIndex = Math.floor(Math.random() * urls.length);
-          setBackgroundImage(urls[randomIndex]);
-        }
+      const bg = pickRandomBackgroundImage(runtimeConfig?.REGISTER_BACKGROUND_IMAGE);
+      if (bg) {
+        setBackgroundImage(bg);
       }
 
       // 设置站点配置
@@ -191,33 +180,18 @@ function RegisterPageClient() {
   }
 
   return (
-    <div
-      className='ptv-auth f1-auth-split relative min-h-screen min-h-[100dvh] flex flex-col items-center justify-center px-4 py-16'
-      style={backgroundImage ? {
-        backgroundImage: `url(${backgroundImage})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat'
-      } : undefined}
-      data-has-bg={backgroundImage ? 'true' : undefined}
-    >
-      <AuthAmbientStage />
-      <div className='f1-auth-theme-toggle absolute top-4 right-4 z-20'>
-        <ThemeToggle size='md' />
-      </div>
-      <AuthBrandPanel />
-      <div className='ptv-auth-panel ptv-login-panel relative z-10 w-full max-w-md'>
+    <AuthPageShell
+      backgroundImage={backgroundImage}
+      panelClassName='ptv-auth-panel ptv-login-panel relative z-10 w-full max-w-md'
+      tabs={
         <nav className='f1-auth-tabs' aria-label='账户入口'>
           <button type='button' onClick={() => router.push('/login')}>登录</button>
           <span aria-current='page'>注册</span>
         </nav>
-        <div className='ptv-login-brand'>
-          <div className='f1-auth-mobile-lockup'>
-            <AuthBrandLockup />
-          </div>
-          <h1>创建新账号</h1>
-          <p className='ptv-login-subtitle'>加入 {siteName}，创建自己的片单</p>
-        </div>
+      }
+      title='创建新账号'
+      subtitle={`加入 ${siteName}，创建自己的片单`}
+    >
         {registerSuccess ? (
           <div className='space-y-5'>
             <div className='rounded-2xl border border-[var(--ptv-success-on-line-26)] bg-[var(--ptv-success-on-panel-6)] p-4 text-apex-text'>
@@ -293,79 +267,36 @@ function RegisterPageClient() {
             </div>
           </div>
 
-          <div className='ptv-field'>
-            <label htmlFor='password' className='ptv-field-label'>
-              <span>02</span>密码
-            </label>
-            <div
-              className='ptv-field-control'
-              data-invalid={error ? 'true' : undefined}
-            >
-              <Lock aria-hidden='true' />
-              <input
-                id='password'
-                name='password'
-                type={showPassword ? 'text' : 'password'}
-                autoComplete='new-password'
-                placeholder='输入密码（至少6位）'
-                aria-invalid={error ? true : undefined}
-                aria-describedby='register-password-hint'
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <button
-                type='button'
-                aria-label={showPassword ? '隐藏密码' : '显示密码'}
-                aria-pressed={showPassword}
-                className='ptv-field-toggle'
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? (
-                  <EyeOff className='h-[18px] w-[18px]' aria-hidden='true' />
-                ) : (
-                  <Eye className='h-[18px] w-[18px]' aria-hidden='true' />
-                )}
-              </button>
-            </div>
-            <p id='register-password-hint' className='f1-field-hint'>
-              密码长度至少 6 位
-            </p>
-          </div>
+          <AuthPasswordField
+            id='password'
+            name='password'
+            stepNumber='02'
+            label='密码'
+            value={password}
+            onChange={setPassword}
+            autoComplete='new-password'
+            placeholder='输入密码（至少6位）'
+            invalid={Boolean(error)}
+            describedBy='register-password-hint'
+            hint={
+              <p id='register-password-hint' className='f1-field-hint'>
+                密码长度至少 6 位
+              </p>
+            }
+          />
 
-          <div className='ptv-field'>
-            <label htmlFor='confirmPassword' className='ptv-field-label'>
-              <span>03</span>确认密码
-            </label>
-            <div
-              className='ptv-field-control'
-              data-invalid={error ? 'true' : undefined}
-            >
-              <Lock aria-hidden='true' />
-              <input
-                id='confirmPassword'
-                name='confirmPassword'
-                type={showConfirmPassword ? 'text' : 'password'}
-                autoComplete='new-password'
-                placeholder='再次输入密码'
-                aria-invalid={error ? true : undefined}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-              <button
-                type='button'
-                aria-label={showConfirmPassword ? '隐藏确认密码' : '显示确认密码'}
-                aria-pressed={showConfirmPassword}
-                className='ptv-field-toggle'
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              >
-                {showConfirmPassword ? (
-                  <EyeOff className='h-[18px] w-[18px]' aria-hidden='true' />
-                ) : (
-                  <Eye className='h-[18px] w-[18px]' aria-hidden='true' />
-                )}
-              </button>
-            </div>
-          </div>
+          <AuthPasswordField
+            id='confirmPassword'
+            name='confirmPassword'
+            stepNumber='03'
+            label='确认密码'
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            autoComplete='new-password'
+            placeholder='再次输入密码'
+            invalid={Boolean(error)}
+            toggleLabels={{ show: '显示确认密码', hide: '隐藏确认密码' }}
+          />
 
           {siteConfig?.RequireRegistrationInviteCode && (
             <div className='ptv-field'>
@@ -396,6 +327,7 @@ function RegisterPageClient() {
             <TurnstileWidget
               ref={turnstileRef}
               siteKey={siteConfig.TurnstileSiteKey || ''}
+              action='register'
               onToken={setTurnstileToken}
             />
           )}
@@ -429,9 +361,7 @@ function RegisterPageClient() {
           {/* 返回登录链接 */}
         </form>
         )}
-      </div>
-
-    </div>
+    </AuthPageShell>
   );
 }
 

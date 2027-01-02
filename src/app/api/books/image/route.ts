@@ -3,11 +3,23 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { BoundedCache } from '@/lib/bounded-cache';
 import { legadoClient } from '@/lib/legado.client';
-import { validateProxyUrlServerSide } from '@/lib/server/ssrf';
+import {
+  cancelResponseBody,
+  createLimitedPassthroughStream,
+  isProxyTimeoutError,
+  ProxyResponseSizeLimitError,
+  readResponseBufferWithLimit,
+  resolveDefaultProxyPolicy,
+  safeProxyFetch,
+  SsrfBlockedError,
+} from '@/lib/server/ssrf';
 
 import { getAuthorizedBooksUsername } from '../_utils';
 
 export const runtime = 'nodejs';
+
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15MB
+const MAX_CACHED_IMAGE_BYTES = 2 * 1024 * 1024; // 2MB
 
 const imageCache = new BoundedCache<{ contentType: string; data: Uint8Array }>(
   128,
@@ -50,11 +62,15 @@ export async function GET(request: NextRequest) {
         { error: '缺少 sourceId 或 url' },
         { status: 400 }
       );
-    if (!(await validateProxyUrlServerSide(url)))
+    let parsedTargetUrl: URL;
+    try {
+      parsedTargetUrl = new URL(url);
+    } catch {
       return NextResponse.json(
-        { error: '图片地址未通过安全校验' },
+        { error: '图片地址格式无效' },
         { status: 400 }
       );
+    }
     let imageOptions: any = {};
     try {
       const rawOptions = searchParams.get('options') || '';
@@ -69,7 +85,13 @@ export async function GET(request: NextRequest) {
     const cacheKey = crypto
       .createHash('sha256')
       .update(
-        JSON.stringify([username, sourceId, source.revision, url, imageOptions])
+        JSON.stringify([
+          username,
+          sourceId,
+          source.revision,
+          url,
+          imageOptions.headers || null,
+        ])
       )
       .digest('hex');
     const cached = !range && imageCache.get(cacheKey);
@@ -85,7 +107,7 @@ export async function GET(request: NextRequest) {
     } catch {
       // 部分旧书源的地址包含非 URL 规则。
     }
-    const sameOrigin = origin === new URL(url).origin;
+    const sameOrigin = origin === parsedTargetUrl.origin;
     const sourceHeaders = asObjectHeader(source.legado?.header);
     const headers: Record<string, string> = {
       'User-Agent':
@@ -108,42 +130,24 @@ export async function GET(request: NextRequest) {
       )
         delete headers[key];
     if (range) headers.Range = range;
-    const init: RequestInit = {
-      method: imageOptions.method || 'GET',
+
+    // 仅允许 GET 方法，忽略来自外部 options 的任意 method/body
+    const res = await safeProxyFetch(url, {
+      method: 'GET',
       headers,
-      body: imageOptions.body,
       cache: 'no-store',
-      redirect: 'manual',
-    };
-    let res = await fetch(url, init);
-    if ([301, 302, 303, 307, 308].includes(res.status)) {
-      const location = res.headers.get('location');
-      await res.body?.cancel();
-      if (!location)
-        return NextResponse.json(
-          { error: '图片重定向缺少地址' },
-          { status: 502 }
-        );
-      const redirected = new URL(location, url);
-      if (!(await validateProxyUrlServerSide(redirected.href)))
-        return NextResponse.json(
-          { error: '图片重定向地址未通过安全校验' },
-          { status: 400 }
-        );
-      if (redirected.origin !== new URL(url).origin) {
-        for (const key of Object.keys(headers))
-          if (!/^(user-agent|accept|range)$/i.test(key)) delete headers[key];
-        if (origin) headers.Referer = origin + '/';
-        init.method = 'GET';
-        delete init.body;
-      }
-      res = await fetch(redirected.href, init);
-    }
-    if (!res.ok)
+      policy: resolveDefaultProxyPolicy('untrusted'),
+      timeoutMs: 15000,
+      stripSensitiveHeadersOnCrossOrigin: true,
+      signal: request.signal,
+    });
+    if (!res.ok) {
+      cancelResponseBody(res);
       return NextResponse.json(
         { error: '图片请求失败' },
         { status: res.status >= 400 ? res.status : 502 }
       );
+    }
     const mime = res.headers
       .get('content-type')
       ?.split(';')[0]
@@ -152,10 +156,18 @@ export async function GET(request: NextRequest) {
     const contentType =
       mime === 'application/octet-stream' || !mime ? 'image/jpeg' : mime;
     if (!/^image\/[a-z0-9.+-]+$/.test(contentType)) {
-      await res.body?.cancel();
+      cancelResponseBody(res);
       return NextResponse.json(
         { error: '上游未返回可代理的图片' },
         { status: 502 }
+      );
+    }
+    const length = Number(res.headers.get('content-length'));
+    if (Number.isFinite(length) && length > MAX_IMAGE_BYTES) {
+      cancelResponseBody(res);
+      return NextResponse.json(
+        { error: '图片体积超出限制' },
+        { status: 413 }
       );
     }
     const outputHeaders = new Headers({
@@ -166,17 +178,18 @@ export async function GET(request: NextRequest) {
       const value = res.headers.get(name);
       if (value) outputHeaders.set(name, value);
     }
-    const length = Number(res.headers.get('content-length'));
-    const max = 2 * 1024 * 1024;
     if (
       !range &&
       res.status === 200 &&
       length > 0 &&
-      length <= max &&
+      length <= MAX_CACHED_IMAGE_BYTES &&
       !res.headers.has('content-encoding') &&
       !res.headers.has('content-range')
     ) {
-      const data = new Uint8Array(await res.arrayBuffer());
+      const data = await readResponseBufferWithLimit(
+        res,
+        MAX_CACHED_IMAGE_BYTES
+      );
       if (data.byteLength === length)
         imageCache.set(
           cacheKey,
@@ -186,11 +199,33 @@ export async function GET(request: NextRequest) {
         );
       return new NextResponse(data, { headers: outputHeaders });
     }
-    return new NextResponse(res.body, {
+    const limitedStream = createLimitedPassthroughStream(
+      res.body,
+      MAX_IMAGE_BYTES
+    );
+    return new NextResponse(limitedStream, {
       status: res.status,
       headers: outputHeaders,
     });
   } catch (error) {
+    if (error instanceof SsrfBlockedError) {
+      return NextResponse.json(
+        { error: '图片地址未通过安全校验' },
+        { status: 403 }
+      );
+    }
+    if (error instanceof ProxyResponseSizeLimitError) {
+      return NextResponse.json(
+        { error: '图片体积超出限制' },
+        { status: 413 }
+      );
+    }
+    if (isProxyTimeoutError(error)) {
+      return NextResponse.json(
+        { error: '图片请求超时' },
+        { status: 504 }
+      );
+    }
     return NextResponse.json(
       { error: error instanceof Error ? error.message : '图片代理失败' },
       { status: 500 }

@@ -19,7 +19,15 @@ const NETDISK_CHECK_RULE = {
   maxActiveTasks: 5,
 } as const;
 
-const tasks = new Map<string, NetdiskCheckTask>();
+interface OwnedNetdiskCheckTask extends NetdiskCheckTask {
+  ownerUsername: string;
+}
+
+export interface StartNetdiskCheckTaskInput extends NetdiskCheckStartInput {
+  ownerUsername?: string;
+}
+
+const tasks = new Map<string, OwnedNetdiskCheckTask>();
 const activeTaskIds = new Set<string>();
 let cooldownUntil = 0;
 
@@ -45,8 +53,8 @@ function cleanupOldTasks() {
   }
 }
 
-function cloneTask(task: NetdiskCheckTask): NetdiskCheckTask {
-  return JSON.parse(JSON.stringify(task)) as NetdiskCheckTask;
+function cloneTask(task: OwnedNetdiskCheckTask): OwnedNetdiskCheckTask {
+  return JSON.parse(JSON.stringify(task)) as OwnedNetdiskCheckTask;
 }
 
 function createTaskResultItem(status: NetdiskCheckTaskResultItem['status']): NetdiskCheckTaskResultItem {
@@ -156,7 +164,7 @@ async function runTask(taskId: string, links: string[]) {
   }
 }
 
-export function startNetdiskCheckTask(input: NetdiskCheckStartInput) {
+export function startNetdiskCheckTask(input: StartNetdiskCheckTaskInput) {
   cleanupOldTasks();
   if (Date.now() < cooldownUntil) {
     throw new Error('检测功能冷却中，请稍后再试');
@@ -184,8 +192,9 @@ export function startNetdiskCheckTask(input: NetdiskCheckStartInput) {
   }
 
   const taskId = `netdisk_check_${nanoid(10)}`;
-  const task: NetdiskCheckTask = {
+  const task: OwnedNetdiskCheckTask = {
     id: taskId,
+    ownerUsername: input.ownerUsername || '',
     platform: input.platform,
     status: 'running',
     progress: {
@@ -208,15 +217,22 @@ export function startNetdiskCheckTask(input: NetdiskCheckStartInput) {
   return cloneTask(task);
 }
 
-export function getNetdiskCheckTask(taskId: string) {
+export function getNetdiskCheckTask(taskId: string, ownerUsername?: string) {
   cleanupOldTasks();
   const task = tasks.get(taskId);
-  return task ? cloneTask(task) : null;
+  if (!task) return null;
+  if (ownerUsername !== undefined && task.ownerUsername !== ownerUsername) {
+    return null;
+  }
+  return cloneTask(task);
 }
 
-export function cancelNetdiskCheckTask(taskId: string) {
+export function cancelNetdiskCheckTask(taskId: string, ownerUsername?: string) {
   const task = tasks.get(taskId);
   if (!task) return null;
+  if (ownerUsername !== undefined && task.ownerUsername !== ownerUsername) {
+    return null;
+  }
   task.shouldStop = true;
   task.updatedAt = Date.now();
   if (task.status !== 'running') {

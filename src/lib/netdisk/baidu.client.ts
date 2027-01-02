@@ -3,6 +3,12 @@
 import { createHash } from 'crypto';
 
 import type { BaiduNetdiskSessionFile, BaiduNetdiskSessionMeta } from './baidu-session-cache';
+import {
+  assertHeaderAsciiSafe,
+  createVideoFileChecker,
+  normalizeCookieValue,
+  parseJsonResponse,
+} from './shared-utils';
 
 export interface BaiduShareListResult {
   title: string;
@@ -12,26 +18,24 @@ export interface BaiduShareListResult {
 }
 
 const API_BASE = 'https://pan.baidu.com/';
-const VIDEO_EXTS = [
+const VIDEO_EXTS = new Set([
   '.mp4', '.mkv', '.avi', '.rmvb', '.mov', '.flv', '.wmv', '.webm', '.3gp', '.mpeg', '.mpg', '.ts', '.mts', '.m2ts', '.vob', '.divx', '.xvid', '.m4v', '.ogv', '.f4v', '.rm', '.asf', '.dat', '.dv', '.m2v',
-];
+]);
+const isBaiduVideoFile = createVideoFileChecker(VIDEO_EXTS);
 
 function sha1(value: string) {
   return createHash('sha1').update(value).digest('hex');
 }
 
 export function normalizeBaiduCookie(cookie: string): string {
-  return cookie.replace(/；/g, ';').replace(/：/g, ':').replace(/，/g, ',').trim();
+  return normalizeCookieValue(cookie);
 }
 
 export function assertBaiduCookieHeaderSafe(cookie: string): string {
-  const normalized = normalizeBaiduCookie(cookie);
-  for (let i = 0; i < normalized.length; i += 1) {
-    if (normalized.charCodeAt(i) > 255) {
-      throw new Error('百度网盘 Cookie 含有非法字符，请确认没有中文标点、中文空格或说明文字');
-    }
-  }
-  return normalized;
+  return assertHeaderAsciiSafe(
+    normalizeBaiduCookie(cookie),
+    '百度网盘 Cookie 含有非法字符，请确认没有中文标点、中文空格或说明文字'
+  );
 }
 
 export function parseBaiduShareUrl(url: string, passcode = ''): { shareId: string; sharePwd: string } {
@@ -93,12 +97,9 @@ async function requestApi(
       body: method === 'post' ? objectToQuery(data) : undefined,
       cache: 'no-store',
     });
-    const text = await response.text();
-    try {
-      return JSON.parse(text);
-    } catch {
-      throw new Error(`百度网盘接口返回异常：${text.slice(0, 200)}`);
-    }
+    return await parseJsonResponse(response, {
+      errorPrefix: '百度网盘接口返回异常',
+    });
   } catch (error) {
     if (retry > 0) {
       await new Promise((resolve) => setTimeout(resolve, (3 - retry) * 1000));
@@ -205,8 +206,7 @@ async function collectVideosFromList(
       continue;
     }
     const name = String(item.server_filename || '');
-    const ext = name.substring(name.lastIndexOf('.') || 0).toLowerCase();
-    if (!VIDEO_EXTS.includes(ext)) continue;
+    if (!isBaiduVideoFile(name)) continue;
     videos.push({
       fid: String(item.fs_id),
       name,

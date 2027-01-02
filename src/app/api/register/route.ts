@@ -1,47 +1,28 @@
 /* eslint-disable no-console,@typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
+import { type AuthStorageType } from '@/lib/auth-cookie';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { lockManager } from '@/lib/lock';
+import { getLoginClientIp } from '@/lib/login-fail2ban';
 import {
   createTelegramBindSession,
   getTelegramConfig,
   getTelegramDeepLink,
 } from '@/lib/telegram';
+import {
+  getExpectedTurnstileHostnames,
+  isTurnstileEmergencyBypassEnabled,
+  verifyTurnstileToken,
+} from '@/lib/turnstile';
 
 export const runtime = 'nodejs';
 
 // 读取存储类型环境变量，默认 localstorage
-const STORAGE_TYPE =
-  (process.env.NEXT_PUBLIC_STORAGE_TYPE as
-    | 'localstorage'
-    | 'redis'
-    | 'upstash'
-    | 'kvrocks'
-    | undefined) || 'localstorage';
-
-// 验证Cloudflare Turnstile Token
-async function verifyTurnstileToken(token: string, secretKey: string): Promise<boolean> {
-  try {
-    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        secret: secretKey,
-        response: token,
-      }),
-    });
-
-    const data = await response.json();
-    return data.success === true;
-  } catch (error) {
-    console.error('Turnstile验证失败:', error);
-    return false;
-  }
-}
+const STORAGE_TYPE: AuthStorageType =
+  (process.env.NEXT_PUBLIC_STORAGE_TYPE as AuthStorageType | undefined) ||
+  'localstorage';
 
 export async function POST(req: NextRequest) {
   try {
@@ -94,6 +75,45 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 在邀请码校验、加锁与数据库查重之前优先完成 Turnstile 校验，阻断未验证枚举与资源消耗
+    if (
+      siteConfig.RegistrationRequireTurnstile &&
+      !isTurnstileEmergencyBypassEnabled()
+    ) {
+      if (typeof turnstileToken !== 'string' || !turnstileToken.trim()) {
+        return NextResponse.json(
+          { error: '请完成人机验证' },
+          { status: 400 }
+        );
+      }
+
+      if (!siteConfig.TurnstileSecretKey) {
+        console.error('Turnstile Secret Key未配置');
+        return NextResponse.json(
+          { error: '服务器配置错误' },
+          { status: 500 }
+        );
+      }
+
+      const clientIp = getLoginClientIp(req);
+      const isValid = await verifyTurnstileToken(
+        turnstileToken,
+        siteConfig.TurnstileSecretKey,
+        {
+          remoteip:
+            clientIp && clientIp !== 'unknown' ? clientIp : undefined,
+          expectedHostnames: getExpectedTurnstileHostnames(req),
+          expectedAction: 'register',
+        }
+      );
+      if (!isValid) {
+        return NextResponse.json(
+          { error: '人机验证失败，请重试' },
+          { status: 400 }
+        );
+      }
+    }
+
     // 检查是否与站长同名
     if (username === process.env.USERNAME) {
       return NextResponse.json(
@@ -138,33 +158,6 @@ export async function POST(req: NextRequest) {
           { error: '用户名已存在' },
           { status: 409 }
         );
-      }
-
-      // 如果开启了Turnstile验证
-      if (siteConfig.RegistrationRequireTurnstile) {
-        if (!turnstileToken) {
-          return NextResponse.json(
-            { error: '请完成人机验证' },
-            { status: 400 }
-          );
-        }
-
-        if (!siteConfig.TurnstileSecretKey) {
-          console.error('Turnstile Secret Key未配置');
-          return NextResponse.json(
-            { error: '服务器配置错误' },
-            { status: 500 }
-          );
-        }
-
-        // 验证Turnstile Token
-        const isValid = await verifyTurnstileToken(turnstileToken, siteConfig.TurnstileSecretKey);
-        if (!isValid) {
-          return NextResponse.json(
-            { error: '人机验证失败，请重试' },
-            { status: 400 }
-          );
-        }
       }
 
       // 创建用户

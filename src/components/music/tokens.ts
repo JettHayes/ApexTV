@@ -77,34 +77,13 @@ export const MUSIC_TEXT = 'text-music-ink dark:text-music-night-ink';
 /** 次要信息（时长、作者、说明）。 */
 export const MUSIC_MUTED = 'text-music-muted dark:text-music-night-muted';
 
-/** 比主色轻一档的正文，用在套面里的曲目名这种"压在图上"的地方。 */
-export const MUSIC_TEXT_SOFT =
-  'text-music-ink-soft dark:text-music-night-ink-soft';
-
-/** 窄体无衬线：标题、曲名、套面上的大字。 */
-export const MUSIC_DISPLAY = 'font-music-display';
-
-/** 等宽：名次、时长、音源键名、小节标签——凡是需要排成轴的数字都走它。 */
-export const MUSIC_MONO = 'font-music-mono';
-
 /** 等宽小标签（"SEARCH"/"共 N 首"这种眉标）。 */
 export const MUSIC_LABEL =
   'font-music-mono text-[calc(11*var(--music-px))] uppercase tracking-[0.14em] text-music-muted dark:text-music-night-muted';
 
 /** 统一焦点环，走主题色。 */
-export const MUSIC_FOCUS =
+const MUSIC_FOCUS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-music-theme dark:focus-visible:ring-music-night-theme focus-visible:ring-offset-2 focus-visible:ring-offset-music-paper dark:focus-visible:ring-offset-music-night';
-
-/**
- * 页面顶部那一行：左边标题，右边控件。
- *
- * 这里**不给 z-index**。下拉菜单要压过播放器（z-50），靠的是菜单自己那个
- * z-[60]——页面这一路（外壳 → MusicPage → 这一行）都没人建层叠上下文，所以
- * 菜单的 60 是拿去和顶栏（z-40）、播放器（z-50）比的。要是这一行也写上
- * z-[60]，整行就跟着升到顶栏之上，往下滚的时候标题会盖在固定顶栏上面。
- */
-export const MUSIC_BAR =
-  'relative mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-music-edge pb-3.5 dark:border-music-night-edge';
 
 /** 页面主标题。窄体 + 大写字距，像唱片内套上印的那行。 */
 export const MUSIC_BAR_TITLE =
@@ -116,20 +95,6 @@ export const MUSIC_BAR_SUB = MUSIC_LABEL;
 /* ------------------------------------------------------------------ *
  * 按钮
  * ------------------------------------------------------------------ */
-
-/**
- * 实心主按钮：品牌青绿搭配深色文字，封面上的逆色文字另用 music-chip。
- */
-export const MUSIC_BUTTON = cn(
-  'inline-flex min-h-11 items-center gap-2 rounded-lg bg-music-theme px-4 py-2.5 text-sm font-semibold text-music-action-ink transition-colors duration-200 hover:bg-music-theme-hover disabled:cursor-not-allowed disabled:opacity-40 dark:bg-music-night-theme dark:text-music-action-ink dark:hover:bg-music-night-theme-hover',
-  MUSIC_FOCUS
-);
-
-/** 描边按钮：次要动作（删除歌单、上一页）。 */
-export const MUSIC_GHOST_BUTTON = cn(
-  'inline-flex min-h-11 items-center gap-2 rounded-lg border border-music-edge bg-music-card px-4 py-2.5 text-sm font-semibold text-music-ink transition-colors duration-200 hover:border-music-ink-soft hover:text-music-ink-soft disabled:cursor-not-allowed disabled:opacity-40 dark:border-music-night-edge dark:bg-music-night-card dark:text-music-night-ink dark:hover:border-music-night-ink-soft dark:hover:text-music-night-ink-soft',
-  MUSIC_FOCUS
-);
 
 /** 危险动作（删除）：只在 hover 时泛红，平时和 ghost 一样安静。 */
 export const MUSIC_DANGER_BUTTON = cn(
@@ -152,15 +117,6 @@ export const MUSIC_ICON_BUTTON_DANGER = cn(
 /* ------------------------------------------------------------------ *
  * 音源切换（乙 · 标识下拉）
  * ------------------------------------------------------------------ */
-
-/**
- * 触发器。左边一块键名方块管"这是哪一个"，右边是当前取值加一个真箭头——
- * 身份和状态不共用同一个通道：方块不随选中变色，底下菜单里才用主题色标状态。
- */
-export const MUSIC_SWITCH = cn(
-  'inline-flex min-h-11 cursor-pointer items-center gap-0 rounded-[10px] border border-music-edge bg-music-card text-[13px] leading-none text-music-ink transition-colors duration-150 hover:border-music-ink-soft dark:border-music-night-edge dark:bg-music-night-card dark:text-music-night-ink dark:hover:border-music-night-ink-soft',
-  MUSIC_FOCUS
-);
 
 /** 触发器左侧字段名（"音源"/"类型"）。 */
 export const MUSIC_SWITCH_KEY =
@@ -206,24 +162,6 @@ export const MUSIC_MONOGRAM =
   'grid h-5 w-5 shrink-0 place-items-center rounded-[3px] bg-music-ink-soft/18 font-music-mono text-[calc(11*var(--music-px))] font-semibold tracking-[0.02em] text-music-muted dark:bg-music-night-ink-soft/18 dark:text-music-night-muted';
 
 /* ------------------------------------------------------------------ *
- * 分段控件（甲 · 两三个选项时摊开，比下拉少一次点击）
- * ------------------------------------------------------------------ */
-
-export const MUSIC_SEG =
-  'inline-flex items-center gap-1 rounded-[10px] border border-music-edge bg-music-card p-1 dark:border-music-night-edge dark:bg-music-night-card';
-
-export const MUSIC_SEG_ITEM = cn(
-  'shrink-0 min-h-10 cursor-pointer rounded-[7px] px-3 py-2 text-[13px] leading-none text-music-muted transition-colors duration-150 dark:text-music-night-muted',
-  MUSIC_FOCUS
-);
-
-export const MUSIC_SEG_ITEM_ACTIVE =
-  'bg-music-theme font-semibold text-music-action-ink dark:bg-music-night-theme dark:text-music-action-ink';
-
-export const MUSIC_SEG_ITEM_IDLE =
-  'hover:bg-music-card-2 hover:text-music-ink dark:hover:bg-music-night-card-2 dark:hover:text-music-night-ink';
-
-/* ------------------------------------------------------------------ *
  * 输入框
  * ------------------------------------------------------------------ */
 
@@ -249,85 +187,6 @@ export const MUSIC_FIELD_INPUT =
  */
 export const MUSIC_SLEEVE_GRID =
   'grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5';
-
-/** 卡片的整体外框，只有排版：套面和唱片各自带自己的影子（套面在前，会给唱片投一道影）。 */
-export const MUSIC_SLEEVE = 'relative block w-full text-left';
-
-/**
- * 从套子右侧探出的黑胶。
- *
- * 探出量写死 14px，不用百分比。百分比在大屏上会跟着卡片一起长：卡片 300px 时
- * 7% 就是 21px，比列间距还宽——唱片于是钻进隔壁那张卡的封面底下，看着就像
- * "唱片被下一张封面压住了"。固定 14px 配 20px 的列间距，任何断点都留得住。
- *
- * 盘面外那两道圈（3px 页面底色 + 1px 发丝）不是装饰，是这张盘的"直径"：
- * 盘面 #170f08 在夜里压在本就 #16100b 的页面上，少了这两道圈就只剩一条暖黑边，
- * 读起来像套子右边漏了道缝，而不是一张唱片从套口抽出来。做法和歌曲行的
- * MUSIC_ROW_ART 一致——同一张盘，两处都得立得住。外圈再往外 4px，所以实际
- * 探出 18px，列间距还有 2px 余量。
- *
- * 那两道圈的色**必须跟着页面底色走**，不是跟着这张卡：它们是"挖掉一块页面"
- * 露出来的缝。所以取的是页面纸色/边线（日间 #fdf4e9 / #e7d6bd，夜间
- * #16100b / #3a2e21），不是套面的 art 色。
- */
-export const MUSIC_SLEEVE_DISC = cn(
-  'absolute right-[-14px] top-1/2 aspect-square w-[64%] -translate-y-1/2 rounded-full bg-music-vinyl',
-  'shadow-[var(--ptv-vinyl-shadow)]',
-  );
-
-/**
- * 盘心标签：一圈细边 + 中间那点纸色。
- *
- * 底色和那点白分两个属性写（底色走 background-color，白点走 background-image）。
- * 别合成一句 bg-[radial-gradient(...),#221a12]：Tailwind 见到 gradient 就把它归到
- * background-image，而 `background-image: <渐变>, <颜色>` 是非法值，整条会被浏览器丢掉。
- */
-export const MUSIC_SLEEVE_DISC_LABEL =
-  'absolute inset-[34%] rounded-full border border-white/20 bg-music-night-card bg-[image:var(--ptv-vinyl-label)]';
-
-/** 唱片套面：默认编号排版，有封面时作为图片与文字的共同容器。 */
-export const MUSIC_FACE = cn(
-  'absolute inset-0 z-10 flex flex-col justify-between overflow-hidden rounded-[2px] p-2.5',
-  'bg-music-art dark:bg-music-night-art',
-  // 第三条影子是往右投在唱片上的那道：套面的右缘压着唱片，唱片才像从套口里抽出来
-  // 的，而不是"一张黑月牙贴在套子后边"。但它必须**贴着边**——原来写 10px offset /
-  // 16px blur，等于拿 62% 的黑把整条月牙盖住：夜里盘面和页面本来就都是黑的，
-  // 这么一压就什么都没了，只剩套子右边一道黑缝。收成 2px/4px 的接缝，够读出
-  // "套口压着盘"，又不吃掉盘面。
-  "shadow-[0_1px_2px_var(--ptv-media-bg-alpha-22),0_14px_24px_-16px_var(--ptv-media-bg-alpha-50),2px_0_4px_-2px_var(--ptv-media-bg-alpha-50),inset_2px_0_0_var(--ptv-media-text-alpha-13),inset_5px_0_9px_-5px_var(--ptv-media-bg-alpha-50)]"
-);
-
-export const MUSIC_FACE_TOP =
-  'relative z-[2] font-music-mono text-[calc(11*var(--music-px))] uppercase tracking-[0.12em] opacity-80';
-
-/**
- * 套面下半摞的那两行（名称 / 更新频率）。
- *
- * mt-2 是给"装不下"的那种卡片兜底的：套面是 flex + justify-between，内容一旦
- * 超过卡高，space-between 会退化回 flex-start，整摞字就贴到上面那行 "Side A"
- * 底下去了。留 8px 就撞不上。
- */
-export const MUSIC_FACE_BOTTOM = 'relative z-[2] mt-2 flex flex-col gap-1.5';
-
-/** 缺图榜单以编号作为主视觉，有封面时编号缩为角标。 */
-export const MUSIC_FACE_CAT = cn(
-  'relative z-[2] ml-[30%] self-start font-music-mono text-[calc(44*var(--music-px-display))] font-semibold leading-none tracking-[-0.045em] text-music-accent [font-variant-numeric:tabular-nums] dark:text-music-night-accent',
-  'after:mt-[7px] after:block after:h-px after:w-[calc(24*var(--music-px-display))] after:bg-current after:opacity-35 after:content-[""]'
-);
-
-/**
- * 套面里的榜单名。
- *
- * 必须 clamp 住：套面是正方形、高度跟着栅格变，字却是死字号。榜单名一长
- * （"QQ音乐·巅峰榜·国风"这种）就会一路往下长，把下沿的小字顶穿。
- * 两行是这套版面的上限。
- */
-export const MUSIC_FACE_NAME =
-  'line-clamp-2 font-music-display text-[calc(15*var(--music-px))] font-semibold leading-[1.2] tracking-[0.01em]';
-
-/** 更新频率。同理只给一行：接口把 description 当兜底塞进来时不会糊成一团。 */
-export const MUSIC_FACE_META =
-  'truncate font-music-mono text-[calc(11*var(--music-px))] tracking-[0.1em] opacity-70';
 
 /* ------------------------------------------------------------------ *
  * 歌单卡（有封面的一张方图）
@@ -419,12 +278,6 @@ export const MUSIC_SINGER_META = cn(
 /** 列表上沿是一道实心分割线，像唱片内套上印的那条。 */
 export const MUSIC_LIST =
   'mt-4 border-t border-music-ink-soft/45 dark:border-music-night-ink-soft/30';
-
-export const MUSIC_ROW = cn(
-  'group relative grid cursor-pointer grid-cols-[22px_34px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg px-2 py-2',
-  'md:grid-cols-[28px_36px_minmax(0,1fr)_auto_auto_auto]',
-  'transition-colors duration-150 hover:bg-music-card-2/70 dark:hover:bg-music-night-card-2/70'
-);
 
 /** 正在播放：左缘一道主题色，底色抬一档，歌名转主题色。 */
 export const MUSIC_ROW_PLAYING =
@@ -546,27 +399,8 @@ export const MUSIC_HOT_WORD =
   'truncate font-music-body text-[calc(13*var(--music-px))] text-music-ink dark:text-music-night-ink';
 
 /* ------------------------------------------------------------------ *
- * 侧栏抽屉
+ * 侧栏列表项
  * ------------------------------------------------------------------ */
-
-export const MUSIC_DRAWER_SCRIM =
-  'absolute inset-0 cursor-default bg-black/55';
-
-export const MUSIC_DRAWER = cn(
-  "absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col border-r border-music-edge bg-music-paper px-5 py-6 shadow-[20px_0_40px_var(--ptv-media-bg-alpha-35)]",
-  'dark:border-music-night-edge dark:bg-music-night'
-);
-
-export const MUSIC_DRAWER_BRAND =
-  'grid h-10 w-10 shrink-0 place-items-center rounded-[3px] bg-music-theme text-music-action-ink dark:bg-music-night-theme';
-
-export const MUSIC_DRAWER_TITLE =
-  'font-music-display text-[calc(17*var(--music-px))] font-semibold uppercase tracking-[0.06em] text-music-ink dark:text-music-night-ink';
-
-export const MUSIC_DRAWER_SUB = cn(
-  MUSIC_LABEL,
-  'text-[calc(11*var(--music-px))]'
-);
 
 export const MUSIC_DRAWER_ITEM = cn(
   'group flex w-full cursor-pointer items-center gap-3.5 rounded-lg px-3 py-3 text-left transition-colors duration-200',
@@ -641,20 +475,3 @@ export const MUSIC_PAGER_TEXT =
 /** 计数徽标（"共 N 首"），方角、描边、等宽。 */
 export const MUSIC_COUNT =
   'shrink-0 border border-music-edge px-2 py-0.5 font-music-mono text-[calc(11*var(--music-px))] tracking-[0.08em] text-music-muted dark:border-music-night-edge dark:text-music-night-muted';
-
-/* ------------------------------------------------------------------ *
- * 返回键（手机上的"进入 / 返回"层级）
- * ------------------------------------------------------------------ */
-
-/**
- * 单行返回键。手机上进到子视图之后（歌单曲目这类），用它退回上一屏——
- * 退的是这一页自己的层级，不是浏览器历史，所以是按钮不是链接。
- *
- * 方角、等宽小号字、字距拉到 0.14em，跟标签（MUSIC_LABEL）同一路，只多一个箭头。
- * 不铺底色，hover 才抬一档：它坐在标题上面，再给它一层底色就等于又开一张"卡"。
- * `-ml-2` 抵掉左内边距，让箭头和下面的标题左对齐。
- */
-export const MUSIC_BACK_BUTTON = cn(
-  'inline-flex cursor-pointer items-center gap-1.5 rounded-lg -ml-2 px-2 py-1 font-music-mono text-[calc(11*var(--music-px))] uppercase tracking-[0.14em] text-music-muted transition-colors duration-200 hover:text-music-accent dark:text-music-night-muted dark:hover:text-music-night-accent',
-  MUSIC_FOCUS
-);

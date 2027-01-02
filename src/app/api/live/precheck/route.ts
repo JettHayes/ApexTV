@@ -3,8 +3,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getConfig } from '@/lib/config';
-import { fetchLive, toWebStream } from '@/lib/live-http';
+import { fetchLive } from '@/lib/live-http';
 import { requireFeaturePermission } from '@/lib/permissions';
+import {
+  cancelResponseBody,
+  isProxyTimeoutError,
+  resolveDefaultProxyPolicy,
+  safeProxyFetch,
+  SsrfBlockedError,
+} from '@/lib/server/ssrf';
 
 export const runtime = 'nodejs';
 
@@ -28,11 +35,15 @@ export async function GET(request: NextRequest) {
   try {
     const decodedUrl = decodeURIComponent(url);
 
-    const response = await fetchLive(decodedUrl, ua, {
-      redirect: 'follow',
+    const response = await safeProxyFetch(decodedUrl, {
+      policy: resolveDefaultProxyPolicy('configured-source'),
+      timeoutMs: 10000,
+      signal: request.signal,
+      fetchImpl: (targetUrl, reqInit) => fetchLive(targetUrl, ua, reqInit),
     });
 
     if (!response.ok) {
+      cancelResponseBody(response);
       return NextResponse.json({ error: 'Failed to fetch', message: response.statusText }, { status: 500 });
     }
 
@@ -40,9 +51,7 @@ export async function GET(request: NextRequest) {
     const normalizedContentType = contentType.toLowerCase();
     const finalUrl = response.url || decodedUrl;
     const normalizedUrl = finalUrl.toLowerCase().split('?')[0];
-    if (response.body) {
-      toWebStream(response.body)?.cancel();
-    }
+    cancelResponseBody(response);
     if (normalizedContentType.includes('video/mp4') || normalizedUrl.endsWith('.mp4')) {
       return NextResponse.json({ success: true, type: 'mp4' }, { status: 200 });
     }
@@ -69,6 +78,18 @@ export async function GET(request: NextRequest) {
       { status: 415 }
     );
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch', message: error }, { status: 500 });
+    if (error instanceof SsrfBlockedError) {
+      return NextResponse.json(
+        { error: 'Proxy request to local or invalid network is forbidden' },
+        { status: 403 }
+      );
+    }
+    if (isProxyTimeoutError(error)) {
+      return NextResponse.json(
+        { error: 'Upstream request timed out' },
+        { status: 504 }
+      );
+    }
+    return NextResponse.json({ error: 'Failed to fetch' }, { status: 500 });
   }
 }

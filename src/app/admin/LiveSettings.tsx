@@ -2,37 +2,20 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
 
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  MouseSensor,
-  PointerSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
+import { closestCenter, DndContext } from '@dnd-kit/core';
 import {
   restrictToParentElement,
   restrictToVerticalAxis,
 } from '@dnd-kit/modifiers';
 import {
-  arrayMove,
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import {
-  AlertTriangle,
-  ChevronDown,
-  GripVertical,
-  Loader2,
-} from 'lucide-react';
+import { ChevronDown, GripVertical, Loader2 } from 'lucide-react';
 
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import {
   adminConfigSaveError,
@@ -57,17 +40,22 @@ import {
 import { OrderToolbar } from './OrderToolbar';
 import { ApexButton } from '@/components/ui/ApexButton';
 
+import { AdminDisclaimerModal } from './AdminDisclaimerModal';
 import { AdminSwitch } from './AdminControls';
 import {
   adminBtnTone,
-  AlertModal,
-  useAlertModal,
+  useAdminAlert,
   showError,
   showSuccess,
   confirmAdminDelete,
   useLoadingState,
   LiveDataSource,
 } from './AdminShared';
+import {
+  callAdminActionApi,
+  reorderItemsById,
+  useAdminSortableSensors,
+} from './useAdminSortable';
 
 // 可拖拽行封装 (dnd-kit)：必须定义在 LiveSourceConfig 外部，否则每次父组件渲染都会重挂载整行，
 // 丢失 dnd-kit 落位动画和焦点
@@ -236,7 +224,7 @@ export const LiveSourceConfig = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [liveSources, setLiveSources] = useState<LiveDataSource[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -257,22 +245,7 @@ export const LiveSourceConfig = ({
   });
 
   // dnd-kit 传感器
-  const sensors = useSensors(
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5, // 轻微位移即可触发
-      },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: {
-        delay: 150, // 长按 150ms 后触发，避免与滚动冲突
-        tolerance: 5,
-      },
-    })
-  );
+  const sensors = useAdminSortableSensors('pointer');
 
   // 初始化
   useEffect(() => {
@@ -291,26 +264,13 @@ export const LiveSourceConfig = ({
   }, [config?.LiveRefreshIntervalHours]);
 
   // 通用 API 请求
-  const callLiveSourceApi = async (body: Record<string, any>) => {
-    try {
-      const resp = await fetch('/api/admin/live', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...body }),
-      });
-
-      if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}));
-        throw new Error(data.error || `操作失败: ${resp.status}`);
-      }
-
-      // 成功后刷新配置
-      await refreshConfig();
-    } catch (err) {
-      showError(err instanceof Error ? err.message : '操作失败', showAlert);
-      throw err; // 向上抛出方便调用处判断
-    }
-  };
+  const callLiveSourceApi = (body: Record<string, any>) =>
+    callAdminActionApi({
+      endpoint: '/api/admin/live',
+      body,
+      refreshConfig,
+      showAlert,
+    });
 
   const handleToggleEnable = (key: string) => {
     const target = liveSources.find((s) => s.key === key);
@@ -501,10 +461,14 @@ export const LiveSourceConfig = ({
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     if (!sorting || isLoading('saveLiveSourceOrder')) return;
-    const oldIndex = liveSources.findIndex((s) => s.key === active.id);
-    const newIndex = liveSources.findIndex((s) => s.key === over.id);
-    if (oldIndex < 0 || newIndex < 0) return;
-    setLiveSources((prev) => arrayMove(prev, oldIndex, newIndex));
+    const reordered = reorderItemsById(
+      liveSources,
+      active.id,
+      over.id,
+      (s) => s.key
+    );
+    if (!reordered) return;
+    setLiveSources(reordered);
     setOrderChanged(true);
   };
 
@@ -910,19 +874,6 @@ export const LiveSourceConfig = ({
           </DndContext>
         </table>
       </div>
-
-      {/* 通用弹窗组件 */}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };
@@ -1212,7 +1163,7 @@ export const WebLiveConfig = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [webLiveSources, setWebLiveSources] = useState<any[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -1226,7 +1177,6 @@ export const WebLiveConfig = ({
     cover: '',
   });
   const [showDisclaimerModal, setShowDisclaimerModal] = useState(false);
-  const [countdown, setCountdown] = useState(10);
   const [isEnabling, setIsEnabling] = useState(false);
   const [sortMode, setSortMode] = useState(false);
   const sortModeRef = useRef(false);
@@ -1237,13 +1187,7 @@ export const WebLiveConfig = ({
     webLiveSources.some(
       (source, index) => source.key !== config?.WebLiveConfig?.[index]?.key
     );
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
+  const sensors = useAdminSortableSensors('mouse-touch');
 
   useEffect(() => {
     const latest = config?.WebLiveConfig || [];
@@ -1254,38 +1198,14 @@ export const WebLiveConfig = ({
     );
   }, [config]);
 
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (showDisclaimerModal && countdown > 0) {
-      timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-    }
-    return () => clearTimeout(timer);
-  }, [showDisclaimerModal, countdown]);
-
-  const callApi = async (body: Record<string, any>) => {
-    if (requestInFlight.current) {
-      showError('正在保存，请稍后再试', showAlert);
-      throw new Error('正在保存，请稍后再试');
-    }
-    requestInFlight.current = true;
-    try {
-      const resp = await fetch('/api/admin/web-live', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}));
-        throw new Error(data.error || `操作失败: ${resp.status}`);
-      }
-      await refreshConfig();
-    } catch (err) {
-      showError(err instanceof Error ? err.message : '操作失败', showAlert);
-      throw err;
-    } finally {
-      requestInFlight.current = false;
-    }
-  };
+  const callApi = (body: Record<string, any>) =>
+    callAdminActionApi({
+      endpoint: '/api/admin/web-live',
+      body,
+      refreshConfig,
+      showAlert,
+      inFlightRef: requestInFlight,
+    });
 
   const handleAdd = () => {
     if (!newSource.name || !newSource.platform || !newSource.roomId) return;
@@ -1358,13 +1278,11 @@ export const WebLiveConfig = ({
       savingOrder
     )
       return;
-    setWebLiveSources((previous) => {
-      const oldIndex = previous.findIndex((source) => source.key === active.id);
-      const newIndex = previous.findIndex((source) => source.key === over.id);
-      return oldIndex < 0 || newIndex < 0
-        ? previous
-        : arrayMove(previous, oldIndex, newIndex);
-    });
+    setWebLiveSources(
+      (previous) =>
+        reorderItemsById(previous, active.id, over.id, (source) => source.key) ??
+        previous
+    );
   };
 
   const handleCancelOrder = () => {
@@ -1393,7 +1311,6 @@ export const WebLiveConfig = ({
 
     if (!currentEnabled) {
       setShowDisclaimerModal(true);
-      setCountdown(10);
     } else {
       await withLoading('toggleWebLiveEnabled', async () => {
         await callApi({ action: 'toggleEnabled', enabled: false });
@@ -1406,7 +1323,6 @@ export const WebLiveConfig = ({
     try {
       await callApi({ action: 'toggleEnabled', enabled: true });
       setShowDisclaimerModal(false);
-      setCountdown(10);
     } catch (err) {
       // Error already handled by callApi
     } finally {
@@ -1445,66 +1361,12 @@ export const WebLiveConfig = ({
       </div>
 
       {/* 免责声明弹窗 */}
-      {showDisclaimerModal &&
-        createPortal(
-          <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'>
-            <div className='ptv-modal-surface ptv-modal-in rounded-lg max-w-md w-full border'>
-              <div className='p-6'>
-                <div className='flex justify-center mb-4'>
-                  <AlertTriangle className='w-12 h-12 text-red-500' />
-                </div>
-
-                <h3 className='text-xl font-bold text-gray-900 dark:text-gray-100 mb-4 text-center'>
-                  免责声明
-                </h3>
-
-                <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6'>
-                  <p className='text-sm text-gray-700 dark:text-gray-300 leading-relaxed'>
-                    本功能仅供个人学习和技术研究使用，请勿将其部署在公网环境中，更不得用于任何违法违规行为。
-                    使用本功能所产生的一切法律责任由使用者自行承担，与开发者无关。
-                    启用此功能即表示您已充分理解并同意承担相应风险。
-                  </p>
-                </div>
-
-                <div className='flex gap-3 justify-center'>
-                  <ApexButton
-                    type='button'
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      setShowDisclaimerModal(false);
-                      setCountdown(10);
-                    }}
-                    disabled={isEnabling}
-                  >
-                    取消
-                  </ApexButton>
-                  <ApexButton
-                    type='button'
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      void Promise.resolve(handleConfirmEnable()).catch(
-                        () => {}
-                      );
-                    }}
-                    disabled={countdown > 0 || isEnabling}
-                    className={adminBtnTone.danger}
-                  >
-                    {isEnabling
-                      ? '启用中...'
-                      : countdown > 0
-                        ? `确认 (${countdown}s)`
-                        : '确认启用'}
-                  </ApexButton>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <AdminDisclaimerModal
+        open={showDisclaimerModal}
+        onClose={() => setShowDisclaimerModal(false)}
+        onConfirm={handleConfirmEnable}
+        confirming={isEnabling}
+      />
 
       <div className='apex-admin-toolbar flex flex-wrap items-center justify-between gap-3'>
         <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
@@ -1652,18 +1514,6 @@ export const WebLiveConfig = ({
           </ul>
         </SortableContext>
       </DndContext>
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };

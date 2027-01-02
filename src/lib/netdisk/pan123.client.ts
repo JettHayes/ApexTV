@@ -1,5 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import {
+  assertHeaderAsciiSafe,
+  createVideoFileChecker,
+  parseJsonResponse as parseSharedJsonResponse,
+} from './shared-utils';
+
 export interface Pan123ShareVideoFile {
   shareKey: string;
   fileId: string;
@@ -21,9 +27,10 @@ const LOGIN_TTL_MS = 30 * 60 * 1000;
 const SHARE_PAGE_TIMEOUT_MS = 15000;
 const MAX_TRAVERSE_NODES = 2000;
 const MAX_TRAVERSE_DEPTH = 20;
-const VIDEO_EXTENSIONS = [
+const VIDEO_EXTENSIONS = new Set([
   '.mp4', '.mkv', '.avi', '.mov', '.flv', '.wmv', '.m3u8', '.ts', '.rmvb', '.rm', '.mpeg', '.mpg', '.m4v', '.webm',
-];
+]);
+const isPan123VideoFile = createVideoFileChecker(VIDEO_EXTENSIONS);
 
 const authStore = new Map<string, { token: string; expiresAt: number }>();
 
@@ -44,11 +51,6 @@ function baseHeaders(): HeadersInit {
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
     'Content-Type': 'application/json;charset=UTF-8',
   };
-}
-
-function isPan123VideoFile(name: string) {
-  const lower = name.toLowerCase();
-  return VIDEO_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
 function shouldTreatAsPlayableFile(item: any) {
@@ -73,13 +75,10 @@ function decodeJwtExp(token: string): number | null {
 }
 
 function assertSafe(value: string, label: string) {
-  const normalized = value.trim();
-  for (let i = 0; i < normalized.length; i += 1) {
-    if (normalized.charCodeAt(i) > 255) {
-      throw new Error(`${label} 含有非法字符，请检查是否包含中文标点或说明文字`);
-    }
-  }
-  return normalized;
+  return assertHeaderAsciiSafe(
+    value,
+    `${label} 含有非法字符，请检查是否包含中文标点或说明文字`
+  );
 }
 
 export function normalizePan123Account(value: string) {
@@ -129,12 +128,9 @@ export function parsePan123ShareUrl(url: string, passcode = ''): { shareKey: str
 }
 
 async function parseJsonResponse<T = any>(response: Response): Promise<T> {
-  const text = await response.text();
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new Error(`123网盘接口返回异常：${text.slice(0, 200)}`);
-  }
+  return parseSharedJsonResponse<T>(response, {
+    errorPrefix: '123网盘接口返回异常',
+  });
 }
 
 async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number) {

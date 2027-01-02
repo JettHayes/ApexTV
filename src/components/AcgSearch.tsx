@@ -12,12 +12,13 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import CapsuleSwitch from '@/components/CapsuleSwitch';
-import OpenListSourceSelect from '@/components/OpenListSourceSelect';
+import { MagnetHealthBadge } from '@/components/MagnetHealthBadge';
+import { OfflineDownloadDialog } from '@/components/OfflineDownloadDialog';
 import Toast, { ToastProps } from '@/components/Toast';
 import { ApexButton } from '@/components/ui/ApexButton';
+import { useMagnetHealth } from '@/hooks/useMagnetHealth';
 
 interface AcgSearchItem {
   title: string;
@@ -27,19 +28,6 @@ interface AcgSearchItem {
   torrentUrl: string;
   description: string;
   images: string[];
-}
-
-type MagnetHealthLevel = 'good' | 'ok' | 'risk' | 'unknown';
-
-interface MagnetHealthView {
-  health: MagnetHealthLevel;
-  seeders: number;
-  leechers: number;
-  peers: number;
-  message: string;
-  infoHash?: string;
-  source?: 'scrape' | 'cache';
-  durationMs?: number;
 }
 
 interface AcgSearchResult {
@@ -58,7 +46,6 @@ interface AcgSearchProps {
 }
 
 type AcgSearchSource = 'acgrip' | 'mikan' | 'dmhy' | 'nyaa';
-type DownloadTool = 'aria2' | 'Transmission' | 'qBittorrent';
 
 /** 把可能的 xml 对象/空值收成稳定字符串，避免 key 变成 [object Object] */
 function asItemText(value: unknown): string {
@@ -88,12 +75,6 @@ function getAcgItemId(item: AcgSearchItem, index?: number): string {
   if (typeof index === 'number') return `${base}#${index}`;
   return base;
 }
-
-const downloadToolOptions: Array<{ value: DownloadTool; label: string }> = [
-  { value: 'aria2', label: 'aria2' },
-  { value: 'qBittorrent', label: 'qBittorrent' },
-  { value: 'Transmission', label: 'Transmission' },
-];
 
 const ACG_SOURCE_STORAGE_KEY = 'acgSearchSource';
 const acgSourceOptions: Array<{ label: string; value: AcgSearchSource }> = [
@@ -130,17 +111,19 @@ export default function AcgSearch({
   const [copyingId, setCopyingId] = useState<string | null>(null);
   const [showNameDialog, setShowNameDialog] = useState(false);
   const [selectedItem, setSelectedItem] = useState<AcgSearchItem | null>(null);
-  const [customName, setCustomName] = useState('');
-  const [downloadTool, setDownloadTool] = useState<DownloadTool>('aria2');
-  const [downloadSource, setDownloadSource] = useState('');
-  const [downloadPath, setDownloadPath] = useState('');
   const [toast, setToast] = useState<ToastProps | null>(null);
-  const [healthMap, setHealthMap] = useState<Record<string, MagnetHealthView>>(
-    {}
+  const {
+    healthMap,
+    checkingIds: healthCheckingIds,
+    checkHealth,
+    resetHealth,
+  } = useMagnetHealth((message) =>
+    setToast({
+      message,
+      type: 'error',
+      onClose: () => setToast(null),
+    })
   );
-  const [healthCheckingIds, setHealthCheckingIds] = useState<
-    Record<string, true>
-  >({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const isLoadingMoreRef = useRef(false);
   const didInitSourceRef = useRef(false);
@@ -268,8 +251,7 @@ export default function AcgSearch({
       } else {
         // 新搜索，重置数据
         setAllItems(normalizedItems);
-        setHealthMap({});
-        setHealthCheckingIds({});
+        resetHealth();
         // 如果第一页有结果，假设可能还有更多
         setHasMore(
           source !== 'mikan' &&
@@ -363,154 +345,23 @@ export default function AcgSearch({
     };
   }, [loadMore]);
 
-  const healthBadgeClass = (level: MagnetHealthLevel) => {
-    switch (level) {
-      case 'good':
-        return "bg-apex-selected text-apex-accent-on-soft dark:bg-apex-selected/40 dark:text-apex-accent-on-soft";
-      case 'ok':
-        return 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
-      case 'risk':
-        return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
-      default:
-        return 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300';
-    }
-  };
-
-  const healthLabel = (level: MagnetHealthLevel) => {
-    switch (level) {
-      case 'good':
-        return '健康';
-      case 'ok':
-        return '一般';
-      case 'risk':
-        return '风险';
-      default:
-        return '未知';
-    }
-  };
-
   // 单条测活（全站并发由服务端限制；前端可同时点多条）
-  const handleCheckHealth = async (item: AcgSearchItem, index: number) => {
+  const handleCheckHealth = (item: AcgSearchItem, index: number) => {
     const itemId = getAcgItemId(item, index);
-    if (!item.torrentUrl || healthCheckingIds[itemId]) return;
-
-    setHealthCheckingIds((prev) => ({ ...prev, [itemId]: true }));
-    try {
-      const response = await fetch('/api/acg/health', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          url: item.torrentUrl,
-          // 已有结果时点「重新测活」跳过缓存
-          skipCache: Boolean(healthMap[itemId]),
-        }),
-      });
-      const data = await readJsonResponse<any>(response, '测活');
-
-      setHealthMap((prev) => ({
-        ...prev,
-        [itemId]: {
-          health: data.health as MagnetHealthLevel,
-          seeders: data.seeders ?? 0,
-          leechers: data.leechers ?? 0,
-          peers: data.peers ?? 0,
-          message: data.message || '',
-          infoHash: data.infoHash,
-          source: data.source,
-          durationMs: data.durationMs,
-        },
-      }));
-    } catch (err: any) {
-      reportAppError(err, '测活');
-      setToast({
-        message: formatAppError(err, '测活'),
-        type: 'error',
-        onClose: () => setToast(null),
-      });
-    } finally {
-      setHealthCheckingIds((prev) => {
-        const next = { ...prev };
-        delete next[itemId];
-        return next;
-      });
-    }
+    if (!item.torrentUrl) return;
+    void checkHealth(itemId, item.torrentUrl);
   };
 
   // 打开命名弹窗
   const handleOpenDownloadDialog = (item: AcgSearchItem, index: number) => {
     setSelectedItem({ ...item, guid: getAcgItemId(item, index) });
-    setCustomName(keyword.trim());
     setShowNameDialog(true);
   };
 
-  useEffect(() => {
-    if (!showNameDialog) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setShowNameDialog(false);
-        setSelectedItem(null);
-        setCustomName('');
-        setDownloadTool('aria2');
-        setDownloadSource('');
-        setDownloadPath('');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showNameDialog]);
-
-  // 确认下载
-  const handleConfirmDownload = async () => {
-    if (!selectedItem || !customName.trim()) {
-      return;
-    }
-
-    setDownloadingId(selectedItem.guid);
+  const handleCloseDownloadDialog = useCallback(() => {
     setShowNameDialog(false);
-
-    try {
-      const response = await fetch('/api/acg/download', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          url: selectedItem.torrentUrl,
-          name: customName.trim(),
-          tool: downloadTool,
-          source: downloadSource || undefined,
-          path: downloadPath.trim() || undefined,
-        }),
-      });
-
-      const data = await readJsonResponse<any>(response, '添加下载任务');
-
-      setToast({
-        message: data.path
-          ? `${data.message || '已添加到离线下载队列'}：${data.path}`
-          : data.message || '已添加到离线下载队列',
-        type: 'success',
-        onClose: () => setToast(null),
-      });
-    } catch (err: any) {
-      reportAppError(err, '添加下载任务');
-      setToast({
-        message: formatAppError(err, '添加下载任务'),
-        type: 'error',
-        onClose: () => setToast(null),
-      });
-    } finally {
-      setDownloadingId(null);
-      setSelectedItem(null);
-      setCustomName('');
-      setDownloadTool('aria2');
-      setDownloadSource('');
-      setDownloadPath('');
-    }
-  };
+    setSelectedItem(null);
+  }, []);
 
   // 复制磁链：原样复制 RSS 里的链接（磁链复制磁链，.torrent 复制 .torrent），纯前端不走服务器
   const handleCopyMagnet = async (item: AcgSearchItem, index: number) => {
@@ -621,27 +472,7 @@ export default function AcgSearch({
               {/* 测活结果 */}
               {health && (
                 <div className='mb-3 flex flex-wrap items-center gap-2 text-xs'>
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 font-medium ${healthBadgeClass(
-                      health.health
-                    )}`}
-                  >
-                    {healthLabel(health.health)}
-                  </span>
-                  <span className='text-gray-600 dark:text-gray-300'>
-                    Seeder {health.seeders}
-                    {' · '}
-                    Leecher {health.leechers}
-                    {' · '}
-                    Peer {health.peers}
-                  </span>
-                  {typeof health.durationMs === 'number' && (
-                    <span className='text-gray-400 dark:text-gray-500'>
-                      {health.source === 'cache'
-                        ? '缓存'
-                        : `${health.durationMs}ms`}
-                    </span>
-                  )}
+                  <MagnetHealthBadge health={health} />
                 </div>
               )}
 
@@ -741,86 +572,6 @@ export default function AcgSearch({
             </div>
           </div>
         )}
-
-        {/* 命名弹窗 */}
-        {showNameDialog && typeof document !== 'undefined' && createPortal(
-          <div className='ptv-scrim-in fixed inset-0 z-[1000] flex items-center justify-center p-4 ptv-modal-scrim'>
-            <div role='dialog' aria-modal='true' aria-label='磁链资源操作' className='ptv-dialog f1-task-dialog ptv-modal-in rounded-lg p-6 max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto'>
-              <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4'>
-                设置资源名称
-              </h3>
-              <input
-                type='text'
-                value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
-                placeholder='请输入资源名称'
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
-                autoFocus
-              />
-              <label className='mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300'>
-                下载方式
-              </label>
-              <select
-                value={downloadTool}
-                onChange={(e) => setDownloadTool(e.target.value as DownloadTool)}
-                className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
-              >
-                {downloadToolOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <OpenListSourceSelect
-                value={downloadSource}
-                onChange={setDownloadSource}
-              />
-              <label htmlFor='acg-download-path' className='mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300'>
-                覆盖路径
-              </label>
-              <input
-                id='acg-download-path'
-                type='text'
-                value={downloadPath}
-                onChange={(e) => setDownloadPath(e.target.value)}
-                placeholder='留空使用离线下载目录'
-                className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
-              />
-              <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-                可选；最终保存到「该目录/资源名称」
-              </p>
-              <div className='mt-4 flex gap-2 justify-end'>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    setShowNameDialog(false);
-                    setSelectedItem(null);
-                    setCustomName('');
-                    setDownloadTool('aria2');
-                    setDownloadSource('');
-                    setDownloadPath('');
-                  }}
-                >
-                  取消
-                </ApexButton>
-                <ApexButton
-                  type='button'
-                  tone='primary'
-                  size='md'
-                  pull={false}
-                  onClick={handleConfirmDownload}
-                  disabled={!customName.trim()}
-                >
-                  开始下载
-                </ApexButton>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
       </>
     );
   };
@@ -857,6 +608,29 @@ export default function AcgSearch({
       >
         {renderBody()}
       </div>
+
+      {/* 命名弹窗 */}
+      <OfflineDownloadDialog
+        isOpen={showNameDialog}
+        url={selectedItem?.torrentUrl || ''}
+        initialName={keyword.trim()}
+        inputId='acg-download-path'
+        ariaLabel='磁链资源操作'
+        onClose={handleCloseDownloadDialog}
+        onStart={() => {
+          if (selectedItem) {
+            setDownloadingId(selectedItem.guid);
+          }
+        }}
+        onFinish={() => setDownloadingId(null)}
+        onResult={({ message, type }) =>
+          setToast({
+            message,
+            type,
+            onClose: () => setToast(null),
+          })
+        }
+      />
 
       {/* Toast 提示 */}
       {toast && <Toast {...toast} />}

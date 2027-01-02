@@ -3,7 +3,8 @@
 import ErrorNotice from '@/components/ErrorNotice';
 
 
-import { readJsonResponse, reportAppError } from '@/lib/app-error';
+import { reportAppError } from '@/lib/app-error';
+import { loadTVDoubanItems } from '@/lib/tv-douban.client';
 
 
 import { Loader2, Play } from 'lucide-react';
@@ -23,13 +24,6 @@ import {
 import TVLayout from '@/components/tv/TVLayout';
 import TVRow from '@/components/tv/TVRow';
 import { TVItem, TVSection } from '@/components/tv/types';
-
-async function loadDouban(kind: 'movie' | 'tv', tag: string, type: TVItem['type']): Promise<TVItem[]> {
-  const res = await fetch(`/api/douban?type=${kind}&tag=${encodeURIComponent(tag)}&pageSize=12`, { cache: 'no-store' });
-  if (!res.ok) await readJsonResponse(res, "电视端");
-  const data = await readJsonResponse<any>(res, "电视端");
-  return (data.list || []).map((item: TVItem) => ({ ...item, type }));
-}
 
 function hrefFromKey(key: string, item: { title: string; year?: string; origin?: 'vod' | 'live' }) {
   const plus = key.indexOf('+');
@@ -78,7 +72,7 @@ export default function TVHomeClient() {
     async function load() {
       setLoading(true);
       setLoadError(null);
-      const loadSection = (kind: 'movie' | 'tv', tag: string, type: TVItem['type']) => loadDouban(kind, tag, type).catch((error) => {
+      const loadSection = (kind: 'movie' | 'tv', tag: string, type: TVItem['type']) => loadTVDoubanItems(kind, tag, type).catch((error) => {
         if (alive) setLoadError(error); reportAppError(error, '电视首页推荐'); return [] as TVItem[];
       });
       const [records, favorites, hotMovies, hotSeries, anime, variety] = await Promise.all([

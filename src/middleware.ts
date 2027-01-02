@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { isAccessTokenInvalidated } from '@/lib/access-token-invalidation';
 import { getAuthInfoFromCookie } from '@/lib/auth';
+import { verifySameOriginCsrf } from '@/lib/csrf';
 import { TOKEN_CONFIG } from '@/lib/refresh-token';
 import { isTVModeEnabled, resolveLoginPath } from '@/lib/tv-mode';
 
@@ -17,6 +18,11 @@ export async function middleware(request: NextRequest) {
   // 跳过不需要认证的路径
   if (shouldSkipAuth(pathname)) {
     return NextResponse.next();
+  }
+
+  const csrfError = verifySameOriginCsrf(request);
+  if (csrfError) {
+    return csrfError;
   }
 
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';

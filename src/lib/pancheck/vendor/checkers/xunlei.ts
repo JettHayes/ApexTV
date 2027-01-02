@@ -9,6 +9,7 @@ const XUNLEI_CLIENT_ID = 'ZUBzD9J_XPXfn7f7';
 const XUNLEI_CLIENT_VERSION = '1.10.0.2633';
 const XUNLEI_PACKAGE_NAME = 'com.xunlei.browser';
 const XUNLEI_UA = 'ANDROID-com.xunlei.browser/1.10.0.2633 networkType/WIFI appid/22062 deviceName/Xiaomi_M2004j7ac deviceModel/M2004J7AC OSVersion/13 protocolVersion/301 platformVersion/10 sdkVersion/233100 Oauth2Client/0.9 (Linux 4_9_337-perf-sn-uotan-gd9d488809c3d3d) (JAVA 0)';
+const XUNLEI_MAX_DECOMPRESSED_BYTES = 4 * 1024 * 1024;
 
 const CAPTCHA_ALGORITHMS = [
   'uWRwO7gPfdPB/0NfPtfQO+71',
@@ -71,9 +72,9 @@ export async function getCaptchaToken(action, metas = {}) {
   let respBody = body;
   const encoding = (headers['content-encoding'] || '').toLowerCase();
   if (encoding === 'gzip') {
-    respBody = zlib.gunzipSync(Buffer.from(body, 'binary')).toString('utf-8');
+    respBody = zlib.gunzipSync(Buffer.from(body, 'binary'), { maxOutputLength: XUNLEI_MAX_DECOMPRESSED_BYTES }).toString('utf-8');
   } else if (encoding === 'deflate') {
-    respBody = zlib.inflateSync(Buffer.from(body, 'binary')).toString('utf-8');
+    respBody = zlib.inflateSync(Buffer.from(body, 'binary'), { maxOutputLength: XUNLEI_MAX_DECOMPRESSED_BYTES }).toString('utf-8');
   }
 
   const data = JSON.parse(respBody);
@@ -126,9 +127,9 @@ export async function checkXunlei(link) {
     let respBody = body;
     const encoding = (headers['content-encoding'] || '').toLowerCase();
     if (encoding === 'gzip') {
-      respBody = zlib.gunzipSync(Buffer.from(body, 'binary')).toString('utf-8');
+      respBody = zlib.gunzipSync(Buffer.from(body, 'binary'), { maxOutputLength: XUNLEI_MAX_DECOMPRESSED_BYTES }).toString('utf-8');
     } else if (encoding === 'deflate') {
-      respBody = zlib.inflateSync(Buffer.from(body, 'binary')).toString('utf-8');
+      respBody = zlib.inflateSync(Buffer.from(body, 'binary'), { maxOutputLength: XUNLEI_MAX_DECOMPRESSED_BYTES }).toString('utf-8');
     }
 
     if (statusCode !== 200) {

@@ -2,34 +2,18 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 /* eslint-disable no-console,@typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireAdminOrOwner } from '@/app/api/admin/_owner';
 import { db } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return NextResponse.json(
-      {
-        error: '不支持本地存储进行用户列表查询',
-      },
-      { status: 400 }
-    );
-  }
-
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    if (authInfo.username !== process.env.USERNAME) {
-      const operator = await db.getUserInfoV2(authInfo.username, { bypassCache: true });
-      if (!operator || operator.banned || operator.role !== 'admin') {
-        return NextResponse.json({ error: '权限不足' }, { status: 403 });
-      }
-    }
+    const operator = await requireAdminOrOwner(request, {
+      localStorageError: '不支持本地存储进行用户列表查询',
+      forbiddenStatus: 403,
+    });
+    if (operator instanceof NextResponse) return operator;
 
     // 获取分页参数
     const { searchParams } = new URL(request.url);
@@ -44,7 +28,7 @@ export async function GET(request: NextRequest) {
         if (
           username === process.env.USERNAME ||
           info.role === 'owner' ||
-          (authInfo.username !== process.env.USERNAME && info.role !== 'user')
+          (operator.role !== 'owner' && info.role !== 'user')
         ) {
           return NextResponse.json(
             { error: '该用户组含受保护账号，请先由站长处理成员关系' },

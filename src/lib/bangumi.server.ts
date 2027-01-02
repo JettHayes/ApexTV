@@ -5,7 +5,10 @@ import {
   resolveDefaultBangumiServerProxyMode,
 } from './bangumi-mirrors';
 import { getBangumiMirrors } from './bangumi-mirrors.server';
+import { isEdgeRuntimeEnvironment } from './runtime-env';
 import { safeFetch } from './safe-http';
+
+export { isEdgeRuntimeEnvironment as isCloudflareEnvironment } from './runtime-env';
 
 export type AnimeDataSource =
   | 'direct'
@@ -17,15 +20,6 @@ export const DEFAULT_BANGUMI_BASE_URL = 'https://api.bgm.tv';
 const MAX_SERVER_MIRROR_ATTEMPTS = 4;
 const SERVER_MIRROR_PER_ATTEMPT_MS = 5000;
 const SERVER_MIRROR_TOTAL_BUDGET_MS = 12000;
-
-export function isCloudflareEnvironment(): boolean {
-  return (
-    process.env.CF_PAGES === '1' ||
-    process.env.BUILD_TARGET === 'cloudflare' ||
-    process.env.EDGEONE_PAGES === '1' ||
-    process.env.BUILD_TARGET === 'edgeone'
-  );
-}
 
 export function normalizeBangumiBaseUrl(baseUrl?: string): string {
   const normalized = (baseUrl || DEFAULT_BANGUMI_BASE_URL)
@@ -138,7 +132,7 @@ async function fetchBangumiUrl(
   };
   const signal = AbortSignal.timeout(Math.max(1000, timeoutMs));
 
-  if (isCloudflareEnvironment()) {
+  if (isEdgeRuntimeEnvironment()) {
     return fetch(url, {
       headers,
       signal,

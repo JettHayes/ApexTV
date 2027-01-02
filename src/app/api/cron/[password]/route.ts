@@ -1,5 +1,6 @@
 /* eslint-disable no-console,@typescript-eslint/no-explicit-any */
 
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { checkAnimeSubscriptions } from '@/lib/anime-subscription';
@@ -149,40 +150,180 @@ async function fetchMangaCoverAsDataUri(coverUrl?: string): Promise<string | und
   }
 }
 
-// 内存中记录最后执行时间（毫秒时间戳）
+// 内存中记录最后执行时间（毫秒时间戳）与进程内互斥状态
 let lastExecutionTime = 0;
+let isRunning = false;
 const COOLDOWN_MS = 10 * 60 * 1000; // 10分钟冷却时间
+const CRON_LOCK_KEY = 'global:lock:cron:main';
+const CRON_LOCK_TTL_SECONDS = 300;
+const CRON_LOCK_TTL_MS = CRON_LOCK_TTL_SECONDS * 1000;
+
+function safeSecretEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+type DistributedCronLock = {
+  acquired: boolean;
+  degraded?: boolean;
+  mode?: 'string' | 'hash';
+  token?: string;
+  acquiredAt?: number;
+  adapter?: any;
+};
+
+async function acquireDistributedCronLock(now: number): Promise<DistributedCronLock> {
+  try {
+    const storage = getStorage() as any;
+    const adapter = storage?.adapter;
+    if (!adapter) {
+      return { acquired: true, degraded: true };
+    }
+
+    const token = `${now}:${crypto.randomUUID()}`;
+
+    if (typeof adapter.setIfAbsent === 'function') {
+      const setOk = await adapter.setIfAbsent(CRON_LOCK_KEY, token);
+      if (setOk) {
+        if (typeof adapter.expire === 'function') {
+          await adapter.expire(CRON_LOCK_KEY, CRON_LOCK_TTL_SECONDS).catch(() => {});
+        }
+        return { acquired: true, mode: 'string', token, acquiredAt: now, adapter };
+      }
+
+      if (typeof adapter.get === 'function') {
+        const existing = await adapter.get(CRON_LOCK_KEY);
+        if (existing) {
+          const ts = Number.parseInt(String(existing).split(':')[0] || '', 10);
+          if (Number.isFinite(ts) && now - ts > CRON_LOCK_TTL_MS) {
+            let recovered = false;
+            if (typeof adapter.compareAndSet === 'function') {
+              recovered = await adapter.compareAndSet(CRON_LOCK_KEY, String(existing), token);
+            } else if (typeof adapter.del === 'function') {
+              await adapter.del(CRON_LOCK_KEY);
+              recovered = await adapter.setIfAbsent(CRON_LOCK_KEY, token);
+            }
+            if (recovered) {
+              if (typeof adapter.expire === 'function') {
+                await adapter.expire(CRON_LOCK_KEY, CRON_LOCK_TTL_SECONDS).catch(() => {});
+              }
+              return { acquired: true, mode: 'string', token, acquiredAt: now, adapter };
+            }
+          }
+        }
+      }
+
+      return { acquired: false };
+    }
+
+    if (typeof adapter.hGet === 'function' && typeof adapter.hSet === 'function') {
+      const existing = await adapter.hGet(CRON_LOCK_KEY, 'main');
+      if (existing) {
+        const ts = Number.parseInt(String(existing).split(':')[0] || '', 10);
+        if (Number.isFinite(ts) && now - ts < CRON_LOCK_TTL_MS) {
+          return { acquired: false };
+        }
+      }
+      await adapter.hSet(CRON_LOCK_KEY, 'main', token);
+      if (typeof adapter.expire === 'function') {
+        await adapter.expire(CRON_LOCK_KEY, CRON_LOCK_TTL_SECONDS).catch(() => {});
+      }
+      return { acquired: true, mode: 'hash', token, acquiredAt: now, adapter };
+    }
+
+    return { acquired: true, degraded: true };
+  } catch (error) {
+    console.warn('[cron] 跨实例互斥锁异常，已降级为进程内锁:', error);
+    return { acquired: true, degraded: true };
+  }
+}
+
+async function releaseDistributedCronLock(lock: DistributedCronLock | null): Promise<void> {
+  if (!lock || !lock.acquired || lock.degraded || !lock.adapter) {
+    return;
+  }
+  try {
+    const { adapter, mode, token, acquiredAt } = lock;
+    const nearExpiry =
+      typeof acquiredAt === 'number' &&
+      Date.now() - acquiredAt >= CRON_LOCK_TTL_MS - 5000;
+
+    if (mode === 'string' && typeof adapter.del === 'function') {
+      if (nearExpiry && typeof adapter.get === 'function') {
+        const current = await adapter.get(CRON_LOCK_KEY);
+        if (current !== token) return;
+      }
+      await adapter.del(CRON_LOCK_KEY);
+    } else if (mode === 'hash' && typeof adapter.hDel === 'function') {
+      if (nearExpiry && typeof adapter.hGet === 'function') {
+        const current = await adapter.hGet(CRON_LOCK_KEY, 'main');
+        if (current !== token) return;
+      }
+      await adapter.hDel(CRON_LOCK_KEY, 'main');
+    }
+  } catch (error) {
+    console.warn('[cron] 释放跨实例互斥锁失败:', error);
+  }
+}
 
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ password: string }> }
 ) {
   const params = await context.params;
-  console.log(request.url);
 
-  const cronPassword = process.env.CRON_PASSWORD || 'apextv';
-  const vercelCronSecret = process.env.CRON_SECRET?.trim();
-  const authHeader = request.headers.get('authorization');
-  const authorizedByVercelSecret =
-    Boolean(vercelCronSecret) && authHeader === `Bearer ${vercelCronSecret}`;
+  const cronSecret = process.env.CRON_SECRET?.trim() || '';
+  const isVercel = process.env.VERCEL === '1';
+  const allowPathPassword =
+    process.env.CRON_ALLOW_PATH_PASSWORD === 'true' ||
+    (!isVercel && process.env.CRON_ALLOW_PATH_PASSWORD !== 'false');
+  const cronPassword = process.env.CRON_PASSWORD?.trim() || '';
+  const pathPasswordEnabled =
+    allowPathPassword && Boolean(cronPassword) && cronPassword !== 'apextv';
 
-  if (vercelCronSecret) {
-    if (!authorizedByVercelSecret && params.password !== cronPassword) {
-      return NextResponse.json(
-        { success: false, message: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-    if (params.password === 'apextv' && !process.env.CRON_PASSWORD && !authorizedByVercelSecret) {
-      return NextResponse.json(
-        { success: false, message: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-  } else if (params.password !== cronPassword) {
+  // Fail-Closed：未配置 CRON_SECRET 且未显式启用非默认路径密码时直接拒绝
+  if (!cronSecret && !pathPasswordEnabled) {
+    return NextResponse.json(
+      { success: false, message: 'Cron authentication is not configured' },
+      { status: 503 }
+    );
+  }
+
+  const authHeader = request.headers.get('authorization') || '';
+  const authorizedByBearer = Boolean(
+    cronSecret &&
+      params.password === 'apextv' &&
+      authHeader &&
+      safeSecretEqual(authHeader, `Bearer ${cronSecret}`)
+  );
+  const authorizedByPathPassword = Boolean(
+    pathPasswordEnabled &&
+      params.password &&
+      safeSecretEqual(params.password, cronPassword)
+  );
+
+  if (!authorizedByBearer && !authorizedByPathPassword) {
     return NextResponse.json(
       { success: false, message: 'Unauthorized' },
       { status: 401 }
+    );
+  }
+
+  const authMode = authorizedByBearer ? 'bearer' : 'path-password';
+
+  // 进程内互斥检查
+  if (isRunning) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Cron job is already running',
+        timestamp: new Date().toISOString(),
+      },
+      { status: 429 }
     );
   }
 
@@ -206,27 +347,58 @@ export async function GET(
     }, { status: 429 });
   }
 
+  isRunning = true;
+  let distributedLock: DistributedCronLock | null = null;
+
   try {
-    console.log('Cron job triggered:', new Date().toISOString());
+    distributedLock = await acquireDistributedCronLock(now);
+    if (!distributedLock.acquired) {
+      isRunning = false;
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Cron job is already running',
+          timestamp: new Date().toISOString(),
+        },
+        { status: 429 }
+      );
+    }
+
+    console.log(`[cron] triggered via ${authMode}`, new Date().toISOString());
 
     // 更新最后执行时间
     lastExecutionTime = now;
 
-    // 环境变量控制是否等待定时任务完全结束后再返回响应（默认 false）
-    // 用于防止 Vercel 等平台杀后台进程
-    const waitForCompletion = process.env.CRON_WAIT_FOR_COMPLETION === 'true';
+    // Vercel 环境默认等待完成避免 202 返回后冻结中断；其他环境可通过 CRON_WAIT_FOR_COMPLETION=true 开启等待
+    const waitForCompletion =
+      process.env.CRON_WAIT_FOR_COMPLETION === 'true' ||
+      (process.env.VERCEL === '1' && process.env.CRON_WAIT_FOR_COMPLETION !== 'false');
 
     if (waitForCompletion) {
-      // 等待定时任务完成后再返回 200
-      await cronJob();
-      return NextResponse.json({
-        success: true,
-        message: 'Cron job executed successfully',
-        timestamp: new Date().toISOString(),
-      });
+      try {
+        await cronJob();
+        return NextResponse.json({
+          success: true,
+          message: 'Cron job executed successfully',
+          timestamp: new Date().toISOString(),
+        });
+      } finally {
+        isRunning = false;
+        const lockToRelease = distributedLock;
+        distributedLock = null;
+        await releaseDistributedCronLock(lockToRelease);
+      }
     } else {
-      // 立即返回 202，定时任务在后台执行
-      cronJob();
+      const lockToRelease = distributedLock;
+      distributedLock = null;
+      void cronJob()
+        .catch((err) => {
+          console.error('[cron] background job failed:', err);
+        })
+        .finally(async () => {
+          isRunning = false;
+          await releaseDistributedCronLock(lockToRelease);
+        });
       return NextResponse.json({
         success: true,
         message: 'Cron job accepted and running in background',
@@ -234,13 +406,17 @@ export async function GET(
       }, { status: 202 });
     }
   } catch (error) {
-    console.error('Cron job failed:', error);
+    isRunning = false;
+    const lockToRelease = distributedLock;
+    distributedLock = null;
+    await releaseDistributedCronLock(lockToRelease);
+
+    console.error('[cron] execution failed:', error);
 
     return NextResponse.json(
       {
         success: false,
         message: 'Cron job failed',
-        error: error instanceof Error ? error.message : 'Unknown error',
         timestamp: new Date().toISOString(),
       },
       { status: 500 }
@@ -276,15 +452,16 @@ async function refreshAllLiveChannels() {
   }
 
   // 并发刷新所有启用的直播源
+  const channelNumbers = new Map<string, number>();
   const refreshPromises = (config.LiveConfig || [])
     .filter(liveInfo => !liveInfo.disabled)
     .map(async (liveInfo) => {
       try {
         const nums = await refreshLiveChannels(liveInfo);
-        liveInfo.channelNumber = nums;
+        channelNumbers.set(liveInfo.key, nums);
       } catch (error) {
         console.error(`刷新直播源失败 [${liveInfo.name || liveInfo.key}]:`, error);
-        liveInfo.channelNumber = 0;
+        channelNumbers.set(liveInfo.key, 0);
       }
     });
 
@@ -293,8 +470,18 @@ async function refreshAllLiveChannels() {
 
   setLastGlobalLiveRefreshTime(Date.now());
 
-  // 保存配置
-  await db.saveAdminConfig(config);
+  // 增量更新直播频道数，避免整份覆写后台配置
+  if (channelNumbers.size > 0) {
+    await db.updateAdminConfig((latest) => {
+      if (!Array.isArray(latest.LiveConfig)) return;
+      for (const liveInfo of latest.LiveConfig) {
+        const updatedCount = channelNumbers.get(liveInfo.key);
+        if (updatedCount !== undefined) {
+          liveInfo.channelNumber = updatedCount;
+        }
+      }
+    });
+  }
 }
 
 async function refreshConfig() {

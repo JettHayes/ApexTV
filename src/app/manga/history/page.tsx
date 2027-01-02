@@ -8,14 +8,14 @@ import { formatAppError, reportAppError } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
 import {
   deleteMangaReadRecord,
-  deleteMangaShelf,
   getAllMangaReadRecords,
   getAllMangaShelf,
   getCachedMangaReadRecordsSnapshot,
-  saveMangaShelf,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
-import { MangaReadRecord, MangaShelfItem } from '@/lib/manga.types';
+import { MangaReadRecord } from '@/lib/manga.types';
+
+import { useMangaShelf } from '@/hooks/useMangaShelf';
 
 import MangaHistoryCard from '@/components/manga/MangaHistoryCard';
 import EmptyState from '@/components/media/EmptyState';
@@ -28,7 +28,10 @@ export default function MangaHistoryPage() {
   const [history, setHistory] = useState<Record<string, MangaReadRecord>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [shelf, setShelf] = useState<Record<string, MangaShelfItem>>({});
+  const { shelf, setShelf, toggleShelf: toggleShelfItem } = useMangaShelf({
+    autoLoad: false,
+    subscribe: true,
+  });
 
   const updateHistory = (nextHistory: Record<string, MangaReadRecord>) => {
     setHistory(nextHistory);
@@ -52,15 +55,11 @@ export default function MangaHistoryPage() {
     const unsubscribeHistory = subscribeToDataUpdates<
       Record<string, MangaReadRecord>
     >('mangaHistoryUpdated', updateHistory);
-    const unsubscribeShelf = subscribeToDataUpdates<
-      Record<string, MangaShelfItem>
-    >('mangaShelfUpdated', setShelf);
 
     return () => {
       unsubscribeHistory();
-      unsubscribeShelf();
     };
-  }, []);
+  }, [setShelf]);
 
   const historyList = useMemo(
     () =>
@@ -68,32 +67,16 @@ export default function MangaHistoryPage() {
     [history]
   );
 
-  const toggleShelf = async (item: MangaReadRecord) => {
-    const key = `${item.sourceId}+${item.mangaId}`;
-    if (shelf[key]) {
-      await deleteMangaShelf(item.sourceId, item.mangaId);
-      setShelf((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-      return;
-    }
-
-    const shelfItem: MangaShelfItem = {
+  const toggleShelf = (item: MangaReadRecord) =>
+    toggleShelfItem({
       title: item.title,
       cover: item.cover,
       sourceId: item.sourceId,
       sourceName: item.sourceName,
       mangaId: item.mangaId,
-      saveTime: Date.now(),
       lastChapterId: item.chapterId,
       lastChapterName: item.chapterName,
-    };
-
-    await saveMangaShelf(item.sourceId, item.mangaId, shelfItem);
-    setShelf((prev) => ({ ...prev, [key]: shelfItem }));
-  };
+    });
 
   const deleteHistory = async (item: MangaReadRecord) => {
     const key = `${item.sourceId}+${item.mangaId}`;

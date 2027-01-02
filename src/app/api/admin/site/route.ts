@@ -3,9 +3,10 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireAdminOrOwner } from '@/app/api/admin/_owner';
 import { operatorScopes } from '@/lib/admin-access';
 import { normalizeBranding } from '@/lib/admin-branding';
+import { restoreSiteSecrets } from '@/lib/admin-config-mask';
 import { AdminConfigConflictError } from '@/lib/admin-config-snapshot';
 import { adminConfigVersion } from '@/lib/admin-config-version';
 import {
@@ -13,6 +14,7 @@ import {
   pickSiteFields,
   SiteFieldError,
   validateAnalytics,
+  validateRegistration,
 } from '@/lib/admin-site-settings';
 import { configSelfCheck, getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
@@ -20,39 +22,20 @@ import { db } from '@/lib/db';
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return NextResponse.json(
-      {
-        error: '不支持本地存储进行管理员配置',
-      },
-      { status: 400 }
-    );
-  }
-
   try {
+    const operator = await requireAdminOrOwner(request, {
+      forbiddenStatus: 401,
+    });
+    if (operator instanceof NextResponse) return operator;
+
     const body = await request.json();
-
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const username = authInfo.username;
-
-    // 权限校验 - 使用v2用户系统
-    if (username !== process.env.USERNAME) {
-      const userInfo = await db.getUserInfoV2(username, { bypassCache: true });
-      if (!userInfo || userInfo.role !== 'admin' || userInfo.banned) {
-        return NextResponse.json({ error: '权限不足' }, { status: 401 });
-      }
-    }
 
     const scope: unknown = body?.scope;
     if (scope !== undefined && !isSiteScope(scope)) {
       return NextResponse.json({ error: '未知配置页面' }, { status: 400 });
     }
     if (
-      username !== process.env.USERNAME &&
+      operator.role !== 'owner' &&
       !operatorScopes.some((key) => key === scope)
     ) {
       return NextResponse.json(
@@ -91,9 +74,20 @@ export async function POST(request: NextRequest) {
       ) {
         throw new AdminConfigConflictError();
       }
-      const merged = { ...latest.SiteConfig, ...patch };
-      if (scope === 'analyticsConfig' || (!scope && patch.AnalyticsEnabled))
+      const restoredPatch = restoreSiteSecrets(patch, latest.SiteConfig);
+      const merged = { ...latest.SiteConfig, ...restoredPatch };
+      if (
+        scope === 'analyticsConfig' ||
+        (!scope && restoredPatch.AnalyticsEnabled)
+      )
         validateAnalytics(merged);
+      if (
+        scope === 'registrationConfig' ||
+        (!scope &&
+          (restoredPatch.LoginRequireTurnstile ||
+            restoredPatch.RegistrationRequireTurnstile))
+      )
+        validateRegistration(merged);
       latest.SiteConfig = merged;
     });
 

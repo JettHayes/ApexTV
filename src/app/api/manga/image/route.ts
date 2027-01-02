@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { reportAppError } from '@/lib/app-error';
+import {
+  cancelResponseBody,
+  isProxyTimeoutError,
+  resolveDefaultProxyPolicy,
+  safeProxyFetch,
+  SsrfBlockedError,
+} from '@/lib/server/ssrf';
 import { getSuwayomiConfig, loginWithSimpleAuth } from '@/lib/suwayomi.client';
 
 import { getAuthorizedUsername } from '../_utils';
@@ -58,19 +65,31 @@ export async function GET(request: NextRequest) {
       return undefined;
     };
 
-    let response = await fetch(upstreamUrl, {
+    const proxyPolicy = resolveDefaultProxyPolicy('configured-source');
+
+    let response = await safeProxyFetch(upstreamUrl, {
       headers: await buildHeaders(false),
       cache: 'no-store',
+      policy: proxyPolicy,
+      timeoutMs: 15000,
+      stripSensitiveHeadersOnCrossOrigin: true,
+      signal: request.signal,
     });
 
     if (response.status === 401 && config.authMode === 'simple_login') {
-      response = await fetch(upstreamUrl, {
+      cancelResponseBody(response);
+      response = await safeProxyFetch(upstreamUrl, {
         headers: await buildHeaders(true),
         cache: 'no-store',
+        policy: proxyPolicy,
+        timeoutMs: 15000,
+        stripSensitiveHeadersOnCrossOrigin: true,
+        signal: request.signal,
       });
     }
 
     if (!response.ok) {
+      cancelResponseBody(response);
       return NextResponse.json(
         { error: `Suwayomi 图片请求失败: ${response.status}` },
         { status: response.status }
@@ -79,15 +98,27 @@ export async function GET(request: NextRequest) {
 
     const headers = new Headers();
     const contentType = response.headers.get('content-type');
-    const cacheControl = response.headers.get('cache-control');
     if (contentType) headers.set('content-type', contentType);
-    headers.set('cache-control', cacheControl || 'public, max-age=300');
+    headers.set('cache-control', 'private, max-age=300');
+    headers.set('x-content-type-options', 'nosniff');
 
     return new NextResponse(response.body, {
       status: 200,
       headers,
     });
   } catch (error) {
+    if (error instanceof SsrfBlockedError) {
+      return NextResponse.json(
+        { error: '漫画图片地址未通过网络安全校验' },
+        { status: 403 }
+      );
+    }
+    if (isProxyTimeoutError(error)) {
+      return NextResponse.json(
+        { error: '加载漫画图片超时' },
+        { status: 504 }
+      );
+    }
     return NextResponse.json(
       (({ code, message, status, upstreamStatus }) => ({ error: message, code, status, upstreamStatus }))(reportAppError(error, '加载漫画图片')),
       { status: 500 }

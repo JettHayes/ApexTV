@@ -2,8 +2,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { invalidateDeviceAccessToken, invalidateUserAccessTokens } from '@/lib/access-token-invalidation';
 import { getAuthInfoFromCookie } from '@/lib/auth';
+import { clearAuthCookies } from '@/lib/auth-cookie';
+import {
+  isSessionRevoked,
+  recordDeviceSessionRevocation,
+  recordUserSessionRevocation,
+} from '@/lib/auth-revocation';
 import { getStorage } from '@/lib/db';
 import {
   getUserDevices,
@@ -17,7 +22,7 @@ export const runtime = 'nodejs';
 export async function GET(request: NextRequest) {
   const authInfo = getAuthInfoFromCookie(request);
 
-  if (!authInfo || !authInfo.username) {
+  if (!authInfo || !authInfo.username || (await isSessionRevoked(authInfo))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -41,7 +46,7 @@ export async function GET(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const authInfo = getAuthInfoFromCookie(request);
 
-  if (!authInfo || !authInfo.username) {
+  if (!authInfo || !authInfo.username || (await isSessionRevoked(authInfo))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -52,7 +57,7 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Token ID required' }, { status: 400 });
     }
 
-    invalidateDeviceAccessToken(authInfo.username, tokenId);
+    await recordDeviceSessionRevocation(authInfo.username, tokenId);
     await revokeRefreshToken(authInfo.username, tokenId);
     const storage = getStorage();
     await storage.deletePushSubscriptionsByTokenId?.(authInfo.username, tokenId);
@@ -68,26 +73,21 @@ export async function DELETE(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const authInfo = getAuthInfoFromCookie(request);
 
-  if (!authInfo || !authInfo.username) {
+  if (!authInfo || !authInfo.username || (await isSessionRevoked(authInfo))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
-    invalidateUserAccessTokens(authInfo.username);
+    await recordUserSessionRevocation(authInfo.username);
     await revokeAllRefreshTokens(authInfo.username);
     const storage = getStorage();
     await storage.deleteAllPushSubscriptions?.(authInfo.username);
 
     const response = NextResponse.json({ ok: true });
+    response.headers.set('Cache-Control', 'private, no-store');
 
-    // 清除当前设备的 Cookie
-    response.cookies.set('auth', '', {
-      path: '/',
-      expires: new Date(0),
-      sameSite: 'lax',
-      httpOnly: false,
-      secure: false,
-    });
+    // 清除当前设备的双认证 Cookie
+    clearAuthCookies(response, request);
 
     return response;
   } catch (error) {

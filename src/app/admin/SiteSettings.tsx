@@ -20,10 +20,9 @@ import { resolveDefaultBangumiServerProxyMode } from '@/lib/bangumi-mirrors';
 
 import { AdminSecretInput, AdminSwitch } from './AdminControls';
 import {
-  AlertModal,
   showError,
   showSuccess,
-  useAlertModal,
+  useAdminAlert,
   useLoadingState,
 } from './AdminShared';
 import { NetworkOptions, ServiceCheck } from './ProxySettings';
@@ -157,7 +156,7 @@ export function SiteConfigComponent({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const { preview, handleToggle, copyScript, copyLabel } =
     useBangumiProxyScript();
@@ -959,7 +958,6 @@ export function SiteConfigComponent({
           {isLoading('saveSiteConfig') ? '保存中…' : '保存修改'}
         </ApexButton>
       </div>
-      <AlertModal {...alertModal} onClose={hideAlert} />
     </form>
   );
 }

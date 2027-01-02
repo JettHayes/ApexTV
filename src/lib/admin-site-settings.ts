@@ -228,21 +228,55 @@ export function validateAnalytics(settings: Partial<Settings>) {
   const provider = settings.AnalyticsProvider ?? 'umami';
   if (provider === 'custom') {
     const script = settings.AnalyticsCustomScript?.trim();
-    if (!script || /<\s*\/?\s*script\b/i.test(script)) {
+    if (!script || /<\s*\/?\s*script/i.test(script)) {
       throw new SiteFieldError(
         '请输入 JavaScript 代码正文，不要包含 <script> 标签。'
       );
     }
     return;
   }
-  if (!settings.AnalyticsWebsiteId?.trim())
+  const websiteId = settings.AnalyticsWebsiteId?.trim() ?? '';
+  if (!websiteId) {
     throw new SiteFieldError('请填写统计服务对应的 ID');
+  }
   if (
-    provider === 'umami' &&
-    !/^(https?:\/\/|\/)\S+$/i.test(settings.AnalyticsScriptUrl?.trim() ?? '')
+    provider === 'google' &&
+    !/^(G|AW|GT|DC|UA)-[A-Za-z0-9-]+$/i.test(websiteId)
   ) {
     throw new SiteFieldError(
-      '请输入 Umami 脚本地址，支持 HTTP、HTTPS 或站内路径。'
+      'Google Analytics ID 格式无效，示例：G-XXXXXXXXXX 或 UA-XXXXXX-X'
     );
+  }
+  if (provider === 'clarity' && !/^[A-Za-z0-9]+$/.test(websiteId)) {
+    throw new SiteFieldError('Microsoft Clarity ID 仅支持字母和数字');
+  }
+  if (provider === 'umami') {
+    const scriptUrl = settings.AnalyticsScriptUrl?.trim() ?? '';
+    if (
+      !/^https?:\/\/\S+$/i.test(scriptUrl) &&
+      !/^\/(?!\/)\S*$/.test(scriptUrl)
+    ) {
+      throw new SiteFieldError(
+        '请输入 Umami 脚本地址，支持 HTTP、HTTPS 或站内路径（不能以 // 开头）。'
+      );
+    }
+  }
+}
+
+export function validateRegistration(merged: Partial<Settings>) {
+  if (
+    merged.LoginRequireTurnstile ||
+    merged.RegistrationRequireTurnstile
+  ) {
+    const siteKey = merged.TurnstileSiteKey?.trim() ?? '';
+    const secretKey = merged.TurnstileSecretKey?.trim() ?? '';
+    // 允许脱敏占位符 '******'，兼容后台配置回传
+    const hasSiteKey = Boolean(siteKey) || siteKey === '******';
+    const hasSecretKey = Boolean(secretKey) || secretKey === '******';
+    if (!hasSiteKey || !hasSecretKey) {
+      throw new SiteFieldError(
+        '启用 Turnstile 人机验证时，请同时填写 Turnstile Site Key 与 Secret Key'
+      );
+    }
   }
 }

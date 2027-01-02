@@ -14,13 +14,14 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import { PansouLink, PansouSearchResult } from '@/lib/pansou.client';
 
-import OpenListSourceSelect from '@/components/OpenListSourceSelect';
+import { MagnetHealthBadge } from '@/components/MagnetHealthBadge';
+import { OfflineDownloadDialog } from '@/components/OfflineDownloadDialog';
 import Toast, { ToastProps } from '@/components/Toast';
 import { ApexButton } from '@/components/ui/ApexButton';
+import { useMagnetHealth } from '@/hooks/useMagnetHealth';
 
 interface PansouSearchProps {
   keyword: string;
@@ -28,27 +29,6 @@ interface PansouSearchProps {
   onError?: (error: string) => void;
   cloudTypes?: string[];
 }
-
-type DownloadTool = 'aria2' | 'Transmission' | 'qBittorrent';
-
-type MagnetHealthLevel = 'good' | 'ok' | 'risk' | 'unknown';
-
-interface MagnetHealthView {
-  health: MagnetHealthLevel;
-  seeders: number;
-  leechers: number;
-  peers: number;
-  message: string;
-  infoHash?: string;
-  source?: 'scrape' | 'cache';
-  durationMs?: number;
-}
-
-const downloadToolOptions: Array<{ value: DownloadTool; label: string }> = [
-  { value: 'aria2', label: 'aria2' },
-  { value: 'qBittorrent', label: 'qBittorrent' },
-  { value: 'Transmission', label: 'Transmission' },
-];
 
 // 网盘类型映射
 export const CLOUD_TYPE_NAMES: Record<string, string> = {
@@ -191,28 +171,29 @@ export default function PansouSearch({
   const [showNameDialog, setShowNameDialog] = useState(false);
   const [selectedDownloadLink, setSelectedDownloadLink] =
     useState<PansouLink | null>(null);
-  const [customName, setCustomName] = useState('');
-  const [downloadTool, setDownloadTool] = useState<DownloadTool>('aria2');
-  const [downloadSource, setDownloadSource] = useState('');
-  const [downloadPath, setDownloadPath] = useState('');
   const [toast, setToast] = useState<ToastProps | null>(null);
   const [cooldownRemainingMs, setCooldownRemainingMs] = useState(0);
   const [checkStatesByType, setCheckStatesByType] = useState<
     Record<string, StoredCloudCheckState>
   >({});
-  const [magnetHealthMap, setMagnetHealthMap] = useState<
-    Record<string, MagnetHealthView>
-  >({});
-  const [magnetHealthCheckingIds, setMagnetHealthCheckingIds] = useState<
-    Record<string, true>
-  >({});
+  const {
+    healthMap: magnetHealthMap,
+    checkingIds: magnetHealthCheckingIds,
+    checkHealth: checkMagnetHealth,
+    resetHealth: resetMagnetHealth,
+  } = useMagnetHealth((message) =>
+    setToast({
+      message,
+      type: 'error',
+      onClose: () => setToast(null),
+    })
+  );
 
   useEffect(() => {
     setCooldownRemainingMs(0);
     setCheckStatesByType({});
-    setMagnetHealthMap({});
-    setMagnetHealthCheckingIds({});
-  }, [keyword, triggerSearch]);
+    resetMagnetHealth();
+  }, [keyword, triggerSearch, resetMagnetHealth]);
 
   useEffect(() => {
     const runningEntries = Object.entries(checkStatesByType).filter(
@@ -377,160 +358,22 @@ export default function PansouSearch({
     }
   };
 
-  const magnetHealthBadgeClass = (level: MagnetHealthLevel) => {
-    switch (level) {
-      case 'good':
-        return "bg-apex-selected text-apex-accent-on-soft dark:bg-apex-selected/40 dark:text-apex-accent-on-soft";
-      case 'ok':
-        return 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
-      case 'risk':
-        return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
-      default:
-        return 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300';
-    }
-  };
-
-  const magnetHealthLabel = (level: MagnetHealthLevel) => {
-    switch (level) {
-      case 'good':
-        return '健康';
-      case 'ok':
-        return '一般';
-      case 'risk':
-        return '风险';
-      default:
-        return '未知';
-    }
-  };
-
   // 磁力单条测活（与动漫磁链搜索共用 /api/acg/health，全站并发可配）
-  const handleMagnetHealthCheck = async (link: PansouLink) => {
+  const handleMagnetHealthCheck = (link: PansouLink) => {
     const url = link.url?.trim();
-    if (!url || magnetHealthCheckingIds[url]) return;
-
-    setMagnetHealthCheckingIds((prev) => ({ ...prev, [url]: true }));
-    try {
-      const response = await fetch('/api/acg/health', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          url,
-          skipCache: Boolean(magnetHealthMap[url]),
-        }),
-      });
-      const data = await readJsonResponse<any>(response, '测活');
-
-      setMagnetHealthMap((prev) => ({
-        ...prev,
-        [url]: {
-          health: data.health as MagnetHealthLevel,
-          seeders: data.seeders ?? 0,
-          leechers: data.leechers ?? 0,
-          peers: data.peers ?? 0,
-          message: data.message || '',
-          infoHash: data.infoHash,
-          source: data.source,
-          durationMs: data.durationMs,
-        },
-      }));
-    } catch (err: any) {
-      reportAppError(err, '测活');
-      setToast({
-        message: formatAppError(err, '测活'),
-        type: 'error',
-        onClose: () => setToast(null),
-      });
-    } finally {
-      setMagnetHealthCheckingIds((prev) => {
-        const next = { ...prev };
-        delete next[url];
-        return next;
-      });
-    }
+    if (!url) return;
+    void checkMagnetHealth(url, url);
   };
 
   const handleOpenDownloadDialog = (link: PansouLink) => {
     setSelectedDownloadLink(link);
-    setCustomName(keyword.trim() || link.note || '');
     setShowNameDialog(true);
   };
 
-  const handleCloseDownloadDialog = () => {
+  const handleCloseDownloadDialog = useCallback(() => {
     setShowNameDialog(false);
     setSelectedDownloadLink(null);
-    setCustomName('');
-    setDownloadTool('aria2');
-    setDownloadSource('');
-    setDownloadPath('');
-  };
-
-  useEffect(() => {
-    if (!showNameDialog) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setShowNameDialog(false);
-        setSelectedDownloadLink(null);
-        setCustomName('');
-        setDownloadTool('aria2');
-        setDownloadSource('');
-        setDownloadPath('');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showNameDialog]);
-
-  const handleConfirmDownload = async () => {
-    if (!selectedDownloadLink || !customName.trim()) {
-      return;
-    }
-
-    setDownloadingUrl(selectedDownloadLink.url);
-    setShowNameDialog(false);
-
-    try {
-      const response = await fetch('/api/acg/download', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          url: selectedDownloadLink.url,
-          name: customName.trim(),
-          tool: downloadTool,
-          source: downloadSource || undefined,
-          path: downloadPath.trim() || undefined,
-        }),
-      });
-
-      const data = await readJsonResponse<any>(response, '添加下载任务');
-
-      setToast({
-        message: data.path
-          ? `${data.message || '已添加到离线下载队列'}：${data.path}`
-          : data.message || '已添加到离线下载队列',
-        type: 'success',
-        onClose: () => setToast(null),
-      });
-    } catch (err: any) {
-      reportAppError(err, '添加下载任务');
-      setToast({
-        message: formatAppError(err, '添加下载任务'),
-        type: 'error',
-        onClose: () => setToast(null),
-      });
-    } finally {
-      setDownloadingUrl(null);
-      setSelectedDownloadLink(null);
-      setCustomName('');
-      setDownloadTool('aria2');
-      setDownloadSource('');
-      setDownloadPath('');
-    }
-  };
+  }, []);
 
   const handleNetdiskInstantPlay = async (
     cloudType: string,
@@ -1116,30 +959,7 @@ export default function PansouSearch({
                         </span>
                       )}
                       {cloudType === 'magnet' && magnetHealthMap[link.url] && (
-                        <>
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 font-medium ${magnetHealthBadgeClass(
-                              magnetHealthMap[link.url].health
-                            )}`}
-                          >
-                            {magnetHealthLabel(magnetHealthMap[link.url].health)}
-                          </span>
-                          <span className='text-gray-600 dark:text-gray-300'>
-                            Seeder {magnetHealthMap[link.url].seeders}
-                            {' · '}
-                            Leecher {magnetHealthMap[link.url].leechers}
-                            {' · '}
-                            Peer {magnetHealthMap[link.url].peers}
-                          </span>
-                          {typeof magnetHealthMap[link.url].durationMs ===
-                            'number' && (
-                            <span className='text-gray-400 dark:text-gray-500'>
-                              {magnetHealthMap[link.url].source === 'cache'
-                                ? '缓存'
-                                : `${magnetHealthMap[link.url].durationMs}ms`}
-                            </span>
-                          )}
-                        </>
+                        <MagnetHealthBadge health={magnetHealthMap[link.url]} />
                       )}
                       {(() => {
                         const checkResult = getCheckResultForUrl(
@@ -1187,77 +1007,27 @@ export default function PansouSearch({
       >
         {renderBody()}
       </div>
-      {showNameDialog && typeof document !== 'undefined' && createPortal(
-        <div className='ptv-scrim-in fixed inset-0 z-[1000] flex items-center justify-center p-4 ptv-modal-scrim'>
-          <div role='dialog' aria-modal='true' aria-label='网盘资源操作' className='ptv-dialog f1-task-dialog ptv-modal-in rounded-lg p-6 max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto'>
-            <h3 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4'>
-              设置资源名称
-            </h3>
-            <input
-              type='text'
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value)}
-              placeholder='请输入资源名称'
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
-              autoFocus
-            />
-            <label className='mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300'>
-              下载方式
-            </label>
-            <select
-              value={downloadTool}
-              onChange={(e) => setDownloadTool(e.target.value as DownloadTool)}
-              className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
-            >
-              {downloadToolOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <OpenListSourceSelect
-              value={downloadSource}
-              onChange={setDownloadSource}
-            />
-            <label htmlFor='pansou-download-path' className='mt-4 block text-sm font-medium text-gray-700 dark:text-gray-300'>
-              覆盖路径
-            </label>
-            <input
-              id='pansou-download-path'
-              type='text'
-              value={downloadPath}
-              onChange={(e) => setDownloadPath(e.target.value)}
-              placeholder='留空使用离线下载目录'
-              className="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-apex-accent"
-            />
-            <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
-              可选；最终保存到「该目录/资源名称」
-            </p>
-            <div className='mt-4 flex gap-2 justify-end'>
-              <ApexButton
-                type='button'
-                tone='surface'
-                size='md'
-                pull={false}
-                onClick={handleCloseDownloadDialog}
-              >
-                取消
-              </ApexButton>
-              <ApexButton
-                type='button'
-                tone='primary'
-                size='md'
-                pull={false}
-                onClick={handleConfirmDownload}
-                disabled={!customName.trim()}
-              >
-                开始下载
-              </ApexButton>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      <OfflineDownloadDialog
+        isOpen={showNameDialog}
+        url={selectedDownloadLink?.url || ''}
+        initialName={keyword.trim() || selectedDownloadLink?.note || ''}
+        inputId='pansou-download-path'
+        ariaLabel='网盘资源操作'
+        onClose={handleCloseDownloadDialog}
+        onStart={() => {
+          if (selectedDownloadLink) {
+            setDownloadingUrl(selectedDownloadLink.url);
+          }
+        }}
+        onFinish={() => setDownloadingUrl(null)}
+        onResult={({ message, type }) =>
+          setToast({
+            message,
+            type,
+            onClose: () => setToast(null),
+          })
+        }
+      />
       {toast && <Toast {...toast} />}
     </>
   );

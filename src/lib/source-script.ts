@@ -1,16 +1,64 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import crypto from 'crypto';
 import * as cheerio from 'cheerio/slim';
 import { nanoid } from 'nanoid';
 
 import { db } from '@/lib/db';
+import { validateProxyUrlServerSide } from '@/lib/server/ssrf';
 
 const SOURCE_SCRIPT_REGISTRY_KEY = 'source-script:registry';
 const DEFAULT_TIMEOUT_MS = 20000;
+const MAX_RUNTIME_CACHE_SIZE = 500;
+
+const ALLOWED_SCRIPT_REQUIRE_MODULES = new Set([
+  'crypto',
+  'node:crypto',
+  'url',
+  'node:url',
+  'querystring',
+  'node:querystring',
+  'buffer',
+  'node:buffer',
+  'zlib',
+  'node:zlib',
+  'util',
+  'node:util',
+  'path',
+  'node:path',
+  'string_decoder',
+  'node:string_decoder',
+  'events',
+  'node:events',
+]);
 
 // 绕过 webpack 静态分析，获取真正的 Node.js require
 // eslint-disable-next-line no-eval
 const _nodeRequire = eval('require') as NodeRequire;
+
+export function isSourceScriptsDisabled(): boolean {
+  return process.env.DISABLE_SOURCE_SCRIPTS === 'true';
+}
+
+function assertSourceScriptsEnabled(): void {
+  if (isSourceScriptsDisabled()) {
+    throw new Error('动态视频源脚本功能已禁用');
+  }
+}
+
+export function safeScriptRequire(moduleName: string): any {
+  if (typeof moduleName !== 'string') {
+    throw new Error('require 模块名必须为字符串');
+  }
+  const normalized = moduleName.trim();
+  if (process.env.SOURCE_SCRIPT_ALLOW_UNRESTRICTED_REQUIRE === 'true') {
+    return _nodeRequire(normalized);
+  }
+  if (!ALLOWED_SCRIPT_REQUIRE_MODULES.has(normalized)) {
+    throw new Error(`脚本禁止加载模块: ${normalized}`);
+  }
+  return _nodeRequire(normalized);
+}
 
 // ---- 内存缓存 ----
 let _registryCache: { data: SourceScriptRegistry; ts: number } | null = null;
@@ -223,13 +271,16 @@ function createLogCollector() {
   };
 }
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs = DEFAULT_TIMEOUT_MS) {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => reject(new Error(`执行超时(${timeoutMs}ms)`)), timeoutMs);
-    }),
-  ]);
+function withTimeout<T>(promise: Promise<T>, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<T>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`执行超时(${timeoutMs}ms)`)), timeoutMs);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  });
 }
 
 function createCacheHelpers(scriptId: string) {
@@ -250,7 +301,16 @@ function createCacheHelpers(scriptId: string) {
       return entry.value ?? null;
     },
     async set(key: string, value: string, ttlSec = 300) {
-      _runtimeCache.set(`${prefix}${key}`, {
+      const fullKey = `${prefix}${key}`;
+      if (_runtimeCache.has(fullKey)) {
+        _runtimeCache.delete(fullKey);
+      } else if (_runtimeCache.size >= MAX_RUNTIME_CACHE_SIZE) {
+        const oldestKey = _runtimeCache.keys().next().value;
+        if (oldestKey !== undefined) {
+          _runtimeCache.delete(oldestKey);
+        }
+      }
+      _runtimeCache.set(fullKey, {
         value,
         expiresAt: Date.now() + ttlSec * 1000,
       });
@@ -320,6 +380,12 @@ async function createScriptContext(script: SourceScriptRecord, configValues?: Re
       throw new Error(`不支持的协议: ${url.protocol}`);
     }
 
+    const targetUrl = url.toString();
+    const isSafeUrl = await validateProxyUrlServerSide(targetUrl);
+    if (!isSafeUrl) {
+      throw new Error('拒绝访问内网或非法目标地址');
+    }
+
     const controller = new AbortController();
     const timeoutId = setTimeout(
       () => controller.abort(),
@@ -327,7 +393,7 @@ async function createScriptContext(script: SourceScriptRecord, configValues?: Re
     );
 
     try {
-      const response = await fetch(url.toString(), {
+      const response = await fetch(targetUrl, {
         method: input.method || 'GET',
         headers: {
           ...(input.json ? { 'Content-Type': 'application/json' } : {}),
@@ -434,7 +500,9 @@ function getOrCompileScript(script: SourceScriptRecord) {
   if (cached) return cached;
 
   const factory = createScriptFactory(script.code);
-  const compiled = normalizeScript(factory(_nodeRequire));
+  const compiled = normalizeScript(
+    factory(safeScriptRequire as unknown as NodeRequire)
+  );
 
   if (_compiledCache.size >= MAX_COMPILED_CACHE_SIZE) {
     const firstKey = _compiledCache.keys().next().value;
@@ -462,6 +530,7 @@ export async function executeSavedSourceScript(input: {
   payload?: Record<string, any>;
   configValues?: Record<string, string>;
 }): Promise<SourceScriptTestResult> {
+  assertSourceScriptsEnabled();
   const startedAt = Date.now();
   const script = await getEnabledSourceScriptByKey(input.key);
   const { compiled, ctx, logs } = await compileSourceScript(
@@ -489,6 +558,9 @@ export async function executeSavedSourceScript(input: {
 }
 
 export async function listEnabledSourceScripts(): Promise<PublicSourceScriptSummary[]> {
+  if (isSourceScriptsDisabled()) {
+    return [];
+  }
   const registry = await loadRegistry();
   return registry.items
     .filter((item) => item.enabled)
@@ -506,11 +578,6 @@ export async function listEnabledSourceScripts(): Promise<PublicSourceScriptSumm
 export async function listSourceScripts() {
   const registry = await loadRegistry();
   return registry.items.sort((a, b) => b.updatedAt - a.updatedAt);
-}
-
-export async function getSourceScript(id: string) {
-  const registry = await loadRegistry();
-  return registry.items.find((item) => item.id === id) || null;
 }
 
 export async function saveSourceScript(input: {
@@ -639,6 +706,7 @@ export async function testSourceScript(input: {
   const startedAt = Date.now();
   let collectedLogs: string[] = [];
   try {
+    assertSourceScriptsEnabled();
     const tempScript: SourceScriptRecord = {
       id: 'test-script',
       key: input.key || 'test-script',
@@ -652,7 +720,9 @@ export async function testSourceScript(input: {
     };
 
     const factory = createScriptFactory(input.code);
-    const compiled = normalizeScript(factory(_nodeRequire));
+    const compiled = normalizeScript(
+      factory(safeScriptRequire as unknown as NodeRequire)
+    );
     const hook = compiled[input.hook];
     if (typeof hook !== 'function') {
       throw new Error(`脚本未实现 ${input.hook} hook`);
@@ -896,76 +966,6 @@ export function normalizeScriptDetailResult(input: {
   };
 }
 
-export async function resolveScriptDetailPlaybacks(input: {
-  scriptKey: string;
-  sourceId: string;
-  result: any;
-}) {
-  const playbacks = Array.isArray(input.result?.playbacks)
-    ? input.result.playbacks
-    : [
-        {
-          sourceId: input.sourceId,
-          sourceName: input.sourceId,
-          episodes: input.result?.episodes || [],
-          episodes_titles: input.result?.episodes_titles || [],
-        },
-      ];
-
-  // 预检查：编译一次脚本，判断是否实现了 resolvePlayUrl
-  const script = await getEnabledSourceScriptByKey(input.scriptKey);
-  const compiled = getOrCompileScript(script);
-
-  if (typeof compiled.resolvePlayUrl !== 'function') {
-    return input.result;
-  }
-
-  // 已实现 resolvePlayUrl，创建一个 context 复用
-  const { ctx } = await createScriptContext(script);
-
-  const resolvedPlaybacks = await Promise.all(
-    playbacks.map(async (playback: any) => {
-      const playbackSourceId = String(playback.sourceId || input.sourceId);
-      const episodes = Array.isArray(playback.episodes) ? playback.episodes : [];
-
-      const resolvedEpisodes = await Promise.all(
-        episodes.map(async (episode: any, index: number) => {
-          const playUrl =
-            typeof episode === 'string'
-              ? episode
-              : String(episode?.playUrl || episode?.url || '');
-
-          try {
-            const result = await withTimeout(
-              Promise.resolve(
-                compiled.resolvePlayUrl(ctx, {
-                  playUrl,
-                  sourceId: playbackSourceId,
-                  episodeIndex: index,
-                })
-              ),
-              DEFAULT_TIMEOUT_MS
-            );
-            return result?.url || playUrl;
-          } catch {
-            return playUrl;
-          }
-        })
-      );
-
-      return {
-        ...playback,
-        episodes: resolvedEpisodes,
-      };
-    })
-  );
-
-  return {
-    ...input.result,
-    playbacks: resolvedPlaybacks,
-  };
-}
-
 function encodeBase64Url(value: string) {
   return Buffer.from(value, 'utf8')
     .toString('base64')
@@ -980,17 +980,69 @@ function decodeBase64Url(value: string) {
   return Buffer.from(`${normalized}${padding}`, 'base64').toString('utf8');
 }
 
+function getScriptPlaySignatureKey(): Buffer {
+  const secret = process.env.PASSWORD || 'apextv-script-play';
+  return crypto
+    .createHmac('sha256', secret)
+    .update('apextv:source-script:play:v1')
+    .digest();
+}
+
+export function signScriptPlayParams(input: {
+  key: string;
+  sourceId: string;
+  episodeIndex: number;
+  playUrl: string;
+}): string {
+  const payload = `${input.key}\0${input.sourceId}\0${input.episodeIndex}\0${input.playUrl}`;
+  return crypto
+    .createHmac('sha256', getScriptPlaySignatureKey())
+    .update(payload)
+    .digest('base64url');
+}
+
+export function verifyScriptPlaySignature(input: {
+  key: string;
+  sourceId: string;
+  episodeIndex: number;
+  playUrl: string;
+  sig: string;
+}): boolean {
+  if (!input.sig) {
+    return false;
+  }
+  const expected = signScriptPlayParams({
+    key: input.key,
+    sourceId: input.sourceId,
+    episodeIndex: input.episodeIndex,
+    playUrl: input.playUrl,
+  });
+  const bufA = Buffer.from(input.sig, 'utf8');
+  const bufB = Buffer.from(expected, 'utf8');
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export function buildScriptPlayUrl(input: {
   scriptKey: string;
   sourceId: string;
   episodeIndex: number;
   playUrl: string;
 }) {
+  const sig = signScriptPlayParams({
+    key: input.scriptKey,
+    sourceId: input.sourceId,
+    episodeIndex: input.episodeIndex,
+    playUrl: input.playUrl,
+  });
   const searchParams = new URLSearchParams({
     key: input.scriptKey,
     sourceId: input.sourceId,
     episodeIndex: String(input.episodeIndex),
     playUrl: encodeBase64Url(input.playUrl),
+    sig,
   });
   return `/api/source-script/play?${searchParams.toString()}`;
 }
@@ -1006,6 +1058,7 @@ export async function resolveSavedScriptPlayUrl(input: {
   playUrl: string;
   configValues?: Record<string, string>;
 }) {
+  assertSourceScriptsEnabled();
   const script = await getEnabledSourceScriptByKey(input.key);
   const { compiled, ctx } = await compileSourceScript(script, input.configValues);
 

@@ -5,6 +5,14 @@ import crypto from 'node:crypto';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 
+import {
+  assertHeaderAsciiSafe,
+  createCloudDriveCookieManager,
+  createVideoFileChecker,
+  normalizeCookieValue,
+  parseJsonResponse,
+} from './shared-utils';
+
 const UC_SHARE_API_BASE = 'https://pc-api.uc.cn/1/clouddrive';
 const UC_DRIVE_API_BASE = 'https://pc-api.uc.cn/1/clouddrive';
 const UC_OPEN_API_BASE = 'https://open-api-drive.uc.cn';
@@ -14,133 +22,32 @@ const UC_OPEN_API_SIGN_KEY = 'l3srvtd7p42l0d0x1u8d7yc8ye9kki4d';
 const UC_OPEN_API_APP_VER = '1.6.8';
 const UC_OPEN_API_CHANNEL = 'UCTVOFFICIALWEB';
 
-type UCRenewableCookieName = '__puus' | '__pus';
+const ucCookieManager = createCloudDriveCookieManager({
+  renewableCookieNames: ['__puus', '__pus'] as const,
+  logPrefix: 'uc',
+  persistCookie: async (applyUpdates, requestCookie) => {
+    const config = await getConfig();
+    const ucConfig = config.NetDiskConfig?.UC;
+    const currentCookie = ucConfig?.Cookie || requestCookie;
+    const updatedCookie = applyUpdates(currentCookie);
 
-const UC_RENEWABLE_COOKIE_NAMES: UCRenewableCookieName[] = ['__puus', '__pus'];
-const runtimeCookieValues: Partial<Record<UCRenewableCookieName, string>> = {};
-let ucCookiePersistQueue: Promise<void> = Promise.resolve();
-
-function setCookieField(cookie: string, name: string, value: string): string {
-  const normalized = normalizeUCCookie(cookie);
-  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = new RegExp(`(^|;\\s*)${escapedName}=[^;]*`);
-
-  if (pattern.test(normalized)) {
-    return normalized.replace(pattern, `$1${name}=${value}`);
-  }
-
-  return `${normalized}${
-    normalized && !normalized.endsWith(';') ? '; ' : ''
-  }${name}=${value}`;
-}
-
-function applyRuntimeCookieValues(cookie: string): string {
-  let updated = normalizeUCCookie(cookie);
-  for (const name of UC_RENEWABLE_COOKIE_NAMES) {
-    const value = runtimeCookieValues[name];
-    if (value) {
-      updated = setCookieField(updated, name, value);
+    if (!ucConfig || updatedCookie === normalizeUCCookie(currentCookie)) {
+      return false;
     }
-  }
-  return updated;
-}
 
-function getResponseSetCookieHeaders(response: Response): string[] {
-  const headers = response.headers as Headers & {
-    getSetCookie?: () => string[];
-  };
-  if (typeof headers.getSetCookie === 'function') {
-    return headers.getSetCookie();
-  }
+    config.NetDiskConfig = config.NetDiskConfig || {};
+    config.NetDiskConfig.UC = {
+      ...ucConfig,
+      Cookie: updatedCookie,
+    };
 
-  const setCookie = response.headers.get('set-cookie');
-  return setCookie ? [setCookie] : [];
-}
+    await db.saveAdminConfig(config);
+    return true;
+  },
+});
 
-function extractRenewableCookieValues(
-  response: Response
-): Partial<Record<UCRenewableCookieName, string>> {
-  const values: Partial<Record<UCRenewableCookieName, string>> = {};
-  const setCookieHeaders = getResponseSetCookieHeaders(response);
-
-  for (const header of setCookieHeaders) {
-    for (const name of UC_RENEWABLE_COOKIE_NAMES) {
-      const match = header.match(
-        new RegExp(`(?:^|[,;]\\s*)${name}=([^;,\\s]+)`)
-      );
-      if (match?.[1]) {
-        values[name] = match[1];
-      }
-    }
-  }
-
-  return values;
-}
-
-async function persistRenewedUCCookie(
-  requestCookie: string,
-  renewedValues: Partial<Record<UCRenewableCookieName, string>>
-): Promise<void> {
-  const names = UC_RENEWABLE_COOKIE_NAMES.filter((name) => renewedValues[name]);
-  if (names.length === 0) return;
-
-  for (const name of names) {
-    runtimeCookieValues[name] = renewedValues[name];
-  }
-
-  ucCookiePersistQueue = ucCookiePersistQueue
-    .catch(() => undefined)
-    .then(async () => {
-      try {
-        const config = await getConfig();
-        const ucConfig = config.NetDiskConfig?.UC;
-        const currentCookie = ucConfig?.Cookie || requestCookie;
-        let updatedCookie = normalizeUCCookie(currentCookie);
-
-        for (const name of names) {
-          const value = renewedValues[name];
-          if (value) {
-            updatedCookie = setCookieField(updatedCookie, name, value);
-          }
-        }
-
-        if (!ucConfig || updatedCookie === normalizeUCCookie(currentCookie)) {
-          return;
-        }
-
-        config.NetDiskConfig = config.NetDiskConfig || {};
-        config.NetDiskConfig.UC = {
-          ...ucConfig,
-          Cookie: updatedCookie,
-        };
-
-        await db.saveAdminConfig(config);
-        console.log(`[uc] renewed cookie fields: ${names.join(', ')}`);
-      } catch (error) {
-        console.warn('[uc] persist renewed cookie failed:', error);
-      }
-    });
-
-  await ucCookiePersistQueue;
-}
-
-async function renewUCCookieFromResponse(
-  response: Response,
-  requestCookie: string
-): Promise<void> {
-  const renewedValues = extractRenewableCookieValues(response);
-  await persistRenewedUCCookie(requestCookie, renewedValues);
-}
-
-async function ucFetch(
-  input: RequestInfo | URL,
-  init: RequestInit,
-  requestCookie: string
-): Promise<Response> {
-  const response = await fetch(input, init);
-  await renewUCCookieFromResponse(response, requestCookie);
-  return response;
-}
+const applyRuntimeCookieValues = ucCookieManager.applyRuntimeCookieValues;
+const ucFetch = ucCookieManager.fetchWithCookieRenewal;
 
 export interface UCShareLinkInfo {
   pwdId: string;
@@ -169,7 +76,7 @@ export interface UCShareVideoListResult {
   }>;
 }
 
-const VIDEO_EXTENSIONS = [
+const VIDEO_EXTENSIONS = new Set([
   '.mp4',
   '.mkv',
   '.avi',
@@ -187,7 +94,8 @@ const VIDEO_EXTENSIONS = [
   '.f4v',
   '.m4v',
   '.vob',
-];
+]);
+const isVideoFile = createVideoFileChecker(VIDEO_EXTENSIONS);
 
 const utCache = new Map<string, string>();
 
@@ -227,23 +135,14 @@ export function getUCPlayHeaders(cookie: string): Record<string, string> {
 }
 
 export function normalizeUCCookie(cookie: string): string {
-  return cookie
-    .replace(/；/g, ';')
-    .replace(/：/g, ':')
-    .replace(/，/g, ',')
-    .trim();
+  return normalizeCookieValue(cookie);
 }
 
 export function assertUCCookieHeaderSafe(cookie: string): string {
-  const normalized = normalizeUCCookie(cookie);
-  for (let i = 0; i < normalized.length; i += 1) {
-    if (normalized.charCodeAt(i) > 255) {
-      throw new Error(
-        'UC Cookie 含有非法字符，请确认没有中文标点、中文空格或说明文字'
-      );
-    }
-  }
-  return normalized;
+  return assertHeaderAsciiSafe(
+    normalizeUCCookie(cookie),
+    'UC Cookie 含有非法字符，请确认没有中文标点、中文空格或说明文字'
+  );
 }
 
 function normalizePath(path: string): string {
@@ -267,12 +166,9 @@ function sanitizeFolderName(name: string) {
 }
 
 async function parseJson(response: Response) {
-  const text = await response.text();
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error(`UC 接口返回异常：${text.slice(0, 200)}`);
-  }
+  return parseJsonResponse<any>(response, {
+    errorPrefix: 'UC 接口返回异常',
+  });
 }
 
 function ensureOk(data: any, fallbackMessage: string) {
@@ -462,11 +358,6 @@ async function collectShareItemsRecursive(
       break;
   }
   return result;
-}
-
-function isVideoFile(fileName: string) {
-  const lower = fileName.toLowerCase();
-  return VIDEO_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
 async function fetchDriveFolderItems(
@@ -666,39 +557,6 @@ async function submitSaveTask(
   const data = await parseJson(response);
   ensureOk(data, '提交 UC 转存任务失败');
   return data?.data?.task_id ? String(data.data.task_id) : undefined;
-}
-
-async function _pollTask(cookie: string, ut: string, taskId: string) {
-  for (let i = 0; i < 25; i += 1) {
-    const query = new URLSearchParams({
-      task_id: taskId,
-      retry_index: String(i),
-    });
-    const response = await ucFetch(
-      buildApiUrl(UC_SHARE_API_BASE, '/task', ut, query.toString()),
-      {
-        method: 'GET',
-        headers: getHeaders(cookie),
-        cache: 'no-store',
-      },
-      cookie
-    );
-    const data = await parseJson(response);
-    ensureOk(data, '查询 UC 任务状态失败');
-    const task = data?.data || {};
-    if (
-      task?.status === 2 ||
-      task?.status === 'finished' ||
-      task?.status === 'success' ||
-      task?.finished_at
-    )
-      return;
-    if (task?.status === -1 || task?.status === 'failed' || task?.err_code) {
-      throw new Error(task?.message || task?.err_msg || 'UC 任务执行失败');
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-  }
-  throw new Error('UC 任务处理超时');
 }
 
 export async function ensureUCPlayFolder(

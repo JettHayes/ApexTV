@@ -1,8 +1,12 @@
-import { appErrorPayload } from '@/lib/app-error';
+import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import type { AdminConfig } from '@/lib/admin.types';
 import { requireSiteOwner } from '@/app/api/admin/_owner';
+import {
+  maskSecretValue,
+  restoreTelegramSecrets,
+} from '@/lib/admin-config-mask';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { getTelegramConfig, sendTelegramMessage, setTelegramBotCommands, setTelegramWebhook, TelegramApiError } from '@/lib/telegram';
@@ -12,9 +16,9 @@ export const runtime = 'nodejs';
 function maskTelegramConfig(config: AdminConfig['TelegramConfig']) {
   return {
     enabled: config?.enabled || false,
-    botToken: config?.botToken ? '******' : '',
+    botToken: maskSecretValue(config?.botToken || ''),
     botUsername: config?.botUsername || '',
-    webhookSecret: config?.webhookSecret ? '******' : '',
+    webhookSecret: maskSecretValue(config?.webhookSecret || ''),
     apiProxy: config?.apiProxy || '',
     apiBaseUrl: config?.apiBaseUrl || '',
     loginEnabled: config?.loginEnabled !== false,
@@ -43,14 +47,9 @@ export async function POST(request: NextRequest) {
   if (action === 'set_webhook') {
     const overrideConfig = config as AdminConfig['TelegramConfig'] | undefined;
     const savedConfig = await getTelegramConfig();
-    const botToken =
-      overrideConfig?.botToken && overrideConfig.botToken !== '******'
-        ? overrideConfig.botToken
-        : savedConfig.botToken;
-    const secret =
-      overrideConfig?.webhookSecret && overrideConfig.webhookSecret !== '******'
-        ? overrideConfig.webhookSecret
-        : savedConfig.webhookSecret;
+    const restoredOverride = restoreTelegramSecrets(overrideConfig, savedConfig);
+    const botToken = restoredOverride?.botToken || savedConfig.botToken;
+    const secret = restoredOverride?.webhookSecret || savedConfig.webhookSecret;
     const baseOrigin = String(origin || '').trim().replace(/\/$/, '');
     const resolvedWebhookUrl = String(webhookUrl || '').trim() ||
       (baseOrigin && secret ? `${baseOrigin}/api/telegram/webhook/${secret}` : '');
@@ -59,8 +58,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '缺少 Bot Token、Webhook Secret 或站点地址' }, { status: 400 });
     }
 
-    const apiProxy = overrideConfig?.apiProxy || savedConfig.apiProxy;
-    const apiBaseUrl = overrideConfig?.apiBaseUrl || savedConfig.apiBaseUrl;
+    const apiProxy = restoredOverride?.apiProxy || savedConfig.apiProxy;
+    const apiBaseUrl = restoredOverride?.apiBaseUrl || savedConfig.apiBaseUrl;
 
     try {
       const result = await setTelegramWebhook(botToken, resolvedWebhookUrl, secret, {
@@ -70,25 +69,23 @@ export async function POST(request: NextRequest) {
       await setTelegramBotCommands(botToken, { apiProxy, apiBaseUrl });
       return NextResponse.json({ success: true, message: 'Webhook 设置成功', result });
     } catch (error) {
+      reportAppError(error, 'Telegram Webhook 设置失败');
       if (error instanceof TelegramApiError) {
         return NextResponse.json(
-          {...{
-            error: error.message,
+          {
+            ...appErrorPayload(error, '后台配置服务', 502),
             telegram: {
               status: error.status,
               statusText: error.statusText,
-              body: error.body,
-              data: error.data,
-              apiBaseUrl: apiBaseUrl || 'https://api.telegram.org',
               apiProxyEnabled: Boolean(apiProxy),
             },
-          }, ...appErrorPayload(error, "后台配置服务", 502)},
+          },
           { status: 502 }
         );
       }
 
       return NextResponse.json(
-        {...{ error: error instanceof Error ? error.message : 'Webhook 设置失败' }, ...appErrorPayload(error, "后台配置服务", 502)},
+        appErrorPayload(error, '后台配置服务', 502),
         { status: 502 }
       );
     }
@@ -101,10 +98,8 @@ export async function POST(request: NextRequest) {
 
     const overrideConfig = config as AdminConfig['TelegramConfig'] | undefined;
     const savedConfig = await getTelegramConfig();
-    const botToken =
-      overrideConfig?.botToken && overrideConfig.botToken !== '******'
-        ? overrideConfig.botToken
-        : savedConfig.botToken;
+    const restoredOverride = restoreTelegramSecrets(overrideConfig, savedConfig);
+    const botToken = restoredOverride?.botToken || savedConfig.botToken;
 
     const siteName = (await getConfig({ bypassCache: true })).SiteConfig.SiteName || 'Apex TV';
     await sendTelegramMessage(
@@ -114,9 +109,9 @@ export async function POST(request: NextRequest) {
       {
         enabled: true,
         botToken,
-        botUsername: overrideConfig?.botUsername || savedConfig.botUsername,
-        apiProxy: overrideConfig?.apiProxy || savedConfig.apiProxy,
-        apiBaseUrl: overrideConfig?.apiBaseUrl || savedConfig.apiBaseUrl,
+        botUsername: restoredOverride?.botUsername || savedConfig.botUsername,
+        apiProxy: restoredOverride?.apiProxy || savedConfig.apiProxy,
+        apiBaseUrl: restoredOverride?.apiBaseUrl || savedConfig.apiBaseUrl,
       }
     );
     return NextResponse.json({ success: true, message: '测试消息发送成功' });
@@ -131,16 +126,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Telegram 配置不能为空' }, { status: 400 });
   }
 
-  if (telegramConfig.enabled && (!telegramConfig.botToken || !telegramConfig.botUsername)) {
+  const adminConfig = await getConfig({ bypassCache: true });
+  const resolvedTelegramConfig = restoreTelegramSecrets(
+    telegramConfig,
+    adminConfig.TelegramConfig
+  )!;
+
+  if (
+    resolvedTelegramConfig.enabled &&
+    (!resolvedTelegramConfig.botToken || !resolvedTelegramConfig.botUsername)
+  ) {
     return NextResponse.json({ error: '启用 Telegram 时必须填写 Bot Token 和 Bot 用户名' }, { status: 400 });
   }
 
-  const adminConfig = await getConfig({ bypassCache: true });
-  const oldConfig = adminConfig.TelegramConfig;
-  if (telegramConfig.botToken === '******') telegramConfig.botToken = oldConfig?.botToken || '';
-  if (telegramConfig.webhookSecret === '******') telegramConfig.webhookSecret = oldConfig?.webhookSecret || '';
-
-  adminConfig.TelegramConfig = telegramConfig;
+  adminConfig.TelegramConfig = resolvedTelegramConfig;
   await db.saveAdminConfig(adminConfig);
   return NextResponse.json({ success: true, message: 'Telegram 配置保存成功' });
 }

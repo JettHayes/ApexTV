@@ -38,6 +38,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useAnime4K } from '@/hooks/useAnime4K';
 import { useEnableAIComments } from '@/hooks/useEnableAIComments';
 import { useEnableComments } from '@/hooks/useEnableComments';
 import { useLocalSetting } from '@/hooks/useLocalSetting';
@@ -52,7 +53,6 @@ import {
   normalizeAnimeScheduleTitle,
   searchAnimeScheduleSources,
 } from '@/lib/anime-schedule-search';
-import { createAnime4KRenderer } from '@/lib/anime4k';
 import { formatAppError, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import {
@@ -225,6 +225,7 @@ import {
   GlassTabs,
 } from '@/components/liquid-glass/glass-tabs';
 import LoadingStyle, {
+  ClassicLoadingLegacy,
   LoadingErrorStyle,
   type LoadingStep,
 } from '@/components/LoadingStyle';
@@ -480,6 +481,230 @@ async function getCachedEpisodeDanmaku(
     return getDanmakuFromCache(title, episodeIndex, episodeOffset);
   }
   return null;
+}
+
+function matchesDanmakuFilter(
+  text: string,
+  filterConfig: DanmakuFilterConfig | null
+): boolean {
+  if (!filterConfig || filterConfig.rules.length === 0) return true;
+  for (const rule of filterConfig.rules) {
+    if (!rule.enabled) continue;
+    try {
+      if (rule.type === 'normal') {
+        if (text.includes(rule.keyword)) return false;
+      } else if (rule.type === 'regex') {
+        if (new RegExp(rule.keyword).test(text)) return false;
+      }
+    } catch (e) {
+      reportAppError(e, '弹幕过滤规则');
+    }
+  }
+  return true;
+}
+
+function filterAndLimitDanmaku<T extends { text: string }>(
+  items: T[],
+  filterConfig: DanmakuFilterConfig | null,
+  maxCount: number,
+  options?: { logFiltered?: boolean }
+): { items: T[]; originalCount: number } {
+  let danmakuData = items;
+
+  if (filterConfig && filterConfig.rules.length > 0) {
+    const beforeCount = danmakuData.length;
+    danmakuData = danmakuData.filter((danmu) =>
+      matchesDanmakuFilter(danmu.text, filterConfig)
+    );
+    const filteredCount = beforeCount - danmakuData.length;
+    if (options?.logFiltered && filteredCount > 0) {
+      console.log(
+        `弹幕过滤: 原始 ${beforeCount} 条，过滤 ${filteredCount} 条，剩余 ${danmakuData.length} 条`
+      );
+    }
+  }
+
+  let originalCount = 0;
+  if (maxCount > 0 && danmakuData.length > maxCount) {
+    originalCount = danmakuData.length;
+    const step = danmakuData.length / maxCount;
+    const limitedData: T[] = [];
+    for (let i = 0; i < maxCount; i++) {
+      limitedData.push(danmakuData[Math.floor(i * step)]);
+    }
+    danmakuData = limitedData;
+    console.log(
+      `弹幕数量限制: 原始 ${originalCount} 条，限制到 ${danmakuData.length} 条`
+    );
+  }
+
+  return { items: danmakuData, originalCount };
+}
+
+function formatPlayerTime(
+  seconds: number,
+  options: { roundSeconds?: boolean; padLeadingUnit?: boolean } = {}
+): string {
+  const { roundSeconds = true, padLeadingUnit = true } = options;
+  if (padLeadingUnit && seconds === 0) return '00:00';
+
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = roundSeconds
+    ? Math.round(seconds % 60)
+    : Math.floor(seconds % 60);
+  const pad = (value: number) => value.toString().padStart(2, '0');
+
+  if (hours > 0) {
+    return `${padLeadingUnit ? pad(hours) : hours}:${pad(minutes)}:${pad(remainingSeconds)}`;
+  }
+  return `${padLeadingUnit ? pad(minutes) : minutes}:${pad(remainingSeconds)}`;
+}
+
+async function openSeekDurationDialog({
+  player,
+  dialogClass,
+  titleId,
+  title,
+  hint,
+  inputId,
+  label,
+  initialValue,
+  onSave,
+}: {
+  player: any;
+  dialogClass: string;
+  titleId: string;
+  title: string;
+  hint: string;
+  inputId: string;
+  label: string;
+  initialValue: number;
+  onSave: (normalizedSeconds: number) => void;
+}) {
+  if (player?.fullscreen) {
+    player.fullscreen = false;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+
+  const existingDialog = document.querySelector(`.${dialogClass}`);
+  existingDialog?.remove();
+
+  const container = document.createElement('div');
+  container.className = `${dialogClass} ptv-modal-scrim`;
+  container.innerHTML = `
+    <div class="ptv-modal-surface ptv-seek-settings" role="dialog" aria-modal="true" aria-labelledby="${titleId}">
+      <div id="${titleId}" class="ptv-seek-title">${title}</div>
+      <div class="ptv-seek-hint">${hint}</div>
+      <label for="${inputId}">${label}</label>
+      <input id="${inputId}" type="number" min="1" step="1" value="${initialValue}" />
+      <div class="ptv-seek-actions">
+        <button type="button" data-action="cancel">取消</button>
+        <button type="button" data-action="confirm">保存</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(container);
+
+  const input = container.querySelector(`#${inputId}`) as HTMLInputElement;
+  const cancelButton = container.querySelector('[data-action="cancel"]');
+  const confirmButton = container.querySelector('[data-action="confirm"]');
+  const cleanup = () => container.remove();
+  const save = () => {
+    const normalizedSeconds = normalizeStoredSeconds(Number(input.value));
+    if (normalizedSeconds === null) {
+      input.focus();
+      if (player) {
+        player.notice.show = '请输入大于 0 的有效秒数';
+      }
+      return;
+    }
+
+    onSave(normalizedSeconds);
+    cleanup();
+  };
+
+  cancelButton?.addEventListener('click', cleanup);
+  confirmButton?.addEventListener('click', save);
+  container.addEventListener('click', (event) => {
+    if (event.target === container) cleanup();
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') save();
+    if (event.key === 'Escape') cleanup();
+  });
+  input.focus();
+  input.select();
+}
+
+function SmartSwitchProgressPill({
+  progress,
+  animated = false,
+}: {
+  progress: { completed: number; total: number; currentName?: string };
+  animated?: boolean;
+}) {
+  const currentStep =
+    Number.isFinite(progress.completed) && Number.isFinite(progress.total)
+      ? Math.min(progress.completed + 1, progress.total)
+      : 0;
+  const totalSteps = Number.isFinite(progress.total) ? progress.total : 0;
+  const ratio =
+    Number.isFinite(progress.completed) &&
+    Number.isFinite(progress.total) &&
+    progress.total > 0
+      ? Math.max(0, Math.min(1, progress.completed / progress.total))
+      : 0;
+
+  const inner = (
+    <>
+      <AnimatedSparklesIcon
+        active
+        size={14}
+        className='shrink-0 text-apex-action'
+      />
+      <span className='truncate'>
+        <NumberFlowGroup>
+          正在检测 <AnimatedNumber value={currentStep} />/
+          <AnimatedNumber value={totalSteps} />
+        </NumberFlowGroup>
+        {progress.currentName ? `：${progress.currentName}` : ''}
+      </span>
+      <span
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-x-3 bottom-0 h-[2px] overflow-hidden rounded-full bg-white/15'
+      >
+        <m.div
+          className='h-full w-full bg-apex-action'
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: ratio }}
+          transition={{ duration: F1_DUR.base, ease: F1_EASE.standard }}
+          style={{ transformOrigin: 'left' }}
+        />
+      </span>
+    </>
+  );
+
+  if (animated) {
+    return (
+      <m.div
+        key='error-smart-switch-probe'
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -4 }}
+        transition={{ duration: F1_DUR.enter, ease: F1_EASE.enter }}
+        className='relative mt-3 inline-flex max-w-full items-center gap-2 overflow-hidden rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs text-white/90 backdrop-blur-md'
+      >
+        {inner}
+      </m.div>
+    );
+  }
+
+  return (
+    <div className='relative inline-flex max-w-full items-center gap-2 overflow-hidden rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs text-white/90 backdrop-blur-md'>
+      {inner}
+    </div>
+  );
 }
 
 function PlayPageClient() {
@@ -822,98 +1047,6 @@ function PlayPageClient() {
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  // Anime4K超分相关状态
-  const [webGPUSupported, setWebGPUSupported] = useState<boolean>(false);
-  const [anime4kEnabled, setAnime4kEnabled] = useState<boolean>(false);
-  const [anime4kMode, setAnime4kMode] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      const v = localStorage.getItem('anime4k_mode');
-      if (v !== null) return v;
-    }
-    return 'ModeA';
-  });
-  const [anime4kScale, setAnime4kScale] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      const v = localStorage.getItem('anime4k_scale');
-      if (v !== null) return parseFloat(v);
-    }
-    return 2.0;
-  });
-  const anime4kRef = useRef<any>(null);
-  const anime4kEnabledRef = useRef(anime4kEnabled);
-  const anime4kModeRef = useRef(anime4kMode);
-  const anime4kScaleRef = useRef(anime4kScale);
-  useEffect(() => {
-    anime4kEnabledRef.current = anime4kEnabled;
-    anime4kModeRef.current = anime4kMode;
-    anime4kScaleRef.current = anime4kScale;
-  }, [anime4kEnabled, anime4kMode, anime4kScale]);
-
-  // 检测WebGPU支持
-  useEffect(() => {
-    const checkWebGPUSupport = async () => {
-      if (typeof navigator === 'undefined' || !('gpu' in navigator)) {
-        setWebGPUSupported(false);
-        console.log('WebGPU不支持：浏览器不支持WebGPU API');
-        return;
-      }
-
-      try {
-        // 修复anime4k-webgpu库的buffer size限制问题
-        // 在全局层面patch requestAdapter，确保所有adapter都有正确的limits
-        const originalRequestAdapter = (navigator as any).gpu.requestAdapter.bind((navigator as any).gpu);
-
-        (navigator as any).gpu.requestAdapter = async (options?: any) => {
-          const adapter = await originalRequestAdapter(options);
-          if (!adapter) return adapter;
-
-          // 保存原始的requestDevice方法
-          const originalRequestDevice = adapter.requestDevice.bind(adapter);
-
-          // 重写requestDevice方法，添加必要的buffer size限制
-          adapter.requestDevice = async (descriptor?: any) => {
-            const adapterLimits = adapter.limits;
-
-            // 合并用户提供的descriptor和我们需要的limits
-            const enhancedDescriptor = {
-              ...descriptor,
-              requiredLimits: {
-                ...descriptor?.requiredLimits,
-                // 使用adapter支持的最大值，但不超过2GB
-                maxBufferSize: Math.min(adapterLimits.maxBufferSize || 2147483648, 2147483648),
-                maxStorageBufferBindingSize: Math.min(adapterLimits.maxStorageBufferBindingSize || 1073741824, 1073741824),
-              }
-            };
-
-            console.log('WebGPU设备请求配置:', enhancedDescriptor.requiredLimits);
-            return originalRequestDevice(enhancedDescriptor);
-          };
-
-          return adapter;
-        };
-
-        const adapter = await (navigator as any).gpu.requestAdapter();
-        if (!adapter) {
-          setWebGPUSupported(false);
-          console.log('WebGPU不支持：无法获取GPU适配器');
-          return;
-        }
-
-        setWebGPUSupported(true);
-        console.log('WebGPU支持检测：✅ 支持');
-        console.log('Adapter limits:', {
-          maxBufferSize: adapter.limits.maxBufferSize,
-          maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize
-        });
-      } catch (err) {
-        setWebGPUSupported(false);
-        reportAppError(err, '检测 WebGPU', { level: 'warn' });
-      }
-    };
-
-    checkWebGPUSupport();
   }, []);
 
   // 弹幕相关状态
@@ -1567,56 +1700,16 @@ function PlayPageClient() {
 
           setDanmakuLoading(true);
 
-          // 转换弹幕格式
-          let danmakuData = convertDanmakuFormat(cachedData.comments);
-
-          // 手动应用过滤规则
-          const filterConfig = danmakuFilterConfigRef.current;
-          if (filterConfig && filterConfig.rules.length > 0) {
-            const originalCount = danmakuData.length;
-            danmakuData = danmakuData.filter((danmu) => {
-              for (const rule of filterConfig.rules) {
-                if (!rule.enabled) continue;
-                try {
-                  if (rule.type === 'normal') {
-                    if (danmu.text.includes(rule.keyword)) {
-                      return false;
-                    }
-                  } else if (rule.type === 'regex') {
-                    if (new RegExp(rule.keyword).test(danmu.text)) {
-                      return false;
-                    }
-                  }
-                } catch (e) {
-                  reportAppError(e, '弹幕过滤规则');
-                }
-              }
-              return true;
-            });
-            const filteredCount = originalCount - danmakuData.length;
-            if (filteredCount > 0) {
-              console.log(`弹幕过滤: 原始 ${originalCount} 条，过滤 ${filteredCount} 条，剩余 ${danmakuData.length} 条`);
-            }
-          }
-
-          // 应用弹幕数量限制
+          // 转换弹幕格式并应用过滤规则与数量限制
           const maxCount = typeof window !== 'undefined' ? readLocalSetting('danmakuMaxCount') : 0;
-          let calculatedOriginalCount = 0;
-          if (maxCount > 0 && danmakuData.length > maxCount) {
-            const originalCount = danmakuData.length;
-            const step = danmakuData.length / maxCount;
-            const limitedData = [];
-            for (let i = 0; i < maxCount; i++) {
-              limitedData.push(danmakuData[Math.floor(i * step)]);
-            }
-            danmakuData = limitedData;
-            calculatedOriginalCount = originalCount;
-            setDanmakuOriginalCount(originalCount);
-            console.log(`弹幕数量限制: 原始 ${originalCount} 条，限制到 ${danmakuData.length} 条`);
-          } else {
-            // 没有应用限制，不显示原始数量
-            setDanmakuOriginalCount(0);
-          }
+          const { items: danmakuData, originalCount: calculatedOriginalCount } =
+            filterAndLimitDanmaku(
+              convertDanmakuFormat(cachedData.comments),
+              danmakuFilterConfigRef.current,
+              maxCount,
+              { logFiltered: true }
+            );
+          setDanmakuOriginalCount(calculatedOriginalCount);
 
           const count = applyDanmakuTimeline(danmakuData);
           console.log(`[弹幕] 缓存加载成功，共 ${count} 条`);
@@ -2945,24 +3038,14 @@ function PlayPageClient() {
     useRef<NetdiskHlsPlaybackMode | null>(null);
   const activeNativeHlsAdBlockRef = useRef<boolean | null>(null);
   const playerEnhancementsRef = useRef<PlayerEnhancementController | null>(null);
-  const syncAnime4KCanvasFlip = (flip?: string) => {
-    if (playerEnhancementsRef.current) {
-      playerEnhancementsRef.current.syncTransform(flip);
-      return;
-    }
-
-    const canvas = anime4kRef.current?.canvas as HTMLCanvasElement | undefined;
-    if (!canvas) return;
-
-    const currentFlip = flip || artPlayerRef.current?.flip || 'normal';
-    canvas.style.transformOrigin = 'center center';
-    canvas.style.transform =
-      currentFlip === 'horizontal'
-        ? 'scaleX(-1)'
-        : currentFlip === 'vertical'
-          ? 'scaleY(-1)'
-          : 'none';
-  };
+  const {
+    cleanupAnime4K,
+    getAnime4KCanvas,
+    buildSettings: buildAnime4KSettings,
+  } = useAnime4K({
+    artPlayerRef,
+    getSurfaceController: () => playerEnhancementsRef.current,
+  });
   const customSubtitleInputRef = useRef<HTMLInputElement | null>(null);
   const customSubtitleRef = useRef<CustomSubtitleState | null>(null);
   // 缓存当前激活的高级字幕（ASS/SSA）原始脚本，供「字幕大小」与「时间偏移」实时重渲染
@@ -5631,249 +5714,6 @@ function PlayPageClient() {
     }
   };
 
-  // 初始化Anime4K超分
-  const initAnime4K = async () => {
-    if (!artPlayerRef.current?.video) return;
-
-    let outputCanvas: HTMLCanvasElement | null = null; // 在外层声明，以便错误处理中清理
-
-    try {
-      if (anime4kRef.current) {
-        anime4kRef.current.controller?.stop?.();
-        anime4kRef.current = null;
-        // 等待旧实例完全停止，避免双重渲染
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-
-      const video = artPlayerRef.current.video as HTMLVideoElement;
-
-      // 等待视频元数据加载完成
-      if (!video.videoWidth || !video.videoHeight) {
-        console.warn('视频尺寸未就绪，等待loadedmetadata事件');
-        await new Promise<void>((resolve) => {
-          const handler = () => {
-            video.removeEventListener('loadedmetadata', handler);
-            resolve();
-          };
-          video.addEventListener('loadedmetadata', handler);
-          // 如果已经加载过了，立即resolve
-          if (video.videoWidth && video.videoHeight) {
-            video.removeEventListener('loadedmetadata', handler);
-            resolve();
-          }
-        });
-      }
-
-      // 再次检查视频尺寸
-      if (!video.videoWidth || !video.videoHeight) {
-        throw new Error('无法获取视频尺寸');
-      }
-
-      // 使用用户选择的超分倍数
-      const scale = anime4kScaleRef.current;
-
-      // 创建输出canvas（显示给用户的）
-      outputCanvas = document.createElement('canvas');
-      const container = artPlayerRef.current.template.$video.parentElement;
-
-      outputCanvas.width = Math.floor(video.videoWidth * scale); // 确保是整数
-      outputCanvas.height = Math.floor(video.videoHeight * scale);
-
-      // 验证outputCanvas尺寸
-      console.log('输出Canvas尺寸:', outputCanvas.width, 'x', outputCanvas.height);
-      if (!outputCanvas.width || !outputCanvas.height ||
-        !isFinite(outputCanvas.width) || !isFinite(outputCanvas.height)) {
-        throw new Error(`outputCanvas尺寸无效: ${outputCanvas.width}x${outputCanvas.height}, scale: ${scale}`);
-      }
-
-      outputCanvas.style.position = 'absolute';
-      outputCanvas.style.top = '0';
-      outputCanvas.style.left = '0';
-      outputCanvas.style.width = '100%';
-      outputCanvas.style.height = '100%';
-      outputCanvas.style.objectFit = 'contain';
-      outputCanvas.style.cursor = 'pointer';
-      outputCanvas.style.zIndex = '1';
-      // 确保canvas背景透明，避免Firefox中的渲染问题
-      outputCanvas.style.backgroundColor = 'transparent';
-
-      outputCanvas.addEventListener('click', (event: MouseEvent) => {
-        if (playerEnhancementsRef.current) {
-          playerEnhancementsRef.current.handleSurfaceClick(event);
-          return;
-        }
-        if (artPlayerRef.current) {
-          artPlayerRef.current.toggle();
-        }
-      });
-      outputCanvas.addEventListener('dblclick', (event: MouseEvent) => {
-        if (playerEnhancementsRef.current) {
-          playerEnhancementsRef.current.handleSurfaceDblClick(event);
-          return;
-        }
-        if (artPlayerRef.current) {
-          artPlayerRef.current.fullscreen = !artPlayerRef.current.fullscreen;
-        }
-      });
-
-      // 隐藏原始video元素（使用opacity而不是display:none以保持视频解码）
-      // Firefox在display:none时可能会停止视频解码，导致黑屏
-      video.style.opacity = '0';
-      video.style.pointerEvents = 'none';
-      video.style.position = 'absolute';
-      video.style.zIndex = '-1';
-
-      // 插入outputCanvas到容器
-      container.insertBefore(outputCanvas, video);
-
-      // 动态导入 anime4k-webgpu 及对应的模式
-      const { ModeA, ModeB, ModeC, ModeAA, ModeBB, ModeCA } = await import('anime4k-webgpu');
-
-      let ModeClass: any;
-      const modeName = anime4kModeRef.current;
-
-      switch (modeName) {
-        case 'ModeA':
-          ModeClass = ModeA;
-          break;
-        case 'ModeB':
-          ModeClass = ModeB;
-          break;
-        case 'ModeC':
-          ModeClass = ModeC;
-          break;
-        case 'ModeAA':
-          ModeClass = ModeAA;
-          break;
-        case 'ModeBB':
-          ModeClass = ModeBB;
-          break;
-        case 'ModeCA':
-          ModeClass = ModeCA;
-          break;
-        default:
-          ModeClass = ModeA;
-      }
-
-      // 使用自管理的 WebGPU 渲染器。内部自动处理各浏览器的帧源差异：
-      // 直接从 <video> 拷贝（Chrome/Edge），或退回 createImageBitmap 中转（Firefox）。
-      console.log('开始初始化Anime4K渲染器...');
-      console.log('视频尺寸:', video.videoWidth, 'x', video.videoHeight);
-      console.log('输出Canvas尺寸:', outputCanvas.width, 'x', outputCanvas.height);
-
-      const controller = await createAnime4KRenderer({
-        video,
-        canvas: outputCanvas,
-        scale,
-        pipelineClass: ModeClass,
-      });
-      console.log('Anime4K渲染器初始化成功');
-
-      anime4kRef.current = {
-        controller,
-        canvas: outputCanvas,
-      };
-      syncAnime4KCanvasFlip();
-
-      console.log('Anime4K超分已启用，模式:', anime4kModeRef.current, '倍数:', scale);
-      if (artPlayerRef.current) {
-        artPlayerRef.current.notice.show = `超分已启用 (${anime4kModeRef.current}, ${scale}x)`;
-      }
-    } catch (err) {
-      reportAppError(err, '初始化Anime4K');
-      if (artPlayerRef.current) {
-        artPlayerRef.current.notice.show = formatAppError(err, '启用超分');
-      }
-
-      // 移除outputCanvas（如果已创建）
-      if (outputCanvas && outputCanvas.parentNode) {
-        outputCanvas.parentNode.removeChild(outputCanvas);
-      }
-
-      // 恢复video显示
-      if (artPlayerRef.current?.video) {
-        artPlayerRef.current.video.style.opacity = '1';
-        artPlayerRef.current.video.style.pointerEvents = 'auto';
-        artPlayerRef.current.video.style.position = '';
-        artPlayerRef.current.video.style.zIndex = '';
-      }
-    }
-  };
-
-  // 清理Anime4K
-  const cleanupAnime4K = async () => {
-    if (anime4kRef.current) {
-      try {
-        // 停止渲染循环并释放 WebGPU 资源
-        anime4kRef.current.controller?.stop?.();
-
-        // 移除canvas
-        if (anime4kRef.current.canvas && anime4kRef.current.canvas.parentNode) {
-          anime4kRef.current.canvas.parentNode.removeChild(anime4kRef.current.canvas);
-        }
-
-        anime4kRef.current = null;
-
-        // 恢复原始video显示
-        if (artPlayerRef.current?.video) {
-          artPlayerRef.current.video.style.opacity = '1';
-          artPlayerRef.current.video.style.pointerEvents = 'auto';
-          artPlayerRef.current.video.style.position = '';
-          artPlayerRef.current.video.style.zIndex = '';
-        }
-
-        console.log('Anime4K已清理');
-      } catch (err) {
-        reportAppError(err, '清理Anime4K时', { level: 'warn' });
-      }
-    }
-  };
-
-  // 切换Anime4K状态
-  const toggleAnime4K = async (enabled: boolean) => {
-    try {
-      if (enabled) {
-        await initAnime4K();
-      } else {
-        await cleanupAnime4K();
-      }
-      setAnime4kEnabled(enabled);
-      localStorage.setItem('enable_anime4k', String(enabled));
-    } catch (err) {
-      reportAppError(err, '切换超分状态');
-    }
-  };
-
-  // 更改Anime4K模式
-  const changeAnime4KMode = async (mode: string) => {
-    try {
-      setAnime4kMode(mode);
-      localStorage.setItem('anime4k_mode', mode);
-
-      if (anime4kEnabledRef.current) {
-        await cleanupAnime4K();
-        await initAnime4K();
-      }
-    } catch (err) {
-      reportAppError(err, '更改超分模式');
-    }
-  };
-
-  // 更改Anime4K分辨率倍数
-  const changeAnime4KScale = async (scale: number) => {
-    try {
-      setAnime4kScale(scale);
-      localStorage.setItem('anime4k_scale', scale.toString());
-
-      if (anime4kEnabledRef.current) {
-        await cleanupAnime4K();
-        await initAnime4K();
-      }
-    } catch (err) {
-      reportAppError(err, '更改超分倍数');
-    }
-  };
-
   // 跳过片头片尾配置相关函数
   const handleSkipConfigChange = async (newConfig: {
     enable: boolean;
@@ -5929,25 +5769,7 @@ function PlayPageClient() {
     }
   };
 
-  const formatTime = (seconds: number): string => {
-    if (seconds === 0) return '00:00';
-
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const remainingSeconds = Math.round(seconds % 60);
-
-    if (hours === 0) {
-      // 不到一小时，格式为 00:00
-      return `${minutes.toString().padStart(2, '0')}:${remainingSeconds
-        .toString()
-        .padStart(2, '0')}`;
-    } else {
-      // 超过一小时，格式为 00:00:00
-      return `${hours.toString().padStart(2, '0')}:${minutes
-        .toString()
-        .padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
-    }
-  };
+  const formatTime = (seconds: number): string => formatPlayerTime(seconds);
 
   // 当集数索引变化时自动更新视频地址
   useEffect(() => {
@@ -7721,59 +7543,16 @@ function PlayPageClient() {
         return;
       }
 
-      // 转换弹幕格式
-      let danmakuData = convertDanmakuFormat(comments);
-
-      // 手动应用过滤规则（因为缓存的弹幕不会经过播放器的 filter 函数）
-      const filterConfig = danmakuFilterConfigRef.current;
-      if (filterConfig && filterConfig.rules.length > 0) {
-        const originalCount = danmakuData.length;
-        danmakuData = danmakuData.filter((danmu) => {
-          for (const rule of filterConfig.rules) {
-            // 跳过未启用的规则
-            if (!rule.enabled) continue;
-
-            try {
-              if (rule.type === 'normal') {
-                // 普通模式：字符串包含匹配
-                if (danmu.text.includes(rule.keyword)) {
-                  return false;
-                }
-              } else if (rule.type === 'regex') {
-                // 正则模式：正则表达式匹配
-                if (new RegExp(rule.keyword).test(danmu.text)) {
-                  return false;
-                }
-              }
-            } catch (e) {
-              reportAppError(e, '弹幕过滤规则');
-            }
-          }
-          return true;
-        });
-        const filteredCount = originalCount - danmakuData.length;
-        if (filteredCount > 0) {
-          console.log(`弹幕过滤: 原始 ${originalCount} 条，过滤 ${filteredCount} 条，剩余 ${danmakuData.length} 条`);
-        }
-      }
-
-      // 应用弹幕数量限制
+      // 转换弹幕格式并应用过滤规则与数量限制（缓存弹幕不经过播放器 filter）
       const maxCount = typeof window !== 'undefined' ? readLocalSetting('danmakuMaxCount') : 0;
-      let calculatedOriginalCount = 0;
-      if (maxCount > 0 && danmakuData.length > maxCount) {
-        const originalCount = danmakuData.length;
-        const step = danmakuData.length / maxCount;
-        const limitedData = [];
-        for (let i = 0; i < maxCount; i++) {
-          limitedData.push(danmakuData[Math.floor(i * step)]);
-        }
-        danmakuData = limitedData;
-        calculatedOriginalCount = originalCount;
-        setDanmakuOriginalCount(originalCount);
-        console.log(`弹幕数量限制: 原始 ${originalCount} 条，限制到 ${danmakuData.length} 条`);
-      } else {
-        setDanmakuOriginalCount(0);
-      }
+      const { items: danmakuData, originalCount: calculatedOriginalCount } =
+        filterAndLimitDanmaku(
+          convertDanmakuFormat(comments),
+          danmakuFilterConfigRef.current,
+          maxCount,
+          { logFiltered: true }
+        );
+      setDanmakuOriginalCount(calculatedOriginalCount);
 
       const count = applyDanmakuTimeline(danmakuData);
       console.log(`弹幕加载成功，共 ${count} 条`);
@@ -7961,44 +7740,14 @@ function PlayPageClient() {
       }
       if (!isCurrent()) return;
 
-      // 转换弹幕格式
-      let danmakuData = convertDanmakuFormat(comments);
-
-      // 应用过滤规则
-      const filterConfig = danmakuFilterConfigRef.current;
-      if (filterConfig && filterConfig.rules.length > 0) {
-        danmakuData = danmakuData.filter((danmu) => {
-          for (const rule of filterConfig.rules) {
-            if (!rule.enabled) continue;
-            try {
-              if (rule.type === 'normal') {
-                if (danmu.text.includes(rule.keyword)) return false;
-              } else if (rule.type === 'regex') {
-                if (new RegExp(rule.keyword).test(danmu.text)) return false;
-              }
-            } catch (e) {
-              reportAppError(e, '弹幕过滤规则');
-            }
-          }
-          return true;
-        });
-      }
-
-      // 应用弹幕数量限制
+      // 转换弹幕格式并应用过滤规则与数量限制
       const maxCount = typeof window !== 'undefined' ? readLocalSetting('danmakuMaxCount') : 0;
-      if (maxCount > 0 && danmakuData.length > maxCount) {
-        const originalCount = danmakuData.length;
-        const step = danmakuData.length / maxCount;
-        const limitedData = [];
-        for (let i = 0; i < maxCount; i++) {
-          limitedData.push(danmakuData[Math.floor(i * step)]);
-        }
-        danmakuData = limitedData;
-        setDanmakuOriginalCount(originalCount);
-        console.log(`弹幕数量限制: 原始 ${originalCount} 条，限制到 ${danmakuData.length} 条`);
-      } else {
-        setDanmakuOriginalCount(0);
-      }
+      const { items: danmakuData, originalCount } = filterAndLimitDanmaku(
+        convertDanmakuFormat(comments),
+        danmakuFilterConfigRef.current,
+        maxCount
+      );
+      setDanmakuOriginalCount(originalCount);
 
       const count = applyDanmakuTimeline(danmakuData);
       lastDanmakuLoadKeyRef.current = JSON.stringify([
@@ -9296,33 +9045,8 @@ function PlayPageClient() {
               theme: 'dark',
               // 根据保存的显示状态设置初始可见性
               visible: danmakuDisplayStateRef.current,
-              filter: (danmu: any) => {
-                // 应用过滤规则
-                const filterConfig = danmakuFilterConfigRef.current;
-                if (filterConfig && filterConfig.rules.length > 0) {
-                  for (const rule of filterConfig.rules) {
-                    // 跳过未启用的规则
-                    if (!rule.enabled) continue;
-
-                    try {
-                      if (rule.type === 'normal') {
-                        // 普通模式：字符串包含匹配
-                        if (danmu.text.includes(rule.keyword)) {
-                          return false;
-                        }
-                      } else if (rule.type === 'regex') {
-                        // 正则模式：正则表达式匹配
-                        if (new RegExp(rule.keyword).test(danmu.text)) {
-                          return false;
-                        }
-                      }
-                    } catch (e) {
-                      reportAppError(e, '弹幕过滤规则');
-                    }
-                  }
-                }
-                return true;
-              },
+              filter: (danmu: any) =>
+                matchesDanmakuFilter(danmu.text, danmakuFilterConfigRef.current),
             }),
           ],
           icons: {
@@ -9422,96 +9146,7 @@ function PlayPageClient() {
                 return newVal;
               },
             }] : []),
-            {
-              name: 'Anime4K超分',
-              html: 'Anime4K超分',
-              icon: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5zm0 18c-4 0-7-3-7-7V9l7-3.5L19 9v4c0 4-3 7-7 7z\" fill=\"var(--ptv-media-text)\"/><path d=\"M10 12l2 2 4-4\" stroke=\"var(--ptv-media-text)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
-              ...(webGPUSupported ? {
-                switch: anime4kEnabledRef.current,
-                onSwitch: async function (item: any) {
-                  const newVal = !item.switch;
-                  await toggleAnime4K(newVal);
-                  return newVal;
-                },
-              } : {
-                tooltip: '环境不支持',
-                onClick: function () {
-                  return '环境不支持';
-                },
-              }),
-            },
-            ...(webGPUSupported ? [
-              {
-                name: '超分模式',
-                html: '超分模式',
-                selector: [
-                  {
-                    html: 'ModeA (快速)',
-                    value: 'ModeA',
-                    default: anime4kModeRef.current === 'ModeA',
-                  },
-                  {
-                    html: 'ModeB (平衡)',
-                    value: 'ModeB',
-                    default: anime4kModeRef.current === 'ModeB',
-                  },
-                  {
-                    html: 'ModeC (质量)',
-                    value: 'ModeC',
-                    default: anime4kModeRef.current === 'ModeC',
-                  },
-                  {
-                    html: 'ModeAA (增强快速)',
-                    value: 'ModeAA',
-                    default: anime4kModeRef.current === 'ModeAA',
-                  },
-                  {
-                    html: 'ModeBB (增强平衡)',
-                    value: 'ModeBB',
-                    default: anime4kModeRef.current === 'ModeBB',
-                  },
-                  {
-                    html: 'ModeCA (最高质量)',
-                    value: 'ModeCA',
-                    default: anime4kModeRef.current === 'ModeCA',
-                  },
-                ],
-                onSelect: async function (item: any) {
-                  await changeAnime4KMode(item.value);
-                  return item.html;
-                },
-              },
-              {
-                name: '超分倍数',
-                html: '超分倍数',
-                selector: [
-                  {
-                    html: '1.5x',
-                    value: '1.5',
-                    default: anime4kScaleRef.current === 1.5,
-                  },
-                  {
-                    html: '2.0x',
-                    value: '2.0',
-                    default: anime4kScaleRef.current === 2.0,
-                  },
-                  {
-                    html: '3.0x',
-                    value: '3.0',
-                    default: anime4kScaleRef.current === 3.0,
-                  },
-                  {
-                    html: '4.0x',
-                    value: '4.0',
-                    default: anime4kScaleRef.current === 4.0,
-                  },
-                ],
-                onSelect: async function (item: any) {
-                  await changeAnime4KScale(parseFloat(item.value));
-                  return item.html;
-                },
-              }
-            ] : []),
+            ...buildAnime4KSettings({ showUnsupportedPlaceholder: true }),
             {
               name: '跳过片头片尾',
               html: '跳过片头片尾',
@@ -9531,65 +9166,24 @@ function PlayPageClient() {
               icon: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M3 5v14\" stroke=\"var(--ptv-media-text)\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"m16 17 5-5-5-5\" stroke=\"var(--ptv-media-text)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M21 12H9\" stroke=\"var(--ptv-media-text)\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>",
               tooltip: `${formatQuickForwardDuration(quickForwardSecondsRef.current)}`,
               onClick: async function () {
-                const player = artPlayerRef.current;
-                if (player?.fullscreen) {
-                  player.fullscreen = false;
-                  await new Promise(resolve => setTimeout(resolve, 300));
-                }
-
-                const existingDialog = document.querySelector('.quick-forward-settings-dialog');
-                existingDialog?.remove();
-
-                const container = document.createElement('div');
-                container.className = 'quick-forward-settings-dialog ptv-modal-scrim';
-                container.innerHTML = `
-                  <div class="ptv-modal-surface ptv-seek-settings" role="dialog" aria-modal="true" aria-labelledby="quick-forward-title">
-                    <div id="quick-forward-title" class="ptv-seek-title">快捷快进设置</div>
-                    <div class="ptv-seek-hint">设置点击底部按钮或按 P 键时向前跳转的时间。</div>
-                    <label for="quick-forward-input">快进时长（秒）</label>
-                    <input id="quick-forward-input" type="number" min="1" step="1" value="${quickForwardSecondsRef.current}" />
-                    <div class="ptv-seek-actions">
-                      <button type="button" data-action="cancel">取消</button>
-                      <button type="button" data-action="confirm">保存</button>
-                    </div>
-                  </div>
-                `;
-                document.body.appendChild(container);
-
-                const input = container.querySelector('#quick-forward-input') as HTMLInputElement;
-                const cancelButton = container.querySelector('[data-action="cancel"]');
-                const confirmButton = container.querySelector('[data-action="confirm"]');
-                const cleanup = () => container.remove();
-                const save = () => {
-                  const normalizedSeconds = normalizeStoredSeconds(Number(input.value));
-                  if (normalizedSeconds === null) {
-                    input.focus();
+                await openSeekDurationDialog({
+                  player: artPlayerRef.current,
+                  dialogClass: 'quick-forward-settings-dialog',
+                  titleId: 'quick-forward-title',
+                  title: '快捷快进设置',
+                  hint: '设置点击底部按钮或按 P 键时向前跳转的时间。',
+                  inputId: 'quick-forward-input',
+                  label: '快进时长（秒）',
+                  initialValue: quickForwardSecondsRef.current,
+                  onSave: (normalizedSeconds) => {
+                    setQuickForwardSeconds(normalizedSeconds);
+                    quickForwardSecondsRef.current = normalizedSeconds;
+                    writeLocalSetting('quickForwardSeconds', normalizedSeconds);
                     if (artPlayerRef.current) {
-                      artPlayerRef.current.notice.show = '请输入大于 0 的有效秒数';
+                      artPlayerRef.current.notice.show = `快捷快进已设置为${formatQuickForwardDuration(normalizedSeconds)}`;
                     }
-                    return;
-                  }
-
-                  setQuickForwardSeconds(normalizedSeconds);
-                  quickForwardSecondsRef.current = normalizedSeconds;
-                  writeLocalSetting('quickForwardSeconds', normalizedSeconds);
-                  if (artPlayerRef.current) {
-                    artPlayerRef.current.notice.show = `快捷快进已设置为${formatQuickForwardDuration(normalizedSeconds)}`;
-                  }
-                  cleanup();
-                };
-
-                cancelButton?.addEventListener('click', cleanup);
-                confirmButton?.addEventListener('click', save);
-                container.addEventListener('click', (event) => {
-                  if (event.target === container) cleanup();
+                  },
                 });
-                input.addEventListener('keydown', (event) => {
-                  if (event.key === 'Enter') save();
-                  if (event.key === 'Escape') cleanup();
-                });
-                input.focus();
-                input.select();
                 return '打开设置';
               },
             },
@@ -9599,65 +9193,24 @@ function PlayPageClient() {
               icon: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"m4 12 6-6v12l-6-6Z\" fill=\"var(--ptv-media-text)\"/><path d=\"m20 12-6-6v12l6-6Z\" fill=\"var(--ptv-media-text)\"/></svg>",
               tooltip: `${formatQuickForwardDuration(seekStepSecondsRef.current)}`,
               onClick: async function () {
-                const player = artPlayerRef.current;
-                if (player?.fullscreen) {
-                  player.fullscreen = false;
-                  await new Promise(resolve => setTimeout(resolve, 300));
-                }
-
-                const existingDialog = document.querySelector('.seek-step-settings-dialog');
-                existingDialog?.remove();
-
-                const container = document.createElement('div');
-                container.className = 'seek-step-settings-dialog ptv-modal-scrim';
-                container.innerHTML = `
-                  <div class="ptv-modal-surface ptv-seek-settings" role="dialog" aria-modal="true" aria-labelledby="seek-step-title">
-                    <div id="seek-step-title" class="ptv-seek-title">快进/倒退时间</div>
-                    <div class="ptv-seek-hint">设置左右方向键快进 / 快退的时间。</div>
-                    <label for="seek-step-input">时长（秒）</label>
-                    <input id="seek-step-input" type="number" min="1" step="1" value="${seekStepSecondsRef.current}" />
-                    <div class="ptv-seek-actions">
-                      <button type="button" data-action="cancel">取消</button>
-                      <button type="button" data-action="confirm">保存</button>
-                    </div>
-                  </div>
-                `;
-                document.body.appendChild(container);
-
-                const input = container.querySelector('#seek-step-input') as HTMLInputElement;
-                const cancelButton = container.querySelector('[data-action="cancel"]');
-                const confirmButton = container.querySelector('[data-action="confirm"]');
-                const cleanup = () => container.remove();
-                const save = () => {
-                  const normalizedSeconds = normalizeStoredSeconds(Number(input.value));
-                  if (normalizedSeconds === null) {
-                    input.focus();
+                await openSeekDurationDialog({
+                  player: artPlayerRef.current,
+                  dialogClass: 'seek-step-settings-dialog',
+                  titleId: 'seek-step-title',
+                  title: '快进/倒退时间',
+                  hint: '设置左右方向键快进 / 快退的时间。',
+                  inputId: 'seek-step-input',
+                  label: '时长（秒）',
+                  initialValue: seekStepSecondsRef.current,
+                  onSave: (normalizedSeconds) => {
+                    setSeekStepSeconds(normalizedSeconds);
+                    seekStepSecondsRef.current = normalizedSeconds;
+                    writeLocalSetting('seekStepSeconds', normalizedSeconds);
                     if (artPlayerRef.current) {
-                      artPlayerRef.current.notice.show = '请输入大于 0 的有效秒数';
+                      artPlayerRef.current.notice.show = `快进/倒退时间已设为${formatQuickForwardDuration(normalizedSeconds)}`;
                     }
-                    return;
-                  }
-
-                  setSeekStepSeconds(normalizedSeconds);
-                  seekStepSecondsRef.current = normalizedSeconds;
-                  writeLocalSetting('seekStepSeconds', normalizedSeconds);
-                  if (artPlayerRef.current) {
-                    artPlayerRef.current.notice.show = `快进/倒退时间已设为${formatQuickForwardDuration(normalizedSeconds)}`;
-                  }
-                  cleanup();
-                };
-
-                cancelButton?.addEventListener('click', cleanup);
-                confirmButton?.addEventListener('click', save);
-                container.addEventListener('click', (event) => {
-                  if (event.target === container) cleanup();
+                  },
                 });
-                input.addEventListener('keydown', (event) => {
-                  if (event.key === 'Enter') save();
-                  if (event.key === 'Escape') cleanup();
-                });
-                input.focus();
-                input.select();
                 return '打开设置';
               },
             },
@@ -10240,8 +9793,7 @@ function PlayPageClient() {
         playerEnhancementsRef.current = createPlayerEnhancements({
           art: artPlayerRef.current,
           isIOS,
-          getAnime4KCanvas: () =>
-            anime4kRef.current?.canvas as HTMLCanvasElement | undefined,
+          getAnime4KCanvas,
           shouldDisableSeek: () => playSyncDisableControlsRef.current,
           initialFitMode: videoFitModeRef.current,
           onFitModeChange: (mode) => {
@@ -10906,18 +10458,6 @@ function PlayPageClient() {
                 ctx.restore();
               };
 
-              // 格式化时间
-              const formatTime = (seconds: number): string => {
-                const h = Math.floor(seconds / 3600);
-                const m = Math.floor((seconds % 3600) / 60);
-                const s = Math.floor(seconds % 60);
-
-                if (h > 0) {
-                  return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-                }
-                return `${m}:${s.toString().padStart(2, '0')}`;
-              };
-
               // 获取弹幕密度
               const getDensity = (time: number): string => {
                 if (heatmapData.length === 0 || !artPlayerRef.current) return '';
@@ -10970,7 +10510,7 @@ function PlayPageClient() {
                   $el.appendChild(tooltipEl);
                 }
 
-                tooltipEl.textContent = `${formatTime(hoverTime)} - 弹幕密度: ${getDensity(hoverTime)}`;
+                tooltipEl.textContent = `${formatPlayerTime(hoverTime, { roundSeconds: false, padLeadingUnit: false })} - 弹幕密度: ${getDensity(hoverTime)}`;
                 tooltipEl.style.left = `${percentage * 100}%`;
                 tooltipEl.style.display = 'block';
               });
@@ -11352,17 +10892,6 @@ function PlayPageClient() {
                   // 标记已经进行过首次检查
                   playRecordJumpInitialCheckRef.current = false;
 
-                  // 格式化时间显示
-                  const formatTime = (seconds: number): string => {
-                    const h = Math.floor(seconds / 3600);
-                    const m = Math.floor((seconds % 3600) / 60);
-                    const s = Math.floor(seconds % 60);
-                    if (h > 0) {
-                      return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-                    }
-                    return `${m}:${s.toString().padStart(2, '0')}`;
-                  };
-
                   // 先淡出再移除跳转提示层
                   const fadeOutAndRemoveJumpLayer = () => {
                     const jumpContainer = document.getElementById('play-record-jump-container');
@@ -11402,7 +10931,7 @@ function PlayPageClient() {
                         pointer-events: auto;
                       ">
                         <span style="margin-right: 4px;">
-                          上次播放到 ${formatTime(recordTime)}
+                          上次播放到 ${formatPlayerTime(recordTime, { roundSeconds: false, padLeadingUnit: false })}
                         </span>
                         <button id="play-record-jump-btn" style="
                           padding: 4px 12px;
@@ -11455,7 +10984,7 @@ function PlayPageClient() {
                     jumpBtn.addEventListener('click', () => {
                       if (artPlayerRef.current) {
                         artPlayerRef.current.currentTime = recordTime;
-                        artPlayerRef.current.notice.show = `已跳转到 ${formatTime(recordTime)}`;
+                        artPlayerRef.current.notice.show = `已跳转到 ${formatPlayerTime(recordTime, { roundSeconds: false, padLeadingUnit: false })}`;
                       }
                       playRecordJumpDismissedRef.current = true;
                       if (playRecordJumpLayerRef.current) {
@@ -11902,100 +11431,39 @@ function PlayPageClient() {
               activeStepIdx={activeStepIdx}
               message={plainLoadingMessage}
               legacy={
-                <>
-                  {/* 动画影院图标 */}
-                  <div className='relative mb-8'>
-                    <div className="relative mx-auto w-24 h-24 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300">
-                      <div className='text-white text-4xl'>
-                        {loadingStage === 'searching' && '🔍'}
-                        {loadingStage === 'preferring' && '⚡'}
-                        {loadingStage === 'fetching' && '🎬'}
-                        {loadingStage === 'ready' && '✨'}
-                      </div>
-                      {/* 旋转光环 */}
-                      <div className="absolute -inset-2 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl opacity-20 animate-spin"></div>
-                    </div>
-
-                    {/* 浮动粒子效果 */}
-                    <div className='absolute top-0 left-0 w-full h-full pointer-events-none'>
-                      <div className='absolute top-2 left-2 w-2 h-2 bg-green-400 rounded-full animate-bounce'></div>
-                      <div
-                        className="absolute top-4 right-4 w-1.5 h-1.5 bg-apex-action rounded-full animate-bounce"
-                        style={{ animationDelay: '0.5s' }}
-                      ></div>
-                      <div
-                        className='absolute bottom-3 left-6 w-1 h-1 bg-lime-400 rounded-full animate-bounce'
-                        style={{ animationDelay: '1s' }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  {/* 进度指示器 */}
-                  <div className='mb-6 w-80 mx-auto'>
-                    <div className='flex justify-center space-x-2 mb-4' aria-hidden='true'>
-                      <div
-                        className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'searching' || loadingStage === 'fetching'
-                          ? 'bg-green-500 scale-125'
-                          : loadingStage === 'preferring' ||
-                            loadingStage === 'ready'
-                            ? 'bg-green-500'
-                            : 'bg-gray-300'
-                          }`}
-                      ></div>
-                      <div
-                        className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'preferring'
-                          ? 'bg-green-500 scale-125'
-                          : loadingStage === 'ready'
-                            ? 'bg-green-500'
-                            : 'bg-gray-300'
-                          }`}
-                      ></div>
-                      <div
-                        className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'ready'
-                          ? 'bg-green-500 scale-125'
-                          : 'bg-gray-300'
-                          }`}
-                      ></div>
-                    </div>
-
-                    {/* 进度条 */}
-                    <div
-                      role='progressbar'
-                      aria-label='加载进度'
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={
-                        loadingStage === 'searching' ||
-                        loadingStage === 'fetching'
-                          ? 33
-                          : loadingStage === 'preferring'
-                            ? 66
-                            : 100
-                      }
-                      className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'
-                    >
-                      <div
-                        className="h-full bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-full transition-all duration-1000 ease-out"
-                        style={{
-                          width:
-                            loadingStage === 'searching' ||
-                              loadingStage === 'fetching'
-                              ? '33%'
-                              : loadingStage === 'preferring'
-                                ? '66%'
-                                : '100%',
-                        }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  {/* 加载消息 */}
-                  <div className='space-y-2'>
-                    <p className='text-xl font-semibold text-gray-800 dark:text-gray-200 animate-pulse'>
-                      {loadingMessage}
-                    </p>
-                  </div>
-                </>
+                <ClassicLoadingLegacy
+                  icon={
+                    <>
+                      {loadingStage === 'searching' && '🔍'}
+                      {loadingStage === 'preferring' && '⚡'}
+                      {loadingStage === 'fetching' && '🎬'}
+                      {loadingStage === 'ready' && '✨'}
+                    </>
+                  }
+                  message={loadingMessage}
+                  showParticles
+                  progress={
+                    loadingStage === 'searching' || loadingStage === 'fetching'
+                      ? 33
+                      : loadingStage === 'preferring'
+                        ? 66
+                        : 100
+                  }
+                  dots={[
+                    loadingStage === 'searching' || loadingStage === 'fetching'
+                      ? 'active'
+                      : loadingStage === 'preferring' ||
+                          loadingStage === 'ready'
+                        ? 'done'
+                        : 'idle',
+                    loadingStage === 'preferring'
+                      ? 'active'
+                      : loadingStage === 'ready'
+                        ? 'done'
+                        : 'idle',
+                    loadingStage === 'ready' ? 'active' : 'idle',
+                  ]}
+                />
               }
             />
           </div>
@@ -12452,63 +11920,11 @@ function PlayPageClient() {
                             </div>
                             <AnimatePresence>
                               {isCheckingSmartSources && smartSwitchProgress && (
-                                <m.div
+                                <SmartSwitchProgressPill
                                   key='error-smart-switch-probe'
-                                  initial={{ opacity: 0, y: 6 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  exit={{ opacity: 0, y: -4 }}
-                                  transition={{ duration: F1_DUR.enter, ease: F1_EASE.enter }}
-                                  className='relative mt-3 inline-flex max-w-full items-center gap-2 overflow-hidden rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs text-white/90 backdrop-blur-md'
-                                >
-                                  <AnimatedSparklesIcon
-                                    active
-                                    size={14}
-                                    className='shrink-0 text-apex-action'
-                                  />
-                                  <span className='truncate'>
-                                    <NumberFlowGroup>
-                                      正在检测{' '}
-                                      <AnimatedNumber
-                                        value={
-                                          Number.isFinite(smartSwitchProgress.completed) &&
-                                          Number.isFinite(smartSwitchProgress.total)
-                                            ? Math.min(smartSwitchProgress.completed + 1, smartSwitchProgress.total)
-                                            : 0
-                                        }
-                                      />
-                                      /
-                                      <AnimatedNumber
-                                        value={Number.isFinite(smartSwitchProgress.total) ? smartSwitchProgress.total : 0}
-                                      />
-                                    </NumberFlowGroup>
-                                    {smartSwitchProgress.currentName ? `：${smartSwitchProgress.currentName}` : ''}
-                                  </span>
-                                  <span
-                                    aria-hidden='true'
-                                    className='pointer-events-none absolute inset-x-3 bottom-0 h-[2px] overflow-hidden rounded-full bg-white/15'
-                                  >
-                                    <m.div
-                                      className='h-full w-full bg-apex-action'
-                                      initial={{ scaleX: 0 }}
-                                      animate={{
-                                        scaleX:
-                                          Number.isFinite(smartSwitchProgress.completed) &&
-                                          Number.isFinite(smartSwitchProgress.total) &&
-                                          smartSwitchProgress.total > 0
-                                            ? Math.max(
-                                                0,
-                                                Math.min(
-                                                  1,
-                                                  smartSwitchProgress.completed / smartSwitchProgress.total
-                                                )
-                                              )
-                                            : 0,
-                                      }}
-                                      transition={{ duration: F1_DUR.base, ease: F1_EASE.standard }}
-                                      style={{ transformOrigin: 'left' }}
-                                    />
-                                  </span>
-                                </m.div>
+                                  progress={smartSwitchProgress}
+                                  animated
+                                />
                               )}
                             </AnimatePresence>
                           </div>
@@ -12553,56 +11969,9 @@ function PlayPageClient() {
                                 className='mt-5 flex flex-col items-center gap-2.5'
                               >
                                 {smartSwitchProgress && (
-                                  <div className='relative inline-flex max-w-full items-center gap-2 overflow-hidden rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs text-white/90 backdrop-blur-md'>
-                                    <AnimatedSparklesIcon
-                                      active
-                                      size={14}
-                                      className='shrink-0 text-apex-action'
-                                    />
-                                    <span className='truncate'>
-                                      <NumberFlowGroup>
-                                        正在检测{' '}
-                                        <AnimatedNumber
-                                          value={
-                                            Number.isFinite(smartSwitchProgress.completed) &&
-                                            Number.isFinite(smartSwitchProgress.total)
-                                              ? Math.min(smartSwitchProgress.completed + 1, smartSwitchProgress.total)
-                                              : 0
-                                          }
-                                        />
-                                        /
-                                        <AnimatedNumber
-                                          value={Number.isFinite(smartSwitchProgress.total) ? smartSwitchProgress.total : 0}
-                                        />
-                                      </NumberFlowGroup>
-                                      {smartSwitchProgress.currentName ? `：${smartSwitchProgress.currentName}` : ''}
-                                    </span>
-                                    <span
-                                      aria-hidden='true'
-                                      className='pointer-events-none absolute inset-x-3 bottom-0 h-[2px] overflow-hidden rounded-full bg-white/15'
-                                    >
-                                      <m.div
-                                        className='h-full w-full bg-apex-action'
-                                        initial={{ scaleX: 0 }}
-                                        animate={{
-                                          scaleX:
-                                            Number.isFinite(smartSwitchProgress.completed) &&
-                                            Number.isFinite(smartSwitchProgress.total) &&
-                                            smartSwitchProgress.total > 0
-                                              ? Math.max(
-                                                  0,
-                                                  Math.min(
-                                                    1,
-                                                    smartSwitchProgress.completed / smartSwitchProgress.total
-                                                  )
-                                                )
-                                              : 0,
-                                        }}
-                                        transition={{ duration: F1_DUR.base, ease: F1_EASE.standard }}
-                                        style={{ transformOrigin: 'left' }}
-                                      />
-                                    </span>
-                                  </div>
+                                  <SmartSwitchProgressPill
+                                    progress={smartSwitchProgress}
+                                  />
                                 )}
                                 <ApexButton
                                   tone='media'

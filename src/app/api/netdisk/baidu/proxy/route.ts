@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getBaiduDirectPlayUrl } from '@/lib/netdisk/baidu.client';
 import { resolveBaiduSession } from '@/lib/netdisk/baidu-session-resolver';
+import { requireNetdiskTempPlayUser } from '@/lib/netdisk/session-cache-factory';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: '未授权' }, { status: 401 });
-    }
+    const username = await requireNetdiskTempPlayUser(request);
+    if (username instanceof NextResponse) return username;
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -25,7 +23,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '无效的 episodeIndex' }, { status: 400 });
     }
 
-    const { session, cookie } = await resolveBaiduSession(id);
+    const { session, cookie } = await resolveBaiduSession(id, username);
     const file = session.files[episodeIndex];
     if (!file) {
       return NextResponse.json({ error: '播放文件不存在' }, { status: 404 });

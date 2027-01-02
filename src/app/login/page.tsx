@@ -1,22 +1,22 @@
 'use client';
 
-import { AlertCircle, Eye, EyeOff, Lock, Send, User } from 'lucide-react';
+import { AlertCircle, Send, User } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
-import { formatAppError, readJsonResponse,reportAppError } from '@/lib/app-error';
+import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { motionDuration } from '@/lib/motion';
 
 import AppVersion from '@/components/AppVersion';
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import AuthBrandPanel, {
-  AuthAmbientStage,
-  AuthBrandLockup,
-} from '@/components/AuthBrandPanel';
+import {
+  AuthPageShell,
+  AuthPasswordField,
+  pickRandomBackgroundImage,
+} from '@/components/AuthPageShell';
 import { GlassActionButton } from '@/components/liquid-glass';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { useSite } from '@/components/SiteProvider';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import TurnstileWidget, { type TurnstileWidgetHandle } from '@/components/TurnstileWidget';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -59,7 +59,6 @@ function LoginPageClient() {
   const [loading, setLoading] = useState(false);
   const [shouldAskUsername, setShouldAskUsername] = useState(false);
   const [rememberUsername, setRememberUsername] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [siteConfig, setSiteConfig] = useState<any>(null);
   const turnstileRef = useRef<TurnstileWidgetHandle>(null);
@@ -124,18 +123,9 @@ function LoginPageClient() {
       setShouldAskUsername(shouldAsk);
 
       // 设置背景图（支持多张随机选择）
-      const loginBg = runtimeConfig?.LOGIN_BACKGROUND_IMAGE;
-      if (loginBg) {
-        const urls = loginBg
-          .split('\n')
-          .map((url: string) => url.trim())
-          .filter((url: string) => url !== '');
-
-        if (urls.length > 0) {
-          // 随机选择一张背景图
-          const randomIndex = Math.floor(Math.random() * urls.length);
-          setBackgroundImage(urls[randomIndex]);
-        }
+      const bg = pickRandomBackgroundImage(runtimeConfig?.LOGIN_BACKGROUND_IMAGE);
+      if (bg) {
+        setBackgroundImage(bg);
       }
 
       // 设置站点配置
@@ -324,35 +314,24 @@ function LoginPageClient() {
 
 
   return (
-    <div
-      className='ptv-auth f1-auth-split relative min-h-screen min-h-[100dvh] flex flex-col items-center justify-center px-4 py-16'
-      style={backgroundImage ? {
-        backgroundImage: `url(${backgroundImage})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat'
-      } : undefined}
-      data-has-bg={backgroundImage ? 'true' : undefined}
-    >
-      <AuthAmbientStage />
-      <div className='f1-auth-theme-toggle absolute top-4 right-4 z-20'>
-        <ThemeToggle size='md' />
-      </div>
-      <AuthBrandPanel />
-      <div className='ptv-auth-panel ptv-login-panel z-10 w-full max-w-md'>
-        {siteConfig?.EnableRegistration && shouldAskUsername && (
+    <AuthPageShell
+      backgroundImage={backgroundImage}
+      tabs={
+        siteConfig?.EnableRegistration && shouldAskUsername ? (
           <nav className='f1-auth-tabs' aria-label='账户入口'>
             <span aria-current='page'>登录</span>
             <button type='button' onClick={() => router.push('/register')}>注册</button>
           </nav>
-        )}
-        <div className='ptv-login-brand'>
-          <div className='f1-auth-mobile-lockup'>
-            <AuthBrandLockup />
-          </div>
-          <h1>欢迎回来</h1>
-          <p className='ptv-login-subtitle'>登录 {siteName}，查看收藏和观看记录</p>
-        </div>
+        ) : undefined
+      }
+      title='欢迎回来'
+      subtitle={`登录 ${siteName}，查看收藏和观看记录`}
+      footer={
+        <footer className='ptv-login-version'>
+          <AppVersion />
+        </footer>
+      }
+    >
         <form onSubmit={handleSubmit} className='ptv-login-form'>
           {shouldAskUsername && (
             <div className='ptv-field'>
@@ -378,46 +357,25 @@ function LoginPageClient() {
             </div>
           )}
 
-          <div className='ptv-field'>
-            <label htmlFor='password' className='ptv-field-label'>
-              <span>{shouldAskUsername ? '02' : '01'}</span>密码
-            </label>
-            <div
-              className={shaking ? 'ptv-field-control f1-shake' : 'ptv-field-control'}
-              data-invalid={error ? 'true' : undefined}
-            >
-              <Lock aria-hidden='true' />
-              <input
-                id='password'
-                name='password'
-                type={showPassword ? 'text' : 'password'}
-                autoComplete='current-password'
-                placeholder='输入访问密码'
-                aria-invalid={error ? true : undefined}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <button
-                type='button'
-                aria-label={showPassword ? '隐藏密码' : '显示密码'}
-                aria-pressed={showPassword}
-                className='ptv-field-toggle'
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? (
-                  <EyeOff className='h-[18px] w-[18px]' aria-hidden='true' />
-                ) : (
-                  <Eye className='h-[18px] w-[18px]' aria-hidden='true' />
-                )}
-              </button>
-            </div>
-          </div>
+          <AuthPasswordField
+            id='password'
+            name='password'
+            stepNumber={shouldAskUsername ? '02' : '01'}
+            label='密码'
+            value={password}
+            onChange={setPassword}
+            autoComplete='current-password'
+            placeholder='输入访问密码'
+            invalid={Boolean(error)}
+            shaking={shaking}
+          />
 
           {/* Cloudflare Turnstile */}
           {siteConfig?.LoginRequireTurnstile && (
             <TurnstileWidget
               ref={turnstileRef}
               siteKey={siteConfig.TurnstileSiteKey || ''}
+              action='login'
               onToken={setTurnstileToken}
             />
           )}
@@ -515,12 +473,7 @@ function LoginPageClient() {
             </div>
           </div>
         )}
-        <footer className='ptv-login-version'>
-          <AppVersion />
-        </footer>
-      </div>
-
-    </div>
+    </AuthPageShell>
   );
 }
 

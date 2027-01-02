@@ -188,7 +188,6 @@ async function handleIDBVideoRequest(info) {
       headers: {
         'Content-Type': 'application/vnd.apple.mpegurl; charset=utf-8',
         'Cache-Control': 'no-store',
-        'Access-Control-Allow-Origin': '*',
       },
     });
   }
@@ -209,7 +208,6 @@ async function handleIDBVideoRequest(info) {
         'Content-Type': segment.data.type || manifest.mimeType || 'video/MP2T',
         'Content-Length': String(segment.size || segment.data.size || 0),
         'Cache-Control': 'no-store',
-        'Access-Control-Allow-Origin': '*',
       },
     });
   }
@@ -230,7 +228,6 @@ async function handleIDBVideoRequest(info) {
         'Content-Type': asset.mimeType || 'application/octet-stream',
         'Content-Length': String(asset.size || asset.data.size || 0),
         'Cache-Control': 'no-store',
-        'Access-Control-Allow-Origin': '*',
       },
     });
   }

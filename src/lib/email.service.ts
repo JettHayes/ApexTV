@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 
 import type { AdminConfig } from './admin.types';
+import { renderEmailShell } from './email.templates';
 
 export interface EmailOptions {
   to: string;
@@ -109,75 +110,17 @@ export class EmailService {
     await this.send(emailConfig, {
       to: toEmail,
       subject: `测试邮件 - ${displayName}`,
-      html: `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <style>
-            body {
-              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-              line-height: 1.6;
-              margin: 0;
-              padding: 0;
-              background-color: #f5f5f5;
-            }
-            .container {
-              max-width: 600px;
-              margin: 20px auto;
-              background: white;
-              border-radius: 10px;
-              overflow: hidden;
-              box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            }
-            .header {
-              background: white;
-              color: #333;
-              padding: 30px 20px;
-              text-align: center;
-              border-bottom: 2px solid #f0f0f0;
-            }
-            .header h1 {
-              margin: 0;
-              font-size: 24px;
-              font-weight: 600;
-            }
-            .content {
-              padding: 30px 20px;
-              background: white;
-            }
-            .content p {
-              color: #333;
-              margin: 10px 0;
-            }
-            .footer {
-              padding: 20px;
-              text-align: center;
-              color: #999;
-              font-size: 12px;
-              background: white;
-              border-top: 1px solid #eee;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>📧 测试邮件</h1>
-            </div>
-            <div class="content">
-              <p>这是一封来自 ${displayName} 的测试邮件。</p>
-              <p>如果您收到这封邮件，说明邮件配置正确！</p>
-              <p style="color: #666;">发送时间: ${new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}</p>
-            </div>
-            <div class="footer">
-              <p>此邮件由 ${displayName} 自动发送</p>
-            </div>
-          </div>
-        </body>
-        </html>
-      `,
+      html: renderEmailShell({
+        title: '📧 测试邮件',
+        extraStyles: `.content p {
+          color: #333;
+          margin: 10px 0;
+        }`,
+        contentHtml: `<p>这是一封来自 ${displayName} 的测试邮件。</p>
+          <p>如果您收到这封邮件，说明邮件配置正确！</p>
+          <p style="color: #666;">发送时间: ${new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}</p>`,
+        footerHtml: `<p>此邮件由 ${displayName} 自动发送</p>`,
+      }),
     });
   }
 }

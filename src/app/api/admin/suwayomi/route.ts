@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { requireSiteOwner } from '@/app/api/admin/_owner';
+import { restoreSuwayomiSecrets } from '@/lib/admin-config-mask';
+import { getConfig } from '@/lib/config';
 import { SuwayomiClient } from '@/lib/suwayomi.client';
 
 export const runtime = 'nodejs';
@@ -29,7 +31,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: '请先填写 Suwayomi 服务地址' }, { status: 400 });
     }
 
-    if ((AuthMode === 'basic_auth' || AuthMode === 'simple_login') && (!Username?.trim() || !Password)) {
+    const latestConfig = await getConfig({ bypassCache: true });
+    const restored = restoreSuwayomiSecrets(
+      {
+        Enabled: true,
+        ServerURL: ServerURL.trim(),
+        AuthMode,
+        Username,
+        Password,
+        DefaultLang,
+      },
+      latestConfig.SuwayomiConfig
+    );
+    const resolvedPassword = restored?.Password;
+
+    if ((AuthMode === 'basic_auth' || AuthMode === 'simple_login') && (!Username?.trim() || !resolvedPassword)) {
       return NextResponse.json({ success: false, message: '当前认证方式需要填写用户名和密码' }, { status: 400 });
     }
 
@@ -37,7 +53,7 @@ export async function POST(request: NextRequest) {
       serverUrl: ServerURL.trim(),
       authMode: AuthMode || 'none',
       username: Username?.trim(),
-      password: Password,
+      password: resolvedPassword,
     });
 
     const sources = await client.getSources((DefaultLang || 'zh').trim() || 'zh');

@@ -1926,23 +1926,6 @@ export async function deleteMangaShelf(
   );
 }
 
-export async function clearAllMangaShelf(): Promise<void> {
-  if (STORAGE_TYPE !== 'localstorage') {
-    cacheManager.cacheMangaShelf({});
-    window.dispatchEvent(new CustomEvent('mangaShelfUpdated', { detail: {} }));
-    try {
-      await fetchWithAuth('/api/manga/shelf', { method: 'DELETE' });
-    } catch (err) {
-      await handleDatabaseOperationFailure('mangaShelf', err);
-      throw err;
-    }
-    return;
-  }
-
-  localStorage.removeItem(MANGA_SHELF_KEY);
-  window.dispatchEvent(new CustomEvent('mangaShelfUpdated', { detail: {} }));
-}
-
 function trimMangaReadRecords(
   records: Record<string, MangaReadRecord>
 ): Record<string, MangaReadRecord> {
@@ -2074,25 +2057,6 @@ export async function deleteMangaReadRecord(
   );
 }
 
-export async function clearAllMangaReadRecords(): Promise<void> {
-  if (STORAGE_TYPE !== 'localstorage') {
-    cacheManager.cacheMangaReadRecords({});
-    window.dispatchEvent(
-      new CustomEvent('mangaHistoryUpdated', { detail: {} })
-    );
-    try {
-      await fetchWithAuth('/api/manga/history', { method: 'DELETE' });
-    } catch (err) {
-      await handleDatabaseOperationFailure('mangaHistory', err);
-      throw err;
-    }
-    return;
-  }
-
-  localStorage.removeItem(MANGA_HISTORY_KEY);
-  window.dispatchEvent(new CustomEvent('mangaHistoryUpdated', { detail: {} }));
-}
-
 // ---------------- 混合缓存辅助函数 ----------------
 
 /**
@@ -2103,130 +2067,6 @@ export function clearUserCache(): void {
   if (STORAGE_TYPE !== 'localstorage') {
     cacheManager.clearUserCache();
   }
-}
-
-/**
- * 手动刷新所有缓存数据
- * 强制从服务器重新获取数据并更新缓存
- */
-export async function refreshAllCache(): Promise<void> {
-  if (STORAGE_TYPE === 'localstorage') return;
-
-  try {
-    // 使用 Promise 缓存防止并发重复刷新
-    await cacheManager.getOrCreateRequest('refresh-all-cache', async () => {
-      // 并行刷新所有数据
-      const [
-        playRecords,
-        favorites,
-        mangaShelf,
-        mangaHistory,
-        searchHistory,
-        skipConfigs,
-      ] = await Promise.allSettled([
-        fetchFromApi<Record<string, PlayRecord>>(`/api/playrecords`),
-        fetchFromApi<Record<string, Favorite>>(`/api/favorites`),
-        fetchFromApi<Record<string, MangaShelfItem>>(`/api/manga/shelf`),
-        fetchFromApi<Record<string, MangaReadRecord>>(`/api/manga/history`),
-        fetchFromApi<string[]>(`/api/searchhistory`),
-        fetchFromApi<Record<string, SkipConfig>>(`/api/skipconfigs`),
-      ]);
-
-      if (playRecords.status === 'fulfilled') {
-        cacheManager.cachePlayRecords(playRecords.value);
-        window.dispatchEvent(
-          new CustomEvent('playRecordsUpdated', {
-            detail: playRecords.value,
-          })
-        );
-      }
-
-      if (favorites.status === 'fulfilled') {
-        cacheManager.cacheFavorites(favorites.value);
-        window.dispatchEvent(
-          new CustomEvent('favoritesUpdated', {
-            detail: favorites.value,
-          })
-        );
-      }
-
-      if (mangaShelf.status === 'fulfilled') {
-        cacheManager.cacheMangaShelf(mangaShelf.value);
-        window.dispatchEvent(
-          new CustomEvent('mangaShelfUpdated', {
-            detail: mangaShelf.value,
-          })
-        );
-      }
-
-      if (mangaHistory.status === 'fulfilled') {
-        cacheManager.cacheMangaReadRecords(mangaHistory.value);
-        window.dispatchEvent(
-          new CustomEvent('mangaHistoryUpdated', {
-            detail: mangaHistory.value,
-          })
-        );
-      }
-
-      if (searchHistory.status === 'fulfilled') {
-        cacheManager.cacheSearchHistory(searchHistory.value);
-        window.dispatchEvent(
-          new CustomEvent('searchHistoryUpdated', {
-            detail: searchHistory.value,
-          })
-        );
-      }
-
-      if (skipConfigs.status === 'fulfilled') {
-        cacheManager.cacheSkipConfigs(skipConfigs.value);
-        window.dispatchEvent(
-          new CustomEvent('skipConfigsUpdated', {
-            detail: skipConfigs.value,
-          })
-        );
-      }
-    });
-  } catch (err) {
-    reportAppError(err, '数据同步');
-    triggerGlobalError('刷新缓存失败');
-  }
-}
-
-/**
- * 获取缓存状态信息
- * 用于调试和监控缓存健康状态
- */
-export function getCacheStatus(): {
-  hasPlayRecords: boolean;
-  hasFavorites: boolean;
-  hasSearchHistory: boolean;
-  hasSkipConfigs: boolean;
-  hasMangaShelf: boolean;
-  hasMangaHistory: boolean;
-  username: string | null;
-} {
-  if (STORAGE_TYPE === 'localstorage') {
-    return {
-      hasPlayRecords: false,
-      hasFavorites: false,
-      hasSearchHistory: false,
-      hasSkipConfigs: false,
-      hasMangaShelf: false,
-      hasMangaHistory: false,
-      username: null,
-    };
-  }
-
-  const authInfo = getAuthInfoFromBrowserCookie();
-  return {
-    hasPlayRecords: !!cacheManager.getCachedPlayRecords(),
-    hasFavorites: !!cacheManager.getCachedFavorites(),
-    hasSearchHistory: !!cacheManager.getCachedSearchHistory(),
-    hasSkipConfigs: !!cacheManager.getCachedSkipConfigs(),
-    hasMangaShelf: !!cacheManager.getCachedMangaShelf(),
-    hasMangaHistory: !!cacheManager.getCachedMangaReadRecords(),
-    username: authInfo?.username || null,
-  };
 }
 
 // ---------------- React Hook 辅助类型 ----------------
@@ -2282,31 +2122,6 @@ export function subscribeToDataUpdates<T>(
   return () => {
     window.removeEventListener(eventType, handleUpdate as EventListener);
   };
-}
-
-/**
- * 预加载所有用户数据到缓存
- * 适合在应用启动时调用，提升后续访问速度
- */
-export async function preloadUserData(): Promise<void> {
-  if (STORAGE_TYPE === 'localstorage') return;
-
-  // 检查是否已有有效缓存，避免重复请求
-  const status = getCacheStatus();
-  if (
-    status.hasPlayRecords &&
-    status.hasFavorites &&
-    status.hasSearchHistory &&
-    status.hasSkipConfigs
-  ) {
-    return;
-  }
-
-  // 后台静默预加载，不阻塞界面
-  refreshAllCache().catch((err) => {
-    console.warn('预加载用户数据失败:', err);
-    triggerGlobalError('预加载用户数据失败');
-  });
 }
 
 // ---------------- 跳过片头片尾配置相关 API ----------------

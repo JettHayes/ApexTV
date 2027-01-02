@@ -4,8 +4,11 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { requireSiteOwner } from '@/app/api/admin/_owner';
+import { restoreEmbySecrets } from '@/lib/admin-config-mask';
+import { getConfig } from '@/lib/config';
 import { EmbyClient } from '@/lib/emby.client';
 import { clearEmbyCache } from '@/lib/emby-cache';
+import { normalizeApiBaseUrl } from '@/lib/url';
 
 export const runtime = 'nodejs';
 
@@ -21,7 +24,16 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { action, ServerURL, ApiKey, Username, Password, embyAuthorizationHeader } = body;
+    const {
+      action,
+      key,
+      ServerURL,
+      ApiKey,
+      Username,
+      Password,
+      AuthToken,
+      embyAuthorizationHeader,
+    } = body;
 
     if (action === 'test') {
       // 测试连接
@@ -29,7 +41,75 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: '请填写 Emby 服务器地址' }, { status: 400 });
       }
 
-      if (!ApiKey && !Username) {
+      const latestEmby = (await getConfig({ bypassCache: true })).EmbyConfig;
+      const normalizedTargetUrl = normalizeApiBaseUrl(ServerURL);
+      const matchedSource =
+        (typeof key === 'string' && key.trim()
+          ? latestEmby?.Sources?.find((item) => item.key === key.trim())
+          : undefined) ??
+        latestEmby?.Sources?.find(
+          (item) =>
+            normalizeApiBaseUrl(item.ServerURL) === normalizedTargetUrl &&
+            (!Username || item.Username === Username)
+        ) ??
+        latestEmby?.Sources?.find(
+          (item) => normalizeApiBaseUrl(item.ServerURL) === normalizedTargetUrl
+        );
+
+      let resolvedApiKey = ApiKey;
+      let resolvedPassword = Password;
+      let resolvedAuthToken = AuthToken;
+      let resolvedAuthHeader = embyAuthorizationHeader;
+
+      if (matchedSource) {
+        const restored = restoreEmbySecrets(
+          {
+            Sources: [
+              {
+                key: matchedSource.key,
+                name: matchedSource.name,
+                enabled: matchedSource.enabled,
+                ServerURL,
+                ApiKey,
+                Username,
+                Password,
+                AuthToken,
+                embyAuthorizationHeader,
+              },
+            ],
+          },
+          latestEmby
+        );
+        const restoredSource = restored?.Sources?.[0];
+        resolvedApiKey = restoredSource?.ApiKey;
+        resolvedPassword = restoredSource?.Password;
+        resolvedAuthToken = restoredSource?.AuthToken;
+        resolvedAuthHeader = restoredSource?.embyAuthorizationHeader;
+      } else {
+        const legacyMatched =
+          latestEmby &&
+          (!latestEmby.ServerURL ||
+            normalizeApiBaseUrl(latestEmby.ServerURL) === normalizedTargetUrl)
+            ? latestEmby
+            : undefined;
+        const restored = restoreEmbySecrets(
+          {
+            ServerURL,
+            ApiKey,
+            Username,
+            Password,
+            AuthToken,
+            embyAuthorizationHeader,
+          },
+          legacyMatched
+        );
+        resolvedApiKey = restored?.ApiKey;
+        resolvedPassword = restored?.Password;
+        resolvedAuthToken = restored?.AuthToken;
+        resolvedAuthHeader = restored?.embyAuthorizationHeader;
+      }
+
+      if (!resolvedApiKey && !Username) {
         return NextResponse.json(
           { error: '请填写 API Key 或用户名' },
           { status: 400 }
@@ -38,18 +118,19 @@ export async function POST(request: NextRequest) {
 
       const testConfig = {
         ServerURL,
-        ApiKey,
+        ApiKey: resolvedApiKey,
         Username,
-        Password,
-        embyAuthorizationHeader,
+        Password: resolvedPassword,
+        AuthToken: resolvedAuthToken,
+        embyAuthorizationHeader: resolvedAuthHeader,
       };
 
       const client = new EmbyClient(testConfig);
 
       // 如果使用用户名密码，先认证
-      if (!ApiKey && Username) {
+      if (!resolvedApiKey && Username) {
         try {
-          await client.authenticate(Username, Password || '');
+          await client.authenticate(Username, resolvedPassword || '');
         } catch (error) {
           return NextResponse.json(
             { success: false, message: 'Emby 认证失败: ' + (error as Error).message },

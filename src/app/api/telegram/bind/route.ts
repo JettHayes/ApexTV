@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import {
   createTelegramBindSession,
   getTelegramBinding,
@@ -8,17 +7,16 @@ import {
   getTelegramConfigProblems,
   getTelegramDeepLink,
 } from '@/lib/telegram';
+import { requireActiveApiUser } from '@/lib/user-api-auth';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo?.username) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const activeUser = await requireActiveApiUser(request, { bypassCache: true });
+  if (activeUser instanceof NextResponse) return activeUser;
 
   const config = await getTelegramConfig();
-  const binding = await getTelegramBinding(authInfo.username);
+  const binding = await getTelegramBinding(activeUser.username);
   const problems = getTelegramConfigProblems(config, 'binding');
   return NextResponse.json({
     enabled: problems.length === 0,
@@ -29,10 +27,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo?.username) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const activeUser = await requireActiveApiUser(request, { bypassCache: true });
+  if (activeUser instanceof NextResponse) return activeUser;
 
   const config = await getTelegramConfig();
   const problems = getTelegramConfigProblems(config, 'binding');
@@ -49,7 +45,7 @@ export async function POST(request: NextRequest) {
     }, { status: 400 });
   }
 
-  const session = await createTelegramBindSession(authInfo.username);
+  const session = await createTelegramBindSession(activeUser.username);
   const botUsername = config.botUsername.replace(/^@/, '');
   return NextResponse.json({
     code: session.code,

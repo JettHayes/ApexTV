@@ -920,12 +920,12 @@ export class PostgresStorage implements IStorage {
 
   async getUsersByTag(tagName: string): Promise<string[]> {
     try {
-      // Postgres 支持 JSON 查询
+      // Postgres 支持 JSON 查询（使用 jsonb_exists 避免 adapter 将 ? 操作符误判为参数占位符）
       const result = await this.db
         .prepare(
           `
           SELECT username FROM users
-          WHERE tags::jsonb ? $1
+          WHERE jsonb_exists(tags::jsonb, $1)
         `
         )
         .bind(tagName)

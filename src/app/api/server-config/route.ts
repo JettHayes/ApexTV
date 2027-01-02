@@ -1,9 +1,8 @@
-/* eslint-disable no-console */
-
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
 import { getConfig } from '@/lib/config';
 import { resolveSiteName } from '@/lib/site-brand';
+import { isTurnstileEmergencyBypassEnabled } from '@/lib/turnstile';
 import { CURRENT_VERSION } from '@/lib/version';
 
 const { isTVRemoteAvailable } = require('@/lib/tv-remote-hub');
@@ -11,9 +10,7 @@ const { isTVRemoteAvailable } = require('@/lib/tv-remote-hub');
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic'; // 禁用缓存
 
-export async function GET(request: NextRequest) {
-  console.log('server-config called: ', request.url);
-
+export async function GET() {
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
 
   const isLiteMode =
@@ -52,6 +49,7 @@ export async function GET(request: NextRequest) {
 
   // 非 localStorage 模式，从数据库读取配置
   const config = await getConfig();
+  const turnstileEmergencyBypass = isTurnstileEmergencyBypassEnabled();
   const result = {
     SiteName: resolveSiteName(config.SiteConfig.SiteName),
     StorageType: storageType,
@@ -62,8 +60,12 @@ export async function GET(request: NextRequest) {
     EnableOfflineDownload: process.env.NEXT_PUBLIC_ENABLE_OFFLINE_DOWNLOAD === 'true',
     EnableRegistration: config.SiteConfig.EnableRegistration || false,
     RequireRegistrationInviteCode: config.SiteConfig.RequireRegistrationInviteCode || false,
-    RegistrationRequireTurnstile: config.SiteConfig.RegistrationRequireTurnstile || false,
-    LoginRequireTurnstile: config.SiteConfig.LoginRequireTurnstile || false,
+    RegistrationRequireTurnstile: turnstileEmergencyBypass
+      ? false
+      : config.SiteConfig.RegistrationRequireTurnstile || false,
+    LoginRequireTurnstile: turnstileEmergencyBypass
+      ? false
+      : config.SiteConfig.LoginRequireTurnstile || false,
     TurnstileSiteKey: config.SiteConfig.TurnstileSiteKey || '',
     EnableOIDCLogin: config.SiteConfig.EnableOIDCLogin || false,
     EnableOIDCRegistration: config.SiteConfig.EnableOIDCRegistration || false,

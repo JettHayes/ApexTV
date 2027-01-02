@@ -3,7 +3,8 @@
 import ErrorNotice from '@/components/ErrorNotice';
 
 
-import { readJsonResponse, reportAppError } from '@/lib/app-error';
+import { reportAppError } from '@/lib/app-error';
+import { loadTVDoubanItems } from '@/lib/tv-douban.client';
 
 
 import { CalendarDays, Loader2 } from 'lucide-react';
@@ -29,13 +30,6 @@ const weekdayMap: Record<string, string> = {
   Sun: '周日',
 };
 
-async function loadDouban(kind: 'movie' | 'tv', tag: string, type: TVItem['type']): Promise<TVItem[]> {
-  const res = await fetch(`/api/douban?type=${kind}&tag=${encodeURIComponent(tag)}&pageSize=12`, { cache: 'no-store' });
-  if (!res.ok) await readJsonResponse(res, "电视端");
-  const data = await readJsonResponse<any>(res, "电视端");
-  return (data.list || []).map((item: TVItem) => ({ ...item, type }));
-}
-
 export default function TVAnimePage() {
   const { schedule, titles, loading: scheduleLoading, error: scheduleError, reload: reloadSchedule } = useAnimeSchedule();
   const [rows, setRows] = useState<TVSection[]>([]);
@@ -56,7 +50,7 @@ export default function TVAnimePage() {
     async function load() {
       setLoading(true);
       setLoadError(null);
-      const loadSection = (kind: 'movie' | 'tv', tag: string, type: TVItem['type']) => loadDouban(kind, tag, type).catch((error) => { if (alive) setLoadError(error); reportAppError(error, '电视动漫加载'); return [] as TVItem[]; });
+      const loadSection = (kind: 'movie' | 'tv', tag: string, type: TVItem['type']) => loadTVDoubanItems(kind, tag, type).catch((error) => { if (alive) setLoadError(error); reportAppError(error, '电视动漫加载'); return [] as TVItem[]; });
       const [hotAnime, jpAnime, cnAnime, animeMovies] = await Promise.all([
         loadSection('tv', '动画', 'tv'),
         loadSection('tv', '日本动画', 'tv'),

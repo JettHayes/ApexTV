@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getUCNetdiskSession, refreshUCNetdiskSession } from '@/lib/netdisk/uc-session-cache';
+import { requireNetdiskTempPlayUser } from '@/lib/netdisk/session-cache-factory';
+import {
+  getUCNetdiskSession,
+  parseUCNetdiskId,
+  refreshUCNetdiskSession,
+} from '@/lib/netdisk/uc-session-cache';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: '未授权' }, { status: 401 });
-    }
+    const username = await requireNetdiskTempPlayUser(request);
+    if (username instanceof NextResponse) return username;
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -25,8 +27,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '无效的 episodeIndex' }, { status: 400 });
     }
 
+    if (
+      !refreshUCNetdiskSession(id, username) &&
+      !getUCNetdiskSession(id, username)
+    ) {
+      parseUCNetdiskId(id, username);
+    }
+
     const proxyUrl = `/api/netdisk/uc/proxy?id=${encodeURIComponent(id)}&episodeIndex=${episodeIndex}`;
-    refreshUCNetdiskSession(id) || getUCNetdiskSession(id);
 
     if (format === 'json') {
       return NextResponse.json({ url: proxyUrl, headers: {} });

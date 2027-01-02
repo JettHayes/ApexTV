@@ -116,17 +116,18 @@ export async function GET(request: NextRequest) {
         }
       };
 
-      // 获取 Emby 源数量
-      let embySourcesCount = 0;
+      // 获取 Emby 源列表（复用，避免重复调用 getAllClients）
+      let embySources: Array<{ client: any; config: any }> = [];
       if (hasEmby) {
         try {
           const { embyManager } = await import('@/lib/emby-manager');
           const embySourcesMap = await embyManager.getAllClients();
-          embySourcesCount = embySourcesMap.size;
+          embySources = Array.from(embySourcesMap.values());
         } catch (error) {
           console.error('[Search WS] 获取 Emby 源数量失败:', error);
         }
       }
+      const embySourcesCount = embySources.length;
 
       const totalSourceCount = sortedApiSites.length + (hasOpenList ? 1 : 0) + embySourcesCount + enabledScripts.length;
 
@@ -145,6 +146,16 @@ export async function GET(request: NextRequest) {
       // 记录已完成的源数量
       let completedSources = 0;
       const allResults: any[] = [];
+
+      const filterYellowResults = <T extends { type_name?: string }>(
+        results: T[]
+      ): T[] => {
+        if (config.SiteConfig.DisableYellowFilter) return results;
+        return results.filter((result) => {
+          const typeName = result.type_name || '';
+          return !yellowWords.some((word: string) => typeName.includes(word));
+        });
+      };
 
       const maybeComplete = () => {
         if (completedSources !== totalSourceCount || streamClosed) return;
@@ -165,25 +176,71 @@ export async function GET(request: NextRequest) {
         }
       };
 
+      const emitSourceResult = (
+        source: string,
+        sourceName: string,
+        results: any[]
+      ) => {
+        completedSources++;
+        if (!streamClosed) {
+          const sourceEvent = `data: ${JSON.stringify({
+            type: 'source_result',
+            source,
+            sourceName,
+            results,
+            timestamp: Date.now(),
+          })}\n\n`;
+          if (safeEnqueue(encoder.encode(sourceEvent))) {
+            if (results.length > 0) {
+              allResults.push(...results);
+            }
+          } else {
+            streamClosed = true;
+            return;
+          }
+        }
+        maybeComplete();
+      };
+
+      const emitSourceError = (
+        source: string,
+        sourceName: string,
+        error: unknown
+      ) => {
+        completedSources++;
+        if (!streamClosed) {
+          const errorEvent = `data: ${JSON.stringify({
+            type: 'source_error',
+            source,
+            sourceName,
+            error: error instanceof Error ? error.message : '搜索失败',
+            timestamp: Date.now(),
+          })}\n\n`;
+          if (!safeEnqueue(encoder.encode(errorEvent))) {
+            streamClosed = true;
+            return;
+          }
+        }
+        maybeComplete();
+      };
+
       if (totalSourceCount === 0) {
         maybeComplete();
         return;
       }
 
       // 搜索 Emby（如果配置了）- 异步带超时，支持多源
-      if (hasEmby) {
+      if (hasEmby && embySourcesCount > 0) {
         (async () => {
           let embyCompletedCount = 0;
           try {
-            const { embyManager } = await import('@/lib/emby-manager');
-            const embySourcesMap = await embyManager.getAllClients();
-            const embySources = Array.from(embySourcesMap.values());
-
             // 获取代理 token（用于图片代理）
             const proxyToken = await getProxyToken(request);
 
             // 为每个 Emby 源并发搜索，并单独发送结果
             const embySearchPromises = embySources.map(async ({ client, config: embyConfig }) => {
+              const sourceValue = embySources.length === 1 ? 'emby' : `emby_${embyConfig.key}`;
+              const sourceName = embySources.length === 1 ? 'Emby' : embyConfig.name;
               try {
                 const searchResult = await client.getItems({
                   searchTerm: query,
@@ -193,12 +250,9 @@ export async function GET(request: NextRequest) {
                   Limit: 50,
                 });
 
-                const sourceValue = embySources.length === 1 ? 'emby' : `emby_${embyConfig.key}`;
-                const sourceName = embySources.length === 1 ? 'Emby' : embyConfig.name;
-
                 // 添加安全检查，确保 Items 存在且是数组
                 const items = Array.isArray(searchResult?.Items) ? searchResult.Items : [];
-                const results = items.map((item) => ({
+                const results = items.map((item: any) => ({
                   id: item.Id,
                   source: sourceValue,
                   source_name: sourceName,
@@ -215,44 +269,14 @@ export async function GET(request: NextRequest) {
 
                 // 单独发送每个源的结果
                 embyCompletedCount++;
-                completedSources++;
-                if (!streamClosed) {
-                  const sourceEvent = `data: ${JSON.stringify({
-                    type: 'source_result',
-                    source: sourceValue,
-                    sourceName: sourceName,
-                    results: results,
-                    timestamp: Date.now()
-                  })}\n\n`;
-                  if (safeEnqueue(encoder.encode(sourceEvent))) {
-                    if (results.length > 0) {
-                      allResults.push(...results);
-                    }
-                  } else {
-                    streamClosed = true;
-                  }
-                }
-                maybeComplete();
+                emitSourceResult(sourceValue, sourceName, results);
 
                 return results;
               } catch (error) {
                 console.error(`[Search WS] 搜索 ${embyConfig.name} 失败:`, error);
                 embyCompletedCount++;
-                completedSources++;
                 // 发送空结果
-                if (!streamClosed) {
-                  const sourceValue = embySources.length === 1 ? 'emby' : `emby_${embyConfig.key}`;
-                  const sourceName = embySources.length === 1 ? 'Emby' : embyConfig.name;
-                  const sourceEvent = `data: ${JSON.stringify({
-                    type: 'source_result',
-                    source: sourceValue,
-                    sourceName: sourceName,
-                    results: [],
-                    timestamp: Date.now()
-                  })}\n\n`;
-                  safeEnqueue(encoder.encode(sourceEvent));
-                }
-                maybeComplete();
+                emitSourceResult(sourceValue, sourceName, []);
                 return [];
               }
             });
@@ -263,18 +287,7 @@ export async function GET(request: NextRequest) {
             // 如果整个 emby 搜索失败，需要补齐未完成的源
             const remainingSources = embySourcesCount - embyCompletedCount;
             for (let i = 0; i < remainingSources; i++) {
-              completedSources++;
-              if (!streamClosed) {
-                const sourceEvent = `data: ${JSON.stringify({
-                  type: 'source_result',
-                  source: 'emby',
-                  sourceName: 'Emby',
-                  results: [],
-                  timestamp: Date.now()
-                })}\n\n`;
-                safeEnqueue(encoder.encode(sourceEvent));
-              }
-              maybeComplete();
+              emitSourceResult('emby', 'Emby', []);
             }
           }
         })();
@@ -334,41 +347,12 @@ export async function GET(request: NextRequest) {
           ),
         ])
           .then((openlistResults: any) => {
-            completedSources++;
-            if (!streamClosed) {
-              // 添加安全检查，确保结果是数组
-              const safeResults = Array.isArray(openlistResults) ? openlistResults : [];
-              const sourceEvent = `data: ${JSON.stringify({
-                type: 'source_result',
-                source: 'openlist',
-                sourceName: '私人影库',
-                results: safeResults,
-                timestamp: Date.now()
-              })}\n\n`;
-              if (!safeEnqueue(encoder.encode(sourceEvent))) {
-                streamClosed = true;
-                return;
-              }
-              if (safeResults.length > 0) {
-                allResults.push(...safeResults);
-              }
-            }
-            maybeComplete();
+            const safeResults = Array.isArray(openlistResults) ? openlistResults : [];
+            emitSourceResult('openlist', '私人影库', safeResults);
           })
           .catch((error) => {
             console.error('[Search WS] 搜索 OpenList 超时:', error);
-            completedSources++;
-            if (!streamClosed) {
-              const sourceEvent = `data: ${JSON.stringify({
-                type: 'source_result',
-                source: 'openlist',
-                sourceName: '私人影库',
-                results: [],
-                timestamp: Date.now()
-              })}\n\n`;
-              safeEnqueue(encoder.encode(sourceEvent));
-            }
-            maybeComplete();
+            emitSourceResult('openlist', '私人影库', []);
           });
       }
 
@@ -389,85 +373,19 @@ export async function GET(request: NextRequest) {
           // 添加安全检查，确保结果是数组
           const safeResults = Array.isArray(results) ? results : [];
 
-          // 过滤黄色内容
-          let filteredResults = safeResults;
-          if (!config.SiteConfig.DisableYellowFilter) {
-            filteredResults = safeResults.filter((result) => {
-              const typeName = result.type_name || '';
-              return !yellowWords.some((word: string) => typeName.includes(word));
-            });
-          }
-
-          filteredResults = filteredResults.map((result) => ({
+          // 过滤黄色内容并附加权重
+          const filteredResults = filterYellowResults(safeResults).map((result) => ({
             ...result,
             weight: result.weight ?? (weightMap.get(result.source) ?? 0),
           }));
 
           // 发送该源的搜索结果
-          completedSources++;
-
-          if (!streamClosed) {
-            const sourceEvent = `data: ${JSON.stringify({
-              type: 'source_result',
-              source: site.key,
-              sourceName: site.name,
-              results: filteredResults,
-              timestamp: Date.now()
-            })}\n\n`;
-
-            if (!safeEnqueue(encoder.encode(sourceEvent))) {
-              streamClosed = true;
-              return; // 连接已关闭，停止处理
-            }
-          }
-
-          if (filteredResults.length > 0) {
-            allResults.push(...filteredResults);
-          }
-
+          emitSourceResult(site.key, site.name, filteredResults);
         } catch (error) {
           console.warn(`搜索失败 ${site.name}:`, error);
 
           // 发送源错误事件
-          completedSources++;
-
-          if (!streamClosed) {
-            const errorEvent = `data: ${JSON.stringify({
-              type: 'source_error',
-              source: site.key,
-              sourceName: site.name,
-              error: error instanceof Error ? error.message : '搜索失败',
-              timestamp: Date.now()
-            })}\n\n`;
-
-            if (!safeEnqueue(encoder.encode(errorEvent))) {
-              streamClosed = true;
-              return; // 连接已关闭，停止处理
-            }
-          }
-        }
-
-        // 检查是否所有源都已完成
-        if (completedSources === totalSourceCount) {
-          if (!streamClosed) {
-            // 发送最终完成事件
-            const completeEvent = `data: ${JSON.stringify({
-              type: 'complete',
-              totalResults: allResults.length,
-              completedSources,
-              timestamp: Date.now()
-            })}\n\n`;
-
-            if (safeEnqueue(encoder.encode(completeEvent))) {
-              // 只有在成功发送完成事件后才关闭流
-              streamClosed = true;
-              try {
-                controller.close();
-              } catch (error) {
-                console.warn('Failed to close controller:', error);
-              }
-            }
-          }
+          emitSourceError(site.key, site.name, error);
         }
       });
 
@@ -512,73 +430,11 @@ export async function GET(request: NextRequest) {
             })
           );
 
-          let filteredResults = sourceResults.flat();
-          if (!config.SiteConfig.DisableYellowFilter) {
-            filteredResults = filteredResults.filter((result) => {
-              const typeName = result.type_name || '';
-              return !yellowWords.some((word: string) => typeName.includes(word));
-            });
-          }
-
-          completedSources++;
-
-          if (!streamClosed) {
-            const sourceEvent = `data: ${JSON.stringify({
-              type: 'source_result',
-              source: `script:${script.key}`,
-              sourceName: script.name,
-              results: filteredResults,
-              timestamp: Date.now()
-            })}\n\n`;
-
-            if (!safeEnqueue(encoder.encode(sourceEvent))) {
-              streamClosed = true;
-              return;
-            }
-          }
-
-          if (filteredResults.length > 0) {
-            allResults.push(...filteredResults);
-          }
+          const filteredResults = filterYellowResults(sourceResults.flat());
+          emitSourceResult(`script:${script.key}`, script.name, filteredResults);
         } catch (error) {
           console.warn(`搜索脚本失败 ${script.name}:`, error);
-
-          completedSources++;
-
-          if (!streamClosed) {
-            const errorEvent = `data: ${JSON.stringify({
-              type: 'source_error',
-              source: `script:${script.key}`,
-              sourceName: script.name,
-              error: error instanceof Error ? error.message : '搜索失败',
-              timestamp: Date.now()
-            })}\n\n`;
-
-            if (!safeEnqueue(encoder.encode(errorEvent))) {
-              streamClosed = true;
-              return;
-            }
-          }
-        }
-
-        if (completedSources === totalSourceCount) {
-          if (!streamClosed) {
-            const completeEvent = `data: ${JSON.stringify({
-              type: 'complete',
-              totalResults: allResults.length,
-              completedSources,
-              timestamp: Date.now()
-            })}\n\n`;
-
-            if (safeEnqueue(encoder.encode(completeEvent))) {
-              streamClosed = true;
-              try {
-                controller.close();
-              } catch (error) {
-                console.warn('Failed to close controller:', error);
-              }
-            }
-          }
+          emitSourceError(`script:${script.key}`, script.name, error);
         }
       });
 

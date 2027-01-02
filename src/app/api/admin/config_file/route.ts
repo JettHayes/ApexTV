@@ -1,47 +1,58 @@
-import { appErrorPayload, reportAppError } from '@/lib/app-error';
-/* eslint-disable no-console,@typescript-eslint/no-explicit-any */
+/* eslint-disable no-console */
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import { adminConfigVersion } from '@/lib/admin-config-version';
-import { readDocument, validRules } from '@/lib/subscription-merge';
+import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { configSelfCheck, refineConfig } from '@/lib/config';
 import { db } from '@/lib/db';
+import {
+  ProxyResponseSizeLimitError,
+  readResponseTextWithLimit,
+} from '@/lib/server/ssrf';
+import { readDocument, validRules } from '@/lib/subscription-merge';
 import { normalizeApiBaseUrl } from '@/lib/url';
+
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 
 export const runtime = 'nodejs';
 
-export async function POST(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return NextResponse.json(
-      {
-        error: '不支持本地存储进行管理员配置',
-      },
-      { status: 400 }
-    );
-  }
+const MAX_CONFIG_FILE_BODY_BYTES = 4 * 1024 * 1024;
 
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  const username = authInfo.username;
+export async function POST(request: NextRequest) {
+  const owner = requireSiteOwner(request, {
+    checkLocalStorageFirst: true,
+    unauthorizedError: 'Unauthorized',
+    forbiddenError: '权限不足，只有站长可以修改配置文件',
+    forbiddenStatus: 401,
+  });
+  if (typeof owner !== 'string') return owner;
 
   try {
-    // 检查用户权限
-
-    // 仅站长可以修改配置文件
-    if (username !== process.env.USERNAME) {
+    // 校验请求体大小并解析 JSON（≤ 4 MiB）
+    let body: Record<string, unknown>;
+    try {
+      const rawBody = await readResponseTextWithLimit(
+        request as unknown as Response,
+        MAX_CONFIG_FILE_BODY_BYTES
+      );
+      const parsed = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return NextResponse.json({ error: '请求体格式错误' }, { status: 400 });
+      }
+      body = parsed as Record<string, unknown>;
+    } catch (error) {
+      if (error instanceof ProxyResponseSizeLimitError) {
+        return NextResponse.json(
+          { error: '请求体过大，配置文件最大支持 4MB' },
+          { status: 413 }
+        );
+      }
       return NextResponse.json(
-        { error: '权限不足，只有站长可以修改配置文件' },
-        { status: 401 }
+        { error: '请求体格式错误，请检查 JSON 语法' },
+        { status: 400 }
       );
     }
-
-    // 获取请求体
-    const body = await request.json();
     const { configFile, subscriptionUrl, autoUpdate, lastCheckTime, proxy } =
       body;
 
@@ -114,7 +125,7 @@ export async function POST(request: NextRequest) {
         subscription.LastCheck = lastCheckTime;
         delete subscription.LastFailure;
       }
-      refineConfig(latest, body.localRules);
+      refineConfig(latest, body.localRules as Record<string, string[]> | undefined);
     });
 
     // 清除短剧视频源缓存（因为配置文件可能包含新的视频源）
@@ -150,10 +161,7 @@ export async function POST(request: NextRequest) {
     reportAppError(error, '更新配置文件失败');
     return NextResponse.json(
       {
-        ...{
-          error: '更新配置文件失败',
-          details: (error as Error).message,
-        },
+        error: '更新配置文件失败',
         ...appErrorPayload(error, '后台配置服务', 500),
       },
       { status: 500 }

@@ -1,31 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { AdminConfig } from './admin.types';
+import { AdminConfig, type EmbySourceConfig } from './admin.types';
 import { getConfig } from './config';
 import { EmbyClient } from './emby.client';
 
-interface EmbySourceConfig {
-  key: string;
-  name: string;
-  enabled: boolean;
-  ServerURL: string;
-  ApiKey?: string;
-  Username?: string;
-  Password?: string;
-  UserId?: string;
-  AuthToken?: string;
-  Libraries?: string[];
-  LastSyncTime?: number;
-  ItemCount?: number;
-  isDefault?: boolean;
-  // 高级流媒体选项
-  removeEmbyPrefix?: boolean;
-  appendMediaSourceId?: boolean;
-  transcodeMp4?: boolean;
-  proxyPlay?: boolean; // 视频播放代理开关
-  customUserAgent?: string; // 自定义User-Agent
-  embyAuthorizationHeader?: string; // 自定义 X-Emby-Authorization 请求头
-}
+export type { EmbySourceConfig };
 
 class EmbyManager {
   private static instance: EmbyManager;

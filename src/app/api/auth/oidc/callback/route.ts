@@ -1,116 +1,18 @@
 /* eslint-disable no-console,@typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
+import {
+  generateAuthCookieValue,
+  getDeviceInfoFromUserAgent,
+  setAuthCookies,
+  shouldUseSecureCookie,
+} from '@/lib/auth-cookie';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { signOidcSession } from '@/lib/oidc-session';
-import {
-  generateRefreshToken,
-  generateTokenId,
-  storeRefreshToken,
-  TOKEN_CONFIG,
-} from '@/lib/refresh-token';
+import { TOKEN_CONFIG } from '@/lib/refresh-token';
 
 export const runtime = 'nodejs';
-
-// 生成签名
-async function generateSignature(
-  data: string,
-  secret: string
-): Promise<string> {
-  const encoder = new TextEncoder();
-  const keyData = encoder.encode(secret);
-  const messageData = encoder.encode(data);
-
-  const key = await crypto.subtle.importKey(
-    'raw',
-    keyData,
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-
-  const signature = await crypto.subtle.sign('HMAC', key, messageData);
-
-  return Array.from(new Uint8Array(signature))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-// 获取设备信息
-function getDeviceInfo(userAgent: string): string {
-  const ua = userAgent.toLowerCase();
-
-  // 检查是否为 MoonTVPlus APP
-  if (ua.includes('moontvplus')) {
-    return 'MoonTVPlus APP';
-  }
-
-  // 检查是否为 OrionTV
-  if (ua.includes('oriontv')) {
-    return 'OrionTV';
-  }
-
-  if (ua.includes('mobile') || ua.includes('android') || ua.includes('iphone')) {
-    if (ua.includes('android')) return 'Android Mobile';
-    if (ua.includes('iphone')) return 'iPhone';
-    return 'Mobile Device';
-  }
-
-  if (ua.includes('tablet') || ua.includes('ipad')) {
-    return 'Tablet';
-  }
-
-  if (ua.includes('windows')) return 'Windows PC';
-  if (ua.includes('mac')) return 'Mac';
-  if (ua.includes('linux')) return 'Linux';
-
-  return 'Unknown Device';
-}
-
-// 生成认证Cookie
-async function generateAuthCookie(
-  username: string,
-  role: 'owner' | 'admin' | 'user',
-  deviceInfo: string
-): Promise<string> {
-  const authData: any = { role };
-
-  if (username && process.env.PASSWORD) {
-    authData.username = username;
-    authData.timestamp = Date.now();
-
-    // 生成签名（包含 username, role, timestamp）
-    const dataToSign = JSON.stringify({
-      username: authData.username,
-      role: authData.role,
-      timestamp: authData.timestamp
-    });
-    const signature = await generateSignature(dataToSign, process.env.PASSWORD);
-    authData.signature = signature;
-
-    // 生成双 Token
-    const tokenId = generateTokenId();
-    const refreshToken = generateRefreshToken();
-    const now = Date.now();
-    const refreshExpires = now + TOKEN_CONFIG.REFRESH_TOKEN_AGE;
-
-    authData.tokenId = tokenId;
-    authData.refreshToken = refreshToken;
-    authData.refreshExpires = refreshExpires;
-
-    // 存储 Refresh Token
-    await storeRefreshToken(username, tokenId, {
-      token: refreshToken,
-      deviceInfo,
-      createdAt: now,
-      expiresAt: refreshExpires,
-      lastUsed: now,
-    });
-  }
-
-  return encodeURIComponent(JSON.stringify(authData));
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -173,7 +75,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!tokenResponse.ok) {
-      console.error('获取token失败:', await tokenResponse.text());
+      console.error(`获取token失败: HTTP ${tokenResponse.status}`);
       return NextResponse.redirect(
         new URL('/login?error=' + encodeURIComponent('获取token失败'), origin)
       );
@@ -197,7 +99,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!userInfoResponse.ok) {
-      console.error('获取用户信息失败:', await userInfoResponse.text());
+      console.error(`获取用户信息失败: HTTP ${userInfoResponse.status}`);
       return NextResponse.redirect(
         new URL('/login?error=' + encodeURIComponent('获取用户信息失败'), origin)
       );
@@ -234,20 +136,26 @@ export async function GET(request: NextRequest) {
       // 用户已存在,直接登录
       const response = NextResponse.redirect(new URL('/', origin));
       const userAgent = request.headers.get('user-agent') || 'Unknown';
-      const deviceInfo = getDeviceInfo(userAgent);
-      const cookieValue = await generateAuthCookie(username, userRole, deviceInfo);
+      const deviceInfo = getDeviceInfoFromUserAgent(userAgent, 'platform');
+      const cookieValue = await generateAuthCookieValue({
+        username,
+        role: userRole,
+        deviceInfo,
+        forceRefreshToken: true,
+      });
       const expires = new Date(Date.now() + TOKEN_CONFIG.REFRESH_TOKEN_AGE);
 
-      response.cookies.set('auth', cookieValue, {
-        path: '/',
-        expires,
-        sameSite: 'lax',
-        httpOnly: false,
-        secure: false,
-      });
+      setAuthCookies(response, cookieValue, { request, expires });
+      response.headers.set('Cache-Control', 'private, no-store');
 
       // 清除state cookie
-      response.cookies.delete('oidc_state');
+      response.cookies.set('oidc_state', '', {
+        path: '/',
+        expires: new Date(0),
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: shouldUseSecureCookie(request),
+      });
 
       return response;
     }
@@ -269,15 +177,23 @@ export async function GET(request: NextRequest) {
     });
 
     const response = NextResponse.redirect(new URL('/oidc-register', origin));
+    const secureCookie = shouldUseSecureCookie(request);
     response.cookies.set('oidc_session', oidcSession, {
       path: '/',
       httpOnly: true,
       sameSite: 'lax',
+      secure: secureCookie,
       maxAge: 600, // 10分钟
     });
 
     // 清除state cookie
-    response.cookies.delete('oidc_state');
+    response.cookies.set('oidc_state', '', {
+      path: '/',
+      expires: new Date(0),
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: secureCookie,
+    });
 
     return response;
   } catch (error) {

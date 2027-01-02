@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import {
+  getDefaultAuthCookieExpires,
+  setAuthCookies,
+} from '@/lib/auth-cookie';
 import { getQrLoginSession, saveQrLoginSession } from '@/lib/qr-login/store';
 
 export const runtime = 'nodejs';
@@ -10,17 +14,15 @@ export async function GET(request: NextRequest) {
   if (!session) return NextResponse.json({ status: 'expired' });
 
   if (session.status === 'confirmed' && session.authToken) {
+    const authToken = session.authToken;
     session.status = 'used';
+    delete session.authToken;
     await saveQrLoginSession(session);
     const response = NextResponse.json({ status: 'confirmed' });
-    const expires = new Date();
-    expires.setDate(expires.getDate() + 60);
-    response.cookies.set('auth', session.authToken, {
-      path: '/',
-      expires,
-      sameSite: 'lax',
-      httpOnly: false,
-      secure: false,
+    response.headers.set('Cache-Control', 'private, no-store');
+    setAuthCookies(response, authToken, {
+      request,
+      expires: getDefaultAuthCookieExpires(60),
     });
     return response;
   }

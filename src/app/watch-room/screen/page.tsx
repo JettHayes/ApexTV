@@ -6,6 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { screenShareQualityOptions, type ScreenShareQualityPreset, useScreenShare } from '@/hooks/useScreenShare';
+import {
+  getScreenShareHostSupportError,
+  getScreenShareViewerSupportError,
+} from '@/lib/watch-room-screen';
 
 import { AnimatedNumber } from '@/components/motion';
 import PageLayout from '@/components/PageLayout';
@@ -18,34 +22,6 @@ const WATCH_ROOM_NO_CONNECT_KEY = 'watch_room_no_connect';
 const WATCH_ROOM_NO_CONNECT_TIMESTAMP_KEY = 'watch_room_no_connect_timestamp';
 const WATCH_ROOM_NO_CONNECT_TTL_MS = 10 * 60 * 1000;
 const SCREEN_SHARE_QUALITY_KEY = 'watch_room_screen_quality';
-
-function getScreenShareHostSupportError() {
-  if (typeof window === 'undefined') return null;
-
-  if (!window.isSecureContext) {
-    return '当前环境不是安全上下文（HTTPS/localhost），不支持屏幕共享';
-  }
-
-  if (!navigator.mediaDevices?.getDisplayMedia) {
-    return '当前浏览器不支持屏幕共享';
-  }
-
-  if (typeof window.RTCPeerConnection === 'undefined') {
-    return '当前浏览器不支持实时屏幕传输';
-  }
-
-  return null;
-}
-
-function getScreenShareViewerSupportError() {
-  if (typeof window === 'undefined') return null;
-
-  if (typeof window.RTCPeerConnection === 'undefined') {
-    return '当前浏览器不支持实时屏幕传输';
-  }
-
-  return null;
-}
 
 export default function WatchRoomScreenPage() {
   const router = useRouter();

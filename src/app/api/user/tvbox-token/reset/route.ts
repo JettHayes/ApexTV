@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { generateTvboxToken } from '@/lib/tvbox-token';
+import { requireActiveApiUser } from '@/lib/user-api-auth';
 
 export const runtime = 'nodejs';
 
@@ -12,16 +12,13 @@ export const runtime = 'nodejs';
  */
 export async function POST(request: NextRequest) {
   try {
-    // 验证用户登录
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json(
-        { error: '未登录' },
-        { status: 401 }
-      );
-    }
+    // 验证用户登录及活跃状态（强制绕过缓存防已封禁/已撤销会话重置）
+    const activeUser = await requireActiveApiUser(request, {
+      bypassCache: true,
+    });
+    if (activeUser instanceof NextResponse) return activeUser;
 
-    const username = authInfo.username;
+    const { username } = activeUser;
 
     // 生成新token
     const newToken = generateTvboxToken();

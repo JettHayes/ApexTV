@@ -107,6 +107,9 @@ export async function refreshLiveChannels(liveInfo: {
   return result.channels.length;
 }
 
+const MAX_EPG_COMPRESSED_BYTES = 32 * 1024 * 1024;
+const MAX_EPG_DECOMPRESSED_BYTES = 64 * 1024 * 1024;
+
 async function parseEpg(
   epgUrl: string,
   ua: string,
@@ -138,7 +141,25 @@ async function parseEpg(
       if (!response.body) {
         return {};
       }
-      const decompressedStream = response.body.pipeThrough(
+      let compressedBytes = 0;
+      const limitedCompressedStream =
+        typeof TransformStream !== 'undefined'
+          ? response.body.pipeThrough(
+              new TransformStream<Uint8Array, Uint8Array>({
+                transform(chunk, controller) {
+                  compressedBytes += chunk.byteLength;
+                  if (compressedBytes > MAX_EPG_COMPRESSED_BYTES) {
+                    controller.error(
+                      new Error('EPG compressed stream exceeded limit')
+                    );
+                    return;
+                  }
+                  controller.enqueue(chunk);
+                },
+              })
+            )
+          : response.body;
+      const decompressedStream = limitedCompressedStream.pipeThrough(
         new DecompressionStream('gzip')
       );
       reader = decompressedStream.getReader();
@@ -150,14 +171,20 @@ async function parseEpg(
       }
       // 需要将整个响应读取后再解压（因为 zlib 不支持流式 ReadableStream）
       const chunks: Uint8Array[] = [];
+      let totalLength = 0;
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
+        if (!value || value.byteLength === 0) continue;
+        totalLength += value.byteLength;
+        if (totalLength > MAX_EPG_COMPRESSED_BYTES) {
+          await reader.cancel().catch(() => undefined);
+          return {};
+        }
         chunks.push(value);
       }
 
       // 合并所有 chunks
-      const totalLength = chunks.reduce((acc, chunk) => acc + chunk.length, 0);
       const allChunks = new Uint8Array(totalLength);
       let offset = 0;
       for (const chunk of chunks) {
@@ -165,12 +192,12 @@ async function parseEpg(
         offset += chunk.length;
       }
 
-      // 使用 zlib 解压
-      const zlib = await import('zlib');
-      const decompressed = zlib.gunzipSync(Buffer.from(allChunks));
-
       // 整包解压时只接受完整结果，流式读取则保留中断前的节目。
       try {
+        const zlib = await import('zlib');
+        const decompressed = zlib.gunzipSync(Buffer.from(allChunks), {
+          maxOutputLength: MAX_EPG_DECOMPRESSED_BYTES,
+        });
         parseLines(decompressed.toString('utf-8').split('\n'));
         return result;
       } catch {
@@ -186,10 +213,18 @@ async function parseEpg(
 
     const decoder = new TextDecoder();
     let buffer = '';
+    let totalStreamBytes = 0;
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
+      if (!value || value.byteLength === 0) continue;
+
+      totalStreamBytes += value.byteLength;
+      if (totalStreamBytes > MAX_EPG_DECOMPRESSED_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        break;
+      }
 
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split('\n');

@@ -11,27 +11,27 @@ import {
 } from '@/lib/bangumi-mirrors';
 import { getBangumiMirrors } from '@/lib/bangumi-mirrors.server';
 import { getConfig } from '@/lib/config';
+import { isEdgeRuntimeEnvironment } from '@/lib/runtime-env';
+import {
+  cancelResponseBody,
+  isProxyTimeoutError,
+  ProxyResponseSizeLimitError,
+  readResponseBufferWithLimit,
+  resolveDefaultProxyPolicy,
+  safeProxyFetch,
+  SsrfBlockedError,
+} from '@/lib/server/ssrf';
+import { normalizeApiBaseUrl } from '@/lib/url';
 
 export const runtime = 'nodejs';
 
-function isCloudflareEnvironment(): boolean {
-  return (
-    process.env.CF_PAGES === '1' ||
-    process.env.BUILD_TARGET === 'cloudflare' ||
-    process.env.EDGEONE_PAGES === '1' ||
-    process.env.BUILD_TARGET === 'edgeone'
-  );
-}
-
-function normalizeBaseUrl(baseUrl: string): string {
-  return baseUrl.trim().replace(/\/+$/, '');
-}
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15MB
 
 function applyBangumiImageBaseUrl(
   imageUrl: string,
   imageBaseUrl?: string
 ): string {
-  const normalizedBaseUrl = normalizeBaseUrl(imageBaseUrl || '');
+  const normalizedBaseUrl = normalizeApiBaseUrl(imageBaseUrl);
   if (!normalizedBaseUrl) {
     return imageUrl;
   }
@@ -63,21 +63,14 @@ function isBangumiImageUrl(url: string): boolean {
 
 function isAllowedImageContentType(contentType: string | null): boolean {
   if (!contentType) return true;
-  return /^(?:image\/|application\/octet-stream|binary\/octet-stream)/i.test(
-    contentType.trim()
-  );
-}
-
-function releaseResponseBody(response: Response): void {
-  const body = response.body as
-    | { cancel?: () => unknown; destroy?: () => unknown }
-    | null
-    | undefined;
-  if (typeof body?.cancel === 'function') {
-    void body.cancel();
-  } else if (typeof body?.destroy === 'function') {
-    body.destroy();
+  const mime = contentType.split(';')[0].trim().toLowerCase();
+  if (!mime) return true;
+  if (mime === 'image/svg+xml' || mime.startsWith('image/svg')) {
+    return false;
   }
+  return /^(?:image\/|application\/octet-stream|binary\/octet-stream)/.test(
+    mime
+  );
 }
 
 const MAX_IMAGE_MIRROR_ATTEMPTS = 3;
@@ -100,7 +93,7 @@ function isKuwoImageUrl(url: string): boolean {
 
 async function fetchImage(
   imageUrl: string,
-  options?: { source?: string }
+  options?: { source?: string; signal?: AbortSignal }
 ): Promise<Response> {
   const isBangumiImage =
     options?.source === 'bangumi' || isBangumiImageUrl(imageUrl);
@@ -108,7 +101,7 @@ async function fetchImage(
   const headers = {
     'User-Agent':
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
-    Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+    Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
     Referer: isBangumiImage
       ? 'https://bgm.tv/'
       : isKuwoImage
@@ -140,30 +133,43 @@ async function fetchImage(
     ? rawTargetUrl.replace(/^https:/i, 'http:')
     : rawTargetUrl;
 
-  const isEdge = isCloudflareEnvironment();
+  const isEdge = isEdgeRuntimeEnvironment();
   const proxy = config?.SiteConfig.BangumiProxy?.trim();
-  const baseFetchOptions: any = {
-    headers,
-  };
+  const agent =
+    proxy && isBangumiImage && !isEdge
+      ? new HttpsProxyAgent(proxy, {
+          timeout: 30000,
+          keepAlive: false,
+        })
+      : undefined;
 
-  if (proxy && isBangumiImage && !isEdge) {
-    baseFetchOptions.agent = new HttpsProxyAgent(proxy, {
-      timeout: 30000,
-      keepAlive: false,
-    });
-  }
+  const policy = resolveDefaultProxyPolicy('untrusted');
 
   const fetchImageUrl = (url: string, timeoutMs?: number) => {
     const effectiveTimeout = Math.max(
       1000,
-      timeoutMs ?? (proxy && isBangumiImage && !isEdge ? 30000 : 15000)
+      timeoutMs ?? 15000
     );
-    return !isBangumiImage || isEdge
-      ? fetch(url, { headers, signal: AbortSignal.timeout(effectiveTimeout) })
-      : (nodeFetch(url, {
-          ...baseFetchOptions,
-          signal: AbortSignal.timeout(effectiveTimeout),
-        }) as unknown as Promise<Response>);
+    return safeProxyFetch(url, {
+      headers,
+      policy,
+      timeoutMs: effectiveTimeout,
+      signal: options?.signal,
+      fetchImpl:
+        !isBangumiImage || isEdge
+          ? undefined
+          : (hopUrl, hopInit) => {
+              const hopHeaders: Record<string, string> = {};
+              new Headers(hopInit?.headers).forEach((v, k) => {
+                hopHeaders[k] = v;
+              });
+              return nodeFetch(hopUrl, {
+                ...(hopInit as any),
+                headers: hopHeaders,
+                agent,
+              }) as unknown as Promise<Response>;
+            },
+    });
   };
 
   if (!mirrorUrls.length) return fetchImageUrl(targetUrl);
@@ -187,7 +193,7 @@ async function fetchImage(
       ) {
         return response;
       }
-      releaseResponseBody(response);
+      cancelResponseBody(response);
     } catch {
       // Try the next automatically selected mirror.
     }
@@ -218,10 +224,13 @@ export async function GET(request: Request) {
   }
 
   try {
-    const imageResponse = await fetchImage(imageUrl, { source });
+    const imageResponse = await fetchImage(imageUrl, {
+      source,
+      signal: request.signal,
+    });
 
     if (!imageResponse.ok) {
-      releaseResponseBody(imageResponse);
+      cancelResponseBody(imageResponse);
       return NextResponse.json(
         { error: imageResponse.statusText },
         { status: imageResponse.status }
@@ -230,7 +239,7 @@ export async function GET(request: Request) {
 
     const contentType = imageResponse.headers.get('content-type');
     if (!isAllowedImageContentType(contentType)) {
-      releaseResponseBody(imageResponse);
+      cancelResponseBody(imageResponse);
       return NextResponse.json(
         { error: 'Upstream returned non-image content' },
         { status: 502 }
@@ -244,11 +253,20 @@ export async function GET(request: Request) {
       );
     }
 
+    const imageBytes = await readResponseBufferWithLimit(
+      imageResponse,
+      MAX_IMAGE_BYTES
+    );
+
     // 创建响应头
     const headers = new Headers();
-    if (contentType) {
-      headers.set('Content-Type', contentType);
-    }
+    headers.set(
+      'Content-Type',
+      contentType || 'application/octet-stream'
+    );
+    headers.set('Content-Length', String(imageBytes.byteLength));
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Content-Security-Policy', "sandbox; default-src 'none'");
 
     // 设置缓存头：酷我榜单封面可能同 URL 覆盖更新，采用 1 小时缓存；其余海报缓存半年
     const cacheSeconds = isKuwoImage ? 3600 : 15720000;
@@ -263,13 +281,30 @@ export async function GET(request: Request) {
     );
     headers.set('Netlify-Vary', 'query');
 
-    // 直接返回图片流
-    return new Response(imageResponse.body, {
+    return new Response(imageBytes, {
       status: 200,
       headers,
     });
   } catch (error) {
-    console.error('图片代理请求失败:', error);
+    if (error instanceof SsrfBlockedError) {
+      return NextResponse.json(
+        { error: 'Proxy request to local or invalid network is forbidden' },
+        { status: 403 }
+      );
+    }
+    if (error instanceof ProxyResponseSizeLimitError) {
+      return NextResponse.json(
+        { error: 'Image size exceeds limit' },
+        { status: 413 }
+      );
+    }
+    if (isProxyTimeoutError(error)) {
+      return NextResponse.json(
+        { error: 'Image request timed out' },
+        { status: 504 }
+      );
+    }
+    console.error('图片代理请求失败:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json(
       { error: 'Error fetching image' },
       { status: 500 }

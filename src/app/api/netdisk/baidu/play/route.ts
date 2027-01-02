@@ -1,15 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import {
+  getBaiduNetdiskSession,
+  parseBaiduNetdiskId,
+  refreshBaiduNetdiskSession,
+} from '@/lib/netdisk/baidu-session-cache';
+import { requireNetdiskTempPlayUser } from '@/lib/netdisk/session-cache-factory';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: '未授权' }, { status: 401 });
-    }
+    const username = await requireNetdiskTempPlayUser(request);
+    if (username instanceof NextResponse) return username;
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -22,6 +25,13 @@ export async function GET(request: NextRequest) {
     const episodeIndex = Number.parseInt(episodeIndexRaw, 10);
     if (!Number.isInteger(episodeIndex) || episodeIndex < 0) {
       return NextResponse.json({ error: '无效的 episodeIndex' }, { status: 400 });
+    }
+
+    if (
+      !refreshBaiduNetdiskSession(id, username) &&
+      !getBaiduNetdiskSession(id, username)
+    ) {
+      parseBaiduNetdiskId(id, username);
     }
 
     const proxyUrl = `/api/netdisk/baidu/proxy?id=${encodeURIComponent(id)}&episodeIndex=${episodeIndex}`;

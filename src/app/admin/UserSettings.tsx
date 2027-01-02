@@ -5,7 +5,6 @@
 import { Monitor, Search, Smartphone, Tablet, X } from 'lucide-react';
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import { AdminConfig } from '@/lib/admin.types';
 
@@ -22,12 +21,16 @@ import { AdminSaveButton } from './AdminSaveButton';
 import {
   adminBtnTone,
   DEFAULT_GROUP_PERMISSIONS,
-  AlertModal,
-  useAlertModal,
+  useAdminAlert,
   showError,
   showSuccess,
   useLoadingState,
 } from './AdminShared';
+import {
+  AdminModalShell,
+  FeaturePermissionSelect,
+  SourceApiMultiSelect,
+} from './UserSettingsModals';
 
 // 与 getUserFeatureAccessMap、getAvailableApiSites 的权限优先级保持一致。
 function PermissionPreview({
@@ -121,7 +124,7 @@ export const UserConfig = ({
   userSearch,
   setUserSearch,
 }: UserConfigProps) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [showAddUserForm, setShowAddUserForm] = useState(false);
   const [showChangePasswordForm, setShowChangePasswordForm] = useState(false);
@@ -649,17 +652,6 @@ export const UserConfig = ({
         throw err;
       }
     });
-  };
-
-  // 提取URL域名的辅助函数
-  const extractDomain = (url: string): string => {
-    try {
-      const urlObj = new URL(url);
-      return urlObj.hostname;
-    } catch {
-      // 如果URL格式不正确，返回原字符串
-      return url;
-    }
   };
 
   const handleSaveUserApis = async () => {
@@ -1659,1063 +1651,522 @@ export const UserConfig = ({
       </div>
 
       {/* 查看用户设备弹窗 */}
-      {showUserDevicesModal &&
-        selectedDeviceUsername &&
-        createPortal(
-          <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
+      <AdminModalShell
+        open={Boolean(showUserDevicesModal && selectedDeviceUsername)}
+        title={`用户设备 - ${selectedDeviceUsername || ''}`}
+        subtitle='查看该用户当前仍有效的登录设备'
+        maxWidthClassName='max-w-2xl'
+        headerClassName='shrink-0 p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3'
+        bodyClassName='min-h-0 flex-1 overflow-y-auto overscroll-contain p-6'
+        footerClassName='p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end'
+        lockBackgroundScroll
+        onClose={() => {
+          setShowUserDevicesModal(false);
+          setSelectedDeviceUsername(null);
+          setUserDevices([]);
+        }}
+        footer={
+          <ApexButton
+            type='button'
+            tone='surface'
+            size='md'
+            pull={false}
             onClick={() => {
               setShowUserDevicesModal(false);
               setSelectedDeviceUsername(null);
               setUserDevices([]);
             }}
-            onTouchMove={(e) => e.preventDefault()}
-            onWheel={(e) => e.preventDefault()}
-            style={{ touchAction: 'none' }}
           >
-            <div
-              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-2xl w-full max-h-[85dvh] overflow-hidden flex flex-col'
-              onClick={(e) => e.stopPropagation()}
-              onTouchMove={(e) => e.stopPropagation()}
-              onWheel={(e) => e.stopPropagation()}
-              style={{ touchAction: 'auto' }}
-            >
-              <div className='shrink-0 p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3'>
-                <div>
-                  <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                    用户设备 - {selectedDeviceUsername}
-                  </h3>
-                  <p className='mt-1 text-sm text-gray-500 dark:text-gray-400'>
-                    查看该用户当前仍有效的登录设备
-                  </p>
-                </div>
-                <button
-                  type='button'
-                  aria-label='关闭'
-                  onClick={() => {
-                    setShowUserDevicesModal(false);
-                    setSelectedDeviceUsername(null);
-                    setUserDevices([]);
-                  }}
-                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
-                >
-                  <X size={24} />
-                </button>
-              </div>
-
-              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain p-6'>
-                {userDevicesLoading ? (
-                  <div className='space-y-3'>
-                    {[1, 2, 3].map((i) => (
-                      <div
-                        key={i}
-                        className='h-20 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse'
-                      />
-                    ))}
-                    <div className='text-center text-sm text-gray-500 dark:text-gray-400'>
-                      加载中...
+            关闭
+          </ApexButton>
+        }
+      >
+        {userDevicesLoading ? (
+          <div className='space-y-3'>
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className='h-20 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse'
+              />
+            ))}
+            <div className='text-center text-sm text-gray-500 dark:text-gray-400'>
+              加载中...
+            </div>
+          </div>
+        ) : userDevices.length === 0 ? (
+          <div className='text-center py-10'>
+            <Monitor className='w-12 h-12 mx-auto text-apex-muted mb-3' />
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
+              暂无登录设备
+            </p>
+          </div>
+        ) : (
+          <div className='space-y-3'>
+            {userDevices
+              .slice()
+              .sort((a, b) => b.lastUsed - a.lastUsed)
+              .map((device) => {
+                const DeviceIcon = getDeviceIcon(device.deviceInfo);
+                return (
+                  <div
+                    key={device.tokenId}
+                    className={`p-4 rounded-lg border ${
+                      device.isCurrent
+                        ? 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-300 dark:border-yellow-700'
+                        : 'bg-gray-50 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700'
+                    }`}
+                  >
+                    <div className='flex items-start gap-3'>
+                      <DeviceIcon className='w-5 h-5 mt-0.5 text-gray-600 dark:text-gray-400 flex-shrink-0' />
+                      <div className='min-w-0 flex-1'>
+                        <div className='flex items-center gap-2'>
+                          <div className='text-sm font-medium text-gray-900 dark:text-gray-100 break-all'>
+                            {device.deviceInfo || '未知设备'}
+                          </div>
+                          {device.isCurrent && (
+                            <span className='px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 rounded-full whitespace-nowrap'>
+                              当前设备
+                            </span>
+                          )}
+                        </div>
+                        <div className='mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-gray-500 dark:text-gray-400'>
+                          <div>
+                            登录时间:{' '}
+                            {new Date(device.createdAt).toLocaleString('zh-CN')}
+                          </div>
+                          <div>
+                            最后活跃:{' '}
+                            {new Date(device.lastUsed).toLocaleString('zh-CN')}
+                          </div>
+                          <div>
+                            过期时间:{' '}
+                            {new Date(device.expiresAt).toLocaleString('zh-CN')}
+                          </div>
+                        </div>
+                      </div>
+                      {!device.isCurrent && (
+                        <ApexButton
+                          type='button'
+                          tone='surface'
+                          size='sm'
+                          pull={false}
+                          onClick={() =>
+                            handleRevokeUserDevice(device.tokenId)
+                          }
+                          disabled={revokingUserDevice === device.tokenId}
+                          className={`ml-2 ${adminBtnTone.compact} ${adminBtnTone.danger}`}
+                        >
+                          {revokingUserDevice === device.tokenId
+                            ? '登出中...'
+                            : '登出'}
+                        </ApexButton>
+                      )}
                     </div>
                   </div>
-                ) : userDevices.length === 0 ? (
-                  <div className='text-center py-10'>
-                    <Monitor className='w-12 h-12 mx-auto text-apex-muted mb-3' />
-                    <p className='text-sm text-gray-500 dark:text-gray-400'>
-                      暂无登录设备
-                    </p>
-                  </div>
-                ) : (
-                  <div className='space-y-3'>
-                    {userDevices
-                      .slice()
-                      .sort((a, b) => b.lastUsed - a.lastUsed)
-                      .map((device) => {
-                        const DeviceIcon = getDeviceIcon(device.deviceInfo);
-                        return (
-                          <div
-                            key={device.tokenId}
-                            className={`p-4 rounded-lg border ${
-                              device.isCurrent
-                                ? 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-300 dark:border-yellow-700'
-                                : 'bg-gray-50 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700'
-                            }`}
-                          >
-                            <div className='flex items-start gap-3'>
-                              <DeviceIcon className='w-5 h-5 mt-0.5 text-gray-600 dark:text-gray-400 flex-shrink-0' />
-                              <div className='min-w-0 flex-1'>
-                                <div className='flex items-center gap-2'>
-                                  <div className='text-sm font-medium text-gray-900 dark:text-gray-100 break-all'>
-                                    {device.deviceInfo || '未知设备'}
-                                  </div>
-                                  {device.isCurrent && (
-                                    <span className='px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 rounded-full whitespace-nowrap'>
-                                      当前设备
-                                    </span>
-                                  )}
-                                </div>
-                                <div className='mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-gray-500 dark:text-gray-400'>
-                                  <div>
-                                    登录时间:{' '}
-                                    {new Date(device.createdAt).toLocaleString(
-                                      'zh-CN'
-                                    )}
-                                  </div>
-                                  <div>
-                                    最后活跃:{' '}
-                                    {new Date(device.lastUsed).toLocaleString(
-                                      'zh-CN'
-                                    )}
-                                  </div>
-                                  <div>
-                                    过期时间:{' '}
-                                    {new Date(device.expiresAt).toLocaleString(
-                                      'zh-CN'
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                              {!device.isCurrent && (
-                                <ApexButton
-                                  type='button'
-                                  tone='surface'
-                                  size='sm'
-                                  pull={false}
-                                  onClick={() =>
-                                    handleRevokeUserDevice(device.tokenId)
-                                  }
-                                  disabled={
-                                    revokingUserDevice === device.tokenId
-                                  }
-                                  className={`ml-2 ${adminBtnTone.compact} ${adminBtnTone.danger}`}
-                                >
-                                  {revokingUserDevice === device.tokenId
-                                    ? '登出中...'
-                                    : '登出'}
-                                </ApexButton>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                  </div>
-                )}
-              </div>
-
-              <div className='p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end'>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    setShowUserDevicesModal(false);
-                    setSelectedDeviceUsername(null);
-                    setUserDevices([]);
-                  }}
-                >
-                  关闭
-                </ApexButton>
-              </div>
-            </div>
-          </div>,
-          document.body
+                );
+              })}
+          </div>
         )}
+      </AdminModalShell>
 
       {/* 配置用户采集源权限弹窗 */}
-      {showConfigureApisModal &&
-        selectedUser &&
-        createPortal(
-          <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
-            onClick={() => {
-              setShowConfigureApisModal(false);
-              setSelectedUser(null);
-              setSelectedApis([]);
-            }}
-          >
-            <div
-              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-4xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
-              onClick={(e) => e.stopPropagation()}
+      <AdminModalShell
+        open={Boolean(showConfigureApisModal && selectedUser)}
+        title={`配置用户采集源权限 - ${selectedUser?.username || ''}`}
+        onClose={() => {
+          setShowConfigureApisModal(false);
+          setSelectedUser(null);
+          setSelectedApis([]);
+        }}
+        footer={
+          <>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                setShowConfigureApisModal(false);
+                setSelectedUser(null);
+                setSelectedApis([]);
+              }}
             >
-              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
-                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                  配置用户采集源权限 - {selectedUser.username}
-                </h3>
-                <button
-                  type='button'
-                  aria-label='关闭'
-                  onClick={() => {
-                    setShowConfigureApisModal(false);
-                    setSelectedUser(null);
-                    setSelectedApis([]);
-                  }}
-                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
-                >
-                  <svg
-                    className='w-6 h-6'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                  >
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth={2}
-                      d='M6 18L18 6M6 6l12 12'
-                    />
-                  </svg>
-                </button>
-              </div>
-
-              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5'>
-                <div className='mb-6'>
-                  <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4'>
-                    <div className='flex items-center space-x-2 mb-2'>
-                      <svg
-                        className='w-5 h-5 text-blue-600 dark:text-blue-400'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                      >
-                        <path
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                          strokeWidth={2}
-                          d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
-                        />
-                      </svg>
-                      <span className='text-sm font-medium text-blue-800 dark:text-blue-300'>
-                        配置说明
-                      </span>
-                    </div>
-                    <p className='text-sm text-blue-700 dark:text-blue-400 mt-1'>
-                      提示：全不选为无限制，选中的采集源将限制用户只能访问这些源
-                    </p>
-                  </div>
-                </div>
-
-                {/* 采集源选择 - 多列布局 */}
-                <div className='mb-6'>
-                  <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-4'>
-                    选择可用的采集源：
-                  </h4>
-                  <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
-                    {config?.SourceConfig?.map((source) => (
-                      <label
-                        key={source.key}
-                        className='flex items-center space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition-colors'
-                      >
-                        <input
-                          type='checkbox'
-                          checked={selectedApis.includes(source.key)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedApis([...selectedApis, source.key]);
-                            } else {
-                              setSelectedApis(
-                                selectedApis.filter((api) => api !== source.key)
-                              );
-                            }
-                          }}
-                          className='rounded border-gray-300 text-blue-600 focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-700'
-                        />
-                        <div className='flex-1 min-w-0'>
-                          <div className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate'>
-                            {source.name}
-                          </div>
-                          {source.api && (
-                            <div className='text-xs text-gray-500 dark:text-gray-400 truncate'>
-                              {extractDomain(source.api)}
-                            </div>
-                          )}
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 快速操作按钮 */}
-                <div className='flex flex-wrap items-center justify-between p-4 bg-gray-50 dark:bg-gray-900 rounded-lg'>
-                  <div className='flex space-x-2'>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={() => setSelectedApis([])}
-                      className={adminBtnTone.compact}
-                    >
-                      全不选（无限制）
-                    </ApexButton>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={() => {
-                        const allApis =
-                          config?.SourceConfig?.filter(
-                            (source) => !source.disabled
-                          ).map((s) => s.key) || [];
-                        setSelectedApis(allApis);
-                      }}
-                      className={adminBtnTone.compact}
-                    >
-                      全选
-                    </ApexButton>
-                  </div>
-                  <div className='text-sm text-gray-600 dark:text-gray-400'>
-                    已选择：
-                    <span className='font-medium text-blue-600 dark:text-blue-400'>
-                      {selectedApis.length > 0
-                        ? `${selectedApis.length} 个源`
-                        : '无限制'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* 操作按钮 */}
-              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    setShowConfigureApisModal(false);
-                    setSelectedUser(null);
-                    setSelectedApis([]);
-                  }}
-                >
-                  取消
-                </ApexButton>
-                <ApexButton
-                  type='button'
-                  tone='primary'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    void Promise.resolve(handleSaveUserApis()).catch(() => {});
-                  }}
-                  disabled={isLoading(`saveUserApis_${selectedUser?.username}`)}
-                >
-                  {isLoading(`saveUserApis_${selectedUser?.username}`)
-                    ? '配置中...'
-                    : '确认配置'}
-                </ApexButton>
-              </div>
+              取消
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleSaveUserApis()).catch(() => {});
+              }}
+              disabled={isLoading(`saveUserApis_${selectedUser?.username}`)}
+            >
+              {isLoading(`saveUserApis_${selectedUser?.username}`)
+                ? '配置中...'
+                : '确认配置'}
+            </ApexButton>
+          </>
+        }
+      >
+        <div className='mb-6'>
+          <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4'>
+            <div className='flex items-center space-x-2 mb-2'>
+              <svg
+                className='w-5 h-5 text-blue-600 dark:text-blue-400'
+                fill='none'
+                stroke='currentColor'
+                viewBox='0 0 24 24'
+              >
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  strokeWidth={2}
+                  d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+                />
+              </svg>
+              <span className='text-sm font-medium text-blue-800 dark:text-blue-300'>
+                配置说明
+              </span>
             </div>
-          </div>,
-          document.body
-        )}
+            <p className='text-sm text-blue-700 dark:text-blue-400 mt-1'>
+              提示：全不选为无限制，选中的采集源将限制用户只能访问这些源
+            </p>
+          </div>
+        </div>
+
+        <SourceApiMultiSelect
+          sources={config?.SourceConfig || []}
+          selectedApis={selectedApis}
+          onChange={setSelectedApis}
+          title='选择可用的采集源：'
+          headingAs='h4'
+          gridGapClassName='gap-4'
+          checkboxAccentClassName='text-blue-600'
+          showSummaryBar
+        />
+      </AdminModalShell>
 
       {/* 添加用户组弹窗 */}
-      {showAddUserGroupForm &&
-        createPortal(
-          <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
-            onClick={() => {
-              setShowAddUserGroupForm(false);
-              setNewUserGroup({
-                name: '',
-                enabledApis: [],
-                permissions: [...DEFAULT_GROUP_PERMISSIONS],
-              });
-            }}
-          >
-            <div
-              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-4xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
-              onClick={(e) => e.stopPropagation()}
+      <AdminModalShell
+        open={showAddUserGroupForm}
+        title='添加新用户组'
+        bodyClassName='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-6'
+        onClose={() => {
+          setShowAddUserGroupForm(false);
+          setNewUserGroup({
+            name: '',
+            enabledApis: [],
+            permissions: [...DEFAULT_GROUP_PERMISSIONS],
+          });
+        }}
+        footer={
+          <>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                setShowAddUserGroupForm(false);
+                setNewUserGroup({
+                  name: '',
+                  enabledApis: [],
+                  permissions: [...DEFAULT_GROUP_PERMISSIONS],
+                });
+              }}
             >
-              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
-                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                  添加新用户组
-                </h3>
-                <button
-                  type='button'
-                  aria-label='关闭'
-                  onClick={() => {
-                    setShowAddUserGroupForm(false);
-                    setNewUserGroup({
-                      name: '',
-                      enabledApis: [],
-                      permissions: [...DEFAULT_GROUP_PERMISSIONS],
-                    });
-                  }}
-                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
-                >
-                  <svg
-                    className='w-6 h-6'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                  >
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth={2}
-                      d='M6 18L18 6M6 6l12 12'
-                    />
-                  </svg>
-                </button>
-              </div>
+              取消
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleAddUserGroup()).catch(() => {});
+              }}
+              disabled={
+                !newUserGroup.name.trim() || isLoading('userGroup_add_new')
+              }
+            >
+              {isLoading('userGroup_add_new') ? '添加中...' : '添加用户组'}
+            </ApexButton>
+          </>
+        }
+      >
+        {/* 用户组名称 */}
+        <div>
+          <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+            用户组名称
+          </label>
+          <input
+            type='text'
+            placeholder='请输入用户组名称'
+            value={newUserGroup.name}
+            onChange={(e) =>
+              setNewUserGroup((prev) => ({
+                ...prev,
+                name: e.target.value,
+              }))
+            }
+            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent'
+          />
+        </div>
 
-              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-6'>
-                {/* 用户组名称 */}
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    用户组名称
-                  </label>
-                  <input
-                    type='text'
-                    placeholder='请输入用户组名称'
-                    value={newUserGroup.name}
-                    onChange={(e) =>
-                      setNewUserGroup((prev) => ({
-                        ...prev,
-                        name: e.target.value,
-                      }))
-                    }
-                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent'
-                  />
-                </div>
+        <FeaturePermissionSelect
+          selectedPermissions={newUserGroup.permissions}
+          onChange={(permissions) =>
+            setNewUserGroup((prev) => ({ ...prev, permissions }))
+          }
+          checkboxAccentClassName='text-blue-600'
+        />
 
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-4'>
-                    功能权限
-                  </label>
-                  <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-                    {FEATURE_PERMISSION_OPTIONS.map((permission) => (
-                      <label
-                        key={permission.key}
-                        className='flex items-start space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition-colors'
-                      >
-                        <input
-                          type='checkbox'
-                          checked={newUserGroup.permissions.includes(
-                            permission.key
-                          )}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setNewUserGroup((prev) => ({
-                                ...prev,
-                                permissions: [
-                                  ...prev.permissions,
-                                  permission.key,
-                                ],
-                              }));
-                            } else {
-                              setNewUserGroup((prev) => ({
-                                ...prev,
-                                permissions: prev.permissions.filter(
-                                  (item) => item !== permission.key
-                                ),
-                              }));
-                            }
-                          }}
-                          className='mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-700'
-                        />
-                        <div className='flex-1 min-w-0'>
-                          <div className='text-sm font-medium text-gray-900 dark:text-gray-100'>
-                            {permission.label}
-                          </div>
-                          <div className='text-xs text-gray-500 dark:text-gray-400'>
-                            {permission.description}
-                          </div>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                  <div className='mt-4 flex space-x-2'>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={() =>
-                        setNewUserGroup((prev) => ({
-                          ...prev,
-                          permissions: [],
-                        }))
-                      }
-                      className={adminBtnTone.compact}
-                    >
-                      全不选
-                    </ApexButton>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={() =>
-                        setNewUserGroup((prev) => ({
-                          ...prev,
-                          permissions: [...DEFAULT_GROUP_PERMISSIONS],
-                        }))
-                      }
-                      className={adminBtnTone.compact}
-                    >
-                      全选
-                    </ApexButton>
-                  </div>
-                </div>
-
-                {/* 可用视频源 */}
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-4'>
-                    可用视频源
-                  </label>
-                  <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
-                    {config?.SourceConfig?.map((source) => (
-                      <label
-                        key={source.key}
-                        className='flex items-center space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition-colors'
-                      >
-                        <input
-                          type='checkbox'
-                          checked={newUserGroup.enabledApis.includes(
-                            source.key
-                          )}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setNewUserGroup((prev) => ({
-                                ...prev,
-                                enabledApis: [...prev.enabledApis, source.key],
-                              }));
-                            } else {
-                              setNewUserGroup((prev) => ({
-                                ...prev,
-                                enabledApis: prev.enabledApis.filter(
-                                  (api) => api !== source.key
-                                ),
-                              }));
-                            }
-                          }}
-                          className='rounded border-gray-300 text-blue-600 focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-700'
-                        />
-                        <div className='flex-1 min-w-0'>
-                          <div className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate'>
-                            {source.name}
-                          </div>
-                          {source.api && (
-                            <div className='text-xs text-gray-500 dark:text-gray-400 truncate'>
-                              {extractDomain(source.api)}
-                            </div>
-                          )}
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-
-                  {/* 快速操作按钮 */}
-                  <div className='mt-4 flex space-x-2'>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={() =>
-                        setNewUserGroup((prev) => ({
-                          ...prev,
-                          enabledApis: [],
-                        }))
-                      }
-                      className={adminBtnTone.compact}
-                    >
-                      全不选（无限制）
-                    </ApexButton>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={() => {
-                        const allApis =
-                          config?.SourceConfig?.filter(
-                            (source) => !source.disabled
-                          ).map((s) => s.key) || [];
-                        setNewUserGroup((prev) => ({
-                          ...prev,
-                          enabledApis: allApis,
-                        }));
-                      }}
-                      className={adminBtnTone.compact}
-                    >
-                      全选
-                    </ApexButton>
-                  </div>
-                </div>
-              </div>
-
-              {/* 操作按钮 */}
-              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    setShowAddUserGroupForm(false);
-                    setNewUserGroup({
-                      name: '',
-                      enabledApis: [],
-                      permissions: [...DEFAULT_GROUP_PERMISSIONS],
-                    });
-                  }}
-                >
-                  取消
-                </ApexButton>
-                <ApexButton
-                  type='button'
-                  tone='primary'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    void Promise.resolve(handleAddUserGroup()).catch(() => {});
-                  }}
-                  disabled={
-                    !newUserGroup.name.trim() || isLoading('userGroup_add_new')
-                  }
-                >
-                  {isLoading('userGroup_add_new') ? '添加中...' : '添加用户组'}
-                </ApexButton>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+        <SourceApiMultiSelect
+          sources={config?.SourceConfig || []}
+          selectedApis={newUserGroup.enabledApis}
+          onChange={(enabledApis) =>
+            setNewUserGroup((prev) => ({ ...prev, enabledApis }))
+          }
+          checkboxAccentClassName='text-blue-600'
+        />
+      </AdminModalShell>
 
       {/* 编辑用户组弹窗 */}
-      {showEditUserGroupForm &&
-        editingUserGroup &&
-        createPortal(
-          <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
-            onClick={() => {
-              setShowEditUserGroupForm(false);
-              setEditingUserGroup(null);
-            }}
-          >
-            <div
-              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-4xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
-              onClick={(e) => e.stopPropagation()}
+      <AdminModalShell
+        open={Boolean(showEditUserGroupForm && editingUserGroup)}
+        title={`编辑用户组 - ${editingUserGroup?.name || ''}`}
+        bodyClassName='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-6'
+        onClose={() => {
+          setShowEditUserGroupForm(false);
+          setEditingUserGroup(null);
+        }}
+        footer={
+          <>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                setShowEditUserGroupForm(false);
+                setEditingUserGroup(null);
+              }}
             >
-              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
-                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                  编辑用户组 - {editingUserGroup.name}
-                </h3>
-                <button
-                  type='button'
-                  aria-label='关闭'
-                  onClick={() => {
-                    setShowEditUserGroupForm(false);
-                    setEditingUserGroup(null);
-                  }}
-                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
-                >
-                  <svg
-                    className='w-6 h-6'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                  >
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth={2}
-                      d='M6 18L18 6M6 6l12 12'
-                    />
-                  </svg>
-                </button>
-              </div>
+              取消
+            </ApexButton>
+            <AdminSaveButton
+              saving={isLoading(`userGroup_edit_${editingUserGroup?.name}`)}
+              onClick={() => {
+                void Promise.resolve(handleEditUserGroup()).catch(() => {});
+              }}
+            />
+          </>
+        }
+      >
+        {editingUserGroup && (
+          <>
+            <SourceApiMultiSelect
+              sources={config?.SourceConfig || []}
+              selectedApis={editingUserGroup.enabledApis}
+              onChange={(enabledApis) =>
+                setEditingUserGroup((prev) =>
+                  prev ? { ...prev, enabledApis } : null
+                )
+              }
+              checkboxAccentClassName='text-apex-accent-on-soft'
+            />
 
-              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-6'>
-                {/* 可用视频源 */}
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-4'>
-                    可用视频源
-                  </label>
-                  <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
-                    {config?.SourceConfig?.map((source) => (
-                      <label
-                        key={source.key}
-                        className='flex items-center space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition-colors'
-                      >
-                        <input
-                          type='checkbox'
-                          checked={editingUserGroup.enabledApis.includes(
-                            source.key
-                          )}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setEditingUserGroup((prev) =>
-                                prev
-                                  ? {
-                                      ...prev,
-                                      enabledApis: [
-                                        ...prev.enabledApis,
-                                        source.key,
-                                      ],
-                                    }
-                                  : null
-                              );
-                            } else {
-                              setEditingUserGroup((prev) =>
-                                prev
-                                  ? {
-                                      ...prev,
-                                      enabledApis: prev.enabledApis.filter(
-                                        (api) => api !== source.key
-                                      ),
-                                    }
-                                  : null
-                              );
-                            }
-                          }}
-                          className='rounded border-gray-300 text-apex-accent-on-soft focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-700'
-                        />
-                        <div className='flex-1 min-w-0'>
-                          <div className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate'>
-                            {source.name}
-                          </div>
-                          {source.api && (
-                            <div className='text-xs text-gray-500 dark:text-gray-400 truncate'>
-                              {extractDomain(source.api)}
-                            </div>
-                          )}
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-
-                  {/* 快速操作按钮 */}
-                  <div className='mt-4 flex space-x-2'>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={() =>
-                        setEditingUserGroup((prev) =>
-                          prev ? { ...prev, enabledApis: [] } : null
-                        )
-                      }
-                      className={adminBtnTone.compact}
-                    >
-                      全不选（无限制）
-                    </ApexButton>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={() => {
-                        const allApis =
-                          config?.SourceConfig?.filter(
-                            (source) => !source.disabled
-                          ).map((s) => s.key) || [];
-                        setEditingUserGroup((prev) =>
-                          prev ? { ...prev, enabledApis: allApis } : null
-                        );
-                      }}
-                      className={adminBtnTone.compact}
-                    >
-                      全选
-                    </ApexButton>
-                  </div>
-                </div>
-
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-4'>
-                    功能权限
-                  </label>
-                  <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-                    {FEATURE_PERMISSION_OPTIONS.map((permission) => (
-                      <label
-                        key={permission.key}
-                        className='flex items-start space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition-colors'
-                      >
-                        <input
-                          type='checkbox'
-                          checked={editingUserGroup.permissions.includes(
-                            permission.key
-                          )}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setEditingUserGroup((prev) =>
-                                prev
-                                  ? {
-                                      ...prev,
-                                      permissions: [
-                                        ...prev.permissions,
-                                        permission.key,
-                                      ],
-                                    }
-                                  : null
-                              );
-                            } else {
-                              setEditingUserGroup((prev) =>
-                                prev
-                                  ? {
-                                      ...prev,
-                                      permissions: prev.permissions.filter(
-                                        (item) => item !== permission.key
-                                      ),
-                                    }
-                                  : null
-                              );
-                            }
-                          }}
-                          className='mt-0.5 rounded border-gray-300 text-apex-accent-on-soft focus:ring-apex-accent dark:border-gray-600 dark:bg-gray-700'
-                        />
-                        <div className='flex-1 min-w-0'>
-                          <div className='text-sm font-medium text-gray-900 dark:text-gray-100'>
-                            {permission.label}
-                          </div>
-                          <div className='text-xs text-gray-500 dark:text-gray-400'>
-                            {permission.description}
-                          </div>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                  <div className='mt-4 flex space-x-2'>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={() =>
-                        setEditingUserGroup((prev) =>
-                          prev ? { ...prev, permissions: [] } : null
-                        )
-                      }
-                      className={adminBtnTone.compact}
-                    >
-                      全不选
-                    </ApexButton>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='sm'
-                      pull={false}
-                      onClick={() =>
-                        setEditingUserGroup((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                permissions: [...DEFAULT_GROUP_PERMISSIONS],
-                              }
-                            : null
-                        )
-                      }
-                      className={adminBtnTone.compact}
-                    >
-                      全选
-                    </ApexButton>
-                  </div>
-                </div>
-              </div>
-
-              {/* 操作按钮 */}
-              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    setShowEditUserGroupForm(false);
-                    setEditingUserGroup(null);
-                  }}
-                >
-                  取消
-                </ApexButton>
-                <AdminSaveButton
-                  saving={isLoading(`userGroup_edit_${editingUserGroup?.name}`)}
-                  onClick={() => {
-                    void Promise.resolve(handleEditUserGroup()).catch(() => {});
-                  }}
-                />
-              </div>
-            </div>
-          </div>,
-          document.body
+            <FeaturePermissionSelect
+              selectedPermissions={editingUserGroup.permissions}
+              onChange={(permissions) =>
+                setEditingUserGroup((prev) =>
+                  prev ? { ...prev, permissions } : null
+                )
+              }
+              checkboxAccentClassName='text-apex-accent-on-soft'
+            />
+          </>
         )}
+      </AdminModalShell>
 
       {/* 配置用户组弹窗 */}
-      {showConfigureUserGroupModal &&
-        selectedUserForGroup &&
-        createPortal(
-          <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
-            onClick={() => {
-              setShowConfigureUserGroupModal(false);
-              setSelectedUserForGroup(null);
-              setSelectedUserGroups([]);
-            }}
-          >
-            <div
-              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-4xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
-              onClick={(e) => e.stopPropagation()}
+      <AdminModalShell
+        open={Boolean(showConfigureUserGroupModal && selectedUserForGroup)}
+        title={`配置用户组 - ${selectedUserForGroup?.username || ''}`}
+        onClose={() => {
+          setShowConfigureUserGroupModal(false);
+          setSelectedUserForGroup(null);
+          setSelectedUserGroups([]);
+        }}
+        footer={
+          <>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                setShowConfigureUserGroupModal(false);
+                setSelectedUserForGroup(null);
+                setSelectedUserGroups([]);
+              }}
             >
-              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
-                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                  配置用户组 - {selectedUserForGroup.username}
-                </h3>
-                <button
-                  type='button'
-                  aria-label='关闭'
-                  onClick={() => {
-                    setShowConfigureUserGroupModal(false);
-                    setSelectedUserForGroup(null);
-                    setSelectedUserGroups([]);
-                  }}
-                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
-                >
-                  <svg
-                    className='w-6 h-6'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                  >
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth={2}
-                      d='M6 18L18 6M6 6l12 12'
-                    />
-                  </svg>
-                </button>
-              </div>
-
-              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5'>
-                <div className='mb-6'>
-                  <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4'>
-                    <div className='flex items-center space-x-2 mb-2'>
-                      <svg
-                        className='w-5 h-5 text-blue-600 dark:text-blue-400'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                      >
-                        <path
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                          strokeWidth={2}
-                          d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
-                        />
-                      </svg>
-                      <span className='text-sm font-medium text-blue-800 dark:text-blue-300'>
-                        配置说明
-                      </span>
-                    </div>
-                    <p className='text-sm text-blue-700 dark:text-blue-400 mt-1'>
-                      提示：选择"无用户组"为无限制，选择特定用户组将限制用户只能访问该用户组允许的采集源
-                    </p>
-                  </div>
-                </div>
-
-                {/* 用户组选择 - 下拉选择器 */}
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    选择用户组：
-                  </label>
-                  <select
-                    value={
-                      selectedUserGroups.length > 0 ? selectedUserGroups[0] : ''
-                    }
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      setSelectedUserGroups(value ? [value] : []);
-                    }}
-                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent transition-colors'
-                  >
-                    <option value=''>无用户组（无限制）</option>
-                    {userGroups.map((group) => (
-                      <option key={group.name} value={group.name}>
-                        {group.name}{' '}
-                        {group.enabledApis && group.enabledApis.length > 0
-                          ? `(${group.enabledApis.length} 个源)`
-                          : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <p className='mt-2 text-xs text-gray-500 dark:text-gray-400'>
-                    选择"无用户组"为无限制，选择特定用户组将限制用户只能访问该用户组允许的采集源
-                  </p>
-                </div>
-              </div>
-
-              {/* 操作按钮 */}
-              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    setShowConfigureUserGroupModal(false);
-                    setSelectedUserForGroup(null);
-                    setSelectedUserGroups([]);
-                  }}
-                >
-                  取消
-                </ApexButton>
-                <ApexButton
-                  type='button'
-                  tone='primary'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    void Promise.resolve(handleSaveUserGroups()).catch(
-                      () => {}
-                    );
-                  }}
-                  disabled={isLoading(
-                    `saveUserGroups_${selectedUserForGroup?.username}`
-                  )}
-                >
-                  {isLoading(`saveUserGroups_${selectedUserForGroup?.username}`)
-                    ? '配置中...'
-                    : '确认配置'}
-                </ApexButton>
-              </div>
+              取消
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleSaveUserGroups()).catch(() => {});
+              }}
+              disabled={isLoading(
+                `saveUserGroups_${selectedUserForGroup?.username}`
+              )}
+            >
+              {isLoading(`saveUserGroups_${selectedUserForGroup?.username}`)
+                ? '配置中...'
+                : '确认配置'}
+            </ApexButton>
+          </>
+        }
+      >
+        <div className='mb-6'>
+          <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4'>
+            <div className='flex items-center space-x-2 mb-2'>
+              <svg
+                className='w-5 h-5 text-blue-600 dark:text-blue-400'
+                fill='none'
+                stroke='currentColor'
+                viewBox='0 0 24 24'
+              >
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  strokeWidth={2}
+                  d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+                />
+              </svg>
+              <span className='text-sm font-medium text-blue-800 dark:text-blue-300'>
+                配置说明
+              </span>
             </div>
-          </div>,
-          document.body
-        )}
+            <p className='text-sm text-blue-700 dark:text-blue-400 mt-1'>
+              提示：选择"无用户组"为无限制，选择特定用户组将限制用户只能访问该用户组允许的采集源
+            </p>
+          </div>
+        </div>
+
+        {/* 用户组选择 - 下拉选择器 */}
+        <div>
+          <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+            选择用户组：
+          </label>
+          <select
+            value={selectedUserGroups.length > 0 ? selectedUserGroups[0] : ''}
+            onChange={(e) => {
+              const value = e.target.value;
+              setSelectedUserGroups(value ? [value] : []);
+            }}
+            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent transition-colors'
+          >
+            <option value=''>无用户组（无限制）</option>
+            {userGroups.map((group) => (
+              <option key={group.name} value={group.name}>
+                {group.name}{' '}
+                {group.enabledApis && group.enabledApis.length > 0
+                  ? `(${group.enabledApis.length} 个源)`
+                  : ''}
+              </option>
+            ))}
+          </select>
+          <p className='mt-2 text-xs text-gray-500 dark:text-gray-400'>
+            选择"无用户组"为无限制，选择特定用户组将限制用户只能访问该用户组允许的采集源
+          </p>
+        </div>
+      </AdminModalShell>
 
       {/* 删除用户组确认弹窗 */}
-      {showDeleteUserGroupModal &&
-        deletingUserGroup &&
-        createPortal(
-          <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'
-            onClick={() => {
-              setShowDeleteUserGroupModal(false);
-              setDeletingUserGroup(null);
-            }}
-          >
-            <div
-              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-2xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
-              onClick={(e) => e.stopPropagation()}
+      <AdminModalShell
+        open={Boolean(showDeleteUserGroupModal && deletingUserGroup)}
+        title='确认删除用户组'
+        maxWidthClassName='max-w-2xl'
+        zIndexClassName='z-[10050]'
+        onClose={() => {
+          setShowDeleteUserGroupModal(false);
+          setDeletingUserGroup(null);
+        }}
+        footer={
+          <>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                setShowDeleteUserGroupModal(false);
+                setDeletingUserGroup(null);
+              }}
             >
-              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
-                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                  确认删除用户组
-                </h3>
-                <button
-                  type='button'
-                  aria-label='关闭'
-                  onClick={() => {
-                    setShowDeleteUserGroupModal(false);
-                    setDeletingUserGroup(null);
-                  }}
-                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
+              取消
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleConfirmDeleteUserGroup()).catch(
+                  () => {}
+                );
+              }}
+              disabled={isLoading(
+                `userGroup_delete_${deletingUserGroup?.name}`
+              )}
+              className={adminBtnTone.danger}
+            >
+              {isLoading(`userGroup_delete_${deletingUserGroup?.name}`)
+                ? '删除中...'
+                : '确认删除'}
+            </ApexButton>
+          </>
+        }
+      >
+        {deletingUserGroup && (
+          <>
+            <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-4'>
+              <div className='flex items-center space-x-2 mb-2'>
+                <svg
+                  className='w-5 h-5 text-red-600 dark:text-red-400'
+                  fill='none'
+                  stroke='currentColor'
+                  viewBox='0 0 24 24'
                 >
+                  <path
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                    strokeWidth={2}
+                    d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z'
+                  />
+                </svg>
+                <span className='text-sm font-medium text-red-800 dark:text-red-300'>
+                  危险操作警告
+                </span>
+              </div>
+              <p className='text-sm text-red-700 dark:text-red-400'>
+                删除用户组 <strong>{deletingUserGroup.name}</strong>{' '}
+                将影响所有使用该组的用户，此操作不可恢复！
+              </p>
+            </div>
+
+            {deletingUserGroup.affectedUsers.length > 0 ? (
+              <div className='bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4'>
+                <div className='flex items-center space-x-2 mb-2'>
                   <svg
-                    className='w-6 h-6'
+                    className='w-5 h-5 text-yellow-600 dark:text-yellow-400'
                     fill='none'
                     stroke='currentColor'
                     viewBox='0 0 24 24'
@@ -2724,382 +2175,208 @@ export const UserConfig = ({
                       strokeLinecap='round'
                       strokeLinejoin='round'
                       strokeWidth={2}
-                      d='M6 18L18 6M6 6l12 12'
+                      d='M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
                     />
                   </svg>
-                </button>
-              </div>
-
-              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5'>
-                <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-4'>
-                  <div className='flex items-center space-x-2 mb-2'>
-                    <svg
-                      className='w-5 h-5 text-red-600 dark:text-red-400'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z'
-                      />
-                    </svg>
-                    <span className='text-sm font-medium text-red-800 dark:text-red-300'>
-                      危险操作警告
-                    </span>
-                  </div>
-                  <p className='text-sm text-red-700 dark:text-red-400'>
-                    删除用户组 <strong>{deletingUserGroup.name}</strong>{' '}
-                    将影响所有使用该组的用户，此操作不可恢复！
-                  </p>
+                  <span className='text-sm font-medium text-yellow-800 dark:text-yellow-300'>
+                    ⚠️ 将影响 {deletingUserGroup.affectedUsers.length} 个用户：
+                  </span>
                 </div>
-
-                {deletingUserGroup.affectedUsers.length > 0 ? (
-                  <div className='bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4'>
-                    <div className='flex items-center space-x-2 mb-2'>
-                      <svg
-                        className='w-5 h-5 text-yellow-600 dark:text-yellow-400'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                      >
-                        <path
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                          strokeWidth={2}
-                          d='M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
-                        />
-                      </svg>
-                      <span className='text-sm font-medium text-yellow-800 dark:text-yellow-300'>
-                        ⚠️ 将影响 {deletingUserGroup.affectedUsers.length}{' '}
-                        个用户：
-                      </span>
+                <div className='space-y-1'>
+                  {deletingUserGroup.affectedUsers.map((user, index) => (
+                    <div
+                      key={index}
+                      className='text-sm text-yellow-700 dark:text-yellow-300'
+                    >
+                      • {user.username}（
+                      {user.role === 'admin' ? '管理员' : '用户'}）
                     </div>
-                    <div className='space-y-1'>
-                      {deletingUserGroup.affectedUsers.map((user, index) => (
-                        <div
-                          key={index}
-                          className='text-sm text-yellow-700 dark:text-yellow-300'
-                        >
-                          • {user.username}（
-                          {user.role === 'admin' ? '管理员' : '用户'}）
-                        </div>
-                      ))}
-                    </div>
-                    <p className='text-xs text-yellow-600 dark:text-yellow-400 mt-2'>
-                      仅解除这些用户与当前组的关联，其他组不变。
-                    </p>
-                  </div>
-                ) : (
-                  <div className='bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4'>
-                    <div className='flex items-center space-x-2'>
-                      <svg
-                        className='w-5 h-5 text-green-600 dark:text-green-400'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                      >
-                        <path
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                          strokeWidth={2}
-                          d='M5 13l4 4L19 7'
-                        />
-                      </svg>
-                      <span className='text-sm font-medium text-green-800 dark:text-green-300'>
-                        ✅ 当前没有用户使用此用户组
-                      </span>
-                    </div>
-                  </div>
-                )}
+                  ))}
+                </div>
+                <p className='text-xs text-yellow-600 dark:text-yellow-400 mt-2'>
+                  仅解除这些用户与当前组的关联，其他组不变。
+                </p>
               </div>
-
-              {/* 操作按钮 */}
-              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    setShowDeleteUserGroupModal(false);
-                    setDeletingUserGroup(null);
-                  }}
-                >
-                  取消
-                </ApexButton>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    void Promise.resolve(handleConfirmDeleteUserGroup()).catch(
-                      () => {}
-                    );
-                  }}
-                  disabled={isLoading(
-                    `userGroup_delete_${deletingUserGroup?.name}`
-                  )}
-                  className={adminBtnTone.danger}
-                >
-                  {isLoading(`userGroup_delete_${deletingUserGroup?.name}`)
-                    ? '删除中...'
-                    : '确认删除'}
-                </ApexButton>
+            ) : (
+              <div className='bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4'>
+                <div className='flex items-center space-x-2'>
+                  <svg
+                    className='w-5 h-5 text-green-600 dark:text-green-400'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
+                  >
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M5 13l4 4L19 7'
+                    />
+                  </svg>
+                  <span className='text-sm font-medium text-green-800 dark:text-green-300'>
+                    ✅ 当前没有用户使用此用户组
+                  </span>
+                </div>
               </div>
-            </div>
-          </div>,
-          document.body
+            )}
+          </>
         )}
+      </AdminModalShell>
 
       {/* 删除用户确认弹窗 */}
-      {showDeleteUserModal &&
-        deletingUser &&
-        createPortal(
-          <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'
-            onClick={() => {
-              setShowDeleteUserModal(false);
-              setDeletingUser(null);
-            }}
-          >
-            <div
-              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-2xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
-              onClick={(e) => e.stopPropagation()}
+      <AdminModalShell
+        open={Boolean(showDeleteUserModal && deletingUser)}
+        title='确认删除用户'
+        maxWidthClassName='max-w-2xl'
+        zIndexClassName='z-[10050]'
+        onClose={() => {
+          setShowDeleteUserModal(false);
+          setDeletingUser(null);
+        }}
+        footer={
+          <>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                setShowDeleteUserModal(false);
+                setDeletingUser(null);
+              }}
             >
-              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
-                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                  确认删除用户
-                </h3>
-                <button
-                  type='button'
-                  aria-label='关闭'
-                  onClick={() => {
-                    setShowDeleteUserModal(false);
-                    setDeletingUser(null);
-                  }}
-                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
-                >
-                  <svg
-                    className='w-6 h-6'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                  >
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth={2}
-                      d='M6 18L18 6M6 6l12 12'
-                    />
-                  </svg>
-                </button>
-              </div>
-
-              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5'>
-                <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4'>
-                  <div className='flex items-center space-x-2 mb-2'>
-                    <svg
-                      className='w-5 h-5 text-red-600 dark:text-red-400'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z'
-                      />
-                    </svg>
-                    <span className='text-sm font-medium text-red-800 dark:text-red-300'>
-                      危险操作警告
-                    </span>
-                  </div>
-                  <p className='text-sm text-red-700 dark:text-red-400'>
-                    删除用户 <strong>{deletingUser}</strong>{' '}
-                    将同时删除其搜索历史、播放记录和收藏夹，此操作不可恢复！
-                  </p>
-                </div>
-              </div>
-
-              {/* 操作按钮 */}
-              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    setShowDeleteUserModal(false);
-                    setDeletingUser(null);
-                  }}
-                >
-                  取消
-                </ApexButton>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    void Promise.resolve(handleConfirmDeleteUser()).catch(
-                      () => {}
-                    );
-                  }}
-                  className={adminBtnTone.danger}
-                >
-                  确认删除
-                </ApexButton>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+              取消
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(handleConfirmDeleteUser()).catch(() => {});
+              }}
+              className={adminBtnTone.danger}
+            >
+              确认删除
+            </ApexButton>
+          </>
+        }
+      >
+        <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4'>
+          <div className='flex items-center space-x-2 mb-2'>
+            <svg
+              className='w-5 h-5 text-red-600 dark:text-red-400'
+              fill='none'
+              stroke='currentColor'
+              viewBox='0 0 24 24'
+            >
+              <path
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                strokeWidth={2}
+                d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z'
+              />
+            </svg>
+            <span className='text-sm font-medium text-red-800 dark:text-red-300'>
+              危险操作警告
+            </span>
+          </div>
+          <p className='text-sm text-red-700 dark:text-red-400'>
+            删除用户 <strong>{deletingUser}</strong>{' '}
+            将同时删除其搜索历史、播放记录和收藏夹，此操作不可恢复！
+          </p>
+        </div>
+      </AdminModalShell>
 
       {/* 批量设置用户组弹窗 */}
-      {showBatchUserGroupModal &&
-        createPortal(
-          <div
-            className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4'
-            onClick={() => {
-              setShowBatchUserGroupModal(false);
-              setSelectedUserGroup('');
-            }}
-          >
-            <div
-              className='apex-admin-dialog-shell ptv-modal-surface ptv-modal-in rounded-xl max-w-2xl w-full max-h-[85dvh] flex flex-col overflow-hidden'
-              onClick={(e) => e.stopPropagation()}
+      <AdminModalShell
+        open={showBatchUserGroupModal}
+        title='批量设置用户组'
+        maxWidthClassName='max-w-2xl'
+        onClose={() => {
+          setShowBatchUserGroupModal(false);
+          setSelectedUserGroup('');
+        }}
+        footer={
+          <>
+            <ApexButton
+              type='button'
+              tone='surface'
+              size='md'
+              pull={false}
+              onClick={() => {
+                setShowBatchUserGroupModal(false);
+                setSelectedUserGroup('');
+              }}
             >
-              <div className='shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-200 dark:border-gray-700'>
-                <h3 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-                  批量设置用户组
-                </h3>
-                <button
-                  type='button'
-                  aria-label='关闭'
-                  onClick={() => {
-                    setShowBatchUserGroupModal(false);
-                    setSelectedUserGroup('');
-                  }}
-                  className='min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg text-apex-muted hover:text-apex-text hover:bg-apex-soft transition-colors'
-                >
-                  <svg
-                    className='w-6 h-6'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                  >
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth={2}
-                      d='M6 18L18 6M6 6l12 12'
-                    />
-                  </svg>
-                </button>
-              </div>
+              取消
+            </ApexButton>
+            <ApexButton
+              type='button'
+              tone='primary'
+              size='md'
+              pull={false}
+              onClick={() => {
+                void Promise.resolve(
+                  handleBatchSetUserGroup(selectedUserGroup)
+                ).catch(() => {});
+              }}
+              disabled={isLoading('batchSetUserGroup')}
+            >
+              {isLoading('batchSetUserGroup') ? '设置中...' : '确认设置'}
+            </ApexButton>
+          </>
+        }
+      >
+        <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4'>
+          <div className='flex items-center space-x-2 mb-2'>
+            <svg
+              className='w-5 h-5 text-blue-600 dark:text-blue-400'
+              fill='none'
+              stroke='currentColor'
+              viewBox='0 0 24 24'
+            >
+              <path
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                strokeWidth={2}
+                d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+              />
+            </svg>
+            <span className='text-sm font-medium text-blue-800 dark:text-blue-300'>
+              批量操作说明
+            </span>
+          </div>
+          <p className='text-sm text-blue-700 dark:text-blue-400'>
+            将为选中的 <strong>{selectedUsers.size} 个用户</strong>{' '}
+            设置用户组，选择"无用户组"为无限制
+          </p>
+        </div>
 
-              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5'>
-                <div className='bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4'>
-                  <div className='flex items-center space-x-2 mb-2'>
-                    <svg
-                      className='w-5 h-5 text-blue-600 dark:text-blue-400'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
-                      />
-                    </svg>
-                    <span className='text-sm font-medium text-blue-800 dark:text-blue-300'>
-                      批量操作说明
-                    </span>
-                  </div>
-                  <p className='text-sm text-blue-700 dark:text-blue-400'>
-                    将为选中的 <strong>{selectedUsers.size} 个用户</strong>{' '}
-                    设置用户组，选择"无用户组"为无限制
-                  </p>
-                </div>
-
-                <div>
-                  <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    选择用户组：
-                  </label>
-                  <select
-                    onChange={(e) => setSelectedUserGroup(e.target.value)}
-                    className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent transition-colors'
-                    value={selectedUserGroup}
-                  >
-                    <option value=''>无用户组（无限制）</option>
-                    {userGroups.map((group) => (
-                      <option key={group.name} value={group.name}>
-                        {group.name}{' '}
-                        {group.enabledApis && group.enabledApis.length > 0
-                          ? `(${group.enabledApis.length} 个源)`
-                          : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <p className='mt-2 text-xs text-gray-500 dark:text-gray-400'>
-                    选择"无用户组"为无限制，选择特定用户组将限制用户只能访问该用户组允许的采集源
-                  </p>
-                </div>
-              </div>
-
-              {/* 操作按钮 */}
-              <div className='shrink-0 flex justify-end space-x-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
-                <ApexButton
-                  type='button'
-                  tone='surface'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    setShowBatchUserGroupModal(false);
-                    setSelectedUserGroup('');
-                  }}
-                >
-                  取消
-                </ApexButton>
-                <ApexButton
-                  type='button'
-                  tone='primary'
-                  size='md'
-                  pull={false}
-                  onClick={() => {
-                    void Promise.resolve(
-                      handleBatchSetUserGroup(selectedUserGroup)
-                    ).catch(() => {});
-                  }}
-                  disabled={isLoading('batchSetUserGroup')}
-                >
-                  {isLoading('batchSetUserGroup') ? '设置中...' : '确认设置'}
-                </ApexButton>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
-
-      {/* 通用弹窗组件 */}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
+        <div>
+          <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+            选择用户组：
+          </label>
+          <select
+            onChange={(e) => setSelectedUserGroup(e.target.value)}
+            className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-apex-accent focus:border-transparent transition-colors'
+            value={selectedUserGroup}
+          >
+            <option value=''>无用户组（无限制）</option>
+            {userGroups.map((group) => (
+              <option key={group.name} value={group.name}>
+                {group.name}{' '}
+                {group.enabledApis && group.enabledApis.length > 0
+                  ? `(${group.enabledApis.length} 个源)`
+                  : ''}
+              </option>
+            ))}
+          </select>
+          <p className='mt-2 text-xs text-gray-500 dark:text-gray-400'>
+            选择"无用户组"为无限制，选择特定用户组将限制用户只能访问该用户组允许的采集源
+          </p>
+        </div>
+      </AdminModalShell>
     </div>
   );
 };

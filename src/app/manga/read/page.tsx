@@ -9,8 +9,9 @@ import {
 import * as m from 'motion/react-m';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useOverlayViewport } from '@/hooks/useOverlayViewport';
 import { formatAppError, reportAppError, requestJson } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
@@ -53,28 +54,6 @@ const PRELOAD_PAGE_COUNT = 5;
 const BOTTOM_REACH_THRESHOLD = 24;
 // 图片是懒加载且未预留宽高比，锚定后布局还会被撑开，在这段时间内持续纠偏
 const ANCHOR_HOLD_MS = 8000;
-
-const subscribeBottomSheetSettings = (callback: () => void) => {
-  if (typeof window === 'undefined') return () => {};
-  const narrowQuery = window.matchMedia('(max-width: 640px)');
-  const landscapeShortQuery = window.matchMedia(
-    '(orientation: landscape) and (max-height: 500px)'
-  );
-  narrowQuery.addEventListener('change', callback);
-  landscapeShortQuery.addEventListener('change', callback);
-  return () => {
-    narrowQuery.removeEventListener('change', callback);
-    landscapeShortQuery.removeEventListener('change', callback);
-  };
-};
-
-const getBottomSheetSettingsSnapshot = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia('(max-width: 640px)').matches &&
-  !window.matchMedia('(orientation: landscape) and (max-height: 500px)')
-    .matches;
-
-const getBottomSheetSettingsServerSnapshot = () => false;
 
 const READ_MODE_OPTIONS: Array<{ value: ReadMode; label: string }> = [
   { value: 'single', label: '单页' },
@@ -196,11 +175,11 @@ export default function MangaReadPage() {
   const [showChapterComplete, setShowChapterComplete] = useState(false);
   const [jumpDialogOpen, setJumpDialogOpen] = useState(false);
   const [jumpValue, setJumpValue] = useState('');
-  const isBottomSheetSettings = useSyncExternalStore(
-    subscribeBottomSheetSettings,
-    getBottomSheetSettingsSnapshot,
-    getBottomSheetSettingsServerSnapshot
+  const isNarrowViewport = useMediaQuery('(max-width: 640px)');
+  const isLandscapeShort = useMediaQuery(
+    '(orientation: landscape) and (max-height: 500px)'
   );
+  const isBottomSheetSettings = isNarrowViewport && !isLandscapeShort;
 
   const settingsDragControls = useDragControls();
   const jumpViewportRef = useOverlayViewport();

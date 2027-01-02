@@ -20,7 +20,7 @@ import {
   Send,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import type {
@@ -29,7 +29,9 @@ import type {
   TVRemoteTextMode,
 } from '@/lib/tv-remote-types';
 
-import { ApexButton, type ApexButtonTone } from '@/components/ui/ApexButton';
+import { TVRemoteButton } from '@/components/tv/TVRemoteButton';
+import { ApexButton } from '@/components/ui/ApexButton';
+import { useEscapeKey } from '@/hooks/useDialogEffects';
 
 type TVRemotePanelProps = {
   isOpen: boolean;
@@ -41,67 +43,6 @@ type SocketResponse<T = unknown> = {
   success: boolean;
   error?: string;
 } & T;
-
-function RemoteButton({
-  label,
-  onPress,
-  repeatable = false,
-  tone = 'surface',
-  className = '',
-  children,
-}: {
-  label: string;
-  onPress: (repeat?: boolean) => void;
-  repeatable?: boolean;
-  tone?: ApexButtonTone;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const delayRef = useRef<number | null>(null);
-  const intervalRef = useRef<number | null>(null);
-
-  const clearRepeat = () => {
-    if (delayRef.current) window.clearTimeout(delayRef.current);
-    if (intervalRef.current) window.clearInterval(intervalRef.current);
-    delayRef.current = null;
-    intervalRef.current = null;
-  };
-
-  useEffect(() => clearRepeat, []);
-
-  const widthClass = /(^|\s)!?w-/.test(className) ? '' : '!w-full';
-  const roundedClass = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-2xl';
-
-  return (
-    <ApexButton
-      type='button'
-      tone={tone}
-      size='lg'
-      iconOnly
-      pull={false}
-      aria-label={label}
-      title={label}
-      onClick={() => {
-        if (!repeatable) onPress(false);
-      }}
-      onPointerDown={(event) => {
-        event.preventDefault();
-        if (!repeatable) return;
-        onPress(false);
-        clearRepeat();
-        delayRef.current = window.setTimeout(() => {
-          intervalRef.current = window.setInterval(() => onPress(true), 130);
-        }, 360);
-      }}
-      onPointerUp={clearRepeat}
-      onPointerCancel={clearRepeat}
-      onPointerLeave={clearRepeat}
-      className={`${widthClass} ${roundedClass} shadow-sm ${className}`.trim()}
-    >
-      {children}
-    </ApexButton>
-  );
-}
 
 export default function TVRemotePanel({
   isOpen,
@@ -201,17 +142,7 @@ export default function TVRemotePanel({
     }
   };
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen || !mounted) return null;
 
@@ -316,36 +247,36 @@ export default function TVRemotePanel({
           </div>
 
           <div className='grid grid-cols-3 gap-3'>
-            <RemoteButton label='返回' onPress={() => { void sendKey('back'); }} className='!h-14'>
+            <TVRemoteButton label='返回' onPress={() => { void sendKey('back'); }} className='!h-14'>
               <RotateCcw className='h-6 w-6' />
-            </RemoteButton>
-            <RemoteButton label='主页' onPress={() => { void sendKey('home'); }} className='!h-14'>
+            </TVRemoteButton>
+            <TVRemoteButton label='主页' onPress={() => { void sendKey('home'); }} className='!h-14'>
               <Home className='h-6 w-6' />
-            </RemoteButton>
-            <RemoteButton label='菜单' onPress={() => { void sendKey('menu'); }} className='!h-14'>
+            </TVRemoteButton>
+            <TVRemoteButton label='菜单' onPress={() => { void sendKey('menu'); }} className='!h-14'>
               <Menu className='h-6 w-6' />
-            </RemoteButton>
+            </TVRemoteButton>
 
             <div />
-            <RemoteButton label='上' onPress={(repeat) => { void sendKey('up', repeat); }} repeatable className='!h-16'>
+            <TVRemoteButton label='上' onPress={(repeat) => { void sendKey('up', repeat); }} repeatable className='!h-16'>
               <ChevronUp className='h-9 w-9' />
-            </RemoteButton>
+            </TVRemoteButton>
             <div />
 
-            <RemoteButton label='左' onPress={(repeat) => { void sendKey('left', repeat); }} repeatable className='!h-16'>
+            <TVRemoteButton label='左' onPress={(repeat) => { void sendKey('left', repeat); }} repeatable className='!h-16'>
               <ChevronLeft className='h-9 w-9' />
-            </RemoteButton>
-            <RemoteButton label='确认' tone='primary' onPress={() => { void sendKey('ok'); }} className='!h-16 rounded-full'>
+            </TVRemoteButton>
+            <TVRemoteButton label='确认' tone='primary' onPress={() => { void sendKey('ok'); }} className='!h-16 rounded-full'>
               <CornerDownLeft className='h-8 w-8' />
-            </RemoteButton>
-            <RemoteButton label='右' onPress={(repeat) => { void sendKey('right', repeat); }} repeatable className='!h-16'>
+            </TVRemoteButton>
+            <TVRemoteButton label='右' onPress={(repeat) => { void sendKey('right', repeat); }} repeatable className='!h-16'>
               <ChevronRight className='h-9 w-9' />
-            </RemoteButton>
+            </TVRemoteButton>
 
             <div />
-            <RemoteButton label='下' onPress={(repeat) => { void sendKey('down', repeat); }} repeatable className='!h-16'>
+            <TVRemoteButton label='下' onPress={(repeat) => { void sendKey('down', repeat); }} repeatable className='!h-16'>
               <ChevronDown className='h-9 w-9' />
-            </RemoteButton>
+            </TVRemoteButton>
             <div />
           </div>
 

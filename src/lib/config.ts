@@ -145,6 +145,133 @@ export function refineConfig(adminConfig: AdminConfig, choices?: LocalRules): Ad
   return adminConfig;
 }
 
+function createDefaultSiteConfig(options?: {
+  cacheTime?: number;
+  useEnvDefaults?: boolean;
+}): AdminConfig['SiteConfig'] {
+  const useEnvDefaults = options?.useEnvDefaults === true;
+  const hasCustomDanmakuEnv =
+    useEnvDefaults &&
+    Boolean(process.env.DANMAKU_API_BASE || process.env.DANMAKU_API_TOKEN);
+  const bangumiApiBaseUrl = useEnvDefaults
+    ? process.env.BANGUMI_API_BASE_URL ||
+      process.env.NEXT_PUBLIC_BANGUMI_API_BASE_URL ||
+      'https://api.bgm.tv'
+    : 'https://api.bgm.tv';
+  const bangumiImageBaseUrl = useEnvDefaults
+    ? process.env.BANGUMI_IMAGE_BASE_URL ||
+      process.env.NEXT_PUBLIC_BANGUMI_IMAGE_BASE_URL ||
+      ''
+    : '';
+
+  return {
+    SiteName: useEnvDefaults
+      ? resolveSiteName(process.env.NEXT_PUBLIC_SITE_NAME)
+      : DEFAULT_SITE_NAME,
+    Announcement: useEnvDefaults
+      ? process.env.ANNOUNCEMENT || DEFAULT_SITE_ANNOUNCEMENT
+      : DEFAULT_SITE_ANNOUNCEMENT,
+    AnnouncementDisplayMode:
+      process.env.ANNOUNCEMENT_DISPLAY_MODE === 'every' ? 'every' : 'once',
+    SearchDownstreamMaxPage: useEnvDefaults
+      ? Number(process.env.NEXT_PUBLIC_SEARCH_MAX_PAGE) || 5
+      : 5,
+    SiteInterfaceCacheTime: options?.cacheTime || 7200,
+    DoubanProxyType: useEnvDefaults
+      ? process.env.NEXT_PUBLIC_DOUBAN_PROXY_TYPE || 'cmliussss-cdn-tencent'
+      : 'cmliussss-cdn-tencent',
+    DoubanProxy: useEnvDefaults
+      ? process.env.NEXT_PUBLIC_DOUBAN_PROXY || ''
+      : '',
+    DoubanImageProxyType: useEnvDefaults
+      ? process.env.NEXT_PUBLIC_DOUBAN_IMAGE_PROXY_TYPE ||
+        'cmliussss-cdn-tencent'
+      : 'cmliussss-cdn-tencent',
+    DoubanImageProxy: useEnvDefaults
+      ? process.env.NEXT_PUBLIC_DOUBAN_IMAGE_PROXY || ''
+      : '',
+    DisableYellowFilter: useEnvDefaults
+      ? process.env.NEXT_PUBLIC_DISABLE_YELLOW_FILTER === 'true'
+      : false,
+    FluidSearch: useEnvDefaults
+      ? process.env.NEXT_PUBLIC_FLUID_SEARCH !== 'false'
+      : true,
+    // 弹幕配置
+    DanmakuSourceType: hasCustomDanmakuEnv ? 'custom' : 'builtin',
+    DanmakuApiBase: useEnvDefaults
+      ? process.env.DANMAKU_API_BASE ||
+        (hasCustomDanmakuEnv
+          ? 'http://localhost:9321'
+          : BUILTIN_DANMAKU_API_BASE)
+      : BUILTIN_DANMAKU_API_BASE,
+    DanmakuApiToken: useEnvDefaults
+      ? process.env.DANMAKU_API_TOKEN || '87654321'
+      : '87654321',
+    DanmakuAutoLoadDefault: true,
+    // TMDB配置
+    TMDBApiKey: useEnvDefaults ? process.env.TMDB_API_KEY || '' : '',
+    TMDBProxy: useEnvDefaults ? process.env.TMDB_PROXY || '' : '',
+    TMDBReverseProxy: useEnvDefaults
+      ? process.env.TMDB_REVERSE_PROXY || ''
+      : '',
+    TMDBImageBaseUrl: useEnvDefaults
+      ? process.env.TMDB_IMAGE_BASE_URL || DEFAULT_TMDB_IMAGE_BASE_URL
+      : DEFAULT_TMDB_IMAGE_BASE_URL,
+    // 动漫/Bangumi配置
+    BangumiDataSource: useEnvDefaults
+      ? (process.env.NEXT_PUBLIC_BANGUMI_DATA_SOURCE as any) || 'direct'
+      : 'direct',
+    BangumiServerProxyMode: resolveDefaultBangumiServerProxyMode(
+      bangumiApiBaseUrl,
+      bangumiImageBaseUrl
+    ),
+    BangumiCustomBaseUrl: useEnvDefaults
+      ? process.env.BANGUMI_CUSTOM_BASE_URL ||
+        process.env.NEXT_PUBLIC_BANGUMI_CUSTOM_BASE_URL ||
+        ''
+      : '',
+    BangumiCustomImageBaseUrl: useEnvDefaults
+      ? process.env.BANGUMI_CUSTOM_IMAGE_BASE_URL ||
+        process.env.NEXT_PUBLIC_BANGUMI_CUSTOM_IMAGE_BASE_URL ||
+        ''
+      : '',
+    AnimeScheduleDataSource: resolveAnimeScheduleDataSourceSetting(),
+    BangumiApiBaseUrl: bangumiApiBaseUrl,
+    BangumiImageBaseUrl: bangumiImageBaseUrl,
+    BangumiProxy: useEnvDefaults ? process.env.BANGUMI_PROXY || '' : '',
+    LiveChartProxy: process.env.LIVECHART_PROXY || '',
+    // 本地设置云同步模式（全局）：off=关闭 manual=手动 auto=自动
+    LocalSettingsSyncMode: 'off',
+    // Pansou配置
+    PansouApiUrl: '',
+    PansouUsername: '',
+    PansouPassword: '',
+    PansouKeywordBlocklist: '',
+    // 磁链配置
+    MagnetProxy: '',
+    MagnetMikanReverseProxy: '',
+    MagnetDmhyReverseProxy: '',
+    MagnetAcgripReverseProxy: '',
+    MagnetNyaaReverseProxy: '',
+    // 评论功能开关
+    EnableComments: false,
+    EnableRegistration: false,
+    RequireRegistrationInviteCode: false,
+    RegistrationInviteCode: '',
+    RegistrationRequireTurnstile: false,
+    LoginRequireTurnstile: false,
+    TurnstileSiteKey: '',
+    TurnstileSecretKey: '',
+    DefaultUserTags: [],
+    // 流量统计配置
+    AnalyticsEnabled: false,
+    AnalyticsProvider: 'umami',
+    AnalyticsScriptUrl: '',
+    AnalyticsWebsiteId: '',
+    AnalyticsCustomScript: '',
+  };
+}
+
 async function getInitConfig(
   configFile: string,
   subConfig: {
@@ -194,100 +321,13 @@ async function getInitConfig(
   } catch (e) {
     cfgFile = {} as ConfigFileStruct;
   }
-  const hasCustomDanmakuEnv = Boolean(
-    process.env.DANMAKU_API_BASE || process.env.DANMAKU_API_TOKEN
-  );
   const adminConfig: AdminConfig = {
     ConfigFile: configSource,
     ConfigSubscribtion: subConfig,
-    SiteConfig: {
-      SiteName: resolveSiteName(process.env.NEXT_PUBLIC_SITE_NAME),
-      Announcement:
-        process.env.ANNOUNCEMENT || DEFAULT_SITE_ANNOUNCEMENT,
-      AnnouncementDisplayMode:
-        process.env.ANNOUNCEMENT_DISPLAY_MODE === 'every'
-          ? 'every'
-          : 'once',
-      SearchDownstreamMaxPage:
-        Number(process.env.NEXT_PUBLIC_SEARCH_MAX_PAGE) || 5,
-      SiteInterfaceCacheTime: cfgFile.cache_time || 7200,
-      DoubanProxyType:
-        process.env.NEXT_PUBLIC_DOUBAN_PROXY_TYPE || 'cmliussss-cdn-tencent',
-      DoubanProxy: process.env.NEXT_PUBLIC_DOUBAN_PROXY || '',
-      DoubanImageProxyType:
-        process.env.NEXT_PUBLIC_DOUBAN_IMAGE_PROXY_TYPE ||
-        'cmliussss-cdn-tencent',
-      DoubanImageProxy: process.env.NEXT_PUBLIC_DOUBAN_IMAGE_PROXY || '',
-      DisableYellowFilter:
-        process.env.NEXT_PUBLIC_DISABLE_YELLOW_FILTER === 'true',
-      FluidSearch: process.env.NEXT_PUBLIC_FLUID_SEARCH !== 'false',
-      // 弹幕配置
-      DanmakuSourceType: hasCustomDanmakuEnv ? 'custom' : 'builtin',
-      DanmakuApiBase:
-        process.env.DANMAKU_API_BASE ||
-        (hasCustomDanmakuEnv
-          ? 'http://localhost:9321'
-          : BUILTIN_DANMAKU_API_BASE),
-      DanmakuApiToken: process.env.DANMAKU_API_TOKEN || '87654321',
-      DanmakuAutoLoadDefault: true,
-      // TMDB配置
-      TMDBApiKey: process.env.TMDB_API_KEY || '',
-      TMDBProxy: process.env.TMDB_PROXY || '',
-      TMDBReverseProxy: process.env.TMDB_REVERSE_PROXY || '',
-      TMDBImageBaseUrl:
-        process.env.TMDB_IMAGE_BASE_URL || DEFAULT_TMDB_IMAGE_BASE_URL,
-      // 动漫/Bangumi配置
-      BangumiDataSource:
-        (process.env.NEXT_PUBLIC_BANGUMI_DATA_SOURCE as any) || 'direct',
-      BangumiServerProxyMode: resolveDefaultBangumiServerProxyMode(
-        process.env.BANGUMI_API_BASE_URL ||
-          process.env.NEXT_PUBLIC_BANGUMI_API_BASE_URL,
-        process.env.BANGUMI_IMAGE_BASE_URL ||
-          process.env.NEXT_PUBLIC_BANGUMI_IMAGE_BASE_URL
-      ),
-      BangumiCustomBaseUrl: process.env.BANGUMI_CUSTOM_BASE_URL || process.env.NEXT_PUBLIC_BANGUMI_CUSTOM_BASE_URL || '',
-      BangumiCustomImageBaseUrl: process.env.BANGUMI_CUSTOM_IMAGE_BASE_URL || process.env.NEXT_PUBLIC_BANGUMI_CUSTOM_IMAGE_BASE_URL || '',
-      AnimeScheduleDataSource: resolveAnimeScheduleDataSourceSetting(),
-      BangumiApiBaseUrl:
-        process.env.BANGUMI_API_BASE_URL ||
-        process.env.NEXT_PUBLIC_BANGUMI_API_BASE_URL ||
-        'https://api.bgm.tv',
-      BangumiImageBaseUrl:
-        process.env.BANGUMI_IMAGE_BASE_URL ||
-        process.env.NEXT_PUBLIC_BANGUMI_IMAGE_BASE_URL ||
-        '',
-      BangumiProxy: process.env.BANGUMI_PROXY || '',
-      LiveChartProxy: process.env.LIVECHART_PROXY || '',
-      // 本地设置云同步模式（全局）：off=关闭 manual=手动 auto=自动
-      LocalSettingsSyncMode: 'off',
-      // Pansou配置
-      PansouApiUrl: '',
-      PansouUsername: '',
-      PansouPassword: '',
-      PansouKeywordBlocklist: '',
-      // 磁链配置
-      MagnetProxy: '',
-      MagnetMikanReverseProxy: '',
-      MagnetDmhyReverseProxy: '',
-      MagnetAcgripReverseProxy: '',
-      MagnetNyaaReverseProxy: '',
-      // 评论功能开关
-      EnableComments: false,
-      EnableRegistration: false,
-      RequireRegistrationInviteCode: false,
-      RegistrationInviteCode: '',
-      RegistrationRequireTurnstile: false,
-      LoginRequireTurnstile: false,
-      TurnstileSiteKey: '',
-      TurnstileSecretKey: '',
-      DefaultUserTags: [],
-      // 流量统计配置
-      AnalyticsEnabled: false,
-      AnalyticsProvider: 'umami',
-      AnalyticsScriptUrl: '',
-      AnalyticsWebsiteId: '',
-      AnalyticsCustomScript: '',
-    },
+    SiteConfig: createDefaultSiteConfig({
+      cacheTime: cfgFile.cache_time,
+      useEnvDefaults: true,
+    }),
     UserConfig: {
       Users: [],
     },
@@ -472,41 +512,7 @@ export async function getConfig(options?: {
 export function configSelfCheck(adminConfig: AdminConfig): AdminConfig {
   // 确保必要的属性存在和初始化
   if (!adminConfig.SiteConfig) {
-    adminConfig.SiteConfig = {
-      SiteName: DEFAULT_SITE_NAME,
-      Announcement: DEFAULT_SITE_ANNOUNCEMENT,
-      SearchDownstreamMaxPage: 5,
-      SiteInterfaceCacheTime: 7200,
-      DoubanProxyType: 'cmliussss-cdn-tencent',
-      DoubanProxy: '',
-      DoubanImageProxyType: 'cmliussss-cdn-tencent',
-      DoubanImageProxy: '',
-      DisableYellowFilter: false,
-      FluidSearch: true,
-      DanmakuSourceType: 'builtin',
-      DanmakuApiBase: BUILTIN_DANMAKU_API_BASE,
-      DanmakuApiToken: '87654321',
-      DanmakuAutoLoadDefault: true,
-      TMDBImageBaseUrl: DEFAULT_TMDB_IMAGE_BASE_URL,
-      PansouApiUrl: '',
-      PansouUsername: '',
-      PansouPassword: '',
-      PansouKeywordBlocklist: '',
-      MagnetProxy: '',
-      MagnetMikanReverseProxy: '',
-      MagnetDmhyReverseProxy: '',
-      MagnetAcgripReverseProxy: '',
-      MagnetNyaaReverseProxy: '',
-      EnableComments: false,
-      EnableRegistration: false,
-      RequireRegistrationInviteCode: false,
-      RegistrationInviteCode: '',
-      RegistrationRequireTurnstile: false,
-      LoginRequireTurnstile: false,
-      TurnstileSiteKey: '',
-      TurnstileSecretKey: '',
-      DefaultUserTags: [],
-    };
+    adminConfig.SiteConfig = createDefaultSiteConfig();
   }
   adminConfig.SiteConfig.SiteName = resolveSiteName(adminConfig.SiteConfig.SiteName);
   adminConfig.SiteConfig.Announcement ??= DEFAULT_SITE_ANNOUNCEMENT;

@@ -23,6 +23,7 @@ import * as m from 'motion/react-m';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useAnime4K } from '@/hooks/useAnime4K';
 import { useLiveSync } from '@/hooks/useLiveSync';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import {
@@ -36,6 +37,7 @@ import {
   subscribeToDataUpdates,
 } from '@/lib/db.client';
 import { normalizeExternalPlaybackUrl } from '@/lib/external-player';
+import { getLiveLogoUrl } from '@/lib/live-logo';
 import {
   attachTouchTapController,
   type TouchTapController,
@@ -51,6 +53,7 @@ import EpgScrollableRow from '@/components/EpgScrollableRow';
 import { toast as glassToast } from '@/components/liquid-glass/glass-toast';
 import LiveTabs from '@/components/LiveTabs';
 import LoadingStyle, {
+  ClassicLoadingLegacy,
   LoadingErrorStyle,
   type LoadingStep,
 } from '@/components/LoadingStyle';
@@ -390,50 +393,20 @@ function LivePageClient() {
     return cleanedPrograms;
   };
 
-  // Anime4K超分相关状态
-  const [webGPUSupported, setWebGPUSupported] = useState<boolean>(false);
-  const [anime4kEnabled, setAnime4kEnabled] = useState<boolean>(false);
-  const [anime4kMode, setAnime4kMode] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      const v = localStorage.getItem('anime4k_mode');
-      if (v !== null) return v;
-    }
-    return 'ModeA';
-  });
-  const [anime4kScale, setAnime4kScale] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      const v = localStorage.getItem('anime4k_scale');
-      if (v !== null) return parseFloat(v);
-    }
-    return 2.0;
-  });
-  const anime4kRef = useRef<any>(null);
-  const anime4kEnabledRef = useRef(anime4kEnabled);
-  const anime4kModeRef = useRef(anime4kMode);
-  const anime4kScaleRef = useRef(anime4kScale);
-  useEffect(() => {
-    anime4kEnabledRef.current = anime4kEnabled;
-    anime4kModeRef.current = anime4kMode;
-    anime4kScaleRef.current = anime4kScale;
-  }, [anime4kEnabled, anime4kMode, anime4kScale]);
-
   // 播放器引用
   const artPlayerRef = useRef<any>(null);
   const touchTapControllerRef = useRef<TouchTapController | null>(null);
   const artRef = useRef<HTMLDivElement | null>(null);
-  const syncAnime4KCanvasFlip = (flip?: string) => {
-    const canvas = anime4kRef.current?.canvas as HTMLCanvasElement | undefined;
-    if (!canvas) return;
 
-    const currentFlip = flip || artPlayerRef.current?.flip || 'normal';
-    canvas.style.transformOrigin = 'center center';
-    canvas.style.transform =
-      currentFlip === 'horizontal'
-        ? 'scaleX(-1)'
-        : currentFlip === 'vertical'
-          ? 'scaleY(-1)'
-          : 'none';
-  };
+  // Anime4K超分
+  const {
+    cleanupAnime4K,
+    syncAnime4KCanvasFlip,
+    buildSettings: buildAnime4KSettings,
+  } = useAnime4K({
+    artPlayerRef,
+    getSurfaceController: () => touchTapControllerRef.current,
+  });
 
   // 分组标签滚动相关
   const groupContainerRef = useRef<HTMLDivElement>(null);
@@ -451,12 +424,6 @@ function LivePageClient() {
   // -----------------------------------------------------------------------------
   // 工具函数（Utils）
   // -----------------------------------------------------------------------------
-
-  // 获取 logo URL（始终使用代理）
-  const getLogoUrl = (logoUrl: string, sourceKey: string) => {
-    if (!logoUrl) return '';
-    return `/api/proxy/logo?url=${encodeURIComponent(logoUrl)}&source=${sourceKey}`;
-  };
 
   // 获取直播源列表
   const fetchLiveSources = async () => {
@@ -592,7 +559,7 @@ function LivePageClient() {
                 title: selectedChannel.name,
                 source_name: source.name,
                 year: '',
-                cover: getLogoUrl(selectedChannel.logo, source.key),
+                cover: getLiveLogoUrl(selectedChannel.logo, source.key),
                 index: 1,
                 total_episodes: 1,
                 play_time: 0,
@@ -785,7 +752,7 @@ function LivePageClient() {
           title: channel.name,
           source_name: currentSource.name,
           year: '',
-          cover: getLogoUrl(channel.logo, currentSource.key),
+          cover: getLiveLogoUrl(channel.logo, currentSource.key),
           index: 1,
           total_episodes: 1,
           play_time: 0,
@@ -846,349 +813,6 @@ function LivePageClient() {
 
       // 触发点击事件
       (targetButton as HTMLButtonElement).click();
-    }
-  };
-
-  // 初始化Anime4K超分
-  const initAnime4K = async () => {
-    if (!artPlayerRef.current?.video) return;
-
-    let frameRequestId: number | null = null;
-    let outputCanvas: HTMLCanvasElement | null = null;
-
-    try {
-      if (anime4kRef.current) {
-        anime4kRef.current.stop?.();
-        anime4kRef.current = null;
-      }
-
-      const video = artPlayerRef.current.video as HTMLVideoElement;
-
-      // 等待视频元数据加载完成
-      if (!video.videoWidth || !video.videoHeight) {
-        console.warn('视频尺寸未就绪，等待loadedmetadata事件');
-        await new Promise<void>((resolve) => {
-          const handler = () => {
-            video.removeEventListener('loadedmetadata', handler);
-            resolve();
-          };
-          video.addEventListener('loadedmetadata', handler);
-          if (video.videoWidth && video.videoHeight) {
-            video.removeEventListener('loadedmetadata', handler);
-            resolve();
-          }
-        });
-      }
-
-      if (!video.videoWidth || !video.videoHeight) {
-        throw new Error('无法获取视频尺寸');
-      }
-
-      // 检测是否为Firefox
-      const isFirefox = navigator.userAgent.toLowerCase().includes('firefox');
-
-      // 创建输出canvas
-      outputCanvas = document.createElement('canvas');
-      const container = artPlayerRef.current.template.$video.parentElement;
-
-      const scale = anime4kScaleRef.current;
-      outputCanvas.width = Math.floor(video.videoWidth * scale);
-      outputCanvas.height = Math.floor(video.videoHeight * scale);
-
-      if (!outputCanvas.width || !outputCanvas.height ||
-          !isFinite(outputCanvas.width) || !isFinite(outputCanvas.height)) {
-        throw new Error(`outputCanvas尺寸无效: ${outputCanvas.width}x${outputCanvas.height}`);
-      }
-
-      outputCanvas.style.position = 'absolute';
-      outputCanvas.style.top = '0';
-      outputCanvas.style.left = '0';
-      outputCanvas.style.width = '100%';
-      outputCanvas.style.height = '100%';
-      outputCanvas.style.objectFit = 'contain';
-      outputCanvas.style.cursor = 'pointer';
-      outputCanvas.style.zIndex = '1';
-      outputCanvas.style.backgroundColor = 'transparent';
-
-      // Firefox兼容性处理
-      let sourceCanvas: HTMLCanvasElement | null = null;
-      let sourceCtx: CanvasRenderingContext2D | null = null;
-
-      if (isFirefox) {
-        sourceCanvas = document.createElement('canvas');
-        const canvasW = Math.floor(video.videoWidth);
-        const canvasH = Math.floor(video.videoHeight);
-        sourceCanvas.width = canvasW;
-        sourceCanvas.height = canvasH;
-
-        if (!sourceCanvas.width || !sourceCanvas.height) {
-          throw new Error(`sourceCanvas尺寸无效: ${sourceCanvas.width}x${sourceCanvas.height}`);
-        }
-
-        sourceCtx = sourceCanvas.getContext('2d', {
-          willReadFrequently: true,
-          alpha: false
-        });
-
-        if (!sourceCtx) {
-          throw new Error('无法创建2D上下文');
-        }
-
-        if (video.readyState >= video.HAVE_CURRENT_DATA) {
-          sourceCtx.drawImage(video, 0, 0, sourceCanvas.width, sourceCanvas.height);
-        }
-      }
-
-      // 监听点击和双击事件（触控端单击切控制栏、双击播/停；桌面端单击播/停、双击全屏）
-      const handleCanvasClick = (event: MouseEvent) => {
-        if (touchTapControllerRef.current) {
-          touchTapControllerRef.current.handleSurfaceClick(event);
-          return;
-        }
-        if (artPlayerRef.current) {
-          artPlayerRef.current.toggle();
-        }
-      };
-      const handleCanvasDblClick = (event: MouseEvent) => {
-        if (touchTapControllerRef.current) {
-          touchTapControllerRef.current.handleSurfaceDblClick(event);
-          return;
-        }
-        if (artPlayerRef.current) {
-          artPlayerRef.current.fullscreen = !artPlayerRef.current.fullscreen;
-        }
-      };
-      outputCanvas.addEventListener('click', handleCanvasClick);
-      outputCanvas.addEventListener('dblclick', handleCanvasDblClick);
-
-      // 隐藏原始video
-      video.style.opacity = '0';
-      video.style.pointerEvents = 'none';
-      video.style.position = 'absolute';
-      video.style.zIndex = '-1';
-
-      container.insertBefore(outputCanvas, video);
-
-      // Firefox视频帧捕获
-      if (isFirefox && sourceCtx && sourceCanvas) {
-        const captureVideoFrame = () => {
-          if (sourceCtx && sourceCanvas && video.readyState >= video.HAVE_CURRENT_DATA) {
-            sourceCtx.drawImage(video, 0, 0, sourceCanvas.width, sourceCanvas.height);
-          }
-          frameRequestId = requestAnimationFrame(captureVideoFrame);
-        };
-        captureVideoFrame();
-      }
-
-      // 动态导入anime4k-webgpu
-      const { render: anime4kRender, ModeA, ModeB, ModeC, ModeAA, ModeBB, ModeCA } = await import(
-        /* webpackChunkName: "anime4k-webgpu" */
-        /* webpackMode: "lazy" */
-        'anime4k-webgpu'
-      );
-
-      let ModeClass: any;
-      const modeName = anime4kModeRef.current;
-
-      switch (modeName) {
-        case 'ModeA': ModeClass = ModeA; break;
-        case 'ModeB': ModeClass = ModeB; break;
-        case 'ModeC': ModeClass = ModeC; break;
-        case 'ModeAA': ModeClass = ModeAA; break;
-        case 'ModeBB': ModeClass = ModeBB; break;
-        case 'ModeCA': ModeClass = ModeCA; break;
-        default: ModeClass = ModeA;
-      }
-
-      const renderConfig: any = {
-        video: isFirefox ? sourceCanvas : video,
-        canvas: outputCanvas,
-        pipelineBuilder: (device: GPUDevice, inputTexture: GPUTexture) => {
-          if (!outputCanvas) {
-            throw new Error('outputCanvas is null in pipelineBuilder');
-          }
-          const mode = new ModeClass({
-            device,
-            inputTexture,
-            nativeDimensions: {
-              width: Math.floor(video.videoWidth),
-              height: Math.floor(video.videoHeight),
-            },
-            targetDimensions: {
-              width: Math.floor(outputCanvas.width),
-              height: Math.floor(outputCanvas.height),
-            },
-          });
-          return [mode];
-        },
-      };
-
-      const controller = await anime4kRender(renderConfig);
-
-      anime4kRef.current = {
-        controller,
-        canvas: outputCanvas,
-        sourceCanvas: isFirefox ? sourceCanvas : null,
-        frameRequestId: isFirefox ? frameRequestId : null,
-        handleCanvasClick,
-        handleCanvasDblClick,
-      };
-      syncAnime4KCanvasFlip();
-
-      console.log('Anime4K超分已启用，模式:', anime4kModeRef.current, '倍数:', scale);
-      if (artPlayerRef.current) {
-        artPlayerRef.current.notice.show = `超分已启用 (${anime4kModeRef.current}, ${scale}x)`;
-      }
-    } catch (err) {
-      reportAppError(err, '初始化Anime4K');
-
-      // 清理已创建的资源
-      if (frameRequestId) {
-        cancelAnimationFrame(frameRequestId);
-      }
-
-      if (outputCanvas && outputCanvas.parentNode) {
-        outputCanvas.parentNode.removeChild(outputCanvas);
-      }
-
-      if (artPlayerRef.current?.video) {
-        artPlayerRef.current.video.style.opacity = '1';
-        artPlayerRef.current.video.style.pointerEvents = 'auto';
-        artPlayerRef.current.video.style.position = '';
-        artPlayerRef.current.video.style.zIndex = '';
-      }
-
-      // 显示错误信息
-      if (artPlayerRef.current) {
-        const errorMsg = formatAppError(err, '初始化超分');
-        artPlayerRef.current.notice.show = '超分启用失败：' + errorMsg;
-      }
-
-      // 重新抛出错误，让调用者知道失败了
-      throw err;
-    }
-  };
-
-  // 清理Anime4K
-  const cleanupAnime4K = async () => {
-    if (anime4kRef.current) {
-      try {
-        if (anime4kRef.current.frameRequestId) {
-          cancelAnimationFrame(anime4kRef.current.frameRequestId);
-        }
-
-        anime4kRef.current.controller?.stop?.();
-
-        if (anime4kRef.current.canvas) {
-          if (anime4kRef.current.handleCanvasClick) {
-            anime4kRef.current.canvas.removeEventListener('click', anime4kRef.current.handleCanvasClick);
-          }
-          if (anime4kRef.current.handleCanvasDblClick) {
-            anime4kRef.current.canvas.removeEventListener('dblclick', anime4kRef.current.handleCanvasDblClick);
-          }
-        }
-
-        if (anime4kRef.current.canvas && anime4kRef.current.canvas.parentNode) {
-          anime4kRef.current.canvas.parentNode.removeChild(anime4kRef.current.canvas);
-        }
-
-        if (anime4kRef.current.sourceCanvas) {
-          const ctx = anime4kRef.current.sourceCanvas.getContext('2d');
-          if (ctx) {
-            ctx.clearRect(0, 0, anime4kRef.current.sourceCanvas.width, anime4kRef.current.sourceCanvas.height);
-          }
-        }
-
-        anime4kRef.current = null;
-
-        if (artPlayerRef.current?.video) {
-          artPlayerRef.current.video.style.opacity = '1';
-          artPlayerRef.current.video.style.pointerEvents = 'auto';
-          artPlayerRef.current.video.style.position = '';
-          artPlayerRef.current.video.style.zIndex = '';
-        }
-
-        console.log('Anime4K已清理');
-      } catch (err) {
-        reportAppError(err, '清理Anime4K时', { level: 'warn' });
-      }
-    }
-  };
-
-  // 切换Anime4K状态
-  const toggleAnime4K = async (enabled: boolean) => {
-    try {
-      if (enabled) {
-        // 检查视频是否准备好
-        if (!artPlayerRef.current?.video) {
-          if (artPlayerRef.current) {
-            artPlayerRef.current.notice.show = '视频未准备好，请稍后再试';
-          }
-          return false;
-        }
-        await initAnime4K();
-      } else {
-        await cleanupAnime4K();
-      }
-      setAnime4kEnabled(enabled);
-      localStorage.setItem('enable_anime4k', String(enabled));
-      return enabled;
-    } catch (err) {
-      reportAppError(err, '切换超分状态');
-      if (artPlayerRef.current) {
-        artPlayerRef.current.notice.show = '切换超分状态失败';
-      }
-      return !enabled; // 返回原来的状态
-    }
-  };
-
-  // 更改Anime4K模式
-  const changeAnime4KMode = async (mode: string) => {
-    try {
-      setAnime4kMode(mode);
-      localStorage.setItem('anime4k_mode', mode);
-
-      if (anime4kEnabledRef.current) {
-        // 检查视频是否准备好
-        if (!artPlayerRef.current?.video) {
-          if (artPlayerRef.current) {
-            artPlayerRef.current.notice.show = '视频未准备好，请稍后再试';
-          }
-          return;
-        }
-        await cleanupAnime4K();
-        await initAnime4K();
-      }
-    } catch (err) {
-      reportAppError(err, '更改超分模式');
-      if (artPlayerRef.current) {
-        artPlayerRef.current.notice.show = '更改超分模式失败';
-      }
-    }
-  };
-
-  // 更改Anime4K分辨率倍数
-  const changeAnime4KScale = async (scale: number) => {
-    try {
-      setAnime4kScale(scale);
-      localStorage.setItem('anime4k_scale', scale.toString());
-
-      if (anime4kEnabledRef.current) {
-        // 检查视频是否准备好
-        if (!artPlayerRef.current?.video) {
-          if (artPlayerRef.current) {
-            artPlayerRef.current.notice.show = '视频未准备好，请稍后再试';
-          }
-          return;
-        }
-        await cleanupAnime4K();
-        await initAnime4K();
-      }
-    } catch (err) {
-      reportAppError(err, '更改超分倍数');
-      if (artPlayerRef.current) {
-        artPlayerRef.current.notice.show = '更改超分倍数失败';
-      }
     }
   };
 
@@ -1906,7 +1530,7 @@ function LivePageClient() {
             title: currentChannelRef.current.name,
             source_name: currentSourceRef.current.name,
             year: '',
-            cover: getLogoUrl(currentChannelRef.current.logo, currentSourceRef.current.key),
+            cover: getLiveLogoUrl(currentChannelRef.current.logo, currentSourceRef.current.key),
             total_episodes: 1,
             save_time: Date.now(),
             search_title: '',
@@ -1926,34 +1550,6 @@ function LivePageClient() {
       reportAppError(err, '切换收藏');
     }
   };
-
-  // 检测WebGPU支持
-  useEffect(() => {
-    const checkWebGPUSupport = async () => {
-      if (typeof navigator === 'undefined' || !('gpu' in navigator)) {
-        setWebGPUSupported(false);
-        console.log('WebGPU不支持：浏览器不支持WebGPU API');
-        return;
-      }
-
-      try {
-        const adapter = await (navigator as any).gpu.requestAdapter();
-        if (!adapter) {
-          setWebGPUSupported(false);
-          console.log('WebGPU不支持：无法获取GPU适配器');
-          return;
-        }
-
-        setWebGPUSupported(true);
-        console.log('WebGPU支持检测：✅ 支持');
-      } catch (err) {
-        setWebGPUSupported(false);
-        reportAppError(err, '检测 WebGPU', { level: 'warn' });
-      }
-    };
-
-    checkWebGPUSupport();
-  }, []);
 
   // 初始化
   useEffect(() => {
@@ -2283,89 +1879,7 @@ function LivePageClient() {
               '<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MCIgaGVpZ2h0PSI1MCIgdmlld0JveD0iMCAwIDUwIDUwIj48cGF0aCBkPSJNMjUuMjUxIDYuNDYxYy0xMC4zMTggMC0xOC42ODMgOC4zNjUtMTguNjgzIDE4LjY4M2g0LjA2OGMwLTguMDcgNi41NDUtMTQuNjE1IDE0LjYxNS0xNC42MTVWNi40NjF6IiBmaWxsPSIjMDA5Njg4Ij48YW5pbWF0ZVRyYW5zZm9ybSBhdHRyaWJ1dGVOYW1lPSJ0cmFuc2Zvcm0iIGF0dHJpYnV0ZVR5cGU9IlhNTCIgZHVyPSIxcyIgZnJvbT0iMCAyNSAyNSIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiIHRvPSIzNjAgMjUgMjUiIHR5cGU9InJvdGF0ZSIvPjwvcGF0aD48L3N2Zz4=">',
           },
           settings: [
-            ...(webGPUSupported ? [
-              {
-                name: 'Anime4K超分',
-                html: 'Anime4K超分',
-                icon: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5zm0 18c-4 0-7-3-7-7V9l7-3.5L19 9v4c0 4-3 7-7 7z\" fill=\"var(--ptv-media-text)\"/><path d=\"M10 12l2 2 4-4\" stroke=\"var(--ptv-media-text)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
-                switch: anime4kEnabledRef.current,
-                onSwitch: async function (item: any) {
-                  const newVal = !item.switch;
-                  const result = await toggleAnime4K(newVal);
-                  return result;
-                },
-              },
-              {
-                name: '超分模式',
-                html: '超分模式',
-                selector: [
-                  {
-                    html: 'ModeA (快速)',
-                    value: 'ModeA',
-                    default: anime4kModeRef.current === 'ModeA',
-                  },
-                  {
-                    html: 'ModeB (平衡)',
-                    value: 'ModeB',
-                    default: anime4kModeRef.current === 'ModeB',
-                  },
-                  {
-                    html: 'ModeC (质量)',
-                    value: 'ModeC',
-                    default: anime4kModeRef.current === 'ModeC',
-                  },
-                  {
-                    html: 'ModeAA (增强快速)',
-                    value: 'ModeAA',
-                    default: anime4kModeRef.current === 'ModeAA',
-                  },
-                  {
-                    html: 'ModeBB (增强平衡)',
-                    value: 'ModeBB',
-                    default: anime4kModeRef.current === 'ModeBB',
-                  },
-                  {
-                    html: 'ModeCA (最高质量)',
-                    value: 'ModeCA',
-                    default: anime4kModeRef.current === 'ModeCA',
-                  },
-                ],
-                onSelect: async function (item: any) {
-                  await changeAnime4KMode(item.value);
-                  return item.html;
-                },
-              },
-              {
-                name: '超分倍数',
-                html: '超分倍数',
-                selector: [
-                  {
-                    html: '1.5x',
-                    value: '1.5',
-                    default: anime4kScaleRef.current === 1.5,
-                  },
-                  {
-                    html: '2.0x',
-                    value: '2.0',
-                    default: anime4kScaleRef.current === 2.0,
-                  },
-                  {
-                    html: '3.0x',
-                    value: '3.0',
-                    default: anime4kScaleRef.current === 3.0,
-                  },
-                  {
-                    html: '4.0x',
-                    value: '4.0',
-                    default: anime4kScaleRef.current === 4.0,
-                  },
-                ],
-                onSelect: async function (item: any) {
-                  await changeAnime4KScale(parseFloat(item.value));
-                  return item.html;
-                },
-              }
-            ] : []),
+            ...buildAnime4KSettings(),
           ],
         });
 
@@ -2523,74 +2037,23 @@ function LivePageClient() {
               activeStepIdx={activeLiveStepIdx}
               message={plainLoadingMessage}
               legacy={
-                <>
-                  {/* 动画直播图标 */}
-                  <div className='relative mb-8'>
-                    <div className="relative mx-auto w-24 h-24 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300">
-                      <div className='text-white text-4xl'>📺</div>
-                      {/* 旋转光环 */}
-                      <div className="absolute -inset-2 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl opacity-20 animate-spin"></div>
-                    </div>
-
-                    {/* 浮动粒子效果 */}
-                    <div className='absolute top-0 left-0 w-full h-full pointer-events-none'>
-                      <div className='absolute top-2 left-2 w-2 h-2 bg-green-400 rounded-full animate-bounce'></div>
-                      <div
-                        className="absolute top-4 right-4 w-1.5 h-1.5 bg-apex-action rounded-full animate-bounce"
-                        style={{ animationDelay: '0.5s' }}
-                      ></div>
-                      <div
-                        className='absolute bottom-3 left-6 w-1 h-1 bg-lime-400 rounded-full animate-bounce'
-                        style={{ animationDelay: '1s' }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  {/* 进度指示器 */}
-                  <div className='mb-6 w-80 mx-auto'>
-                    <div className='flex justify-center space-x-2 mb-4' aria-hidden='true'>
-                      <div
-                        className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'loading' ? 'bg-green-500 scale-125' : 'bg-green-500'
-                          }`}
-                      ></div>
-                      <div
-                        className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'fetching' ? 'bg-green-500 scale-125' : 'bg-green-500'
-                          }`}
-                      ></div>
-                      <div
-                        className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'ready' ? 'bg-green-500 scale-125' : 'bg-gray-300'
-                          }`}
-                      ></div>
-                    </div>
-
-                    {/* 进度条 */}
-                    <div
-                      role='progressbar'
-                      aria-label='加载进度'
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={
-                        loadingStage === 'loading' ? 33 : loadingStage === 'fetching' ? 66 : 100
-                      }
-                      className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'
-                    >
-                      <div
-                        className="h-full bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-full transition-all duration-1000 ease-out"
-                        style={{
-                          width:
-                            loadingStage === 'loading' ? '33%' : loadingStage === 'fetching' ? '66%' : '100%',
-                        }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  {/* 加载消息 */}
-                  <div className='space-y-2'>
-                    <p className='text-xl font-semibold text-gray-800 dark:text-gray-200 animate-pulse'>
-                      {loadingMessage}
-                    </p>
-                  </div>
-                </>
+                <ClassicLoadingLegacy
+                  icon='📺'
+                  message={loadingMessage}
+                  showParticles
+                  progress={
+                    loadingStage === 'loading'
+                      ? 33
+                      : loadingStage === 'fetching'
+                        ? 66
+                        : 100
+                  }
+                  dots={[
+                    loadingStage === 'loading' ? 'active' : 'done',
+                    loadingStage === 'fetching' ? 'active' : 'done',
+                    loadingStage === 'ready' ? 'active' : 'idle',
+                  ]}
+                />
               }
             />
           </div>
@@ -2759,19 +2222,12 @@ function LivePageClient() {
                         message='加载中'
                         onDark
                         legacy={
-                          <>
-                            <div className='relative mb-8'>
-                              <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
-                                <div className='text-white text-4xl'>📺</div>
-                                <div className='absolute -inset-2 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl opacity-20 animate-spin'></div>
-                              </div>
-                            </div>
-                            <div className='space-y-2'>
-                              <p className='text-xl font-semibold text-white motion-safe:animate-pulse'>
-                                🔄 IPTV 加载中...
-                              </p>
-                            </div>
-                          </>
+                          <ClassicLoadingLegacy
+                            icon='📺'
+                            message='🔄 IPTV 加载中...'
+                            onDark
+                            motionSafePulse
+                          />
                         }
                       />
                     </div>
@@ -2788,7 +2244,7 @@ function LivePageClient() {
                         <div className='flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-apex-line/70 bg-apex-soft p-1.5'>
                           {currentChannel.logo ? (
                             <img
-                              src={getLogoUrl(currentChannel.logo, currentSource?.key || '')}
+                              src={getLiveLogoUrl(currentChannel.logo, currentSource?.key || '')}
                               alt={currentChannel.name}
                               className='h-full w-full object-contain'
                               loading='lazy'
@@ -3084,7 +2540,7 @@ function LivePageClient() {
                                   <div className='flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border border-apex-line/60 bg-apex-surface p-1'>
                                     {channel.logo ? (
                                       <img
-                                        src={getLogoUrl(channel.logo, currentSource?.key || '')}
+                                        src={getLiveLogoUrl(channel.logo, currentSource?.key || '')}
                                         alt={channel.name}
                                         className='h-full w-full object-contain'
                                         loading='lazy'
@@ -3174,7 +2630,7 @@ function LivePageClient() {
                                   <div className='flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border border-apex-line/60 bg-apex-surface p-1'>
                                     {item.logo ? (
                                       <img
-                                        src={getLogoUrl(item.logo, currentSource?.key || '')}
+                                        src={getLiveLogoUrl(item.logo, currentSource?.key || '')}
                                         alt={item.name}
                                         className='h-full w-full object-contain'
                                         loading='lazy'

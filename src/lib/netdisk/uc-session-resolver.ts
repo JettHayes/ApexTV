@@ -1,5 +1,6 @@
 import { getConfig } from '@/lib/config';
 
+import { resolveOrRefreshNetdiskSession } from './session-cache-factory';
 import { listUCShareVideos } from './uc.client';
 import {
   createUCNetdiskSession,
@@ -8,30 +9,38 @@ import {
   refreshUCNetdiskSession,
 } from './uc-session-cache';
 
-export async function resolveUCSession(id: string) {
+export async function resolveUCSession(id: string, ownerUsername?: string) {
   const config = await getConfig();
   const ucConfig = config.NetDiskConfig?.UC;
   if (!ucConfig?.Enabled || !ucConfig.Cookie) {
     throw new Error('UC网盘未配置或未启用');
   }
 
-  let session = refreshUCNetdiskSession(id) || getUCNetdiskSession(id);
-  if (!session) {
-    const payload = parseUCNetdiskId(id);
-    const result = await listUCShareVideos(payload.shareUrl, ucConfig.Cookie, payload.passcode || '');
-    session = createUCNetdiskSession({
-      title: result.title,
-      shareUrl: payload.shareUrl,
-      passcode: payload.passcode,
-      shareId: result.shareId,
-      shareToken: result.shareToken,
-      files: result.files,
-    });
-  }
-
-  if (!session) {
-    throw new Error('UC网盘播放信息恢复失败');
-  }
+  const session = await resolveOrRefreshNetdiskSession({
+    id,
+    ownerUsername,
+    getSession: getUCNetdiskSession,
+    refreshSession: refreshUCNetdiskSession,
+    parseId: parseUCNetdiskId,
+    restoreFailureMessage: 'UC网盘播放信息恢复失败',
+    restoreSession: async (payload) => {
+      const result = await listUCShareVideos(
+        payload.shareUrl,
+        ucConfig.Cookie,
+        payload.passcode || ''
+      );
+      return createUCNetdiskSession({
+        id,
+        ownerUsername,
+        title: result.title,
+        shareUrl: payload.shareUrl,
+        passcode: payload.passcode,
+        shareId: result.shareId,
+        shareToken: result.shareToken,
+        files: result.files,
+      });
+    },
+  });
 
   return {
     session,

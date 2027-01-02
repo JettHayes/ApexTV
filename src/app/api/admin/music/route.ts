@@ -4,6 +4,7 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { requireSiteOwner } from '@/app/api/admin/_owner';
+import { restoreMusicSecrets } from '@/lib/admin-config-mask';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { lxGetJson } from '@/lib/music-v2';
@@ -57,13 +58,16 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 更新缓存中的音乐配置
-    adminConfig.MusicConfig = {
-      Enabled,
-      BaseUrl: normalizeApiBaseUrl(BaseUrl),
-      Token,
-      ProxyEnabled: ProxyEnabled ?? true,
-    };
+    // 更新缓存中的音乐配置（保留未修改的脱敏密钥）
+    adminConfig.MusicConfig = restoreMusicSecrets(
+      {
+        Enabled,
+        BaseUrl: normalizeApiBaseUrl(BaseUrl),
+        Token,
+        ProxyEnabled: ProxyEnabled ?? true,
+      },
+      adminConfig.MusicConfig
+    );
 
     // 写入数据库
     await db.saveAdminConfig(adminConfig);

@@ -1,7 +1,12 @@
 'use client';
 
 import { Check, ChevronDown, Download, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import { formatAppError, reportAppError } from '@/lib/app-error';
@@ -33,6 +38,72 @@ interface VideoDownloadGroup {
   totalSize?: number;
   lastCompletedAt: number;
   downloadModes: CompletedTask['downloadMode'][];
+}
+
+async function getStoredDownloadDirHandle(): Promise<
+  FileSystemDirectoryHandle | undefined
+> {
+  const dbName = 'MoonTVPlus';
+  const storeName = 'dirHandles';
+
+  return new Promise<FileSystemDirectoryHandle | undefined>((resolve) => {
+    const request = indexedDB.open(dbName, 2);
+
+    request.onsuccess = (event) => {
+      const db = (event.target as IDBOpenDBRequest).result;
+
+      if (!db.objectStoreNames.contains(storeName)) {
+        db.close();
+        resolve(undefined);
+        return;
+      }
+
+      const transaction = db.transaction([storeName], 'readonly');
+      const store = transaction.objectStore(storeName);
+      const getRequest = store.get('downloadDir');
+
+      getRequest.onsuccess = () => {
+        const handle = getRequest.result as
+          | FileSystemDirectoryHandle
+          | undefined;
+        db.close();
+        resolve(handle);
+      };
+
+      getRequest.onerror = () => {
+        db.close();
+        resolve(undefined);
+      };
+    };
+
+    request.onerror = () => resolve(undefined);
+  });
+}
+
+async function getVideoDirectoryHandle(
+  dirHandle: FileSystemDirectoryHandle,
+  source: string,
+  videoId: string
+): Promise<FileSystemDirectoryHandle> {
+  const sourceDirHandle = await dirHandle.getDirectoryHandle(source, {
+    create: false,
+  });
+  return sourceDirHandle.getDirectoryHandle(videoId, { create: false });
+}
+
+function handleInteractiveCardKeyDown(
+  event: ReactKeyboardEvent<HTMLElement>,
+  onActivate: () => void
+) {
+  if (
+    (event.target as HTMLElement).closest('button, input, a, select, textarea')
+  ) {
+    return;
+  }
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    onActivate();
+  }
 }
 
 export function DownloadManagementPanel({
@@ -147,45 +218,7 @@ export function DownloadManagementPanel({
         if (task.downloadMode === 'filesystem') {
           try {
             // 从 IndexedDB 读取目录句柄
-            const dbName = 'MoonTVPlus';
-            const storeName = 'dirHandles';
-
-            const dirHandle = await new Promise<
-              FileSystemDirectoryHandle | undefined
-            >((resolve) => {
-              const request = indexedDB.open(dbName, 2); // 使用版本 2
-
-              request.onsuccess = (event) => {
-                const db = (event.target as IDBOpenDBRequest).result;
-
-                if (!db.objectStoreNames.contains(storeName)) {
-                  db.close();
-                  resolve(undefined);
-                  return;
-                }
-
-                const transaction = db.transaction([storeName], 'readonly');
-                const store = transaction.objectStore(storeName);
-                const getRequest = store.get('downloadDir');
-
-                getRequest.onsuccess = () => {
-                  const handle = getRequest.result as
-                    | FileSystemDirectoryHandle
-                    | undefined;
-                  db.close();
-                  resolve(handle);
-                };
-
-                getRequest.onerror = () => {
-                  db.close();
-                  resolve(undefined);
-                };
-              };
-
-              request.onerror = () => {
-                resolve(undefined);
-              };
-            });
+            const dirHandle = await getStoredDownloadDirHandle();
 
             if (dirHandle) {
               // 请求写权限
@@ -199,14 +232,11 @@ export function DownloadManagementPanel({
 
               // 删除目录
               try {
-                const sourceDirHandle = await dirHandle.getDirectoryHandle(
+                const videoIdDirHandle = await getVideoDirectoryHandle(
+                  dirHandle,
                   task.source,
-                  { create: false }
+                  task.videoId
                 );
-                const videoIdDirHandle =
-                  await sourceDirHandle.getDirectoryHandle(task.videoId, {
-                    create: false,
-                  });
                 await videoIdDirHandle.removeEntry(
                   `ep${task.episodeIndex + 1}`,
                   { recursive: true }
@@ -303,56 +333,14 @@ export function DownloadManagementPanel({
     return filename;
   };
 
-  const getStoredDownloadDirHandle = async (): Promise<
-    FileSystemDirectoryHandle | undefined
-  > => {
-    const dbName = 'MoonTVPlus';
-    const storeName = 'dirHandles';
-
-    return new Promise<FileSystemDirectoryHandle | undefined>((resolve) => {
-      const request = indexedDB.open(dbName, 2);
-
-      request.onsuccess = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-
-        if (!db.objectStoreNames.contains(storeName)) {
-          db.close();
-          resolve(undefined);
-          return;
-        }
-
-        const transaction = db.transaction([storeName], 'readonly');
-        const store = transaction.objectStore(storeName);
-        const getRequest = store.get('downloadDir');
-
-        getRequest.onsuccess = () => {
-          const handle = getRequest.result as
-            | FileSystemDirectoryHandle
-            | undefined;
-          db.close();
-          resolve(handle);
-        };
-
-        getRequest.onerror = () => {
-          db.close();
-          resolve(undefined);
-        };
-      };
-
-      request.onerror = () => resolve(undefined);
-    });
-  };
-
   const readFilesystemTaskAsBlobParts = async (
     task: CompletedTask,
     dirHandle: FileSystemDirectoryHandle
   ): Promise<BlobPart[]> => {
-    const sourceDirHandle = await dirHandle.getDirectoryHandle(task.source, {
-      create: false,
-    });
-    const videoIdDirHandle = await sourceDirHandle.getDirectoryHandle(
-      task.videoId,
-      { create: false }
+    const videoIdDirHandle = await getVideoDirectoryHandle(
+      dirHandle,
+      task.source,
+      task.videoId
     );
     const epDirHandle = await videoIdDirHandle.getDirectoryHandle(
       `ep${task.episodeIndex + 1}`,
@@ -689,19 +677,11 @@ export function DownloadManagementPanel({
                           aria-expanded={isExpanded}
                           className='ptv-download-group-heading flex cursor-pointer items-start gap-2 p-3 hover:bg-gray-50 dark:hover:bg-gray-800/80 sm:gap-3 sm:p-4'
                           onClick={() => handleToggleGroupExpand(group.key)}
-                          onKeyDown={(event) => {
-                            if (
-                              (event.target as HTMLElement).closest(
-                                'button, input, a, select, textarea'
-                              )
-                            ) {
-                              return;
-                            }
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              event.preventDefault();
-                              handleToggleGroupExpand(group.key);
-                            }
-                          }}
+                          onKeyDown={(event) =>
+                            handleInteractiveCardKeyDown(event, () =>
+                              handleToggleGroupExpand(group.key)
+                            )
+                          }
                         >
                           <button
                             type='button'
@@ -790,19 +770,11 @@ export function DownloadManagementPanel({
                                     : 'hover:bg-gray-50 dark:hover:bg-gray-800'
                                 }`}
                                 onClick={() => handleToggleSelect(task.id)}
-                                onKeyDown={(event) => {
-                                  if (
-                                    (event.target as HTMLElement).closest(
-                                      'button, input, a, select, textarea'
-                                    )
-                                  ) {
-                                    return;
-                                  }
-                                  if (event.key === 'Enter' || event.key === ' ') {
-                                    event.preventDefault();
-                                    handleToggleSelect(task.id);
-                                  }
-                                }}
+                                onKeyDown={(event) =>
+                                  handleInteractiveCardKeyDown(event, () =>
+                                    handleToggleSelect(task.id)
+                                  )
+                                }
                               >
                                 <div className='flex-shrink-0 sm:mt-1'>
                                   <div

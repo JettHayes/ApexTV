@@ -6,14 +6,13 @@ import * as fs from 'fs';
 import { NextRequest, NextResponse } from 'next/server';
 import * as path from 'path';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import {
+  checkOfflineDownloadPermission,
+  OFFLINE_DOWNLOAD_DIR,
+  OFFLINE_DOWNLOAD_PROXY,
+} from '@/lib/offline-download-auth';
 import { OfflineDownloader, OfflineDownloadTask } from '@/lib/offline-downloader';
 import { OfflineDownloadPathError } from '@/lib/offline-download-path';
-
-// 检查是否启用离线下载功能
-const OFFLINE_DOWNLOAD_ENABLED = process.env.NEXT_PUBLIC_ENABLE_OFFLINE_DOWNLOAD === 'true';
-const OFFLINE_DOWNLOAD_DIR = process.env.OFFLINE_DOWNLOAD_DIR || '/data';
-const OFFLINE_DOWNLOAD_PROXY = process.env.OFFLINE_DOWNLOAD_PROXY || '';
 
 // 全局下载器实例
 let downloader: OfflineDownloader | null = null;
@@ -99,27 +98,10 @@ function getDownloader(): OfflineDownloader {
 }
 
 /**
- * 检查用户权限（仅管理员和站长）
- */
-function checkPermission(request: NextRequest): boolean {
-  if (!OFFLINE_DOWNLOAD_ENABLED) {
-    return false;
-  }
-
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
-    return false;
-  }
-
-  // 只有管理员和站长可以使用
-  return authInfo.role === 'owner' || authInfo.role === 'admin';
-}
-
-/**
  * GET - 获取任务列表或检查下载状态
  */
 export async function GET(request: NextRequest) {
-  if (!checkPermission(request)) {
+  if (!(await checkOfflineDownloadPermission(request))) {
     return NextResponse.json({ error: '无权限' }, { status: 403 });
   }
 
@@ -169,7 +151,7 @@ export async function GET(request: NextRequest) {
  * POST - 创建离线下载任务
  */
 export async function POST(request: NextRequest) {
-  if (!checkPermission(request)) {
+  if (!(await checkOfflineDownloadPermission(request))) {
     return NextResponse.json({ error: '无权限' }, { status: 403 });
   }
 
@@ -300,7 +282,7 @@ export async function POST(request: NextRequest) {
  * DELETE - 删除任务
  */
 export async function DELETE(request: NextRequest) {
-  if (!checkPermission(request)) {
+  if (!(await checkOfflineDownloadPermission(request))) {
     return NextResponse.json({ error: '无权限' }, { status: 403 });
   }
 
@@ -358,7 +340,7 @@ export async function DELETE(request: NextRequest) {
  * PUT - 重试任务
  */
 export async function PUT(request: NextRequest) {
-  if (!checkPermission(request)) {
+  if (!(await checkOfflineDownloadPermission(request))) {
     return NextResponse.json({ error: '无权限' }, { status: 403 });
   }
 

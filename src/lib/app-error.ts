@@ -23,12 +23,24 @@ export function redactErrorText(value: unknown): string {
   return String(value ?? '')
     .replace(/\b(Cookie|Set-Cookie|Authorization)\s*:\s*[^\r\n]*/gi, '$1: [已隐藏]')
     .replace(/Bearer\s+[^\s,;]+/gi, 'Bearer [已隐藏]')
-    .replace(/("(?:api[_-]?key|access[_-]?token|refresh[_-]?token|owner[_-]?token|client[_-]?secret|secret|password|credential|token|session(?:[_-]?id)?|cookie|authorization|sign(?:ature)?|密钥|令牌)"\s*:\s*)("(?:\\.|[^"\\])*"|[^,}\s]+)/gi, '$1"[已隐藏]"')
-    .replace(/((?:api[_-]?key|access[_-]?token|refresh[_-]?token|owner[_-]?token|client[_-]?secret|secret|password|credential|token|session(?:[_-]?id)?|cookie|authorization|sign(?:ature)?|签名|密钥|令牌)\s*[:=]\s*)[^\s,;&]+/gi, '$1[已隐藏]')
+    .replace(/("(?:api[_-]?key|access[_-]?token|refresh[_-]?token|owner[_-]?token|client[_-]?secret|webhook[_-]?secret|bot[_-]?token|x[_-]user[_-]token|x[_-]emby[_-]token|pass[_-]?code|extract[_-]?code|stoken|pwd|secret|password|credential|token|session(?:[_-]?id)?|cookie|authorization|sign(?:ature)?|密钥|令牌)"\s*:\s*)("(?:\\.|[^"\\])*"|[^,}\s]+)/gi, '$1"[已隐藏]"')
+    .replace(/((?:api[_-]?key|access[_-]?token|refresh[_-]?token|owner[_-]?token|client[_-]?secret|webhook[_-]?secret|bot[_-]?token|x[_-]user[_-]token|x[_-]emby[_-]token|pass[_-]?code|extract[_-]?code|stoken|pwd|secret|password|credential|token|session(?:[_-]?id)?|cookie|authorization|sign(?:ature)?|签名|密钥|令牌)\s*[:=]\s*)[^\s,;&]+/gi, '$1[已隐藏]')
     .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[JWT已隐藏]')
     .replace(/https?:\/\/[^\s<>"']+/gi, '[地址已隐藏]')
     .replace(/<[^>]*>/g, '')
     .slice(0, 600);
+}
+
+export function redactUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.origin && parsed.origin !== 'null') {
+      return `${parsed.origin}${parsed.pathname}`;
+    }
+    return redactErrorText(rawUrl);
+  } catch {
+    return redactErrorText(rawUrl);
+  }
 }
 
 const httpReasons: Record<number, [string, string]> = {
@@ -199,8 +211,36 @@ export async function requestJson<T = unknown>(url: string, init?: RequestInit, 
   catch (error) { if (isRequestCancelled(error)) throw error; throw error instanceof AppRequestError ? error : new AppRequestError(error, context); }
 }
 
+function createShortRequestId(): string {
+  try {
+    const uuid = globalThis.crypto?.randomUUID?.();
+    if (uuid) return uuid.slice(0, 12);
+  } catch {
+    // ignore and fallback to random hex
+  }
+  let hex = '';
+  while (hex.length < 12) {
+    hex += Math.floor(Math.random() * 0x10000).toString(16).padStart(4, '0');
+  }
+  return hex.slice(0, 12);
+}
+
 /** Safe API error envelope; transport status and upstream status remain separate. */
 export function appErrorPayload(error: unknown, context = '服务请求', status = 500) {
   const info = normalizeAppError(error, context);
-  return { error: info.reason, code: info.code, status, upstreamStatus: info.upstreamStatus, originalCode: info.originalCode, hint: info.hint, details: info.details };
+  const requestId = createShortRequestId();
+  const isProdServerError =
+    typeof process !== 'undefined' &&
+    process.env?.NODE_ENV === 'production' &&
+    status >= 500;
+  return {
+    error: info.reason,
+    code: info.code,
+    status,
+    upstreamStatus: info.upstreamStatus,
+    originalCode: info.originalCode,
+    hint: info.hint,
+    requestId,
+    ...(isProdServerError ? {} : { details: info.details }),
+  };
 }

@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.20.1-0071E3?style=flat-square" alt="Apex TV 3.20.1"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-4.0.0-0071E3?style=flat-square" alt="Apex TV 4.0.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-1C1C22?style=flat-square&amp;logo=nextdotjs&amp;logoColor=white" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-0071E3?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-1C1C22?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="TypeScript"></a>
@@ -35,7 +35,7 @@ With **Apex TV**, you can search for movies and shows, play videos from your own
 
 Save a movie to **Watch Later**, group titles into lists, or pick up where you left off with **Continue Watching** on the home page. With persistent storage enabled, sign in on another device to access your favorites and playback history.
 
-Start with [Deploy to Vercel](#deploy) for a new site or [connect services](#services) to an existing one.
+Start with [Deployment](#deploy) (Vercel or Docker / self-hosted) for a new site, or [connect services](#services) to an existing one.
 
 > [!IMPORTANT]
 > This repository includes no media, third-party accounts, or credentials. Connect sources you have permission to use. Site settings and account permissions determine which features are available.
@@ -51,7 +51,7 @@ Start with [Deploy to Vercel](#deploy) for a new site or [connect services](#ser
 | Music and reading | Find songs, build playlists, follow lyrics, and manage the queue. Save e-books and manga to your shelves, return to recent chapters, or listen to e-books read aloud. |
 | Playback and downloads | Choose episodes and sources, adjust playback speed, and fine-tune subtitle and danmaku timing. Open external players, manage downloads, and play cached videos in supported browsers. |
 | AI assistant and watch rooms | Ask about a plot or find similar titles. Invite friends to watch together, listen in sync, chat, or share a screen. |
-| Site administration | Manage users and permissions, enable modules, and configure sources, appearance, and notifications. |
+| Site administration | Three-tier roles (owner, admin, user); toggle modules, manage sources, appearance, and notifications, with masked third-party secrets in the admin panel. |
 
 <a id="interface"></a>
 
@@ -71,7 +71,11 @@ The interface follows your system appearance by default. You can also choose lig
 
 <a id="deploy"></a>
 
-## 🚀 Deploy to Vercel
+## 🚀 Deployment
+
+Apex TV supports both **Vercel** and **Docker / self-hosted** deployments. Cookie attributes, outbound network access policies, and cron authentication adapt automatically to the runtime environment.
+
+### Option 1: Deploy to Vercel
 
 You’ll need a Vercel account and a persistent database. Import your GitHub fork into Vercel or use the button below to create a project.
 
@@ -79,24 +83,35 @@ You’ll need a Vercel account and a persistent database. Import your GitHub for
 
 Select **Next.js** and **Node.js 24.x**, keeping the default output directory. The package manager version is specified in `package.json`. Use `pnpm install --frozen-lockfile` to install and `pnpm build` to build.
 
-For Upstash Redis, set these five variables under **Settings → Environment Variables**.
+For Upstash Redis, set these variables under **Settings → Environment Variables**:
 
-| Variable | Description |
-| --- | --- |
-| `USERNAME` | Site owner account |
-| `PASSWORD` | A strong, unique password, also used to sign login credentials |
-| `NEXT_PUBLIC_STORAGE_TYPE` | Set to `upstash` |
-| `UPSTASH_URL` | Database REST URL |
-| `UPSTASH_TOKEN` | Database access token |
+| Variable | Required | Description |
+| --- | --- | --- |
+| `USERNAME` | Yes | Site owner account |
+| `PASSWORD` | Yes | A strong, unique password used to sign login credentials and netdisk handles |
+| `NEXT_PUBLIC_STORAGE_TYPE` | Yes | Set to `upstash` (self-hosted also supports `redis` / `kvrocks` / `postgres` / `d1`) |
+| `UPSTASH_URL` | Yes | Upstash Redis REST URL |
+| `UPSTASH_TOKEN` | Yes | Upstash Redis access token |
+| `CRON_SECRET` | Recommended | Bearer secret for `/api/cron/apextv` (cron fails closed when unconfigured) |
 
 After deployment, sign in with the owner account and open the admin panel from the user menu to configure sources and services. Add custom domains under **Settings → Domains** in Vercel. Environment variable changes require a redeployment.
 
+### Option 2: Docker / Self-Hosted
+
+The project retains Next.js `standalone` output and [server.js](server.js) (including the built-in watch-room real-time server):
+
+- **LAN compatibility**: Outside Vercel, HTTP local access is supported for auth cookies, and owner-configured LAN sources (IPTV, Emby, OpenList, Xiaoya, manga servers) remain reachable while cloud metadata endpoints stay blocked.
+- **Scheduled jobs**: Call `/api/cron/apextv` with `Authorization: Bearer <CRON_SECRET>`, or configure a strong non-default `CRON_PASSWORD` and call `/api/cron/<CRON_PASSWORD>`.
+
 <details>
-<summary>🗃️ Storage and deployment limits</summary>
+<summary>🗃️ Storage adapters, optional security flags, and limits</summary>
 
-The code retains storage adapters for Redis, Kvrocks, Postgres, Turso, and D1/SQLite. See the [storage implementation](src/lib/db.ts). Check runtime support, connection settings, and database initialization before choosing another backend. For an existing Postgres database, see the [Postgres setup notes in Chinese](VERCEL_DEPLOYMENT.md).
-
-Scans and proxies on Vercel are subject to function duration, instance lifetime, and bandwidth limits. Use persistent storage for files you need to keep.
+- **Storage adapters**: Redis, Kvrocks, Postgres, Turso, and D1/SQLite adapters are included in [src/lib/db.ts](src/lib/db.ts). For an existing Postgres database, set `NEXT_PUBLIC_STORAGE_TYPE=postgres` and `POSTGRES_URL` (schema migrations are not bundled; ensure tables and unique indexes exist beforehand).
+- **Optional security variables**:
+  - `NETDISK_ID_SECRET`: dedicated key for encrypted netdisk handles (falls back to `PASSWORD` if unset).
+  - `DISABLE_SOURCE_SCRIPTS=true`: globally disable custom video source scripts.
+  - `TURNSTILE_EMERGENCY_BYPASS=true`: emergency recovery bypass if Turnstile is misconfigured or unreachable (keep unset normally).
+- **Vercel limits**: Scans and proxies are subject to function duration, instance lifetime, and bandwidth limits; watch rooms require an external real-time service since `server.js` is not started on Vercel.
 
 </details>
 
@@ -121,7 +136,7 @@ If a poster appears but playback fails, check that a working video source is con
 
 Legado compatibility remains experimental and covers only some parsing rules. Sources requiring Android, WebView, or interactive sign-in may not work. Importing a subscription does not guarantee access to chapters, text, or covers.
 
-Most settings are available in the admin panel. See the [configuration code](src/lib/config.ts) and [configuration types](src/lib/admin.types.ts) for environment variables and fields. Source-script interfaces are documented in [SOURCE_SCRIPT.md](SOURCE_SCRIPT.md).
+Most settings are available in the admin panel. See the [configuration code](src/lib/config.ts) and [configuration types](src/lib/admin.types.ts) for environment variables and fields. Source-script interfaces are documented in [docs/source-script.md](docs/source-script.md).
 
 <a id="development"></a>
 

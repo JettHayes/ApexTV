@@ -2,10 +2,9 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
 
-import { AlertTriangle, Check, Loader2, Plus } from 'lucide-react';
+import { Check, Loader2, Plus } from 'lucide-react';
 
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import {
   adminConfigSaveError,
@@ -21,13 +20,13 @@ import { GlassTabs } from '@/components/liquid-glass';
 
 import { ApexButton } from '@/components/ui/ApexButton';
 
+import { AdminDisclaimerModal } from './AdminDisclaimerModal';
 import { AdminSaveButton } from './AdminSaveButton';
 import { AdminSecretInput, AdminSwitch } from './AdminControls';
 import { SettingsPanels } from './SettingsPanels';
 import {
   adminBtnTone,
-  AlertModal,
-  useAlertModal,
+  useAdminAlert,
   showError,
   showSuccess,
   confirmAdminDelete,
@@ -43,7 +42,7 @@ export const SuwayomiConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [enabled, setEnabled] = useState(false);
   const [serverURL, setServerURL] = useState('');
@@ -56,7 +55,6 @@ export const SuwayomiConfigComponent = ({
   const [sourceIds, setSourceIds] = useState('');
   const [maxSources, setMaxSources] = useState(10);
   const [showMangaDisclaimer, setShowMangaDisclaimer] = useState(false);
-  const [mangaCountdown, setMangaCountdown] = useState(10);
 
   useEffect(() => {
     if (config?.SuwayomiConfig) {
@@ -70,14 +68,6 @@ export const SuwayomiConfigComponent = ({
       setMaxSources(config.SuwayomiConfig.MaxSources || 10);
     }
   }, [config]);
-
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (showMangaDisclaimer && mangaCountdown > 0) {
-      timer = setTimeout(() => setMangaCountdown(mangaCountdown - 1), 1000);
-    }
-    return () => clearTimeout(timer);
-  }, [showMangaDisclaimer, mangaCountdown]);
 
   const buildConfig = () => ({
     Enabled: enabled,
@@ -195,7 +185,6 @@ export const SuwayomiConfigComponent = ({
             onChange={(next) => {
               if (next) {
                 setShowMangaDisclaimer(true);
-                setMangaCountdown(10);
               } else {
                 setEnabled(false);
               }
@@ -204,63 +193,14 @@ export const SuwayomiConfigComponent = ({
         </div>
 
         {/* 漫画展馆免责声明弹窗 */}
-        {showMangaDisclaimer &&
-          createPortal(
-            <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'>
-              <div className='ptv-modal-surface ptv-modal-in rounded-lg max-w-md w-full border'>
-                <div className='p-6'>
-                  <div className='flex justify-center mb-4'>
-                    <AlertTriangle className='w-12 h-12 text-red-500' />
-                  </div>
-
-                  <h3 className='text-xl font-bold text-gray-900 dark:text-gray-100 mb-4 text-center'>
-                    免责声明
-                  </h3>
-
-                  <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6'>
-                    <p className='text-sm text-gray-700 dark:text-gray-300 leading-relaxed'>
-                      本功能仅供个人学习和技术研究使用，请勿将其部署在公网环境中，更不得用于任何违法违规行为。
-                      使用本功能所产生的一切法律责任由使用者自行承担，与开发者无关。
-                      启用此功能即表示您已充分理解并同意承担相应风险。
-                    </p>
-                  </div>
-
-                  <div className='flex gap-3 justify-center'>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='md'
-                      pull={false}
-                      onClick={() => {
-                        setShowMangaDisclaimer(false);
-                        setMangaCountdown(10);
-                      }}
-                    >
-                      取消
-                    </ApexButton>
-                    <ApexButton
-                      type='button'
-                      tone='surface'
-                      size='md'
-                      pull={false}
-                      onClick={() => {
-                        setEnabled(true);
-                        setShowMangaDisclaimer(false);
-                        setMangaCountdown(10);
-                      }}
-                      disabled={mangaCountdown > 0}
-                      className={adminBtnTone.danger}
-                    >
-                      {mangaCountdown > 0
-                        ? `确认 (${mangaCountdown}s)`
-                        : '确认启用'}
-                    </ApexButton>
-                  </div>
-                </div>
-              </div>
-            </div>,
-            document.body
-          )}
+        <AdminDisclaimerModal
+          open={showMangaDisclaimer}
+          onClose={() => setShowMangaDisclaimer(false)}
+          onConfirm={() => {
+            setEnabled(true);
+            setShowMangaDisclaimer(false);
+          }}
+        />
 
         <h3 className='apex-admin-group-title'>连接与认证</h3>
         <div className='apex-admin-field-row'>
@@ -408,18 +348,6 @@ export const SuwayomiConfigComponent = ({
           />
         </div>
       </section>
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };
@@ -431,7 +359,7 @@ export const OPDSConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [panel, setPanel] = useState('opds');
   const [modified, setModified] = useState(false);
@@ -452,7 +380,6 @@ export const OPDSConfigComponent = ({
       : { ...item, enabled: subscriptionChanges[item.id] }
   );
   const [showBooksDisclaimer, setShowBooksDisclaimer] = useState(false);
-  const [booksCountdown, setBooksCountdown] = useState(10);
 
   // Legado 的导入、同步和移除直接生效，刷新时只更新订阅元数据。
   const baseline = useRef('');
@@ -486,14 +413,6 @@ export const OPDSConfigComponent = ({
     );
     setEditingIndex(null);
   }, [savedSettings, modified]);
-
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (showBooksDisclaimer && booksCountdown > 0) {
-      timer = setTimeout(() => setBooksCountdown(booksCountdown - 1), 1000);
-    }
-    return () => clearTimeout(timer);
-  }, [showBooksDisclaimer, booksCountdown]);
 
   const updateSource = (index: number, patch: Partial<BookSource>) => {
     setModified(true);
@@ -782,7 +701,6 @@ export const OPDSConfigComponent = ({
           onChange={(next) => {
             if (next) {
               setShowBooksDisclaimer(true);
-              setBooksCountdown(10);
             } else {
               setModified(true);
               setEnabled(false);
@@ -792,64 +710,15 @@ export const OPDSConfigComponent = ({
       </div>
 
       {/* 电子书馆免责声明弹窗 */}
-      {showBooksDisclaimer &&
-        createPortal(
-          <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'>
-            <div className='ptv-modal-surface ptv-modal-in rounded-lg max-w-md w-full border'>
-              <div className='p-6'>
-                <div className='flex justify-center mb-4'>
-                  <AlertTriangle className='w-12 h-12 text-red-500' />
-                </div>
-
-                <h3 className='text-xl font-bold text-gray-900 dark:text-gray-100 mb-4 text-center'>
-                  免责声明
-                </h3>
-
-                <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6'>
-                  <p className='text-sm text-gray-700 dark:text-gray-300 leading-relaxed'>
-                    本功能仅供个人学习和技术研究使用，请勿将其部署在公网环境中，更不得用于任何违法违规行为。
-                    使用本功能所产生的一切法律责任由使用者自行承担，与开发者无关。
-                    启用此功能即表示您已充分理解并同意承担相应风险。
-                  </p>
-                </div>
-
-                <div className='flex gap-3 justify-center'>
-                  <ApexButton
-                    type='button'
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      setShowBooksDisclaimer(false);
-                      setBooksCountdown(10);
-                    }}
-                  >
-                    取消
-                  </ApexButton>
-                  <ApexButton
-                    type='button'
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      setModified(true);
-                      setEnabled(true);
-                      setShowBooksDisclaimer(false);
-                      setBooksCountdown(10);
-                    }}
-                    disabled={booksCountdown > 0}
-                    className={adminBtnTone.danger}
-                  >
-                    {booksCountdown > 0
-                      ? `确认 (${booksCountdown}s)`
-                      : '确认启用'}
-                  </ApexButton>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <AdminDisclaimerModal
+        open={showBooksDisclaimer}
+        onClose={() => setShowBooksDisclaimer(false)}
+        onConfirm={() => {
+          setModified(true);
+          setEnabled(true);
+          setShowBooksDisclaimer(false);
+        }}
+      />
 
       <div className='apex-admin-config-group'>
         <div className='apex-admin-field-row'>
@@ -1226,18 +1095,6 @@ export const OPDSConfigComponent = ({
           onClick={() => handleSave().catch(() => {})}
         />
       </div>
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };
@@ -1249,7 +1106,7 @@ export const XiaoyaConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [enabled, setEnabled] = useState(false);
   const [serverURL, setServerURL] = useState('');
@@ -1471,18 +1328,6 @@ export const XiaoyaConfigComponent = ({
           />
         </div>
       </section>
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };
@@ -1495,7 +1340,7 @@ export const TelegramConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [enabled, setEnabled] = useState(false);
   const [botToken, setBotToken] = useState('');
@@ -1868,18 +1713,6 @@ export const TelegramConfigComponent = ({
           />
         </div>
       </section>
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };
@@ -1892,7 +1725,7 @@ export const EmailConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [enabled, setEnabled] = useState(false);
   const [provider, setProvider] = useState<'smtp' | 'resend'>('smtp');
@@ -2268,18 +2101,6 @@ export const EmailConfigComponent = ({
           />
         </div>
       </section>
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };
@@ -2292,7 +2113,7 @@ export const MovieRequestsComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [requests, setRequests] = useState<any[]>([]);
   const [filter, setFilter] = useState<'pending' | 'fulfilled'>('pending');
@@ -2660,18 +2481,6 @@ export const MovieRequestsComponent = ({
           </div>
         )}
       </div>
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };
@@ -2684,7 +2493,7 @@ export const AIConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
 
   const [panel, setPanel] = useState('model');
@@ -3554,19 +3363,6 @@ export const AIConfigComponent = ({
           onClick={() => handleSave().catch(() => {})}
         />
       </div>
-
-      {/* 通用弹窗组件 */}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };
@@ -3579,14 +3375,13 @@ export const MusicConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [enabled, setEnabled] = useState(false);
   const [baseUrl, setBaseUrl] = useState('');
   const [token, setToken] = useState('');
   const [proxyEnabled, setProxyEnabled] = useState(true);
   const [showMusicDisclaimer, setShowMusicDisclaimer] = useState(false);
-  const [musicCountdown, setMusicCountdown] = useState(10);
 
   useEffect(() => {
     if (config?.MusicConfig) {
@@ -3596,14 +3391,6 @@ export const MusicConfigComponent = ({
       setProxyEnabled(config.MusicConfig.ProxyEnabled ?? true);
     }
   }, [config]);
-
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (showMusicDisclaimer && musicCountdown > 0) {
-      timer = setTimeout(() => setMusicCountdown(musicCountdown - 1), 1000);
-    }
-    return () => clearTimeout(timer);
-  }, [showMusicDisclaimer, musicCountdown]);
 
   const handleSave = async () => {
     await withLoading('saveMusicConfig', async () => {
@@ -3711,7 +3498,6 @@ export const MusicConfigComponent = ({
           onChange={(next) => {
             if (next) {
               setShowMusicDisclaimer(true);
-              setMusicCountdown(10);
             } else {
               setEnabled(false);
             }
@@ -3720,63 +3506,14 @@ export const MusicConfigComponent = ({
       </div>
 
       {/* 音乐免责声明弹窗 */}
-      {showMusicDisclaimer &&
-        createPortal(
-          <div className='ptv-scrim-in ptv-modal-scrim apex-admin-overlay fixed inset-0 z-[10050] flex items-center justify-center p-4'>
-            <div className='ptv-modal-surface ptv-modal-in rounded-lg max-w-md w-full border'>
-              <div className='p-6'>
-                <div className='flex justify-center mb-4'>
-                  <AlertTriangle className='w-12 h-12 text-red-500' />
-                </div>
-
-                <h3 className='text-xl font-bold text-gray-900 dark:text-gray-100 mb-4 text-center'>
-                  免责声明
-                </h3>
-
-                <div className='bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6'>
-                  <p className='text-sm text-gray-700 dark:text-gray-300 leading-relaxed'>
-                    本功能仅供个人学习和技术研究使用，请勿将其部署在公网环境中，更不得用于任何违法违规行为。
-                    使用本功能所产生的一切法律责任由使用者自行承担，与开发者无关。
-                    启用此功能即表示您已充分理解并同意承担相应风险。
-                  </p>
-                </div>
-
-                <div className='flex gap-3 justify-center'>
-                  <ApexButton
-                    type='button'
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      setShowMusicDisclaimer(false);
-                      setMusicCountdown(10);
-                    }}
-                  >
-                    取消
-                  </ApexButton>
-                  <ApexButton
-                    type='button'
-                    tone='surface'
-                    size='md'
-                    pull={false}
-                    onClick={() => {
-                      setEnabled(true);
-                      setShowMusicDisclaimer(false);
-                      setMusicCountdown(10);
-                    }}
-                    disabled={musicCountdown > 0}
-                    className={adminBtnTone.danger}
-                  >
-                    {musicCountdown > 0
-                      ? `确认 (${musicCountdown}s)`
-                      : '确认启用'}
-                  </ApexButton>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <AdminDisclaimerModal
+        open={showMusicDisclaimer}
+        onClose={() => setShowMusicDisclaimer(false)}
+        onConfirm={() => {
+          setEnabled(true);
+          setShowMusicDisclaimer(false);
+        }}
+      />
 
       <section
         aria-label='音乐服务配置'
@@ -3853,18 +3590,6 @@ export const MusicConfigComponent = ({
           onClick={() => handleSave().catch(() => {})}
         />
       </div>
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };

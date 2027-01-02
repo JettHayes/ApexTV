@@ -19,6 +19,10 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { getStoredRoomInfo } from '@/hooks/useWatchRoom';
 import { formatAppError, reportAppError } from '@/lib/app-error';
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
+import {
+  getScreenShareHostSupportError,
+  getScreenShareViewerSupportError,
+} from '@/lib/watch-room-screen';
 
 import { AnimatedNumber } from '@/components/motion';
 import PageLayout from '@/components/PageLayout';
@@ -29,34 +33,6 @@ import { useWatchRoomContext } from '@/components/WatchRoomProvider';
 import type { Room, RoomType } from '@/types/watch-room';
 
 type TabType = 'create' | 'join' | 'list';
-
-function getScreenShareHostSupportError() {
-  if (typeof window === 'undefined') return null;
-
-  if (!window.isSecureContext) {
-    return '当前环境不是安全上下文（HTTPS/localhost），不支持屏幕共享';
-  }
-
-  if (!navigator.mediaDevices?.getDisplayMedia) {
-    return '当前浏览器不支持屏幕共享';
-  }
-
-  if (typeof window.RTCPeerConnection === 'undefined') {
-    return '当前浏览器不支持实时屏幕传输';
-  }
-
-  return null;
-}
-
-function getScreenShareViewerSupportError() {
-  if (typeof window === 'undefined') return null;
-
-  if (typeof window.RTCPeerConnection === 'undefined') {
-    return '当前浏览器不支持实时屏幕传输';
-  }
-
-  return null;
-}
 
 export default function WatchRoomPage() {
   return (
@@ -407,6 +383,76 @@ function WatchRoomPageContent() {
   const sectionHeading =
     activeTab === 'create' ? '创建观影室' : activeTab === 'join' ? '加入观影室' : '公开房间列表';
 
+  const renderCurrentRoomSummary = (hint: React.ReactNode, extraAction?: React.ReactNode) => {
+    if (!currentRoom) return null;
+    return (
+      <div className="space-y-4">
+        {/* 房间信息卡片 */}
+        <div className="f1-room-feature rounded-xl p-5 sm:p-6 text-white">
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div className="min-w-0 flex-1">
+              <h4 className="text-xl sm:text-2xl font-bold mb-1 break-words">{currentRoom.name}</h4>
+              <p className="text-apex-media-accent text-sm break-words">{currentRoom.description || '暂无描述'}</p>
+            </div>
+            {isOwner && (
+              <span className="shrink-0 bg-yellow-400 text-yellow-900 px-3 py-1 rounded-full text-xs font-bold">
+                房主
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
+            <div className="bg-white/10 backdrop-blur rounded-lg p-3">
+              <p className="text-apex-media-accent text-xs mb-1">房间号</p>
+              <p className="text-xl font-mono font-bold">{currentRoom.id}</p>
+            </div>
+            <div className="bg-white/10 backdrop-blur rounded-lg p-3">
+              <p className="text-apex-media-accent text-xs mb-1">成员数</p>
+              <p className="text-xl font-bold">
+                <AnimatedNumber value={members.length} /> 人
+              </p>
+            </div>
+            <div className="bg-white/10 backdrop-blur rounded-lg p-3">
+              <p className="text-apex-media-accent text-xs mb-1">房间类型</p>
+              <p className="text-base font-bold">{currentRoomTypeLabel(currentRoom.roomType)}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* 成员列表 */}
+        <div className="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-4">
+          <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">房间成员</h4>
+          <div className="space-y-2">
+            {members.map((member) => (
+              <div
+                key={member.id}
+                className="flex items-center justify-between gap-3 bg-white dark:bg-gray-800 rounded-lg p-3"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="w-10 h-10 shrink-0 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
+                    {getAvatarText(member.name)}
+                  </div>
+                  <span className="truncate font-medium text-gray-900 dark:text-gray-100">
+                    {member.name}
+                  </span>
+                </div>
+                {member.isOwner && (
+                  <span className="shrink-0 text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-2 py-1 rounded">
+                    房主
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 提示信息 */}
+        {hint}
+        {extraAction}
+      </div>
+    );
+  };
+
   return (
     <PageLayout activePath="/watch-room">
       <div className="apex-page apex-room-page flex flex-col gap-6">
@@ -606,67 +652,7 @@ function WatchRoomPageContent() {
 
                 {/* 如果已在房间内，显示当前房间信息 */}
                 {currentRoom ? (
-                  <div className="space-y-4">
-                    {/* 房间信息卡片 */}
-                    <div className="f1-room-feature rounded-xl p-5 sm:p-6 text-white">
-                      <div className="flex items-start justify-between gap-3 mb-4">
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-xl sm:text-2xl font-bold mb-1 break-words">{currentRoom.name}</h4>
-                          <p className="text-apex-media-accent text-sm break-words">{currentRoom.description || '暂无描述'}</p>
-                        </div>
-                        {isOwner && (
-                          <span className="shrink-0 bg-yellow-400 text-yellow-900 px-3 py-1 rounded-full text-xs font-bold">
-                            房主
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
-                        <div className="bg-white/10 backdrop-blur rounded-lg p-3">
-                          <p className="text-apex-media-accent text-xs mb-1">房间号</p>
-                          <p className="text-xl font-mono font-bold">{currentRoom.id}</p>
-                        </div>
-                        <div className="bg-white/10 backdrop-blur rounded-lg p-3">
-                          <p className="text-apex-media-accent text-xs mb-1">成员数</p>
-                          <p className="text-xl font-bold">
-                            <AnimatedNumber value={members.length} /> 人
-                          </p>
-                        </div>
-                        <div className="bg-white/10 backdrop-blur rounded-lg p-3">
-                          <p className="text-apex-media-accent text-xs mb-1">房间类型</p>
-                          <p className="text-base font-bold">{currentRoomTypeLabel(currentRoom.roomType)}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 成员列表 */}
-                    <div className="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-4">
-                      <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">房间成员</h4>
-                      <div className="space-y-2">
-                        {members.map((member) => (
-                          <div
-                            key={member.id}
-                            className="flex items-center justify-between gap-3 bg-white dark:bg-gray-800 rounded-lg p-3"
-                          >
-                            <div className="flex min-w-0 flex-1 items-center gap-3">
-                              <div className="w-10 h-10 shrink-0 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
-                                {getAvatarText(member.name)}
-                              </div>
-                              <span className="truncate font-medium text-gray-900 dark:text-gray-100">
-                                {member.name}
-                              </span>
-                            </div>
-                            {member.isOwner && (
-                              <span className="shrink-0 text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-2 py-1 rounded">
-                                房主
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* 提示信息 */}
+                  renderCurrentRoomSummary(
                     <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 border border-blue-200 dark:border-blue-800">
                       <p className="text-sm text-blue-800 dark:text-blue-200">
                         💡 {currentRoom.roomType === 'screen'
@@ -675,8 +661,8 @@ function WatchRoomPageContent() {
                             ? '进入音乐页面后，房间成员将同步收听您的播放列表'
                             : '前往播放页面或直播页面开始观影，房间成员将自动同步您的操作'}
                       </p>
-                    </div>
-                    {currentRoom.roomType === 'music' && isOwner && (
+                    </div>,
+                    currentRoom.roomType === 'music' && isOwner ? (
                       <ApexButton
                         type="button"
                         tone="primary"
@@ -687,8 +673,8 @@ function WatchRoomPageContent() {
                       >
                         进入音乐页面
                       </ApexButton>
-                    )}
-                  </div>
+                    ) : null
+                  )
                 ) : (
                   <form onSubmit={handleCreateRoom} className="space-y-4">
                     {/* 显示当前用户 */}
@@ -856,67 +842,7 @@ function WatchRoomPageContent() {
 
                 {/* 如果已在房间内，显示当前房间信息 */}
                 {currentRoom ? (
-                  <div className="space-y-4">
-                    {/* 房间信息卡片 */}
-                    <div className="f1-room-feature rounded-xl p-5 sm:p-6 text-white">
-                      <div className="flex items-start justify-between gap-3 mb-4">
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-xl sm:text-2xl font-bold mb-1 break-words">{currentRoom.name}</h4>
-                          <p className="text-apex-media-accent text-sm break-words">{currentRoom.description || '暂无描述'}</p>
-                        </div>
-                        {isOwner && (
-                          <span className="shrink-0 bg-yellow-400 text-yellow-900 px-3 py-1 rounded-full text-xs font-bold">
-                            房主
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
-                        <div className="bg-white/10 backdrop-blur rounded-lg p-3">
-                          <p className="text-apex-media-accent text-xs mb-1">房间号</p>
-                          <p className="text-xl font-mono font-bold">{currentRoom.id}</p>
-                        </div>
-                        <div className="bg-white/10 backdrop-blur rounded-lg p-3">
-                          <p className="text-apex-media-accent text-xs mb-1">成员数</p>
-                          <p className="text-xl font-bold">
-                            <AnimatedNumber value={members.length} /> 人
-                          </p>
-                        </div>
-                        <div className="bg-white/10 backdrop-blur rounded-lg p-3">
-                          <p className="text-apex-media-accent text-xs mb-1">房间类型</p>
-                          <p className="text-base font-bold">{currentRoomTypeLabel(currentRoom.roomType)}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 成员列表 */}
-                    <div className="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-4">
-                      <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">房间成员</h4>
-                      <div className="space-y-2">
-                        {members.map((member) => (
-                          <div
-                            key={member.id}
-                            className="flex items-center justify-between gap-3 bg-white dark:bg-gray-800 rounded-lg p-3"
-                          >
-                            <div className="flex min-w-0 flex-1 items-center gap-3">
-                              <div className="w-10 h-10 shrink-0 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
-                                {getAvatarText(member.name)}
-                              </div>
-                              <span className="truncate font-medium text-gray-900 dark:text-gray-100">
-                                {member.name}
-                              </span>
-                            </div>
-                            {member.isOwner && (
-                              <span className="shrink-0 text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-2 py-1 rounded">
-                                房主
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* 提示信息 */}
+                  renderCurrentRoomSummary(
                     <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4 border border-green-200 dark:border-green-800">
                       <p className="text-sm text-green-800 dark:text-green-200">
                         💡 {currentRoom.roomType === 'screen'
@@ -924,7 +850,7 @@ function WatchRoomPageContent() {
                           : isOwner ? '前往播放页面或直播页面开始观影，房间成员将自动同步您的操作' : '等待房主开始播放，您的播放进度将自动跟随房主'}
                       </p>
                     </div>
-                  </div>
+                  )
                 ) : (
                   <form onSubmit={handleJoinRoom} className="space-y-4">
                     {/* 显示当前用户 */}

@@ -72,6 +72,43 @@ import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
 
 const OrganizeVideoDialog = dynamic(() => import('./OrganizeVideoDialog'), { ssr: false });
 
+const NO_SELECT_STYLE: React.CSSProperties = {
+  WebkitUserSelect: 'none',
+  userSelect: 'none',
+  WebkitTouchCallout: 'none',
+};
+
+const CARD_ROOT_STYLE: React.CSSProperties = {
+  ...NO_SELECT_STYLE,
+  WebkitTapHighlightColor: 'transparent',
+  touchAction: 'manipulation',
+  pointerEvents: 'auto',
+};
+
+const POSTER_IMAGE_STYLE: React.CSSProperties = {
+  ...NO_SELECT_STYLE,
+  pointerEvents: 'none', // 海报点击交给卡片外层处理，确保点击播放
+};
+
+const NO_CALLOUT_STYLE: React.CSSProperties = {
+  WebkitTouchCallout: 'none',
+};
+
+const preventContextMenu = (e: React.MouseEvent) => {
+  e.preventDefault();
+  return false;
+};
+
+const preventDragStart = (e: React.DragEvent) => {
+  e.preventDefault();
+  return false;
+};
+
+const NOOP_MOUSE_EVENT = {
+  preventDefault: () => {},
+  stopPropagation: () => {},
+} as React.MouseEvent;
+
 export interface VideoCardProps {
   id?: string;
   source?: string;
@@ -216,11 +253,6 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
     const [trailerError, setTrailerError] = useState<string | null>(null);
     const [trailerVideos, setTrailerVideos] = useState<TMDBVideoItem[]>([]);
     const [displayPoster, setDisplayPoster] = useState(processedPoster);
-
-    const openMobileActions = useCallback(() => {
-      setMobileActionsLoaded(true);
-      setShowMobileActions(true);
-    }, []);
 
     // 图片淡入完成后再卸载骨架屏，避免 onLoad 瞬间撤掉占位层导致一帧闪白
     useEffect(() => {
@@ -432,6 +464,76 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       [from, actualSource, actualId, onDelete]
     );
 
+    const buildTargetUrl = useCallback((): {
+      url: string;
+      reloadPath: string | null;
+    } | null => {
+      if (origin === 'live' && actualSource && actualId) {
+        return {
+          url: `/live?source=${actualSource.replace(
+            'live_',
+            ''
+          )}&id=${actualId.replace('live_', '')}`,
+          reloadPath: null,
+        };
+      }
+      if (
+        from === 'douban' ||
+        from === 'tmdb' ||
+        (isAggregate && !actualSource && !actualId)
+      ) {
+        return {
+          url: appendSpecialSourceParam(
+            `/play?title=${encodeURIComponent(actualTitle.trim())}${
+              actualYear ? `&year=${actualYear}` : ''
+            }${actualSearchType ? `&stype=${actualSearchType}` : ''}${
+              isAggregate ? '&prefer=true' : ''
+            }${
+              actualQuery
+                ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
+                : ''
+            }${scheduleTitleParam}`
+          ),
+          reloadPath: '/play',
+        };
+      }
+      if (actualSource && actualId) {
+        // 短剧走竖屏沉浸播放页，其余走普通播放页（本地设置可禁用竖屏模式；观影室内也禁用）
+        const playPath =
+          isDuanju && !isDuanjuVerticalDisabled() && !isInWatchRoom
+            ? '/duanju/play'
+            : '/play';
+        return {
+          url: appendSpecialSourceParam(
+            `${playPath}?source=${actualSource}&id=${actualId}&title=${encodeURIComponent(
+              actualTitle
+            )}${actualYear ? `&year=${actualYear}` : ''}${
+              isAggregate ? '&prefer=true' : ''
+            }${
+              actualQuery
+                ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
+                : ''
+            }${actualSearchType ? `&stype=${actualSearchType}` : ''}`
+          ),
+          reloadPath: playPath,
+        };
+      }
+      return null;
+    }, [
+      origin,
+      from,
+      actualSource,
+      actualId,
+      actualTitle,
+      actualYear,
+      isAggregate,
+      actualQuery,
+      actualSearchType,
+      scheduleTitleParam,
+      isDuanju,
+      isInWatchRoom,
+    ]);
+
     const handleClick = useCallback(() => {
       // 即将上映的电影：单击显示上映倒计时提示，不跳转
       if (isUpcoming) {
@@ -445,90 +547,20 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
 
       onBeforeNavigate?.();
 
-      if (origin === 'live' && actualSource && actualId) {
-        // 直播内容跳转到直播页面
-        const url = `/live?source=${actualSource.replace(
-          'live_',
-          ''
-        )}&id=${actualId.replace('live_', '')}`;
-        router.push(url);
-      } else if (
-        from === 'douban' ||
-        from === 'tmdb' ||
-        (isAggregate && !actualSource && !actualId)
+      const target = buildTargetUrl();
+      if (!target) return;
+
+      if (
+        target.reloadPath &&
+        typeof window !== 'undefined' &&
+        window.location.pathname === target.reloadPath
       ) {
-        // 检测当前是否在 play 页面
-        const isCurrentlyOnPlayPage =
-          typeof window !== 'undefined' && window.location.pathname === '/play';
-
-        let url = appendSpecialSourceParam(
-          `/play?title=${encodeURIComponent(actualTitle.trim())}${
-            actualYear ? `&year=${actualYear}` : ''
-          }${actualSearchType ? `&stype=${actualSearchType}` : ''}${
-            isAggregate ? '&prefer=true' : ''
-          }${
-            actualQuery
-              ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
-              : ''
-          }${scheduleTitleParam}`
-        );
-
-        if (isCurrentlyOnPlayPage) {
-          // 在 play 页面内，添加 _reload 参数强制刷新
-          url += `&_reload=${Date.now()}`;
-          window.location.href = url;
-        } else {
-          // 不在 play 页面，正常跳转
-          router.push(url);
-        }
-      } else if (actualSource && actualId) {
-        // 短剧走竖屏沉浸播放页，其余走普通播放页（本地设置可禁用竖屏模式；观影室内也禁用）
-        const playPath =
-          isDuanju && !isDuanjuVerticalDisabled() && !isInWatchRoom
-            ? '/duanju/play'
-            : '/play';
-        // 检测当前是否已在目标播放页面
-        const isCurrentlyOnPlayPage =
-          typeof window !== 'undefined' && window.location.pathname === playPath;
-
-        let url = appendSpecialSourceParam(
-          `${playPath}?source=${actualSource}&id=${actualId}&title=${encodeURIComponent(
-            actualTitle
-          )}${actualYear ? `&year=${actualYear}` : ''}${
-            isAggregate ? '&prefer=true' : ''
-          }${
-            actualQuery
-              ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
-              : ''
-          }${actualSearchType ? `&stype=${actualSearchType}` : ''}`
-        );
-
-        if (isCurrentlyOnPlayPage) {
-          // 在 play 页面内，添加 _reload 参数强制刷新
-          url += `&_reload=${Date.now()}`;
-          window.location.href = url;
-        } else {
-          // 不在 play 页面，正常跳转
-          router.push(url);
-        }
+        // 在目标 play 页面内，添加 _reload 参数强制刷新
+        window.location.href = `${target.url}&_reload=${Date.now()}`;
+      } else {
+        router.push(target.url);
       }
-    }, [
-      isUpcoming,
-      origin,
-      from,
-      actualSource,
-      actualId,
-      router,
-      actualTitle,
-      actualYear,
-      isAggregate,
-      actualQuery,
-      actualSearchType,
-      scheduleTitleParam,
-      onBeforeNavigate,
-      isDuanju,
-      isInWatchRoom,
-    ]);
+    }, [isUpcoming, onBeforeNavigate, buildTargetUrl, router]);
 
     // 新标签页播放处理函数
     const handlePlayInNewTab = useCallback(() => {
@@ -539,64 +571,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
 
       onBeforeNavigate?.();
 
-      if (origin === 'live' && actualSource && actualId) {
-        // 直播内容跳转到直播页面
-        const url = `/live?source=${actualSource.replace(
-          'live_',
-          ''
-        )}&id=${actualId.replace('live_', '')}`;
-        window.open(url, '_blank');
-      } else if (
-        from === 'douban' ||
-        from === 'tmdb' ||
-        (isAggregate && !actualSource && !actualId)
-      ) {
-        const url = appendSpecialSourceParam(
-          `/play?title=${encodeURIComponent(actualTitle.trim())}${
-            actualYear ? `&year=${actualYear}` : ''
-          }${actualSearchType ? `&stype=${actualSearchType}` : ''}${
-            isAggregate ? '&prefer=true' : ''
-          }${
-            actualQuery
-              ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
-              : ''
-          }${scheduleTitleParam}`
-        );
-        window.open(url, '_blank');
-      } else if (actualSource && actualId) {
-        const url = appendSpecialSourceParam(
-          `${
-            isDuanju && !isDuanjuVerticalDisabled() && !isInWatchRoom
-              ? '/duanju/play'
-              : '/play'
-          }?source=${actualSource}&id=${actualId}&title=${encodeURIComponent(
-            actualTitle
-          )}${actualYear ? `&year=${actualYear}` : ''}${
-            isAggregate ? '&prefer=true' : ''
-          }${
-            actualQuery
-              ? `&stitle=${encodeURIComponent(actualQuery.trim())}`
-              : ''
-          }${actualSearchType ? `&stype=${actualSearchType}` : ''}`
-        );
-        window.open(url, '_blank');
+      const target = buildTargetUrl();
+      if (target) {
+        window.open(target.url, '_blank');
       }
-    }, [
-      isUpcoming,
-      origin,
-      from,
-      actualSource,
-      actualId,
-      actualTitle,
-      actualYear,
-      isAggregate,
-      actualQuery,
-      actualSearchType,
-      scheduleTitleParam,
-      onBeforeNavigate,
-      isDuanju,
-      isInWatchRoom,
-    ]);
+    }, [isUpcoming, onBeforeNavigate, buildTargetUrl]);
 
     // 检查搜索结果的收藏状态
     const checkSearchFavoriteStatus = useCallback(async () => {
@@ -616,34 +595,19 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       }
     }, [from, isAggregate, actualSource, actualId, searchFavorited]);
 
+    const openMobileActions = useCallback(() => {
+      setMobileActionsLoaded(true);
+      setShowMobileActions(true);
+      void checkSearchFavoriteStatus();
+    }, [checkSearchFavoriteStatus]);
+
     // 长按操作
     const handleLongPress = useCallback(() => {
       if (!showMobileActions) {
-        // 防止重复触发
-        // 立即显示菜单，避免等待数据加载导致动画卡顿
+        // 防止重复触发，立即显示菜单并异步检查收藏状态
         openMobileActions();
-
-        // 异步检查收藏状态，不阻塞菜单显示
-        if (
-          from === 'search' &&
-          !isAggregate &&
-          actualSource &&
-          actualId &&
-          searchFavorited === null
-        ) {
-          checkSearchFavoriteStatus();
-        }
       }
-    }, [
-      showMobileActions,
-      openMobileActions,
-      from,
-      isAggregate,
-      actualSource,
-      actualId,
-      searchFavorited,
-      checkSearchFavoriteStatus,
-    ]);
+    }, [showMobileActions, openMobileActions]);
 
     // 长按手势hook
     const longPressProps = useLongPress({
@@ -840,43 +804,16 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         const currentFavorited =
           from === 'search' ? searchFavorited : favorited;
 
-        if (from === 'search') {
-          // 搜索结果：根据加载状态显示不同的选项
-          if (searchFavorited !== null) {
-            // 已加载完成，显示实际的收藏状态
-            actions.push({
-              id: 'favorite',
-              label: currentFavorited ? '取消收藏' : '添加收藏',
-              icon: (
-                <AnimatedHeartIcon
-                  active={Boolean(currentFavorited)}
-                  size={20}
-                  className={currentFavorited ? 'text-red-600' : 'text-red-500'}
-                />
-              ),
-              onClick: () => {
-                const mockEvent = {
-                  preventDefault: () => {},
-                  stopPropagation: () => {},
-                } as React.MouseEvent;
-                handleToggleFavorite(mockEvent);
-              },
-              color: currentFavorited
-                ? ('danger' as const)
-                : ('default' as const),
-            });
-          } else {
-            // 正在加载中，显示占位项
-            actions.push({
-              id: 'favorite-loading',
-              label: '收藏加载中...',
-              icon: <AnimatedHeartIcon active={false} size={20} />,
-              onClick: () => {}, // 加载中时不响应点击
-              disabled: true,
-            });
-          }
+        if (from === 'search' && searchFavorited === null) {
+          // 正在加载中，显示占位项
+          actions.push({
+            id: 'favorite-loading',
+            label: '收藏加载中...',
+            icon: <AnimatedHeartIcon active={false} size={20} />,
+            onClick: () => {}, // 加载中时不响应点击
+            disabled: true,
+          });
         } else {
-          // 非搜索结果：直接显示收藏选项
           actions.push({
             id: 'favorite',
             label: currentFavorited ? '取消收藏' : '添加收藏',
@@ -888,11 +825,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               />
             ),
             onClick: () => {
-              const mockEvent = {
-                preventDefault: () => {},
-                stopPropagation: () => {},
-              } as React.MouseEvent;
-              handleToggleFavorite(mockEvent);
+              handleToggleFavorite(NOOP_MOUSE_EVENT);
             },
             color: currentFavorited
               ? ('danger' as const)
@@ -913,11 +846,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           label: '删除记录',
           icon: <Trash2 size={20} />,
           onClick: () => {
-            const mockEvent = {
-              preventDefault: () => {},
-              stopPropagation: () => {},
-            } as React.MouseEvent;
-            handleDeleteRecord(mockEvent);
+            handleDeleteRecord(NOOP_MOUSE_EVENT);
           },
           color: 'danger' as const,
         });
@@ -1049,44 +978,18 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           data-orientation={orientation}
           data-has-rating={hasPosterRating || undefined}
           aria-label={actualTitle}
-          style={
-            {
-              // 禁用所有默认的长按和选择效果
-              WebkitUserSelect: 'none',
-              userSelect: 'none',
-              WebkitTouchCallout: 'none',
-              WebkitTapHighlightColor: 'transparent',
-              touchAction: 'manipulation',
-              // 禁用右键菜单和长按菜单
-              pointerEvents: 'auto',
-            } as React.CSSProperties
-          }
+          style={CARD_ROOT_STYLE}
           onContextMenu={(e) => {
             // 阻止默认右键菜单
             e.preventDefault();
             e.stopPropagation();
 
-            // 右键弹出操作菜单
+            // 右键弹出操作菜单并异步检查收藏状态
             openMobileActions();
 
-            // 异步检查收藏状态，不阻塞菜单显示
-            if (
-              from === 'search' &&
-              !isAggregate &&
-              actualSource &&
-              actualId &&
-              searchFavorited === null
-            ) {
-              checkSearchFavoriteStatus();
-            }
-
             return false;
           }}
-          onDragStart={(e) => {
-            // 阻止拖拽
-            e.preventDefault();
-            return false;
-          }}
+          onDragStart={preventDragStart}
         >
           <button
             type='button'
@@ -1103,17 +1006,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             } ${
               orientation === 'horizontal' ? 'aspect-video' : 'aspect-[2/3]'
             }`}
-            style={
-              {
-                WebkitUserSelect: 'none',
-                userSelect: 'none',
-                WebkitTouchCallout: 'none',
-              } as React.CSSProperties
-            }
-            onContextMenu={(e) => {
-              e.preventDefault();
-              return false;
-            }}
+            style={NO_SELECT_STYLE}
+            onContextMenu={preventContextMenu}
           >
             {/* 仅图片层做圆角裁剪 */}
             <div className='absolute inset-0 overflow-hidden rounded-xl'>
@@ -1223,40 +1117,17 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                       }, 2000);
                     }
                   }}
-                  style={
-                    {
-                      // 禁用图片的默认长按效果
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                      pointerEvents: 'none', // 海报点击交给卡片外层处理，确保点击播放
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
-                  onDragStart={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
+                  style={POSTER_IMAGE_STYLE}
+                  onContextMenu={preventContextMenu}
+                  onDragStart={preventDragStart}
                 />
               )}
 
               {/* 悬浮遮罩 */}
               <div
                 className='absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent transition-opacity duration-200 ease-[cubic-bezier(.16,1,.3,1)] opacity-0 group-hover:opacity-100'
-                style={
-                  {
-                    WebkitUserSelect: 'none',
-                    userSelect: 'none',
-                    WebkitTouchCallout: 'none',
-                  } as React.CSSProperties
-                }
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  return false;
-                }}
+                style={NO_SELECT_STYLE}
+                onContextMenu={preventContextMenu}
               />
             </div>
 
@@ -1268,27 +1139,12 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                     ? 'opacity-100 scale-100'
                     : 'opacity-0 scale-90 pointer-events-none'
                 }`}
-                style={
-                  {
-                    WebkitUserSelect: 'none',
-                    userSelect: 'none',
-                    WebkitTouchCallout: 'none',
-                  } as React.CSSProperties
-                }
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  return false;
-                }}
+                style={NO_SELECT_STYLE}
+                onContextMenu={preventContextMenu}
               >
                 <div
                   className='border border-white/15 bg-black/82 text-white px-4 py-2 rounded-lg text-xs md:text-sm font-medium shadow-md'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
+                  style={NO_SELECT_STYLE}
                 >
                   {upcomingReleaseText}
                 </div>
@@ -1297,34 +1153,16 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               config.showPlayButton && orientation !== 'horizontal' && (
                 <div
                   className='pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 scale-90 transition-[opacity,transform] duration-200 ease-[var(--f1-ease-enter)] group-hover:opacity-100 group-hover:scale-100'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
+                  style={NO_SELECT_STYLE}
+                  onContextMenu={preventContextMenu}
                 >
                   <span className='f1-card-play-badge flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-black/78 text-white shadow-md transition-transform duration-200 ease-out group-hover:scale-105'>
                     <PlayCircleIcon
                       size={28}
                       strokeWidth={1.6}
                       className='text-white'
-                      style={
-                        {
-                          WebkitUserSelect: 'none',
-                          userSelect: 'none',
-                          WebkitTouchCallout: 'none',
-                        } as React.CSSProperties
-                      }
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        return false;
-                      }}
+                      style={NO_SELECT_STYLE}
+                      onContextMenu={preventContextMenu}
                     />
                   </span>
                 </div>
@@ -1337,17 +1175,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                 <div
                   data-button='true'
                   className='absolute bottom-3 right-3 flex gap-3 opacity-0 translate-y-2 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.16,1,.3,1)] sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-y-0'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
+                  style={NO_SELECT_STYLE}
+                  onContextMenu={preventContextMenu}
                 >
                   {config.showCheckCircle && (
                     <ApexButton
@@ -1360,10 +1189,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                       aria-label='删除记录'
                       className='hover:text-apex-error'
                       icon={<Trash2 size={15} aria-hidden='true' />}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        return false;
-                      }}
+                      onContextMenu={preventContextMenu}
                     />
                   )}
                   {config.showHeart && from !== 'search' && (
@@ -1385,10 +1211,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                           }
                         />
                       }
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        return false;
-                      }}
+                      onContextMenu={preventContextMenu}
                     />
                   )}
                 </div>
@@ -1398,17 +1221,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             {seasonNumber && (
               <div
                 className='absolute top-2 left-2 rounded-md border border-apex-accent/45 bg-black/82 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm transition-opacity duration-200 group-hover:opacity-95'
-                style={
-                  {
-                    WebkitUserSelect: 'none',
-                    userSelect: 'none',
-                    WebkitTouchCallout: 'none',
-                  } as React.CSSProperties
-                }
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  return false;
-                }}
+                style={NO_SELECT_STYLE}
+                onContextMenu={preventContextMenu}
                 title={seasonName || `第${seasonNumber}季`}
               >
                 S{seasonNumber}
@@ -1420,15 +1234,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               (rateBadgeStyle === 'flag' ? (
                 <div
                   className={`ptv-poster-score mtv-rate mtv-rate-flag ${rateTier}`}
-                  style={
-                    {
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
+                  style={NO_CALLOUT_STYLE}
+                  onContextMenu={preventContextMenu}
                 >
                   <span className='mtv-rate-stars'>
                     {[0, 1, 2].map((i) => (
@@ -1442,15 +1249,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               ) : rateBadgeStyle === 'medal' ? (
                 <div
                   className={`ptv-poster-score mtv-rate mtv-rate-medal ${rateTier}`}
-                  style={
-                    {
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
+                  style={NO_CALLOUT_STYLE}
+                  onContextMenu={preventContextMenu}
                 >
                   <span className='mtv-rate-ribbons'>
                     <i className='l' />
@@ -1477,17 +1277,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               ) : (
                 <div
                   className='ptv-poster-score absolute top-2 right-2 flex h-7 min-w-[28px] items-center justify-center rounded-full border border-white/15 bg-black/84 px-1.5 text-[11px] font-bold text-[var(--ptv-media-rating)] shadow-sm transition-transform duration-200 group-hover:scale-105'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
+                  style={NO_SELECT_STYLE}
+                  onContextMenu={preventContextMenu}
                 >
                   {rate}
                 </div>
@@ -1499,31 +1290,13 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               directLinkUrl && (
                 <div
                   className='ptv-poster-direct-link absolute top-1 left-1 right-1 sm:top-2 sm:left-2 sm:right-2 pt-1 px-1 sm:pt-2 sm:px-2'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
+                  style={NO_SELECT_STYLE}
+                  onContextMenu={preventContextMenu}
                 >
                   <div
                     className='text-[11px] leading-snug text-amber-300 line-clamp-2 break-all'
-                    style={
-                      {
-                        WebkitUserSelect: 'none',
-                        userSelect: 'none',
-                        WebkitTouchCallout: 'none',
-                      } as React.CSSProperties
-                    }
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      return false;
-                    }}
+                    style={NO_SELECT_STYLE}
+                    onContextMenu={preventContextMenu}
                     title={directLinkUrl}
                   >
                     {directLinkUrl}
@@ -1536,32 +1309,14 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               orientation === 'vertical' && (
                 <div
                   className='ptv-poster-episodes absolute top-1 right-1 sm:top-2 sm:right-2 flex flex-col gap-0.5 sm:gap-1.5'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
+                  style={NO_SELECT_STYLE}
+                  onContextMenu={preventContextMenu}
                 >
                   {/* 集数显示 */}
                   <div
                     className='flex items-center justify-center rounded-full border border-white/15 bg-black/82 px-2.5 py-0.5 text-[11px] font-medium text-white shadow-sm transition-[opacity,transform] duration-200'
-                    style={
-                      {
-                        WebkitUserSelect: 'none',
-                        userSelect: 'none',
-                        WebkitTouchCallout: 'none',
-                      } as React.CSSProperties
-                    }
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      return false;
-                    }}
+                    style={NO_SELECT_STYLE}
+                    onContextMenu={preventContextMenu}
                   >
                     {currentEpisode !== undefined && currentEpisode !== null
                       ? `${currentEpisode}/${actualEpisodes}`
@@ -1572,17 +1327,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                   {displayYear && (
                     <div
                       className='flex items-center justify-center rounded-full border border-white/15 bg-black/82 px-2.5 py-0.5 text-[11px] font-medium text-white shadow-sm transition-[opacity,transform] duration-200'
-                      style={
-                        {
-                          WebkitUserSelect: 'none',
-                          userSelect: 'none',
-                          WebkitTouchCallout: 'none',
-                        } as React.CSSProperties
-                      }
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        return false;
-                      }}
+                      style={NO_SELECT_STYLE}
+                      onContextMenu={preventContextMenu}
                     >
                       {displayYear}年
                     </div>
@@ -1597,17 +1343,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               !cmsData && (
                 <div
                   className='absolute bottom-1 right-1 sm:bottom-2 sm:right-2'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
+                  style={NO_SELECT_STYLE}
+                  onContextMenu={preventContextMenu}
                 >
                   <span
                     className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-tight font-medium text-white/95 bg-black/82 ${
@@ -1623,17 +1360,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                         ? 'border-apex-error/80'
                         : 'border-white/30'
                     }`}
-                    style={
-                      {
-                        WebkitUserSelect: 'none',
-                        userSelect: 'none',
-                        WebkitTouchCallout: 'none',
-                      } as React.CSSProperties
-                    }
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      return false;
-                    }}
+                    style={NO_SELECT_STYLE}
+                    onContextMenu={preventContextMenu}
                   >
                     {origin === 'live' && (
                       <Radio
@@ -1650,13 +1378,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             {config.showDoubanLink && externalSubjectUrl && (
               <div
                 className='absolute top-2 left-2 opacity-0 -translate-x-2 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.16,1,.3,1)] sm:group-hover:opacity-100 sm:group-hover:translate-x-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-x-0'
-                style={
-                  {
-                    WebkitUserSelect: 'none',
-                    userSelect: 'none',
-                    WebkitTouchCallout: 'none',
-                  } as React.CSSProperties
-                }
+                style={NO_SELECT_STYLE}
               >
                 <ApexButton
                   asChild
@@ -1679,9 +1401,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                     target='_blank'
                     rel='noopener noreferrer'
                     onClick={(e) => e.stopPropagation()}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                    }}
+                    onContextMenu={preventContextMenu}
                   />
                 </ApexButton>
               </div>
@@ -1703,13 +1423,7 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                         ? 'opacity-100'
                         : 'opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'
                     }`}
-                    style={
-                      {
-                        WebkitUserSelect: 'none',
-                        userSelect: 'none',
-                        WebkitTouchCallout: 'none',
-                      } as React.CSSProperties
-                    }
+                    style={NO_SELECT_STYLE}
                     // 阻止冒泡到卡片：避免长按/右键同时弹出操作菜单
                     onClick={(e) => {
                       e.preventDefault();
@@ -1740,23 +1454,11 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                   >
                     <div
                       className='relative group/sources'
-                      style={
-                        {
-                          WebkitUserSelect: 'none',
-                          userSelect: 'none',
-                          WebkitTouchCallout: 'none',
-                        } as React.CSSProperties
-                      }
+                      style={NO_SELECT_STYLE}
                     >
                       <div
                         className='flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full border border-white/20 bg-black/85 text-white text-[11px] font-bold shadow-sm transition-[transform,background-color] duration-200 hover:bg-black/95 hover:scale-105 cursor-pointer'
-                        style={
-                          {
-                            WebkitUserSelect: 'none',
-                            userSelect: 'none',
-                            WebkitTouchCallout: 'none',
-                          } as React.CSSProperties
-                        }
+                        style={NO_SELECT_STYLE}
                       >
                         {sourceCount}
                       </div>
@@ -1797,31 +1499,13 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
                         return (
                           <div
                             className='absolute bottom-full right-0 z-20 mb-2 -translate-x-0 opacity-0 invisible pointer-events-none transition-[opacity,visibility] duration-200 ease-out delay-100 group-hover/sources:opacity-100 group-hover/sources:visible sm:right-0 sm:translate-x-0'
-                            style={
-                              {
-                                WebkitUserSelect: 'none',
-                                userSelect: 'none',
-                                WebkitTouchCallout: 'none',
-                              } as React.CSSProperties
-                            }
-                            onContextMenu={(e) => {
-                              e.preventDefault();
-                              return false;
-                            }}
+                            style={NO_SELECT_STYLE}
+                            onContextMenu={preventContextMenu}
                           >
                             <div
                               className='relative rounded-lg border border-white/10 bg-gray-900/95 p-1.5 text-xs text-white shadow-lg sm:p-2 sm:text-xs min-w-[100px] max-w-[140px] sm:min-w-[120px] sm:max-w-[200px]'
-                              style={
-                                {
-                                  WebkitUserSelect: 'none',
-                                  userSelect: 'none',
-                                  WebkitTouchCallout: 'none',
-                                } as React.CSSProperties
-                              }
-                              onContextMenu={(e) => {
-                                e.preventDefault();
-                                return false;
-                              }}
+                              style={NO_SELECT_STYLE}
+                              onContextMenu={preventContextMenu}
                             >
                               {/* 单列布局 */}
                               <div className='space-y-0.5 sm:space-y-1'>
@@ -1920,17 +1604,8 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           {orientation === 'horizontal' && (
             <div
               className='f1-cw-body'
-              style={
-                {
-                  WebkitUserSelect: 'none',
-                  userSelect: 'none',
-                  WebkitTouchCallout: 'none',
-                } as React.CSSProperties
-              }
-              onContextMenu={(e) => {
-                e.preventDefault();
-                return false;
-              }}
+              style={NO_SELECT_STYLE}
+              onContextMenu={preventContextMenu}
             >
               <div className='f1-cw-title' title={actualTitle}>
                 {actualTitle}
@@ -1978,32 +1653,13 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               {config.showProgress && progress !== undefined && (
                 <div
                   className='mt-1.5 h-1 w-full bg-apex-soft rounded-full overflow-hidden'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    return false;
-                  }}
+                  style={NO_SELECT_STYLE}
+                  onContextMenu={preventContextMenu}
                 >
                   <div
                     className='h-full rounded-full bg-apex-action transition-[width] duration-300 ease-[cubic-bezier(.16,1,.3,1)]'
-                    style={
-                      {
-                        width: `${progress}%`,
-                        WebkitUserSelect: 'none',
-                        userSelect: 'none',
-                        WebkitTouchCallout: 'none',
-                      } as React.CSSProperties
-                    }
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      return false;
-                    }}
+                    style={{ ...NO_SELECT_STYLE, width: `${progress}%` }}
+                    onContextMenu={preventContextMenu}
                   />
                 </div>
               )}
@@ -2011,69 +1667,30 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               {/* 标题 */}
               <div
                 className='ptv-video-card-title mt-2 text-center'
-                style={
-                  {
-                    WebkitUserSelect: 'none',
-                    userSelect: 'none',
-                    WebkitTouchCallout: 'none',
-                  } as React.CSSProperties
-                }
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  return false;
-                }}
+                style={NO_SELECT_STYLE}
+                onContextMenu={preventContextMenu}
               >
                 <div
                   className='relative'
-                  style={
-                    {
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      WebkitTouchCallout: 'none',
-                    } as React.CSSProperties
-                  }
+                  style={NO_SELECT_STYLE}
                 >
                   <span
                     className='block text-sm font-semibold line-clamp-2 text-apex-text transition-colors duration-200 group-hover:text-apex-accent peer'
-                    style={
-                      {
-                        WebkitUserSelect: 'none',
-                        userSelect: 'none',
-                        WebkitTouchCallout: 'none',
-                      } as React.CSSProperties
-                    }
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      return false;
-                    }}
+                    style={NO_SELECT_STYLE}
+                    onContextMenu={preventContextMenu}
                   >
                     {actualTitle}
                   </span>
                   {/* 自定义 tooltip */}
                   <div
                     className='absolute bottom-full left-1/2 z-30 mb-2 w-max max-w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md bg-gray-800 px-3 py-1 text-center text-xs text-white shadow-lg opacity-0 invisible peer-hover:opacity-100 peer-hover:visible transition-[opacity,visibility] duration-200 ease-out delay-100 whitespace-normal break-words pointer-events-none'
-                    style={
-                      {
-                        WebkitUserSelect: 'none',
-                        userSelect: 'none',
-                        WebkitTouchCallout: 'none',
-                      } as React.CSSProperties
-                    }
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      return false;
-                    }}
+                    style={NO_SELECT_STYLE}
+                    onContextMenu={preventContextMenu}
                   >
                     {actualTitle}
                     <div
                       className='absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-800'
-                      style={
-                        {
-                          WebkitUserSelect: 'none',
-                          userSelect: 'none',
-                          WebkitTouchCallout: 'none',
-                        } as React.CSSProperties
-                      }
+                      style={NO_SELECT_STYLE}
                     ></div>
                   </div>
                 </div>
@@ -2096,7 +1713,6 @@ const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
             onClick={(event) => {
               event.stopPropagation();
               openMobileActions();
-              checkSearchFavoriteStatus();
             }}
           >
             <MoreHorizontal size={18} strokeWidth={2} aria-hidden='true' />

@@ -24,8 +24,7 @@ import { AdminSwitch } from './AdminControls';
 import { AdminSaveButton } from './AdminSaveButton';
 import {
   adminBtnTone,
-  AlertModal,
-  useAlertModal,
+  useAdminAlert,
   confirmAdminDelete,
   useLoadingState,
 } from './AdminShared';
@@ -104,7 +103,7 @@ export const ThemeConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [themeSettings, setThemeSettings] = useState({
     enableCustomCSS: false,
@@ -1072,19 +1071,6 @@ export const ThemeConfigComponent = ({
           onClick={() => handleSave().catch(() => {})}
         />
       </div>
-
-      {/* 弹窗 */}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };

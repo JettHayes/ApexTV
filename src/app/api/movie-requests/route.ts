@@ -2,7 +2,8 @@ import { nanoid } from 'nanoid';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getStorage } from '@/lib/db';
+import { isSessionRevoked } from '@/lib/auth-revocation';
+import { db, getStorage } from '@/lib/db';
 import { MovieRequest } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -10,7 +11,7 @@ export const runtime = 'nodejs';
 // GET: 获取求片列表
 export async function GET(request: NextRequest) {
   const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
+  if (!authInfo || !authInfo.username || (await isSessionRevoked(authInfo))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -23,7 +24,9 @@ export async function GET(request: NextRequest) {
     const storage = getStorage();
 
     const owner = authInfo.username === process.env.USERNAME;
-    const user = owner ? null : await storage.getUserInfoV2?.(authInfo.username);
+    const user = owner
+      ? null
+      : await db.getUserInfoV2(authInfo.username, { bypassCache: true });
     if (!owner && (!user || user.banned)) {
       return NextResponse.json({ error: '无权查看求片' }, { status: 403 });
     }
@@ -74,7 +77,7 @@ export async function GET(request: NextRequest) {
 // POST: 创建或加入求片
 export async function POST(request: NextRequest) {
   const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
+  if (!authInfo || !authInfo.username || (await isSessionRevoked(authInfo))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -97,7 +100,9 @@ export async function POST(request: NextRequest) {
     const storage = getStorage();
 
     const owner = authInfo.username === process.env.USERNAME;
-    const userInfo = owner ? null : await storage.getUserInfoV2?.(authInfo.username);
+    const userInfo = owner
+      ? null
+      : await db.getUserInfoV2(authInfo.username, { bypassCache: true });
     if (!owner && (!userInfo || userInfo.banned)) {
       return NextResponse.json({ error: '无权提交求片' }, { status: 403 });
     }
@@ -106,8 +111,11 @@ export async function POST(request: NextRequest) {
     const rateLimit = cooldownSeconds * 1000;
 
     if (userInfo) {
-      if (userInfo?.last_movie_request_time) {
-        const elapsed = Date.now() - userInfo.last_movie_request_time;
+      const lastRequestTime = (
+        userInfo as { last_movie_request_time?: number }
+      ).last_movie_request_time;
+      if (lastRequestTime) {
+        const elapsed = Date.now() - lastRequestTime;
         if (elapsed < rateLimit) {
           const remaining = Math.ceil((rateLimit - elapsed) / 60000);
           return NextResponse.json(

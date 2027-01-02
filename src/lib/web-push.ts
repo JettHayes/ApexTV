@@ -2,10 +2,12 @@
 
 import crypto from 'crypto';
 
-import { safeFetch } from './safe-http';
-
+import { redactErrorText } from './app-error';
 import { lockManager } from './lock';
+import { isCloudflareEnvironment } from './runtime-env';
+import { safeFetch } from './safe-http';
 import { IStorage, Notification, PushSubscriptionRecord } from './types';
+import { normalizeApiBaseUrl } from './url';
 
 const DEFAULT_TTL_SECONDS = 60 * 60 * 24;
 const WEB_PUSH_MAX_RETRIES = 2;
@@ -72,17 +74,9 @@ function base64UrlDecode(input: string): Buffer {
   return Buffer.from(normalized + padding, 'base64');
 }
 
-function isCloudflareEnvironment(): boolean {
-  return process.env.CF_PAGES === '1' || process.env.BUILD_TARGET === 'cloudflare';
-}
-
 function getWebPushProxy(): string | null {
   const proxy = process.env[PROXY_ENV]?.trim();
   return proxy || null;
-}
-
-function normalizeBaseUrl(input: string): string {
-  return input.trim().replace(/\/+$/, '');
 }
 
 function getWebPushRequestUrl(endpoint: string): string {
@@ -90,7 +84,7 @@ function getWebPushRequestUrl(endpoint: string): string {
   if (!baseUrl) return endpoint;
 
   const endpointUrl = new URL(endpoint);
-  const normalizedBase = normalizeBaseUrl(baseUrl);
+  const normalizedBase = normalizeApiBaseUrl(baseUrl);
 
   // 支持自定义转发服务格式：
   // - {endpoint}: URL 编码后的完整原始 endpoint，适合放在 query 参数里
@@ -480,8 +474,9 @@ export async function dispatchWebPushNotificationWithResult(
 
         await storage.updatePushSubscriptionDeliveryStats?.(userName, subscription.endpoint, false);
         const errorText = await response.text().catch(() => '');
-        console.warn(`Web Push failed (${response.status}) for ${userName}: ${errorText}`);
-        return { endpointHost, ok: false, status: response.status, error: errorText || response.statusText };
+        const safeErrorText = redactErrorText(errorText).slice(0, 200);
+        console.warn(`Web Push failed (${response.status}) for ${userName}: ${safeErrorText}`);
+        return { endpointHost, ok: false, status: response.status, error: safeErrorText || response.statusText };
       } catch (error) {
         await storage.updatePushSubscriptionDeliveryStats?.(userName, subscription.endpoint, false);
         console.error('Web Push delivery error:', error);

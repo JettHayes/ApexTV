@@ -17,8 +17,7 @@ import { ApexButton } from '@/components/ui/ApexButton';
 import { AdminSaveButton } from './AdminSaveButton';
 import { AdminSwitch, AdminSecretInput } from './AdminControls';
 import {
-  AlertModal,
-  useAlertModal,
+  useAdminAlert,
   showError,
   showSuccess,
   useLoadingState,
@@ -32,7 +31,7 @@ export const RegistrationConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [showEnableRegistrationModal, setShowEnableRegistrationModal] =
     useState(false);
@@ -797,19 +796,6 @@ export const RegistrationConfigComponent = ({
           onClick={() => handleSave().catch(() => {})}
         />
       </div>
-
-      {/* 通用弹窗组件 */}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
 
       {/* 开启注册确认弹窗 */}
       {showEnableRegistrationModal &&

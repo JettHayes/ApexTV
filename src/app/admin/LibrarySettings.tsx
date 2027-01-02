@@ -42,8 +42,7 @@ import { SettingsPanels } from './SettingsPanels';
 import {
   adminBtnTone,
   shiftIndexSetAfterRemove,
-  AlertModal,
-  useAlertModal,
+  useAdminAlert,
   showError,
   showSuccess,
   confirmAdminDelete,
@@ -58,7 +57,7 @@ export const OpenListConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [panel, setPanel] = useState('connections');
   const [enabled, setEnabled] = useState(false);
@@ -2342,18 +2341,6 @@ export const OpenListConfigComponent = ({
         )}
       </div>
 
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
-
       {/* 纠错对话框 */}
       {selectedVideo && (
         <CorrectDialog
@@ -2444,7 +2431,7 @@ export const NetDiskConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   // 每个网盘仅提交自身的配置，刷新后其他网盘仍使用各自的待保存草稿。
   const [changes, setChanges] = useState<Partial<Record<DiskKey, DiskDraft>>>(
     {}
@@ -2698,18 +2685,6 @@ export const NetDiskConfigComponent = ({
           </details>
         );
       })}
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };
@@ -2724,7 +2699,7 @@ export const EmbyConfigComponent = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
 
   // 源列表状态
@@ -3213,18 +3188,6 @@ export const EmbyConfigComponent = ({
       className='apex-admin-fields apex-admin-emby space-y-6'
       data-editing={Boolean(showAddForm || editingSource)}
     >
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
-
       {/* 源列表 */}
       <div className='space-y-4'>
         <div className='flex flex-wrap items-center justify-between gap-3'>

@@ -30,6 +30,7 @@ import { chooseVariant, formatName, qualityName, qualityOptions, resolveVariant,
 import LiveTabs from '@/components/LiveTabs';
 import WebLivePlaybackControls from '@/components/WebLivePlaybackControls';
 import LoadingStyle, {
+  ClassicLoadingLegacy,
   type LoadingStep,
 } from '@/components/LoadingStyle';
 import { AnimatedNumber } from '@/components/motion';
@@ -520,70 +521,23 @@ export default function WebLivePage() {
               activeStepIdx={activeLiveStepIdx}
               message={plainLoadingMessage}
               legacy={
-                <>
-                  {/* 动画直播图标 */}
-                  <div className='relative mb-8'>
-                    <div className="relative mx-auto w-24 h-24 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300">
-                      <div className='text-white text-4xl'>📺</div>
-                      {/* 旋转光环 */}
-                      <div className="absolute -inset-2 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl opacity-20 animate-spin"></div>
-                    </div>
-
-                    {/* 浮动粒子效果 */}
-                    <div className='absolute top-0 left-0 w-full h-full pointer-events-none'>
-                      <div className='absolute top-2 left-2 w-2 h-2 bg-green-400 rounded-full animate-bounce'></div>
-                      <div
-                        className="absolute top-4 right-4 w-1.5 h-1.5 bg-apex-action rounded-full animate-bounce"
-                        style={{ animationDelay: '0.5s' }}
-                      ></div>
-                      <div
-                        className='absolute bottom-3 left-6 w-1 h-1 bg-lime-400 rounded-full animate-bounce'
-                        style={{ animationDelay: '1s' }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  {/* 进度指示器 */}
-                  <div className='mb-6 w-80 mx-auto'>
-                    <div className='flex justify-center space-x-2 mb-4' aria-hidden='true'>
-                      <div
-                        className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'loading' ? 'bg-green-500 scale-125' : 'bg-green-500'}`}
-                      ></div>
-                      <div
-                        className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'fetching' ? 'bg-green-500 scale-125' : 'bg-green-500'}`}
-                      ></div>
-                      <div
-                        className={`w-3 h-3 rounded-full transition-all duration-500 ${loadingStage === 'ready' ? 'bg-green-500 scale-125' : 'bg-gray-300'}`}
-                      ></div>
-                    </div>
-
-                    {/* 进度条 */}
-                    <div
-                      role='progressbar'
-                      aria-label='加载进度'
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={
-                        loadingStage === 'loading' ? 33 : loadingStage === 'fetching' ? 66 : 100
-                      }
-                      className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'
-                    >
-                      <div
-                        className="h-full bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-full transition-all duration-1000 ease-out"
-                        style={{
-                          width: loadingStage === 'loading' ? '33%' : loadingStage === 'fetching' ? '66%' : '100%',
-                        }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  {/* 加载消息 */}
-                  <div className='space-y-2'>
-                    <p className='text-xl font-semibold text-gray-800 dark:text-gray-200 animate-pulse'>
-                      {loadingMessage}
-                    </p>
-                  </div>
-                </>
+                <ClassicLoadingLegacy
+                  icon='📺'
+                  message={loadingMessage}
+                  showParticles
+                  progress={
+                    loadingStage === 'loading'
+                      ? 33
+                      : loadingStage === 'fetching'
+                        ? 66
+                        : 100
+                  }
+                  dots={[
+                    loadingStage === 'loading' ? 'active' : 'done',
+                    loadingStage === 'fetching' ? 'active' : 'done',
+                    loadingStage === 'ready' ? 'active' : 'idle',
+                  ]}
+                />
               }
             />
           </div>
@@ -725,17 +679,11 @@ export default function WebLivePage() {
                         message='加载中'
                         onDark
                         legacy={
-                          <>
-                            <div className='relative mb-8'>
-                              <div className="relative mx-auto w-24 h-24 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300">
-                                <div className='text-white text-4xl'>📺</div>
-                                <div className="absolute -inset-2 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl opacity-20 animate-spin"></div>
-                              </div>
-                            </div>
-                            <div className='space-y-2'>
-                              <p className='text-xl font-semibold text-white animate-pulse'>🔄 加载中...</p>
-                            </div>
-                          </>
+                          <ClassicLoadingLegacy
+                            icon='📺'
+                            message='🔄 加载中...'
+                            onDark
+                          />
                         }
                       />
                     </div>

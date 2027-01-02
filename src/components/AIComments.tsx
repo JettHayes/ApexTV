@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { F1_DUR, F1_EASE } from '@/lib/motion';
 
+import { CommentRatingStars, CommentVoteCount } from '@/components/CommentMetaParts';
 import { GlassActionButton } from '@/components/liquid-glass';
 import { toast } from '@/components/liquid-glass/glass-toast';
 import { AnimatedNumber } from '@/components/motion';
@@ -110,26 +111,6 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
   const regenerate = () => {
     console.log('重新生成AI评论');
     return fetchComments();
-  };
-
-  // 星级渲染
-  const renderStars = (rating: number | null) => {
-    if (rating === null) return null;
-
-    return (
-      <div className='flex items-center gap-0.5'>
-        {[1, 2, 3, 4, 5].map((star) => (
-          <svg
-            key={star}
-            className='w-4 h-4'
-            fill={star <= rating ? 'var(--ptv-rating)' : 'var(--ptv-line)'}
-            viewBox='0 0 24 24'
-          >
-            <path d='M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' />
-          </svg>
-        ))}
-      </div>
-    );
   };
 
   // 初始状态：显示液态生成按钮（生成中保持挂载以展示水滴融合与加载动画）
@@ -264,7 +245,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
                   <span className='font-medium text-gray-900 dark:text-white'>
                     {comment.userName}
                   </span>
-                  {renderStars(comment.rating)}
+                  <CommentRatingStars rating={comment.rating} />
                   {/* AI标识 */}
                   <span className='inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs rounded-full'>
                     <svg className='w-3 h-3' fill='currentColor' viewBox='0 0 24 24'>
@@ -281,24 +262,7 @@ export default function AIComments({ movieName, movieInfo }: AICommentsProps) {
               </div>
 
               {/* 有用数 */}
-              {comment.votes > 0 && (
-                <div className='flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400'>
-                  <svg
-                    className='w-4 h-4'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                  >
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth='2'
-                      d='M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5'
-                    />
-                  </svg>
-                  <span>{comment.votes}</span>
-                </div>
-              )}
+              <CommentVoteCount votes={comment.votes} />
             </div>
 
             {/* 评论内容 */}

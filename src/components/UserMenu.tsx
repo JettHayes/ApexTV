@@ -865,6 +865,25 @@ export const UserMenu: React.FC<{
     } catch (error) {
       console.error('注销请求失败:', error);
     }
+    try {
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        const legacyCacheNames = new Set([
+          'apis',
+          'others',
+          'start-url',
+          'cross-origin',
+          'next-data',
+        ]);
+        const keys = await window.caches.keys();
+        await Promise.all(
+          keys
+            .filter((name) => legacyCacheNames.has(name))
+            .map((name) => window.caches.delete(name))
+        );
+      }
+    } catch {
+      // 忽略历史缓存清理失败，不阻塞登出跳转
+    }
     window.location.href = '/';
   };
 

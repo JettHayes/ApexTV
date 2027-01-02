@@ -2,25 +2,9 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getConfig } from '@/lib/config';
-import { hasFeaturePermission } from '@/lib/permissions';
+import { getEmbyClient, validateEmbyProxyAccess } from '@/lib/emby-proxy-auth';
 
 export const runtime = 'nodejs';
-
-/**
- * 获取 Emby 客户端
- */
-async function getEmbyClient(embyKey?: string) {
-  const config = await getConfig();
-
-  if (!config.EmbyConfig?.Sources || config.EmbyConfig.Sources.length === 0) {
-    throw new Error('Emby 未配置或未启用');
-  }
-
-  const { embyManager } = await import('@/lib/emby-manager');
-  return await embyManager.getClient(embyKey);
-}
 
 /**
  * GET /api/emby/image/{token}/{itemId}?imageType=Primary&maxWidth=300&embyKey=xxx
@@ -37,40 +21,8 @@ export async function GET(
     const { searchParams } = new URL(request.url);
 
     // 双重验证：TVBox Token（全局或用户） 或 用户登录
-    const requestToken = params.token;
-    const globalToken = process.env.TVBOX_SUBSCRIBE_TOKEN;
-    const authInfo = getAuthInfoFromCookie(request);
-
-    // 验证 TVBox Token（全局token或用户token）
-    let hasValidToken = false;
-    if (requestToken === 'proxy') {
-      // 使用固定的 'proxy' token，跳过token验证，依赖用户登录验证
-      hasValidToken = false;
-    } else if (globalToken && requestToken === globalToken) {
-      // 全局token
-      hasValidToken = true;
-    } else {
-      // 检查是否是用户token
-      const { db } = await import('@/lib/db');
-      const username = await db.getUsernameByTvboxToken(requestToken);
-      if (username) {
-        // 检查用户是否被封禁
-        const userInfo = await db.getUserInfoV2(username);
-        const allowed = await hasFeaturePermission(username, 'emby');
-        if (userInfo && !userInfo.banned && allowed) {
-          hasValidToken = true;
-        }
-      }
-    }
-
-    // 验证用户登录
-    const hasValidAuth = !!(
-      authInfo?.username &&
-      (await hasFeaturePermission(authInfo.username, 'emby'))
-    );
-
-    // 两者至少满足其一
-    if (!hasValidToken && !hasValidAuth) {
+    const allowed = await validateEmbyProxyAccess(request, params.token);
+    if (!allowed) {
       return NextResponse.json({ error: '未授权' }, { status: 401 });
     }
 

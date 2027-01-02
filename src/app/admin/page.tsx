@@ -59,8 +59,8 @@ import {
 
 import {
   adminBtnTone,
-  AlertModal,
-  useAlertModal,
+  AdminAlertProvider,
+  useAdminAlert,
   showError,
   showSuccess,
   useLoadingState,
@@ -95,7 +95,7 @@ import {
 import { LiveSourceConfig, WebLiveConfig } from './LiveSettings';
 
 function AdminPageClient() {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [config, setConfig] = useState<AdminConfig | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1175,18 +1175,6 @@ function AdminPageClient() {
       </div>
 
       {draft.prompt}
-      {/* 通用弹窗组件 */}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
 
       {/* 重置配置确认弹窗 */}
       {resetConfigPresence.mounted &&
@@ -1295,7 +1283,9 @@ function AdminPageClient() {
 export default function AdminPage() {
   return (
     <Suspense>
-      <AdminPageClient />
+      <AdminAlertProvider>
+        <AdminPageClient />
+      </AdminAlertProvider>
     </Suspense>
   );
 }

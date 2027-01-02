@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { promisify } from 'util';
 import { gzip } from 'zlib';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { SimpleCrypto } from '@/lib/crypto';
 import { db } from '@/lib/db';
 import { legadoSubscriptionStore } from '@/lib/legado/subscription-store';
@@ -17,28 +17,20 @@ export const runtime = 'nodejs';
 const gzipAsync = promisify(gzip);
 
 export async function POST(req: NextRequest) {
+  let progressUsername: string | undefined;
   try {
-    // 检查存储类型
-    const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-    if (storageType === 'localstorage') {
-      return NextResponse.json(
-        { error: '不支持本地存储进行数据迁移' },
-        { status: 400 }
-      );
-    }
+    // 验证存储类型、身份和权限（只有站长可以导出数据）
+    const owner = requireSiteOwner(req, {
+      checkLocalStorageFirst: true,
+      localStorageError: '不支持本地存储进行数据迁移',
+      unauthorizedError: '未登录',
+      forbiddenError: '权限不足，只有站长可以导出数据',
+      forbiddenStatus: 401,
+    });
+    if (typeof owner !== 'string') return owner;
 
-    // 验证身份和权限
-    const authInfo = getAuthInfoFromCookie(req);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: '未登录' }, { status: 401 });
-    }
-
-    // 检查用户权限（只有站长可以导出数据）
-    if (authInfo.username !== process.env.USERNAME) {
-      return NextResponse.json({ error: '权限不足，只有站长可以导出数据' }, { status: 401 });
-    }
-
-    const username = authInfo.username; // 存储到局部变量以便 TypeScript 类型推断
+    const username = owner; // 存储到局部变量以便 TypeScript 类型推断
+    progressUsername = username;
 
     const config = await db.getAdminConfig();
     if (!config) {
@@ -73,7 +65,7 @@ export async function POST(req: NextRequest) {
 
     // 获取所有用户（getAllUsers返回的是V2用户）
     let allUsers = await db.getAllUsers();
-    allUsers.push(process.env.USERNAME); // 添加站长
+    allUsers.push(username); // 添加站长
     // 添加V2用户列表中的用户
     usersV2Result.users.forEach(user => {
       if (!allUsers.includes(user.username)) {
@@ -234,9 +226,8 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     reportAppError(error, "数据导出失败");
     // 清除进度信息
-    const authInfo = getAuthInfoFromCookie(req);
-    if (authInfo?.username) {
-      clearProgress(authInfo.username, 'export');
+    if (progressUsername) {
+      clearProgress(progressUsername, 'export');
     }
     return NextResponse.json(
       {...{ error: error instanceof Error ? error.message : '导出失败' }, ...appErrorPayload(error, "后台配置服务", 500)},

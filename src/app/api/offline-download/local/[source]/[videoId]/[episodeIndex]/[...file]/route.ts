@@ -3,32 +3,12 @@
  * 路径格式: /api/offline-download/local/[source]/[videoId]/[episodeIndex]/[file]
  */
 
-import * as fs from 'fs';
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { OfflineDownloadPathError, resolveOfflineDownloadDirectory, resolveOfflineDownloadFile } from '@/lib/offline-download-path';
-
-// 检查是否启用离线下载功能
-const OFFLINE_DOWNLOAD_ENABLED = process.env.NEXT_PUBLIC_ENABLE_OFFLINE_DOWNLOAD === 'true';
-const OFFLINE_DOWNLOAD_DIR = process.env.OFFLINE_DOWNLOAD_DIR || '/data';
-
-/**
- * 检查用户权限（仅管理员和站长）
- */
-function checkPermission(request: NextRequest): boolean {
-  if (!OFFLINE_DOWNLOAD_ENABLED) {
-    return false;
-  }
-
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
-    return false;
-  }
-
-  // 只有管理员和站长可以访问
-  return authInfo.role === 'owner' || authInfo.role === 'admin';
-}
+import {
+  checkOfflineDownloadPermission,
+  serveOfflineDownloadLocalFile,
+} from '@/lib/offline-download-auth';
 
 /**
  * GET - 代理本地视频文件（动态路由）
@@ -45,94 +25,19 @@ export async function GET(
   }
 ) {
   const params = await context.params;
-  if (!checkPermission(request)) {
+  if (!(await checkOfflineDownloadPermission(request))) {
     return NextResponse.json({ error: '无权限' }, { status: 403 });
   }
 
-  try {
-    const { source, videoId, episodeIndex, file } = params;
-    const fileName = file.join('/'); // 支持嵌套路径
+  const { source, videoId, episodeIndex, file } = params;
+  const fileName = file.join('/'); // 支持嵌套路径
 
-    if (!source || !videoId || !episodeIndex || !fileName) {
-      return NextResponse.json({ error: '参数不完整' }, { status: 400 });
-    }
-
-    if (!/^\d+$/.test(episodeIndex)) {
-      return NextResponse.json({ error: '集数参数无效' }, { status: 400 });
-    }
-
-    const downloadDir = resolveOfflineDownloadDirectory(
-      OFFLINE_DOWNLOAD_DIR, source, videoId, Number(episodeIndex)
-    );
-    const filePath = resolveOfflineDownloadFile(OFFLINE_DOWNLOAD_DIR, downloadDir, fileName);
-
-    // 检查文件是否存在
-    if (!fs.existsSync(filePath)) {
-      return NextResponse.json({ error: '文件不存在' }, { status: 404 });
-    }
-
-    // 读取文件
-    const fileBuffer = fs.readFileSync(filePath);
-
-    // 如果是 m3u8 文件，需要修改内容使片段指向代理地址
-    if (fileName === 'playlist.m3u8') {
-      let content = fileBuffer.toString('utf-8');
-      const lines = content.split('\n');
-      const modifiedLines: string[] = [];
-
-      for (const line of lines) {
-        const trimmedLine = line.trim();
-
-        // 处理 Key URI
-        if (trimmedLine.startsWith('#EXT-X-KEY:')) {
-          const modifiedLine = trimmedLine.replace(
-            /URI="([^"]+)"/,
-            `URI="/api/offline-download/local/${source}/${videoId}/${episodeIndex}/$1"`
-          );
-          modifiedLines.push(modifiedLine);
-        }
-        // 处理 ts 片段
-        else if (trimmedLine && !trimmedLine.startsWith('#')) {
-          modifiedLines.push(
-            `/api/offline-download/local/${source}/${videoId}/${episodeIndex}/${trimmedLine}`
-          );
-        } else {
-          modifiedLines.push(line);
-        }
-      }
-
-      content = modifiedLines.join('\n');
-
-      return new NextResponse(content, {
-        headers: {
-          'Content-Type': 'application/vnd.apple.mpegurl',
-          'Cache-Control': 'no-cache',
-        },
-      });
-    }
-
-    // 其他文件（ts、key 等）直接返回
-    const contentType = fileName.endsWith('.ts')
-      ? 'video/mp2t'
-      : fileName.endsWith('.key')
-        ? 'application/octet-stream'
-        : 'application/octet-stream';
-
-    return new NextResponse(fileBuffer, {
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=31536000',
-        'Content-Length': fileBuffer.length.toString(),
-      },
-    });
-  } catch (error) {
-    if (error instanceof OfflineDownloadPathError) {
-      return NextResponse.json({ error: error.message }, { status: 403 });
-    }
-    console.error('代理本地文件失败:', error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : '代理失败' },
-      { status: 500 }
-    );
-  }
+  return serveOfflineDownloadLocalFile({
+    source,
+    videoId,
+    episodeIndex: episodeIndex || null,
+    fileName,
+    rewriteUrlBuilder: (targetFile) =>
+      `/api/offline-download/local/${source}/${videoId}/${episodeIndex}/${targetFile}`,
+  });
 }

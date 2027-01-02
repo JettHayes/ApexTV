@@ -8,9 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatAppError, reportAppError, requestJson } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
 import {
-  deleteMangaShelf,
   getAllMangaReadRecords,
-  getAllMangaShelf,
   saveMangaShelf,
 } from '@/lib/db.client';
 import {
@@ -19,6 +17,8 @@ import {
   MangaReadRecord,
   MangaShelfItem,
 } from '@/lib/manga.types';
+
+import { useMangaShelf } from '@/hooks/useMangaShelf';
 
 import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import {
@@ -115,7 +115,7 @@ export default function MangaDetailPage() {
   const [detail, setDetail] = useState<MangaDetail | null>(null);
   const [error, setError] = useState('');
   const [history, setHistory] = useState<Record<string, MangaReadRecord>>({});
-  const [shelf, setShelf] = useState<Record<string, MangaShelfItem>>({});
+  const { shelf, toggleShelf: toggleShelfItem } = useMangaShelf();
   const [descOrder, setDescOrder] = useState(true);
   const [detailTab, setDetailTab] = useState<'chapters' | 'description'>('chapters');
   const clearedOnOpenRef = useRef<string | null>(null);
@@ -143,9 +143,6 @@ export default function MangaDetailPage() {
 
     getAllMangaReadRecords()
       .then(setHistory)
-      .catch(() => undefined);
-    getAllMangaShelf()
-      .then(setShelf)
       .catch(() => undefined);
   }, [mangaId, searchParams, sourceId]);
 
@@ -215,23 +212,12 @@ export default function MangaDetailPage() {
 
   const toggleShelf = async () => {
     if (!detail) return;
-    if (shelf[key]) {
-      await deleteMangaShelf(sourceId, mangaId);
-      setShelf((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-      return;
-    }
-
-    const item: MangaShelfItem = {
+    await toggleShelfItem({
       title: detail.title,
       cover: detail.cover,
       sourceId: detail.sourceId,
       sourceName: detail.sourceName,
       mangaId: detail.id,
-      saveTime: Date.now(),
       description: detail.description,
       author: detail.author,
       status: detail.status,
@@ -241,9 +227,7 @@ export default function MangaDetailPage() {
       latestChapterName: latestChapter?.name,
       latestChapterCount: chronologicalChapters.length,
       unreadChapterCount: 0,
-    };
-    await saveMangaShelf(sourceId, mangaId, item);
-    setShelf((prev) => ({ ...prev, [key]: item }));
+    });
   };
 
   const chapterHref = (chapter: MangaChapter) =>

@@ -19,6 +19,7 @@ export async function GET(request: NextRequest) {
         headers: {
           'Content-Type': 'text/css',
           'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
         },
       });
     }
@@ -45,6 +46,7 @@ export async function GET(request: NextRequest) {
         headers: {
           'Cache-Control': cacheControl,
           ETag: etag,
+          'X-Content-Type-Options': 'nosniff',
         },
       });
     }
@@ -54,6 +56,7 @@ export async function GET(request: NextRequest) {
         'Content-Type': 'text/css; charset=utf-8',
         'Cache-Control': cacheControl,
         ETag: etag,
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error) {
@@ -62,6 +65,7 @@ export async function GET(request: NextRequest) {
       headers: {
         'Content-Type': 'text/css',
         'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   }

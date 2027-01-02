@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Favorite, getAllFavorites, getAllPlayRecords, PlayRecord } from '@/lib/db.client';
+import { getLiveLogoUrl } from '@/lib/live-logo';
 import { parseCustomTimeFormat } from '@/lib/time';
 
 import TVLayout from '@/components/tv/TVLayout';
@@ -33,13 +34,6 @@ function formatEpgTime(value: string): string {
 type LastLiveChannel = { source: string; sourceName?: string; id: string; title: string; group?: string; logo?: string; updatedAt?: number };
 
 const TV_LIVE_LAST_CHANNEL_KEY = 'tv_live_last_channel';
-
-function getLogoUrl(logo?: string, source?: string) {
-  if (!logo) return '';
-  if (logo.startsWith('/api/proxy/logo')) return logo;
-  const sourceParam = source ? `&source=${encodeURIComponent(source)}` : '';
-  return `/api/proxy/logo?url=${encodeURIComponent(logo)}${sourceParam}`;
-}
 
 export default function TVLivePage() {
   const router = useRouter();
@@ -227,7 +221,7 @@ export default function TVLivePage() {
             className='tv-focusable flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl bg-white/10 p-5 text-left outline-none transition hover:bg-white/14'
           >
             <div className='flex min-w-0 items-center gap-4'>
-              {lastChannel.logo ? <img src={getLogoUrl(lastChannel.logo, lastChannel.source)} alt='' className='h-16 w-16 shrink-0 rounded-2xl object-contain sm:h-20 sm:w-20' /> : <Radio className='h-14 w-14 shrink-0 text-rose-400' aria-hidden='true' />}
+              {lastChannel.logo ? <img src={getLiveLogoUrl(lastChannel.logo, lastChannel.source)} alt='' className='h-16 w-16 shrink-0 rounded-2xl object-contain sm:h-20 sm:w-20' /> : <Radio className='h-14 w-14 shrink-0 text-rose-400' aria-hidden='true' />}
               <div className='min-w-0'>
                 <div className='mb-1 flex items-center gap-2 text-lg font-black text-apex-accent sm:text-xl'>
                   <Play className='h-5 w-5 fill-current' aria-hidden='true' />
@@ -327,7 +321,7 @@ export default function TVLivePage() {
                   onClick={() => router.push(`/tv/live/play?source=${encodeURIComponent(source)}&id=${encodeURIComponent(channel.id)}`)}
                   className='tv-focusable flex min-h-24 cursor-pointer items-center gap-4 rounded-xl border border-white/10 bg-white/[0.06] p-4 text-left outline-none transition hover:bg-white/12'
                 >
-                  {channel.logo ? <img src={getLogoUrl(channel.logo, source)} alt='' className='h-12 w-12 shrink-0 rounded-xl object-contain' /> : <Radio className='h-10 w-10 shrink-0 text-rose-400' aria-hidden='true' />}
+                  {channel.logo ? <img src={getLiveLogoUrl(channel.logo, source)} alt='' className='h-12 w-12 shrink-0 rounded-xl object-contain' /> : <Radio className='h-10 w-10 shrink-0 text-rose-400' aria-hidden='true' />}
                   <div className='min-w-0 flex-1'><div className='line-clamp-1 text-2xl font-black'>{channel.name}</div><div className='mt-1 truncate text-lg text-slate-400'>#{index + 1} · {channel.group || '直播频道'}</div></div>
                   {isPreviewing && <span className='f1-tv-preview-pill shrink-0 rounded-full px-2.5 py-1 text-xs font-bold'>预览中</span>}
                 </button>
@@ -351,7 +345,7 @@ export default function TVLivePage() {
             {focusedChannel ? <>
               <div className='f1-tv-live-preview-image'>
                 {preview ? <TVNativeVideo key={preview.type + ':' + preview.url} url={preview.url} sourceType={preview.type} title={focusedChannel.name} live muted controls onError={() => setPreviewError('预览播放失败')} />
-                  : focusedChannel.logo ? <img src={getLogoUrl(focusedChannel.logo, source)} alt='' /> : <Radio aria-hidden='true' />}
+                  : focusedChannel.logo ? <img src={getLiveLogoUrl(focusedChannel.logo, source)} alt='' /> : <Radio aria-hidden='true' />}
               </div>
               <h2>{focusedChannel.name}</h2>
               <p>{previewError || focusedChannel.group || '直播频道'}</p>

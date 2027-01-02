@@ -40,6 +40,7 @@ import {
   SITE_DESCRIPTION,
 } from '@/lib/site-brand';
 import { listEnabledSourceScripts } from '@/lib/source-script';
+import { isTurnstileEmergencyBypassEnabled } from '@/lib/turnstile';
 
 import { GlassToaster } from '@/components/liquid-glass/glass-toast';
 
@@ -66,6 +67,15 @@ import { DownloadProvider } from '../contexts/DownloadContext';
 const { isTVRemoteAvailable } = require('@/lib/tv-remote-hub');
 
 export const dynamic = 'force-dynamic';
+
+function safeJsonForScript(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
 
 // 动态生成 metadata，支持配置更新后的标题变化
 export async function generateMetadata(): Promise<Metadata> {
@@ -429,8 +439,10 @@ export default async function RootLayout({
     PROGRESS_THUMB_CUSTOM_URL: progressThumbCustomUrl,
     ENABLE_REGISTRATION: enableRegistration,
     REQUIRE_REGISTRATION_INVITE_CODE: requireRegistrationInviteCode,
-    LOGIN_REQUIRE_TURNSTILE: loginRequireTurnstile,
-    REGISTRATION_REQUIRE_TURNSTILE: registrationRequireTurnstile,
+    LOGIN_REQUIRE_TURNSTILE:
+      loginRequireTurnstile && !isTurnstileEmergencyBypassEnabled(),
+    REGISTRATION_REQUIRE_TURNSTILE:
+      registrationRequireTurnstile && !isTurnstileEmergencyBypassEnabled(),
     TURNSTILE_SITE_KEY: turnstileSiteKey,
     ENABLE_OIDC_LOGIN: enableOIDCLogin,
     ENABLE_OIDC_REGISTRATION: enableOIDCRegistration,
@@ -466,6 +478,21 @@ export default async function RootLayout({
     RATE_BADGE_STYLE: rateBadgeStyle,
   };
 
+  const trimmedAnalyticsWebsiteId = analyticsWebsiteId.trim();
+  const trimmedAnalyticsScriptUrl = analyticsScriptUrl.trim();
+  const trimmedAnalyticsCustomScript = analyticsCustomScript.trim();
+
+  const isValidUmamiUrl =
+    /^https?:\/\/\S+$/i.test(trimmedAnalyticsScriptUrl) ||
+    /^\/(?!\/)\S*$/.test(trimmedAnalyticsScriptUrl);
+  const isValidGoogleAnalyticsId = /^(G|AW|GT|DC|UA)-[A-Za-z0-9-]+$/i.test(
+    trimmedAnalyticsWebsiteId
+  );
+  const isValidClarityId = /^[A-Za-z0-9]+$/.test(trimmedAnalyticsWebsiteId);
+  const isSafeCustomAnalyticsScript =
+    Boolean(trimmedAnalyticsCustomScript) &&
+    !/<\s*\/\s*script/i.test(trimmedAnalyticsCustomScript);
+
   return (
     <html
       lang='zh-CN'
@@ -479,7 +506,7 @@ export default async function RootLayout({
         {/* 首屏防闪烁：每次进入默认跟随系统明暗模式。 */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(()=>{try{const root=document.documentElement;const isDark=window.matchMedia('(prefers-color-scheme: dark)').matches;root.classList.toggle('dark',isDark);root.classList.toggle('light',!isDark);root.style.colorScheme=isDark?'dark':'light';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',isDark?${JSON.stringify(INITIAL_DARK_THEME_COLOR)}:${JSON.stringify(INITIAL_THEME_COLOR)});}catch(e){}})()`,
+            __html: `(()=>{try{const root=document.documentElement;const isDark=window.matchMedia('(prefers-color-scheme: dark)').matches;root.classList.toggle('dark',isDark);root.classList.toggle('light',!isDark);root.style.colorScheme=isDark?'dark':'light';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',isDark?${safeJsonForScript(INITIAL_DARK_THEME_COLOR)}:${safeJsonForScript(INITIAL_THEME_COLOR)});}catch(e){}})()`,
           }}
         />
         {/* 配套 moontvplus-extension 识别指纹；仅本项目部署站应带此标记 */}
@@ -490,45 +517,45 @@ export default async function RootLayout({
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `window.RUNTIME_CONFIG = ${JSON.stringify(runtimeConfig)};`,
+            __html: `window.RUNTIME_CONFIG = ${safeJsonForScript(runtimeConfig)};`,
           }}
         />
         {/* 流量统计脚本 */}
-        {analyticsEnabled && analyticsProvider === 'umami' && analyticsScriptUrl && (
+        {analyticsEnabled && analyticsProvider === 'umami' && isValidUmamiUrl && (
           <>
             {/* eslint-disable-next-line @next/next/no-sync-scripts */}
             <script
               async
               defer
-              data-website-id={analyticsWebsiteId}
-              src={analyticsScriptUrl}
+              data-website-id={trimmedAnalyticsWebsiteId}
+              src={trimmedAnalyticsScriptUrl}
             />
           </>
         )}
-        {analyticsEnabled && analyticsProvider === 'google' && analyticsWebsiteId && (
+        {analyticsEnabled && analyticsProvider === 'google' && isValidGoogleAnalyticsId && (
           <>
             {/* eslint-disable-next-line @next/next/no-sync-scripts */}
             <script
               async
-              src={`https://www.googletagmanager.com/gtag/js?id=${analyticsWebsiteId}`}
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(trimmedAnalyticsWebsiteId)}`}
             />
             <script
               dangerouslySetInnerHTML={{
-                __html: `window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', '${analyticsWebsiteId}');`,
+                __html: `window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', ${safeJsonForScript(trimmedAnalyticsWebsiteId)});`,
               }}
             />
           </>
         )}
-        {analyticsEnabled && analyticsProvider === 'clarity' && analyticsWebsiteId && (
+        {analyticsEnabled && analyticsProvider === 'clarity' && isValidClarityId && (
           <script
             dangerouslySetInnerHTML={{
-              __html: `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${analyticsWebsiteId}");`,
+              __html: `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script",${safeJsonForScript(trimmedAnalyticsWebsiteId)});`,
             }}
           />
         )}
-        {analyticsEnabled && analyticsProvider === 'custom' && analyticsCustomScript && (
+        {analyticsEnabled && analyticsProvider === 'custom' && isSafeCustomAnalyticsScript && (
           <script
-            dangerouslySetInnerHTML={{ __html: analyticsCustomScript }}
+            dangerouslySetInnerHTML={{ __html: trimmedAnalyticsCustomScript }}
           />
         )}
       </head>

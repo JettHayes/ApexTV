@@ -4,11 +4,123 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { requireSiteOwner } from '@/app/api/admin/_owner';
+import { restoreAISecrets } from '@/lib/admin-config-mask';
+import type { AdminConfig } from '@/lib/admin.types';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { normalizeApiBaseUrl } from '@/lib/url';
 
 export const runtime = 'nodejs';
+
+type AIConfig = NonNullable<AdminConfig['AIConfig']>;
+
+type FieldRule =
+  | { type: 'boolean'; required?: boolean }
+  | { type: 'string'; normalizeUrl?: boolean }
+  | { type: 'number'; min?: number; minExclusive?: number; max?: number }
+  | { type: 'enum'; values: readonly string[] };
+
+const AI_PROVIDERS = ['openai', 'claude', 'custom'] as const;
+const WEB_SEARCH_PROVIDERS = ['tavily', 'serper', 'serpapi', 'bing'] as const;
+const NEW_PROTOCOLS = ['openai-completions', 'openai-responses', 'claude'] as const;
+
+const AI_CONFIG_SCHEMA: Record<keyof AIConfig, FieldRule> = {
+  Enabled: { type: 'boolean', required: true },
+  Provider: { type: 'enum', values: AI_PROVIDERS },
+  OpenAIApiKey: { type: 'string' },
+  OpenAIBaseURL: { type: 'string', normalizeUrl: true },
+  OpenAIModel: { type: 'string' },
+  ClaudeApiKey: { type: 'string' },
+  ClaudeBaseURL: { type: 'string', normalizeUrl: true },
+  ClaudeModel: { type: 'string' },
+  CustomApiKey: { type: 'string' },
+  CustomBaseURL: { type: 'string', normalizeUrl: true },
+  CustomModel: { type: 'string' },
+  EnableDecisionModel: { type: 'boolean', required: true },
+  DecisionProvider: { type: 'enum', values: AI_PROVIDERS },
+  DecisionOpenAIApiKey: { type: 'string' },
+  DecisionOpenAIBaseURL: { type: 'string', normalizeUrl: true },
+  DecisionOpenAIModel: { type: 'string' },
+  DecisionClaudeApiKey: { type: 'string' },
+  DecisionClaudeModel: { type: 'string' },
+  DecisionCustomApiKey: { type: 'string' },
+  DecisionCustomBaseURL: { type: 'string', normalizeUrl: true },
+  DecisionCustomModel: { type: 'string' },
+  EnableWebSearch: { type: 'boolean', required: true },
+  WebSearchProvider: { type: 'enum', values: WEB_SEARCH_PROVIDERS },
+  TavilyApiKey: { type: 'string' },
+  SerperApiKey: { type: 'string' },
+  SerpApiKey: { type: 'string' },
+  EnableNewMode: { type: 'boolean' },
+  NewProtocol: { type: 'enum', values: NEW_PROTOCOLS },
+  MaxContext: { type: 'number', minExclusive: 0 },
+  CompressThreshold: { type: 'number', min: 0, max: 100 },
+  EnableHomepageEntry: { type: 'boolean', required: true },
+  EnableVideoCardEntry: { type: 'boolean', required: true },
+  EnablePlayPageEntry: { type: 'boolean', required: true },
+  EnableAIComments: { type: 'boolean', required: true },
+  EnableAICommentsToolMode: { type: 'boolean' },
+  Temperature: { type: 'number' },
+  MaxTokens: { type: 'number' },
+  SystemPrompt: { type: 'string' },
+  EnableStreaming: { type: 'boolean' },
+  DefaultMessageNoVideo: { type: 'string' },
+  DefaultMessageWithVideo: { type: 'string' },
+};
+
+function parseAIConfigPayload(body: unknown): AIConfig | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return null;
+  }
+
+  const input = body as Record<string, unknown>;
+  const result: Record<string, unknown> = {};
+
+  for (const [key, rule] of Object.entries(AI_CONFIG_SCHEMA) as Array<
+    [keyof AIConfig, FieldRule]
+  >) {
+    const value = input[key];
+
+    if (value === undefined) {
+      if (rule.type === 'boolean' && rule.required) {
+        return null;
+      }
+      result[key] =
+        rule.type === 'string' && rule.normalizeUrl
+          ? normalizeApiBaseUrl(undefined)
+          : undefined;
+      continue;
+    }
+
+    switch (rule.type) {
+      case 'boolean':
+        if (typeof value !== 'boolean') return null;
+        result[key] = value;
+        break;
+      case 'string':
+        if (typeof value !== 'string') return null;
+        result[key] = rule.normalizeUrl ? normalizeApiBaseUrl(value) : value;
+        break;
+      case 'number':
+        if (typeof value !== 'number') return null;
+        if (rule.minExclusive !== undefined && value <= rule.minExclusive) {
+          return null;
+        }
+        if (rule.min !== undefined && value < rule.min) return null;
+        if (rule.max !== undefined && value > rule.max) return null;
+        result[key] = value;
+        break;
+      case 'enum':
+        if (typeof value !== 'string' || !rule.values.includes(value)) {
+          return null;
+        }
+        result[key] = value;
+        break;
+    }
+  }
+
+  return result as unknown as AIConfig;
+}
 
 export async function POST(request: NextRequest) {
   const owner = requireSiteOwner(request);
@@ -16,189 +128,17 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-
-    const {
-      Enabled,
-      Provider,
-      OpenAIApiKey,
-      OpenAIBaseURL,
-      OpenAIModel,
-      ClaudeApiKey,
-      ClaudeBaseURL,
-      ClaudeModel,
-      CustomApiKey,
-      CustomBaseURL,
-      CustomModel,
-      EnableDecisionModel,
-      DecisionProvider,
-      DecisionOpenAIApiKey,
-      DecisionOpenAIBaseURL,
-      DecisionOpenAIModel,
-      DecisionClaudeApiKey,
-      DecisionClaudeModel,
-      DecisionCustomApiKey,
-      DecisionCustomBaseURL,
-      DecisionCustomModel,
-      EnableWebSearch,
-      WebSearchProvider,
-      TavilyApiKey,
-      SerperApiKey,
-      SerpApiKey,
-      EnableNewMode,
-      NewProtocol,
-      MaxContext,
-      CompressThreshold,
-      EnableHomepageEntry,
-      EnableVideoCardEntry,
-      EnablePlayPageEntry,
-      EnableAIComments,
-      EnableAICommentsToolMode,
-      Temperature,
-      MaxTokens,
-      SystemPrompt,
-      EnableStreaming,
-      DefaultMessageNoVideo,
-      DefaultMessageWithVideo,
-    } = body as {
-      Enabled: boolean;
-      Provider: 'openai' | 'claude' | 'custom';
-      OpenAIApiKey?: string;
-      OpenAIBaseURL?: string;
-      OpenAIModel?: string;
-      ClaudeApiKey?: string;
-      ClaudeBaseURL?: string;
-      ClaudeModel?: string;
-      CustomApiKey?: string;
-      CustomBaseURL?: string;
-      CustomModel?: string;
-      EnableDecisionModel: boolean;
-      DecisionProvider?: 'openai' | 'claude' | 'custom';
-      DecisionOpenAIApiKey?: string;
-      DecisionOpenAIBaseURL?: string;
-      DecisionOpenAIModel?: string;
-      DecisionClaudeApiKey?: string;
-      DecisionClaudeModel?: string;
-      DecisionCustomApiKey?: string;
-      DecisionCustomBaseURL?: string;
-      DecisionCustomModel?: string;
-      EnableWebSearch: boolean;
-      WebSearchProvider?: 'tavily' | 'serper' | 'serpapi' | 'bing';
-      TavilyApiKey?: string;
-      SerperApiKey?: string;
-      SerpApiKey?: string;
-      EnableNewMode?: boolean;
-      NewProtocol?: 'openai-completions' | 'openai-responses' | 'claude';
-      MaxContext?: number;
-      CompressThreshold?: number;
-      EnableHomepageEntry: boolean;
-      EnableVideoCardEntry: boolean;
-      EnablePlayPageEntry: boolean;
-      EnableAIComments: boolean;
-      EnableAICommentsToolMode?: boolean;
-      Temperature?: number;
-      MaxTokens?: number;
-      SystemPrompt?: string;
-      EnableStreaming?: boolean;
-      DefaultMessageNoVideo?: string;
-      DefaultMessageWithVideo?: string;
-    };
+    const nextAIConfig = parseAIConfigPayload(body);
 
     // 参数校验
-    if (
-      typeof Enabled !== 'boolean' ||
-      (Provider !== undefined && !['openai', 'claude', 'custom'].includes(Provider)) ||
-      (OpenAIApiKey !== undefined && typeof OpenAIApiKey !== 'string') ||
-      (OpenAIBaseURL !== undefined && typeof OpenAIBaseURL !== 'string') ||
-      (OpenAIModel !== undefined && typeof OpenAIModel !== 'string') ||
-      (ClaudeApiKey !== undefined && typeof ClaudeApiKey !== 'string') ||
-      (ClaudeBaseURL !== undefined && typeof ClaudeBaseURL !== 'string') ||
-      (ClaudeModel !== undefined && typeof ClaudeModel !== 'string') ||
-      (CustomApiKey !== undefined && typeof CustomApiKey !== 'string') ||
-      (CustomBaseURL !== undefined && typeof CustomBaseURL !== 'string') ||
-      (CustomModel !== undefined && typeof CustomModel !== 'string') ||
-      typeof EnableDecisionModel !== 'boolean' ||
-      (DecisionProvider !== undefined && !['openai', 'claude', 'custom'].includes(DecisionProvider)) ||
-      (DecisionOpenAIApiKey !== undefined && typeof DecisionOpenAIApiKey !== 'string') ||
-      (DecisionOpenAIBaseURL !== undefined && typeof DecisionOpenAIBaseURL !== 'string') ||
-      (DecisionOpenAIModel !== undefined && typeof DecisionOpenAIModel !== 'string') ||
-      (DecisionClaudeApiKey !== undefined && typeof DecisionClaudeApiKey !== 'string') ||
-      (DecisionClaudeModel !== undefined && typeof DecisionClaudeModel !== 'string') ||
-      (DecisionCustomApiKey !== undefined && typeof DecisionCustomApiKey !== 'string') ||
-      (DecisionCustomBaseURL !== undefined && typeof DecisionCustomBaseURL !== 'string') ||
-      (DecisionCustomModel !== undefined && typeof DecisionCustomModel !== 'string') ||
-      typeof EnableWebSearch !== 'boolean' ||
-      (WebSearchProvider !== undefined && !['tavily', 'serper', 'serpapi', 'bing'].includes(WebSearchProvider)) ||
-      (TavilyApiKey !== undefined && typeof TavilyApiKey !== 'string') ||
-      (SerperApiKey !== undefined && typeof SerperApiKey !== 'string') ||
-      (SerpApiKey !== undefined && typeof SerpApiKey !== 'string') ||
-      (EnableNewMode !== undefined && typeof EnableNewMode !== 'boolean') ||
-      (NewProtocol !== undefined &&
-        !['openai-completions', 'openai-responses', 'claude'].includes(NewProtocol)) ||
-      (MaxContext !== undefined && (typeof MaxContext !== 'number' || MaxContext <= 0)) ||
-      (CompressThreshold !== undefined &&
-        (typeof CompressThreshold !== 'number' ||
-          CompressThreshold < 0 ||
-          CompressThreshold > 100)) ||
-      typeof EnableHomepageEntry !== 'boolean' ||
-      typeof EnableVideoCardEntry !== 'boolean' ||
-      typeof EnablePlayPageEntry !== 'boolean' ||
-      typeof EnableAIComments !== 'boolean' ||
-      (EnableAICommentsToolMode !== undefined &&
-        typeof EnableAICommentsToolMode !== 'boolean') ||
-      (Temperature !== undefined && typeof Temperature !== 'number') ||
-      (MaxTokens !== undefined && typeof MaxTokens !== 'number') ||
-      (SystemPrompt !== undefined && typeof SystemPrompt !== 'string') ||
-      (EnableStreaming !== undefined && typeof EnableStreaming !== 'boolean')
-    ) {
+    if (!nextAIConfig) {
       return NextResponse.json({ error: '参数格式错误' }, { status: 400 });
     }
 
     const adminConfig = await getConfig({ bypassCache: true });
 
-    // 更新缓存中的AI配置
-    adminConfig.AIConfig = {
-      Enabled,
-      Provider,
-      OpenAIApiKey,
-      OpenAIBaseURL: normalizeApiBaseUrl(OpenAIBaseURL),
-      OpenAIModel,
-      ClaudeApiKey,
-      ClaudeBaseURL: normalizeApiBaseUrl(ClaudeBaseURL),
-      ClaudeModel,
-      CustomApiKey,
-      CustomBaseURL: normalizeApiBaseUrl(CustomBaseURL),
-      CustomModel,
-      EnableDecisionModel,
-      DecisionProvider,
-      DecisionOpenAIApiKey,
-      DecisionOpenAIBaseURL: normalizeApiBaseUrl(DecisionOpenAIBaseURL),
-      DecisionOpenAIModel,
-      DecisionClaudeApiKey,
-      DecisionClaudeModel,
-      DecisionCustomApiKey,
-      DecisionCustomBaseURL: normalizeApiBaseUrl(DecisionCustomBaseURL),
-      DecisionCustomModel,
-      EnableWebSearch,
-      WebSearchProvider,
-      TavilyApiKey,
-      SerperApiKey,
-      SerpApiKey,
-      EnableNewMode,
-      NewProtocol,
-      MaxContext,
-      CompressThreshold,
-      EnableHomepageEntry,
-      EnableVideoCardEntry,
-      EnablePlayPageEntry,
-      EnableAIComments,
-      EnableAICommentsToolMode,
-      Temperature,
-      MaxTokens,
-      SystemPrompt,
-      EnableStreaming,
-      DefaultMessageNoVideo,
-      DefaultMessageWithVideo,
-    };
+    // 更新缓存中的AI配置（保留未修改的脱敏密钥）
+    adminConfig.AIConfig = restoreAISecrets(nextAIConfig, adminConfig.AIConfig);
 
     // 写入数据库
     await db.saveAdminConfig(adminConfig);

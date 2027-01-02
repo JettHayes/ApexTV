@@ -1,25 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { cancelNetdiskCheckTask } from '@/lib/netdisk-check-task';
-import { requireFeaturePermission } from '@/lib/permissions';
+import { requireActiveFeatureUser } from '@/lib/user-api-auth';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
   try {
-    const authResult = await requireFeaturePermission(
+    const username = await requireActiveFeatureUser(
       request,
       'netdisk_search',
       '无权限使用网盘有效性检测'
     );
-    if (authResult instanceof NextResponse) return authResult;
+    if (username instanceof NextResponse) return username;
 
     const body = await request.json();
     const taskId = String(body?.taskId || '');
     if (!taskId) {
       return NextResponse.json({ error: '缺少任务ID' }, { status: 400 });
     }
-    const task = cancelNetdiskCheckTask(taskId);
+    const task = cancelNetdiskCheckTask(taskId, username);
     if (!task) {
       return NextResponse.json({ error: '任务不存在' }, { status: 404 });
     }

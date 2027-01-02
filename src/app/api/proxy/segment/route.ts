@@ -1,16 +1,26 @@
 /* eslint-disable no-console,@typescript-eslint/no-explicit-any */
 
-import { NextResponse } from "next/server";
+import { NextResponse } from 'next/server';
 
-import { getConfig } from "@/lib/config";
-import { fetchLive, toWebStream } from "@/lib/live-http";
+import { getConfig } from '@/lib/config';
+import { fetchLive, toWebStream } from '@/lib/live-http';
+import { buildProxyStreamHeaders } from '@/lib/server/proxy-headers';
+import {
+  cancelResponseBody,
+  isProxyTimeoutError,
+  resolveDefaultProxyPolicy,
+  safeProxyFetch,
+  SsrfBlockedError,
+} from '@/lib/server/ssrf';
+import { createPassthroughSegmentStream } from '@/lib/stream-proxy';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const url = searchParams.get('url');
-  const source = searchParams.get('apextv-source') || searchParams.get('moontv-source');
+  const source =
+    searchParams.get('apextv-source') || searchParams.get('moontv-source');
   if (!url) {
     return NextResponse.json({ error: 'Missing url' }, { status: 400 });
   }
@@ -22,116 +32,54 @@ export async function GET(request: Request) {
   }
   const ua = liveSource.ua || 'AptvPlayer/1.4.10';
 
-  let response: Response | null = null;
   let bodyStream: ReadableStream<Uint8Array> | null = null;
-  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 
   try {
     const decodedUrl = decodeURIComponent(url);
-    response = await fetchLive(decodedUrl, ua);
+    const response = await safeProxyFetch(decodedUrl, {
+      policy: resolveDefaultProxyPolicy('configured-source'),
+      timeoutMs: 20000,
+      signal: request.signal,
+      fetchImpl: (targetUrl, reqInit) => fetchLive(targetUrl, ua, reqInit),
+    });
     if (!response.ok) {
-      return NextResponse.json({ error: 'Failed to fetch segment' }, { status: 500 });
+      cancelResponseBody(response);
+      return NextResponse.json(
+        { error: 'Failed to fetch segment' },
+        { status: 500 }
+      );
     }
     bodyStream = toWebStream(response.body);
 
-    const headers = new Headers();
-    headers.set('Content-Type', 'video/mp2t');
-    headers.set('Access-Control-Allow-Origin', '*');
-    headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    headers.set('Access-Control-Allow-Headers', 'Content-Type, Range, Origin, Accept');
-    headers.set('Accept-Ranges', 'bytes');
-    headers.set('Access-Control-Expose-Headers', 'Content-Length, Content-Range');
-
-    // 使用流式传输，避免占用内存
-    const stream = new ReadableStream({
-      start(controller) {
-        if (!bodyStream) {
-          controller.close();
-          return;
-        }
-
-        reader = bodyStream.getReader();
-        const isCancelled = false;
-
-        function pump() {
-          if (isCancelled || !reader) {
-            return;
-          }
-
-          reader.read().then(({ done, value }) => {
-            if (isCancelled) {
-              return;
-            }
-
-            if (done) {
-              controller.close();
-              cleanup();
-              return;
-            }
-
-            controller.enqueue(value);
-            pump();
-          }).catch((error) => {
-            if (!isCancelled) {
-              controller.error(error);
-              cleanup();
-            }
-          });
-        }
-
-        function cleanup() {
-          if (reader) {
-            try {
-              reader.releaseLock();
-            } catch (e) {
-              // reader 可能已经被释放，忽略错误
-            }
-            reader = null;
-          }
-        }
-
-        pump();
-      },
-      cancel() {
-        // 当流被取消时，确保释放所有资源
-        if (reader) {
-          try {
-            reader.releaseLock();
-          } catch (e) {
-            // reader 可能已经被释放，忽略错误
-          }
-          reader = null;
-        }
-
-        if (bodyStream) {
-          try {
-            bodyStream.cancel();
-          } catch (e) {
-            // 忽略取消时的错误
-          }
-        }
-      }
-    });
+    const headers = buildProxyStreamHeaders('video/mp2t');
+    const stream = createPassthroughSegmentStream(bodyStream);
 
     return new Response(stream, { headers });
   } catch (error) {
-    // 确保在错误情况下也释放资源
-    if (reader) {
-      try {
-        (reader as ReadableStreamDefaultReader<Uint8Array>).releaseLock();
-      } catch (e) {
-        // 忽略错误
-      }
-    }
-
     if (bodyStream) {
       try {
         bodyStream.cancel();
-      } catch (e) {
+      } catch {
         // 忽略错误
       }
     }
 
-    return NextResponse.json({ error: 'Failed to fetch segment' }, { status: 500 });
+    if (error instanceof SsrfBlockedError) {
+      return NextResponse.json(
+        { error: 'Proxy request to local or invalid network is forbidden' },
+        { status: 403 }
+      );
+    }
+    if (isProxyTimeoutError(error)) {
+      return NextResponse.json(
+        { error: 'Upstream request timed out' },
+        { status: 504 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: 'Failed to fetch segment' },
+      { status: 500 }
+    );
   }
 }

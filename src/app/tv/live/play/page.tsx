@@ -7,7 +7,9 @@ import { AlertTriangle, ArrowLeft, Clock, Heart, Loader2, Maximize, Radio, Rotat
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useTVPlayerMediaControls } from '@/hooks/useTVPlayerMediaControls';
 import { deleteFavorite, isFavorited, saveFavorite } from '@/lib/db.client';
+import { getLiveLogoUrl } from '@/lib/live-logo';
 import { resolveLiveUrl, type LiveSource, type LiveChannel, type TVPlayerSourceType } from '@/lib/tv-live-source';
 
 import TVNativeVideo from '@/components/tv/player/TVNativeVideo';
@@ -17,32 +19,6 @@ import { ApexButton } from '@/components/ui/ApexButton';
 type EpgProgram = { start: string; end: string; title: string };
 
 const TV_LIVE_LAST_CHANNEL_KEY = 'tv_live_last_channel';
-const TV_VOLUME_KEY = 'tv_player_volume';
-const TV_MUTED_KEY = 'tv_player_muted';
-const REMOTE_KEY_DEDUPE_MS = 350;
-
-function loadTVVolumeState() {
-  if (typeof window === 'undefined') return { volume: 1, muted: false };
-
-  const savedVolume = localStorage.getItem(TV_VOLUME_KEY);
-  const parsedVolume = savedVolume === null ? NaN : Number(savedVolume);
-  const volume = Number.isFinite(parsedVolume)
-    ? Math.max(0, Math.min(1, parsedVolume))
-    : 1;
-  const savedMuted = localStorage.getItem(TV_MUTED_KEY);
-
-  return {
-    volume,
-    muted: savedMuted === null ? volume <= 0 : savedMuted === 'true',
-  };
-}
-
-function getLogoUrl(logo?: string, source?: string) {
-  if (!logo) return '';
-  const sourceParam = source ? `&source=${encodeURIComponent(source)}` : '';
-  return `/api/proxy/logo?url=${encodeURIComponent(logo)}${sourceParam}`;
-}
-
 
 function TVLivePlayClient() {
   const router = useRouter();
@@ -68,16 +44,19 @@ function TVLivePlayClient() {
   const [favorited, setFavorited] = useState(false);
   const [epgPrograms, setEpgPrograms] = useState<EpgProgram[]>([]);
   const [epgLoading, setEpgLoading] = useState(false);
-  const [initialVolumeState] = useState(loadTVVolumeState);
-  const [muted, setMuted] = useState(initialVolumeState.muted);
-  const [volume, setVolume] = useState(initialVolumeState.volume);
-  const [showVolumeHint, setShowVolumeHint] = useState(false);
+  const {
+    volume,
+    muted,
+    showVolumeHint,
+    setVideoVolume,
+    toggleMute,
+    toggleFullscreen,
+    tryConsumeMenuKey,
+  } = useTVPlayerMediaControls(videoUrl);
   const [channelHint, setChannelHint] = useState<{ number: number; name: string } | null>(null);
   const channelButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const digitTimerRef = useRef<number | null>(null);
-  const volumeHintTimerRef = useRef<number | null>(null);
   const channelHintTimerRef = useRef<number | null>(null);
-  const menuKeyTimeRef = useRef(0);
   const backKeyTimeRef = useRef(0);
 
   useEffect(() => {
@@ -199,12 +178,6 @@ function TVLivePlayClient() {
   }, [channel, source]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    localStorage.setItem(TV_VOLUME_KEY, String(volume));
-    localStorage.setItem(TV_MUTED_KEY, String(muted));
-  }, [muted, volume]);
-
-  useEffect(() => {
     if (!playbackError || !channel || retryCount >= 3) return;
     const timer = window.setTimeout(() => {
       setRetryCount((value) => value + 1);
@@ -272,7 +245,7 @@ function TVLivePlayClient() {
         title: channel.name,
         source_name: source.name,
         year: '',
-        cover: getLogoUrl(channel.logo, source.key),
+        cover: getLiveLogoUrl(channel.logo, source.key),
         total_episodes: 1,
         save_time: Date.now(),
         search_title: channel.name,
@@ -282,49 +255,9 @@ function TVLivePlayClient() {
     }
   };
 
-  const setVideoVolume = (next: number) => {
-    const safe = Math.max(0, Math.min(1, next));
-    const video = document.querySelector<HTMLVideoElement>('[data-tv-player-root] video');
-    if (video) {
-      video.volume = safe;
-      video.muted = safe <= 0;
-    }
-    setVolume(safe);
-    setMuted(safe <= 0);
-    setShowVolumeHint(true);
-    if (volumeHintTimerRef.current) window.clearTimeout(volumeHintTimerRef.current);
-    volumeHintTimerRef.current = window.setTimeout(() => setShowVolumeHint(false), 1200);
-  };
-
-  const toggleMute = () => {
-    const video = document.querySelector<HTMLVideoElement>('[data-tv-player-root] video');
-    const next = !muted;
-    if (video) video.muted = next;
-    setMuted(next);
-  };
-
-  const toggleFullscreen = () => {
-    const root = document.querySelector<HTMLElement>('[data-tv-player-root]');
-    if (!root) return;
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
-    else root.requestFullscreen?.().catch(() => undefined);
-  };
-
-  useEffect(() => {
-    if (!videoUrl) return;
-    window.requestAnimationFrame(() => {
-      const video = document.querySelector<HTMLVideoElement>('[data-tv-player-root] video');
-      if (!video) return;
-      video.volume = volume;
-      video.muted = muted;
-    });
-  }, [muted, videoUrl, volume]);
-
   useEffect(() => {
     const togglePanelByRemoteKey = (event: { preventDefault: () => void }) => {
-      const now = Date.now();
-      if (now - menuKeyTimeRef.current < REMOTE_KEY_DEDUPE_MS) return;
-      menuKeyTimeRef.current = now;
+      if (!tryConsumeMenuKey()) return;
       event.preventDefault();
       setShowPanel((value) => !value);
     };
@@ -418,7 +351,7 @@ function TVLivePlayClient() {
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('keyup', onKey, true);
     };
-  }, [channel?.id, channels, digitBuffer, router, showPanel, source, volume]);
+  }, [channel?.id, channels, digitBuffer, router, setVideoVolume, showPanel, source, tryConsumeMenuKey, volume]);
 
   useEffect(() => {
     if (!showPanel || !channel?.id) return;
@@ -473,9 +406,7 @@ function TVLivePlayClient() {
       data-tv-controls-open={showPanel ? 'true' : 'false'}
       className='f1-tv-player f1-tv-live-player fixed inset-0 overflow-hidden bg-black text-white'
       onContextMenu={(event) => {
-        const now = Date.now();
-        if (now - menuKeyTimeRef.current < REMOTE_KEY_DEDUPE_MS) return;
-        menuKeyTimeRef.current = now;
+        if (!tryConsumeMenuKey()) return;
         event.preventDefault();
         setShowPanel((value) => !value);
       }}
@@ -498,7 +429,7 @@ function TVLivePlayClient() {
             </ApexButton>
           </section>
         </div>
-      ) : videoUrl ? <TVNativeVideo key={`${videoType || 'auto'}:${videoUrl}`} url={videoUrl} sourceType={videoType} poster={getLogoUrl(channel.logo, source?.key)} live title={channel.name} onError={() => setPlaybackError(true)} /> : <div className='flex h-full items-center justify-center text-3xl font-bold'><Loader2 className='mr-4 h-10 w-10 animate-spin text-rose-500' />正在解析直播地址...</div>}
+      ) : videoUrl ? <TVNativeVideo key={`${videoType || 'auto'}:${videoUrl}`} url={videoUrl} sourceType={videoType} poster={getLiveLogoUrl(channel.logo, source?.key)} live title={channel.name} onError={() => setPlaybackError(true)} /> : <div className='flex h-full items-center justify-center text-3xl font-bold'><Loader2 className='mr-4 h-10 w-10 animate-spin text-rose-500' />正在解析直播地址...</div>}
 
       {playbackError && (
         <div role='alert' className='absolute inset-0 z-30 flex items-center justify-center bg-black/72 p-8 text-white backdrop-blur-sm'>
@@ -555,7 +486,7 @@ function TVLivePlayClient() {
             返回
           </ApexButton>
           <div className='flex min-w-0 items-center gap-4 rounded-2xl bg-black/70 px-5 py-3 backdrop-blur'>
-            {channel.logo ? <img src={getLogoUrl(channel.logo, source?.key)} alt='' className='h-10 w-10 shrink-0 rounded-xl object-contain sm:h-12 sm:w-12' /> : <Radio className='h-9 w-9 shrink-0 text-rose-500' aria-hidden='true' />}
+            {channel.logo ? <img src={getLiveLogoUrl(channel.logo, source?.key)} alt='' className='h-10 w-10 shrink-0 rounded-xl object-contain sm:h-12 sm:w-12' /> : <Radio className='h-9 w-9 shrink-0 text-rose-500' aria-hidden='true' />}
             <div className='min-w-0'><div className='truncate text-2xl font-black sm:text-3xl'>{channel.name}</div><div className='truncate text-base text-slate-300 sm:text-xl'>{source?.name} · {channel.group}</div></div>
           </div>
           <div className='flex shrink-0 items-center gap-2 sm:gap-3'>
@@ -664,7 +595,7 @@ function TVLivePlayClient() {
                     aria-current={playing ? 'true' : undefined}
                     className={`tv-focusable flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left text-xl font-black outline-none ${playing ? 'bg-rose-600' : 'bg-white/10'}`}
                   >
-                    {item.logo ? <img src={getLogoUrl(item.logo, source?.key)} alt='' className='h-9 w-9 shrink-0 rounded-lg object-contain' /> : <Radio className='h-8 w-8 shrink-0 text-rose-400' aria-hidden='true' />}
+                    {item.logo ? <img src={getLiveLogoUrl(item.logo, source?.key)} alt='' className='h-9 w-9 shrink-0 rounded-lg object-contain' /> : <Radio className='h-8 w-8 shrink-0 text-rose-400' aria-hidden='true' />}
                     <span className='min-w-12 shrink-0 text-slate-300'>#{absoluteIndex}</span>
                     <span className='line-clamp-1 min-w-0 flex-1'>{item.name}</span>
                     {playing && (

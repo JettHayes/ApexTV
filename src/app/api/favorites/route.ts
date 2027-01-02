@@ -2,9 +2,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { Favorite } from '@/lib/types';
+import {
+  parseBatchDeleteRequest,
+  requireActiveApiUser,
+} from '@/lib/user-api-auth';
 
 export const runtime = 'nodejs';
 
@@ -17,34 +20,22 @@ export const runtime = 'nodejs';
  */
 export async function GET(request: NextRequest) {
   try {
-    // 从 cookie 获取用户信息
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const activeUser = await requireActiveApiUser(request);
+    if (activeUser instanceof NextResponse) return activeUser;
+    const { username, isOwner } = activeUser;
 
-    // 检查用户状态和执行迁移
-    if (authInfo.username !== process.env.USERNAME) {
-      // 非站长，检查用户存在或被封禁
-      const userInfoV2 = await db.getUserInfoV2(authInfo.username);
-      if (!userInfoV2) {
-        return NextResponse.json({ error: '用户不存在' }, { status: 401 });
-      }
-      if (userInfoV2.banned) {
-        return NextResponse.json({ error: '用户已被封禁' }, { status: 401 });
-      }
-
-      // 检查收藏迁移标识，没有迁移标识时执行迁移
-      if (!userInfoV2.favorite_migrated) {
-        console.log(`用户 ${authInfo.username} 收藏未迁移，开始执行迁移...`);
-        await db.migrateFavorites(authInfo.username);
+    // 检查收藏迁移标识，没有迁移标识时执行迁移
+    if (!isOwner) {
+      if (!activeUser.userInfo?.favorite_migrated) {
+        console.log(`用户 ${username} 收藏未迁移，开始执行迁移...`);
+        await db.migrateFavorites(username);
       }
     } else {
       // 站长也需要执行迁移（站长可能不在数据库中，直接尝试迁移）
-      const userInfoV2 = await db.getUserInfoV2(authInfo.username);
+      const userInfoV2 = await db.getUserInfoV2(username);
       if (!userInfoV2 || !userInfoV2.favorite_migrated) {
-        console.log(`站长 ${authInfo.username} 收藏未迁移，开始执行迁移...`);
-        await db.migrateFavorites(authInfo.username);
+        console.log(`站长 ${username} 收藏未迁移，开始执行迁移...`);
+        await db.migrateFavorites(username);
       }
     }
 
@@ -60,12 +51,12 @@ export async function GET(request: NextRequest) {
           { status: 400 }
         );
       }
-      const fav = await db.getFavorite(authInfo.username, source, id);
+      const fav = await db.getFavorite(username, source, id);
       return NextResponse.json(fav, { status: 200 });
     }
 
     // 查询全部收藏
-    const favorites = await db.getAllFavorites(authInfo.username);
+    const favorites = await db.getAllFavorites(username);
     return NextResponse.json(favorites, { status: 200 });
   } catch (err) {
     console.error('获取收藏失败', err);
@@ -82,22 +73,8 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    // 从 cookie 获取用户信息
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    if (authInfo.username !== process.env.USERNAME) {
-      // 非站长，检查用户存在或被封禁
-      const userInfoV2 = await db.getUserInfoV2(authInfo.username);
-      if (!userInfoV2) {
-        return NextResponse.json({ error: '用户不存在' }, { status: 401 });
-      }
-      if (userInfoV2.banned) {
-        return NextResponse.json({ error: '用户已被封禁' }, { status: 401 });
-      }
-    }
+    const activeUser = await requireActiveApiUser(request);
+    if (activeUser instanceof NextResponse) return activeUser;
 
     const body = await request.json();
     const { key, favorite }: { key: string; favorite: Favorite } = body;
@@ -131,7 +108,7 @@ export async function POST(request: NextRequest) {
       save_time: favorite.save_time ?? Date.now(),
     } as Favorite;
 
-    await db.saveFavorite(authInfo.username, source, id, finalFavorite);
+    await db.saveFavorite(activeUser.username, source, id, finalFavorite);
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (err) {
@@ -151,69 +128,20 @@ export async function POST(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    // 从 cookie 获取用户信息
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const activeUser = await requireActiveApiUser(request);
+    if (activeUser instanceof NextResponse) return activeUser;
 
-    if (authInfo.username !== process.env.USERNAME) {
-      // 非站长，检查用户存在或被封禁
-      const userInfoV2 = await db.getUserInfoV2(authInfo.username);
-      if (!userInfoV2) {
-        return NextResponse.json({ error: '用户不存在' }, { status: 401 });
-      }
-      if (userInfoV2.banned) {
-        return NextResponse.json({ error: '用户已被封禁' }, { status: 401 });
-      }
-    }
+    const username = activeUser.username;
+    const parsed = await parseBatchDeleteRequest(request);
+    if (parsed instanceof NextResponse) return parsed;
 
-    const username = authInfo.username;
-    const { searchParams } = new URL(request.url);
-    const key = searchParams.get('key');
-    let keys: string[] | undefined;
-
-    try {
-      const text = await request.text();
-      if (text) {
-        const body = JSON.parse(text);
-        if (Array.isArray(body?.keys)) {
-          keys = Array.from(
-            new Set(
-              body.keys.filter((item: unknown) => typeof item === 'string')
-            )
-          );
-        }
-      }
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-    }
-
-    if (key) {
+    if (parsed.mode === 'single') {
       // 删除单条
-      const [source, id] = key.split('+');
-      if (!source || !id) {
-        return NextResponse.json(
-          { error: 'Invalid key format' },
-          { status: 400 }
-        );
-      }
-      await db.deleteFavorite(username, source, id);
-    } else if (keys && keys.length > 0) {
+      await db.deleteFavorite(username, parsed.source, parsed.id);
+    } else if (parsed.mode === 'batch') {
       // 批量删除指定 key（按入口隔离后的可见项）
-      const parsed: Array<[string, string]> = [];
-      for (const item of keys) {
-        const [source, id] = item.split('+');
-        if (!source || !id) {
-          return NextResponse.json(
-            { error: 'Invalid key format' },
-            { status: 400 }
-          );
-        }
-        parsed.push([source, id]);
-      }
       await Promise.all(
-        parsed.map(([source, id]) => db.deleteFavorite(username, source, id))
+        parsed.pairs.map(([source, id]) => db.deleteFavorite(username, source, id))
       );
     } else {
       // 清空全部

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import {
   getMobileShareDownloadUrl,
@@ -13,15 +12,14 @@ import {
   parseMobileNetdiskId,
   refreshMobileNetdiskSession,
 } from '@/lib/netdisk/mobile-session-cache';
+import { requireNetdiskTempPlayUser } from '@/lib/netdisk/session-cache-factory';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: '未授权' }, { status: 401 });
-    }
+    const username = await requireNetdiskTempPlayUser(request);
+    if (username instanceof NextResponse) return username;
 
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('id') || searchParams.get('session');
@@ -43,11 +41,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '移动云盘未配置或未启用' }, { status: 400 });
     }
 
-    let session = refreshMobileNetdiskSession(sessionId) || getMobileNetdiskSession(sessionId);
+    let session =
+      refreshMobileNetdiskSession(sessionId, username) ||
+      getMobileNetdiskSession(sessionId, username);
     if (!session) {
-      const payload = parseMobileNetdiskId(sessionId);
+      const payload = parseMobileNetdiskId(sessionId, username);
       const result = await listMobileShareVideos(payload.shareUrl, mobileConfig.Authorization);
       session = createMobileNetdiskSession({
+        id: sessionId,
+        ownerUsername: username,
         title: result.title,
         shareUrl: payload.shareUrl,
         passcode: payload.passcode,
@@ -74,7 +76,7 @@ export async function GET(request: NextRequest) {
         mobileConfig.Authorization
       );
     }
-    refreshMobileNetdiskSession(sessionId);
+    refreshMobileNetdiskSession(sessionId, username);
 
     if (format === 'json') {
       return NextResponse.json({ url, headers: {} });

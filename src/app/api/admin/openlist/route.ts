@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import type { OpenListExtraSource } from '@/lib/admin.types';
 import { requireSiteOwner } from '@/app/api/admin/_owner';
+import { restoreOpenListSecrets } from '@/lib/admin-config-mask';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { OpenListClient } from '@/lib/openlist.client';
@@ -97,11 +98,26 @@ export async function POST(request: NextRequest) {
     if (action === 'save') {
       const cleanedPathMeta = parsePathMeta(PathMeta);
       const normalizedURL = normalizeApiBaseUrl(URL);
-      const normalizedExtraSources = normalizeExtraSources(ExtraSources);
+      const rawExtraSources = normalizeExtraSources(ExtraSources);
       const cleanedRootPaths = Array.isArray(RootPaths)
         ? RootPaths.map(cleanPath)
         : [];
       const cleanedOfflinePath = cleanPath(OfflineDownloadPath || '/') || '/';
+
+      const restoredOpenList = restoreOpenListSecrets(
+        {
+          Enabled: Boolean(Enabled),
+          URL: normalizedURL,
+          Username: Username || '',
+          Password: typeof Password === 'string' ? Password : '',
+          ExtraSources: rawExtraSources,
+          OfflineDownloadPath: cleanedOfflinePath,
+        },
+        adminConfig.OpenListConfig
+      );
+      const resolvedPassword = restoredOpenList?.Password ?? '';
+      const normalizedExtraSources =
+        restoredOpenList?.ExtraSources ?? rawExtraSources;
 
       // 源名唯一性校验
       const seenNames = new Set<string>();
@@ -139,7 +155,7 @@ export async function POST(request: NextRequest) {
           Enabled: false,
           URL: normalizedURL,
           Username: Username || '',
-          Password: Password || '',
+          Password: resolvedPassword,
           RootPaths: cleanedRootPaths.length ? cleanedRootPaths : ['/'],
           ExtraSources: normalizedExtraSources,
           OfflineDownloadPath: cleanedOfflinePath,
@@ -160,7 +176,7 @@ export async function POST(request: NextRequest) {
       }
 
       // 功能启用时，验证必填字段
-      if (!normalizedURL || !Username || !Password) {
+      if (!normalizedURL || !Username || !resolvedPassword) {
         return NextResponse.json(
           { error: '请提供主 OpenList 的 URL、账号和密码' },
           { status: 400 }
@@ -205,7 +221,7 @@ export async function POST(request: NextRequest) {
       // 验证主源账号密码是否正确
       try {
         console.log('[OpenList Config] 验证主源账号密码');
-        await OpenListClient.login(normalizedURL, Username, Password);
+        await OpenListClient.login(normalizedURL, Username, resolvedPassword);
         console.log('[OpenList Config] 主源账号密码验证成功');
       } catch (error) {
         reportAppError(error, "[OpenList Config] 主源账号密码验证失败");
@@ -222,7 +238,7 @@ export async function POST(request: NextRequest) {
         Enabled: true,
         URL: normalizedURL,
         Username,
-        Password,
+        Password: resolvedPassword,
         RootPaths: cleanedRootPaths,
         ExtraSources: normalizedExtraSources,
         OfflineDownloadPath: cleanedOfflinePath,

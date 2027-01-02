@@ -8,7 +8,7 @@ export type MediaActionButtonTone = 'default' | 'surface' | 'primary' | 'danger'
 export type MediaActionButtonSize = 'sm' | 'md';
 
 /**
- * 卡片下方的普通操作按钮（非开关型），与 ShelfToggleButton 同一套视觉。
+ * 卡片下方的普通操作按钮（非开关型）。
  *
  * 统一走 ApexButton 液态玻璃组件，禁用拖拽 pull 防止网格卡片内拖动偏移。
  */

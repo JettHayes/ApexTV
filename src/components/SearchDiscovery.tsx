@@ -10,6 +10,7 @@ import {
   Film,
   Flame,
   ListVideo,
+  type LucideIcon,
   Search,
   Sparkles,
   Tv,
@@ -35,6 +36,78 @@ interface SearchDiscoveryProps {
   onSelect: (title: string) => void;
   sourceSearchEnabled?: boolean;
   aiEnabled?: boolean;
+}
+
+interface ChannelShortcut {
+  icon: LucideIcon;
+  label: string;
+  desc: string;
+  href: string;
+}
+
+interface DiscoveryShortcutsCardProps {
+  shortcuts: ChannelShortcut[];
+  aiEnabled: boolean;
+  headingAs: 'h2' | 'h3';
+  aiCtaLabel: string;
+  standalone?: boolean;
+}
+
+function DiscoveryShortcutsCard({
+  shortcuts,
+  aiEnabled,
+  headingAs: Heading,
+  aiCtaLabel,
+  standalone = false,
+}: DiscoveryShortcutsCardProps) {
+  return (
+    <div
+      className='f1-discovery-shortcuts f1-discovery-card-shell'
+      data-standalone={standalone ? 'true' : undefined}
+    >
+      <header className='f1-discovery-side-head'>
+        <div>
+          <span className='f1-search-eyebrow'>QUICK EXPLORE</span>
+          <Heading>
+            <Compass size={16} aria-hidden />
+            按频道探索
+          </Heading>
+        </div>
+      </header>
+      <div className='f1-shortcut-grid'>
+        {shortcuts.map((entry) => {
+          const Icon = entry.icon;
+          return (
+            <Link key={entry.href} href={entry.href} className='f1-shortcut-tile'>
+              <span className='f1-shortcut-icon' aria-hidden>
+                <Icon size={16} />
+              </span>
+              <span className='f1-shortcut-copy'>
+                <strong>{entry.label}</strong>
+                <span>{entry.desc}</span>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+      {aiEnabled && (
+        <ApexButton
+          asChild
+          tone='primary'
+          size='md'
+          className='f1-discovery-ai-cta w-full !justify-between'
+        >
+          <Link href='/?action=ai-chat'>
+            <span className='f1-discovery-ai-lead'>
+              <Bot aria-hidden='true' />
+              <span>{aiCtaLabel}</span>
+            </span>
+            <ArrowUpRight aria-hidden='true' />
+          </Link>
+        </ApexButton>
+      )}
+    </div>
+  );
 }
 
 const CACHE_KEY = 'apex:search-discovery:v2';
@@ -361,49 +434,13 @@ export default function SearchDiscovery({
         className='f1-search-discovery ptv-content-in'
         aria-label='频道快捷探索'
       >
-        <div className='f1-discovery-shortcuts f1-discovery-card-shell' data-standalone='true'>
-          <header className='f1-discovery-side-head'>
-            <div>
-              <span className='f1-search-eyebrow'>QUICK EXPLORE</span>
-              <h2>
-                <Compass size={16} aria-hidden />
-                按频道探索
-              </h2>
-            </div>
-          </header>
-          <div className='f1-shortcut-grid'>
-            {channelShortcuts.map((entry) => {
-              const Icon = entry.icon;
-              return (
-                <Link key={entry.href} href={entry.href} className='f1-shortcut-tile'>
-                  <span className='f1-shortcut-icon' aria-hidden>
-                    <Icon size={16} />
-                  </span>
-                  <span className='f1-shortcut-copy'>
-                    <strong>{entry.label}</strong>
-                    <span>{entry.desc}</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-          {aiEnabled && (
-            <ApexButton
-              asChild
-              tone='primary'
-              size='md'
-              className='f1-discovery-ai-cta w-full !justify-between'
-            >
-              <Link href='/?action=ai-chat'>
-                <span className='f1-discovery-ai-lead'>
-                  <Bot aria-hidden='true' />
-                  <span>不知道看什么？试试 AI 问片</span>
-                </span>
-                <ArrowUpRight aria-hidden='true' />
-              </Link>
-            </ApexButton>
-          )}
-        </div>
+        <DiscoveryShortcutsCard
+          shortcuts={channelShortcuts}
+          aiEnabled={aiEnabled}
+          headingAs='h2'
+          aiCtaLabel='不知道看什么？试试 AI 问片'
+          standalone
+        />
       </section>
     );
   }
@@ -557,51 +594,12 @@ export default function SearchDiscovery({
             </ol>
           </div>
 
-          <div className='f1-discovery-shortcuts f1-discovery-card-shell'>
-            <header className='f1-discovery-side-head'>
-              <div>
-                <span className='f1-search-eyebrow'>QUICK EXPLORE</span>
-                <h3>
-                  <Compass size={16} aria-hidden />
-                  按频道探索
-                </h3>
-              </div>
-            </header>
-
-            <div className='f1-shortcut-grid'>
-              {channelShortcuts.map((entry) => {
-                const Icon = entry.icon;
-                return (
-                  <Link key={entry.href} href={entry.href} className='f1-shortcut-tile'>
-                    <span className='f1-shortcut-icon' aria-hidden>
-                      <Icon size={16} />
-                    </span>
-                    <span className='f1-shortcut-copy'>
-                      <strong>{entry.label}</strong>
-                      <span>{entry.desc}</span>
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {aiEnabled && (
-              <ApexButton
-                asChild
-                tone='primary'
-                size='md'
-                className='f1-discovery-ai-cta w-full !justify-between'
-              >
-                <Link href='/?action=ai-chat'>
-                  <span className='f1-discovery-ai-lead'>
-                    <Bot aria-hidden='true' />
-                    <span>不知道看什么？AI 帮你挑片</span>
-                  </span>
-                  <ArrowUpRight aria-hidden='true' />
-                </Link>
-              </ApexButton>
-            )}
-          </div>
+          <DiscoveryShortcutsCard
+            shortcuts={channelShortcuts}
+            aiEnabled={aiEnabled}
+            headingAs='h3'
+            aiCtaLabel='不知道看什么？AI 帮你挑片'
+          />
         </aside>
       </div>
     </section>

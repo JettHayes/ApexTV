@@ -4,7 +4,17 @@
 
 import { AlertCircle, AlertTriangle, CheckCircle } from 'lucide-react';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import { AdminConfig } from '@/lib/admin.types';
@@ -357,6 +367,8 @@ export const AlertModal = ({
   );
 };
 
+export type AlertModalConfig = Omit<AlertModalProps, 'isOpen' | 'onClose'>;
+
 // 弹窗状态管理
 export const useAlertModal = () => {
   const [alertModal, setAlertModal] = useState<{
@@ -374,15 +386,74 @@ export const useAlertModal = () => {
     title: '',
   });
 
-  const showAlert = (config: Omit<typeof alertModal, 'isOpen'>) => {
+  const showAlert = useCallback((config: AlertModalConfig) => {
     setAlertModal({ ...config, isOpen: true });
-  };
+  }, []);
 
   const hideAlert = useCallback(() => {
     setAlertModal((prev) => ({ ...prev, isOpen: false }));
   }, []);
 
   return { alertModal, showAlert, hideAlert };
+};
+
+interface AdminAlertContextValue {
+  showAlert: (config: AlertModalConfig) => void;
+  hideAlert: () => void;
+}
+
+const AdminAlertContext = createContext<AdminAlertContextValue | null>(null);
+
+const fallbackAdminAlertContext: AdminAlertContextValue = {
+  showAlert: (config) => {
+    if (config.type === 'error') {
+      reportAppError(config.message || config.title, '管理设置');
+    } else if (
+      config.type === 'warning' &&
+      config.showConfirm &&
+      config.onConfirm
+    ) {
+      if (
+        typeof window !== 'undefined' &&
+        window.confirm(config.message || config.title)
+      ) {
+        void config.onConfirm();
+      }
+    } else {
+      console.log(config.message || config.title);
+    }
+  },
+  hideAlert: () => {},
+};
+
+export const AdminAlertProvider = ({ children }: { children: ReactNode }) => {
+  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const value = useMemo(
+    () => ({ showAlert, hideAlert }),
+    [showAlert, hideAlert]
+  );
+
+  return (
+    <AdminAlertContext.Provider value={value}>
+      {children}
+      <AlertModal
+        isOpen={alertModal.isOpen}
+        onClose={hideAlert}
+        type={alertModal.type}
+        title={alertModal.title}
+        message={alertModal.message}
+        timer={alertModal.timer}
+        showConfirm={alertModal.showConfirm}
+        confirmText={alertModal.confirmText}
+        onConfirm={alertModal.onConfirm}
+      />
+    </AdminAlertContext.Provider>
+  );
+};
+
+export const useAdminAlert = (): AdminAlertContextValue => {
+  const context = useContext(AdminAlertContext);
+  return context ?? fallbackAdminAlertContext;
 };
 
 // 统一弹窗方法（必须在首次使用前定义）

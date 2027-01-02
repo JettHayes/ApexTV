@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getStorage } from '@/lib/db';
+import { isSessionRevoked } from '@/lib/auth-revocation';
+import { db, getStorage } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
 async function movieAccess(username: string) {
   if (username === process.env.USERNAME) return 'manager';
-  const info = await getStorage().getUserInfoV2?.(username);
+  const info = await db.getUserInfoV2(username, { bypassCache: true });
   if (!info || info.banned) return null;
   return info.role === 'admin' ? 'manager' : 'user';
 }
@@ -19,7 +20,7 @@ export async function GET(
 ) {
   const params = await context.params;
   const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
+  if (!authInfo || !authInfo.username || (await isSessionRevoked(authInfo))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -52,7 +53,7 @@ export async function PATCH(
 ) {
   const params = await context.params;
   const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
+  if (!authInfo || !authInfo.username || (await isSessionRevoked(authInfo))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -125,7 +126,7 @@ export async function DELETE(
 ) {
   const params = await context.params;
   const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
+  if (!authInfo || !authInfo.username || (await isSessionRevoked(authInfo))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

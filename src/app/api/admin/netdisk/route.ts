@@ -3,10 +3,11 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 
 import { NextRequest, NextResponse } from 'next/server';
 
+import { requireSiteOwner } from '@/app/api/admin/_owner';
+import { restoreNetDiskSecrets } from '@/lib/admin-config-mask';
 import { adminConfigVersion } from '@/lib/admin-config-version';
 import type { AdminConfig } from '@/lib/admin.types';
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { configSelfCheck } from '@/lib/config';
+import { configSelfCheck, getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { assertBaiduCookieHeaderSafe, normalizeBaiduCookie } from '@/lib/netdisk/baidu.client';
 import {
@@ -57,24 +58,15 @@ const normalizeFields: Record<Disk, Partial<Record<string, (value: string) => st
 };
 
 export async function POST(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return NextResponse.json(
-      { error: '不支持本地存储进行管理员配置' },
-      { status: 400 }
-    );
-  }
+  const owner = requireSiteOwner(request, {
+    checkLocalStorageFirst: true,
+    unauthorizedError: 'Unauthorized',
+    forbiddenError: '仅站长可管理网盘',
+    forbiddenStatus: 403,
+  });
+  if (typeof owner !== 'string') return owner;
 
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    if (authInfo.username !== process.env.USERNAME) {
-      return NextResponse.json({ error: '仅站长可管理网盘' }, { status: 403 });
-    }
-
     const body = await request.json();
     const { action, Quark, Mobile, Baidu, Tianyi, Pan123, UC, Pan115, provider } = body;
 
@@ -84,14 +76,14 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: '网盘配置无效' }, { status: 400 });
       }
 
-      const updates = new Map<Disk, Record<string, string | boolean>>();
+      const rawDisks: Record<string, Record<string, string | boolean>> = {};
       for (const key of disk ? [disk] : diskNames) {
         const input = body[key];
         if (input === undefined) continue;
         if (!input || typeof input !== 'object' || Array.isArray(input)) {
           return NextResponse.json({ error: '网盘配置格式无效' }, { status: 400 });
         }
-        const patch: Record<string, string | boolean> = {};
+        const rawPatch: Record<string, string | boolean> = {};
         for (const [field, fallback] of Object.entries(diskDefaults[key])) {
           const value = input[field];
           if (value === undefined) continue;
@@ -99,17 +91,39 @@ export async function POST(request: NextRequest) {
               (field === 'PlayMode' && !['direct_first', 'transcode_first'].includes(value))) {
             return NextResponse.json({ error: '请检查网盘设置：' + key + '.' + field }, { status: 400 });
           }
+          rawPatch[field] = value;
+        }
+        if (Object.keys(rawPatch).length) rawDisks[key] = rawPatch;
+      }
+      if (!Object.keys(rawDisks).length) {
+        return NextResponse.json({ error: '未提供可保存的网盘设置' }, { status: 400 });
+      }
+
+      const latestNetDisk = (await getConfig({ bypassCache: true })).NetDiskConfig;
+      const restoredDisks = (restoreNetDiskSecrets(
+        rawDisks as AdminConfig['NetDiskConfig'],
+        latestNetDisk
+      ) ?? {}) as Record<string, Record<string, string | boolean>>;
+
+      const updates = new Map<Disk, Record<string, string | boolean>>();
+      for (const key of disk ? [disk] : diskNames) {
+        const input = restoredDisks[key];
+        if (!input) continue;
+        const patch: Record<string, string | boolean> = {};
+        for (const [field, fallback] of Object.entries(diskDefaults[key])) {
+          const value = input[field];
+          if (value === undefined) continue;
           const normalize = normalizeFields[key][field];
           try {
-            patch[field] = normalize && value ? normalize(value) : (value || fallback);
+            patch[field] =
+              normalize && typeof value === 'string' && value
+                ? normalize(value)
+                : (value || fallback);
           } catch {
             return NextResponse.json({ error: '网盘凭据格式有误：' + key + '.' + field }, { status: 400 });
           }
         }
         if (Object.keys(patch).length) updates.set(key, patch);
-      }
-      if (!updates.size) {
-        return NextResponse.json({ error: '未提供可保存的网盘设置' }, { status: 400 });
       }
       const revision = request.headers.get('if-match')?.replace(/^"|"$/g, '');
       if (disk && !revision) {
@@ -123,41 +137,54 @@ export async function POST(request: NextRequest) {
         updates.forEach((patch, key) => {
           Object.assign(next, { [key]: { ...(next[key] ?? diskDefaults[key]), ...patch } });
         });
-        current.NetDiskConfig = next;
+        current.NetDiskConfig = restoreNetDiskSecrets(next, current.NetDiskConfig);
       });
 
       return NextResponse.json({ success: true, message: '保存成功' });
     }
 
     if (action === 'validate') {
+      const latestNetDisk = (await getConfig({ bypassCache: true })).NetDiskConfig;
+      const restored = restoreNetDiskSecrets(
+        { Quark, Mobile, Baidu, Tianyi, Pan123, UC, Pan115 },
+        latestNetDisk
+      );
+      const resolvedQuark = restored?.Quark;
+      const resolvedMobile = restored?.Mobile;
+      const resolvedBaidu = restored?.Baidu;
+      const resolvedTianyi = restored?.Tianyi;
+      const resolvedPan123 = restored?.Pan123;
+      const resolvedUC = restored?.UC;
+      const resolvedPan115 = restored?.Pan115;
+
       if (provider === 'mobile') {
-        if (!Mobile?.Authorization) {
+        if (!resolvedMobile?.Authorization) {
           return NextResponse.json({ error: '请先填写移动云盘 Authorization' }, { status: 400 });
         }
 
-        normalizeMobileAuthorization(Mobile.Authorization);
+        normalizeMobileAuthorization(resolvedMobile.Authorization);
         return NextResponse.json({
           success: true,
           message: '移动云盘 Authorization 格式正常',
         });
       }
       if (provider === 'baidu') {
-        if (!Baidu?.Cookie) {
+        if (!resolvedBaidu?.Cookie) {
           return NextResponse.json({ error: '请先填写百度网盘 Cookie' }, { status: 400 });
         }
-        normalizeBaiduCookie(Baidu.Cookie);
+        normalizeBaiduCookie(resolvedBaidu.Cookie);
         return NextResponse.json({
           success: true,
           message: '百度网盘 Cookie 格式正常',
         });
       }
       if (provider === 'tianyi') {
-        if (!Tianyi?.Account || !Tianyi?.Password) {
+        if (!resolvedTianyi?.Account || !resolvedTianyi?.Password) {
           return NextResponse.json({ error: '请先填写天翼云盘账号和密码' }, { status: 400 });
         }
         await validateTianyiCredentials(
-          normalizeTianyiAccount(Tianyi.Account),
-          normalizeTianyiPassword(Tianyi.Password)
+          normalizeTianyiAccount(resolvedTianyi.Account),
+          normalizeTianyiPassword(resolvedTianyi.Password)
         );
         return NextResponse.json({
           success: true,
@@ -165,12 +192,12 @@ export async function POST(request: NextRequest) {
         });
       }
       if (provider === 'pan123') {
-        if (!Pan123?.Account || !Pan123?.Password) {
+        if (!resolvedPan123?.Account || !resolvedPan123?.Password) {
           return NextResponse.json({ error: '请先填写123网盘账号和密码' }, { status: 400 });
         }
         await validatePan123Credentials(
-          normalizePan123Account(Pan123.Account),
-          normalizePan123Password(Pan123.Password)
+          normalizePan123Account(resolvedPan123.Account),
+          normalizePan123Password(resolvedPan123.Password)
         );
         return NextResponse.json({
           success: true,
@@ -178,30 +205,30 @@ export async function POST(request: NextRequest) {
         });
       }
       if (provider === 'uc') {
-        if (!UC?.Cookie) {
+        if (!resolvedUC?.Cookie) {
           return NextResponse.json({ error: '请先填写UC Cookie' }, { status: 400 });
         }
-        await validateUCCookieReadable(normalizeUCCookie(UC.Cookie));
+        await validateUCCookieReadable(normalizeUCCookie(resolvedUC.Cookie));
         return NextResponse.json({
           success: true,
           message: 'UC Cookie 可读',
         });
       }
       if (provider === 'pan115') {
-        if (!Pan115?.Cookie) {
+        if (!resolvedPan115?.Cookie) {
           return NextResponse.json({ error: '请先填写115 Cookie' }, { status: 400 });
         }
-        await validatePan115Cookie(normalizePan115Cookie(Pan115.Cookie));
+        await validatePan115Cookie(normalizePan115Cookie(resolvedPan115.Cookie));
         return NextResponse.json({
           success: true,
           message: '115 Cookie 格式正常',
         });
       }
 
-      if (!Quark?.Cookie) {
+      if (!resolvedQuark?.Cookie) {
         return NextResponse.json({ error: '请先填写夸克 Cookie' }, { status: 400 });
       }
-      await validateQuarkCookieReadable(normalizeQuarkCookie(Quark.Cookie));
+      await validateQuarkCookieReadable(normalizeQuarkCookie(resolvedQuark.Cookie));
 
       return NextResponse.json({
         success: true,

@@ -3,8 +3,8 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { invalidateUserAccessTokens } from '@/lib/access-token-invalidation';
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireAdminOrOwner } from '@/app/api/admin/_owner';
+import { recordUserSessionRevocation } from '@/lib/auth-revocation';
 import { getConfig } from '@/lib/config';
 import { db, getStorage } from '@/lib/db';
 import { sanitizeFeaturePermissions } from '@/lib/feature-permissions';
@@ -16,7 +16,7 @@ export const runtime = 'nodejs';
 
 async function terminateUserSessions(username: string, reason: string): Promise<void> {
   try {
-    invalidateUserAccessTokens(username);
+    await recordUserSessionRevocation(username);
     await revokeAllRefreshTokens(username);
     const storage = getStorage();
     await storage.deleteAllPushSubscriptions?.(username);
@@ -41,24 +41,15 @@ const ACTIONS = [
 ] as const;
 
 export async function POST(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return NextResponse.json(
-      {
-        error: '不支持本地存储进行管理员配置',
-      },
-      { status: 400 }
-    );
-  }
-
   try {
-    const body = await request.json();
+    const operator = await requireAdminOrOwner(request, {
+      forbiddenStatus: 403,
+    });
+    if (operator instanceof NextResponse) return operator;
+    const { username } = operator;
+    const isOwner = operator.role === 'owner';
 
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const username = authInfo.username;
+    const body = await request.json();
 
     const {
       targetUsername, // 目标用户名
@@ -74,15 +65,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '参数格式错误' }, { status: 400 });
     }
 
-    const isOwner = username === process.env.USERNAME;
-    if (!isOwner) {
-      const operator = await db.getUserInfoV2(username, { bypassCache: true });
-      if (!operator || operator.banned || operator.role !== 'admin') {
-        return NextResponse.json({ error: '权限不足' }, { status: 403 });
-      }
-      if (action === 'setAdmin' || action === 'cancelAdmin') {
-        return NextResponse.json({ error: '仅站长可授予或撤销管理员权限' }, { status: 403 });
-      }
+    if (!isOwner && (action === 'setAdmin' || action === 'cancelAdmin')) {
+      return NextResponse.json({ error: '仅站长可授予或撤销管理员权限' }, { status: 403 });
     }
 
     const isSingle = action !== 'userGroup' && action !== 'batchUpdateUserGroups';
@@ -294,7 +278,7 @@ export async function POST(request: NextRequest) {
             // 先验证全部成员，防止管理员通过删除用户组间接修改受保护账号。
             const changes = new Map<string, string[]>();
             for (const member of affectedUsers) {
-              const info = await db.getUserInfoV2(member);
+              const info = await db.getUserInfoV2(member, { bypassCache: true });
               if (!info?.tags?.includes(groupName)) continue;
               if (member === process.env.USERNAME || info.role === 'owner' ||
                   (!isOwner && info.role !== 'user')) {
@@ -349,7 +333,7 @@ export async function POST(request: NextRequest) {
           if (member === process.env.USERNAME) {
             return NextResponse.json({ error: '无法批量操作站长' }, { status: 403 });
           }
-          const info = await db.getUserInfoV2(member);
+          const info = await db.getUserInfoV2(member, { bypassCache: true });
           if (!info) return NextResponse.json({ error: '目标用户不存在' }, { status: 404 });
           if (info.role === 'owner' || (!isOwner && info.role !== 'user')) {
             return NextResponse.json({ error: '列表包含无权操作的用户' }, { status: 403 });

@@ -12,6 +12,7 @@ type TurnstileAPI = {
     theme: 'light' | 'dark';
     size: WidgetSize;
     appearance: 'always';
+    action?: string;
     callback: (token: string) => void;
     'error-callback': (code: string) => void;
     'expired-callback': () => void;
@@ -25,7 +26,8 @@ export type TurnstileWidgetHandle = { reset: () => void };
 const TurnstileWidget = forwardRef<TurnstileWidgetHandle, {
   siteKey: string;
   onToken: (token: string | null) => void;
-}>(function TurnstileWidget({ siteKey, onToken }, ref) {
+  action?: string;
+}>(function TurnstileWidget({ siteKey, onToken, action }, ref) {
   const containerRef = useRef<HTMLDivElement>(null);
   const tokenCallbackRef = useRef(onToken);
   tokenCallbackRef.current = onToken;
@@ -87,6 +89,7 @@ const TurnstileWidget = forwardRef<TurnstileWidgetHandle, {
         theme: resolvedTheme,
         size,
         appearance: 'always',
+        ...(action ? { action } : {}),
         callback: (token) => {
           if (cancelled) return;
           tokenCallbackRef.current(token);
@@ -122,7 +125,7 @@ const TurnstileWidget = forwardRef<TurnstileWidgetHandle, {
       cancelled = true;
       if (widgetId !== undefined) api.remove(widgetId);
     };
-  }, [scriptReady, siteKey, size, resolvedTheme, resetKey]);
+  }, [scriptReady, siteKey, size, resolvedTheme, resetKey, action]);
 
   return (
     <section className='ptv-turnstile' aria-label='人机验证'>

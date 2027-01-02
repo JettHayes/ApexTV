@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { getQuarkNetdiskSession, refreshQuarkNetdiskSession } from '@/lib/netdisk/quark-session-cache';
+import {
+  getQuarkNetdiskSession,
+  parseQuarkNetdiskId,
+  refreshQuarkNetdiskSession,
+} from '@/lib/netdisk/quark-session-cache';
+import { requireNetdiskTempPlayUser } from '@/lib/netdisk/session-cache-factory';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: '未授权' }, { status: 401 });
-    }
+    const username = await requireNetdiskTempPlayUser(request);
+    if (username instanceof NextResponse) return username;
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -25,8 +27,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '无效的 episodeIndex' }, { status: 400 });
     }
 
+    if (
+      !refreshQuarkNetdiskSession(id, username) &&
+      !getQuarkNetdiskSession(id, username)
+    ) {
+      parseQuarkNetdiskId(id, username);
+    }
+
     const proxyUrl = `/api/netdisk/quark/proxy?id=${encodeURIComponent(id)}&episodeIndex=${episodeIndex}`;
-    refreshQuarkNetdiskSession(id) || getQuarkNetdiskSession(id);
 
     if (format === 'json') {
       return NextResponse.json({ url: proxyUrl, headers: {} });

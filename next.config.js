@@ -17,7 +17,6 @@ const optimizedPackageImports = [
   '@dnd-kit/utilities',
   '@heroicons/react',
   'lucide-react',
-  'react-icons',
 ];
 
 const createNextConfig = (phase) => {
@@ -26,7 +25,62 @@ const createNextConfig = (phase) => {
   const nextConfig = {
   // Cloudflare Pages 不支持 standalone，使用默认输出
   output: isEdgeBuild ? undefined : 'standalone',
+  poweredByHeader: false,
   reactStrictMode: false,
+
+  async headers() {
+    const securityHeaders = [
+      {
+        key: 'X-Content-Type-Options',
+        value: 'nosniff',
+      },
+      {
+        key: 'Referrer-Policy',
+        value: 'strict-origin-when-cross-origin',
+      },
+      {
+        key: 'X-Frame-Options',
+        value: 'SAMEORIGIN',
+      },
+      {
+        key: 'Permissions-Policy',
+        value:
+          'camera=(self), microphone=(self), display-capture=(self), fullscreen=*, picture-in-picture=(self), geolocation=(), payment=(), usb=()',
+      },
+    ];
+
+    const noStoreHeaders = [
+      {
+        key: 'Cache-Control',
+        value: 'private, no-store',
+      },
+    ];
+
+    const sensitiveApiPaths = [
+      '/api/admin/:path*',
+      '/api/auth/:path*',
+      '/api/user/:path*',
+      '/api/favorites',
+      '/api/playrecords',
+      '/api/searchhistory',
+      '/api/personal-library',
+      '/api/netdisk/:path*',
+      '/api/login',
+      '/api/logout',
+      '/api/register',
+    ];
+
+    return [
+      {
+        source: '/(.*)',
+        headers: securityHeaders,
+      },
+      ...sensitiveApiPaths.map((source) => ({
+        source,
+        headers: noStoreHeaders,
+      })),
+    ];
+  },
 
   // OpenNext/esbuild 使用 workerd condition 解析依赖。
   // @libsql/* 等包有 workerd 专用入口（如 web.cjs），Next NFT 默认只追踪 node 入口，
@@ -230,12 +284,61 @@ const createNextConfig = (phase) => {
     return nextConfig;
   }
 
+  const pwaRuntimeCaching = [
+    {
+      urlPattern: ({ url, sameOrigin }) =>
+        sameOrigin && url.pathname.startsWith('/api/'),
+      handler: 'NetworkOnly',
+    },
+    {
+      urlPattern: ({ url, sameOrigin }) =>
+        sameOrigin && url.pathname.startsWith('/_next/static/'),
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'next-static-assets',
+        expiration: {
+          maxEntries: 128,
+          maxAgeSeconds: 30 * 24 * 60 * 60,
+        },
+      },
+    },
+    {
+      urlPattern: ({ url, sameOrigin }) =>
+        sameOrigin &&
+        (url.pathname.startsWith('/icons/') ||
+          /^\/(?:favicon\.ico|apple-touch-icon[^/]*\.png|logo[^/]*\.(?:png|svg|webp|ico)|icon[^/]*\.(?:png|svg|webp|ico))$/i.test(
+            url.pathname
+          )),
+      handler: 'StaleWhileRevalidate',
+      options: {
+        cacheName: 'static-icon-assets',
+        expiration: {
+          maxEntries: 64,
+          maxAgeSeconds: 7 * 24 * 60 * 60,
+        },
+      },
+    },
+    {
+      urlPattern: ({ url, sameOrigin }) =>
+        sameOrigin && /\.(?:woff|woff2|ttf|otf)$/i.test(url.pathname),
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'static-font-assets',
+        expiration: {
+          maxEntries: 32,
+          maxAgeSeconds: 30 * 24 * 60 * 60,
+        },
+      },
+    },
+  ];
+
   const withPWA = require('next-pwa')({
     dest: 'public',
     register: true,
     skipWaiting: true,
     importScripts: ['/push-sw.js'],
     publicExcludes: ['!noprecache/**/*', '!scripts/bangumi-proxy.worker.js'],
+    runtimeCaching: pwaRuntimeCaching,
   });
 
   return withPWA(nextConfig);

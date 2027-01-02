@@ -1,9 +1,6 @@
 'use client';
 
-import { reportAppError } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console */
-
-
 
 import { Search, X } from 'lucide-react';
 import Image from 'next/image';
@@ -11,7 +8,13 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { ApexButton } from '@/components/ui/ApexButton';
+import { useEscapeKey } from '@/hooks/useDialogEffects';
 import { usePresence } from '@/hooks/usePresence';
+import {
+  type TMDBResult,
+  type TMDBSeason,
+  useTmdbCorrectSearch,
+} from '@/hooks/useTmdbCorrectSearch';
 import {
   EpisodeTitleCorrection,
   getEpisodeTitleCorrection,
@@ -19,28 +22,6 @@ import {
 } from '@/lib/episode-title-correction';
 import { getTMDBImageUrl } from '@/lib/tmdb.search';
 import { processImageUrl } from '@/lib/utils';
-
-interface TMDBResult {
-  id: number;
-  title?: string;
-  name?: string;
-  poster_path: string | null;
-  release_date?: string;
-  first_air_date?: string;
-  overview: string;
-  vote_average: number;
-  media_type: 'movie' | 'tv';
-}
-
-interface TMDBSeason {
-  id: number;
-  name: string;
-  season_number: number;
-  episode_count: number;
-  air_date: string | null;
-  poster_path: string | null;
-  overview: string;
-}
 
 interface EpisodeTitleCorrectDialogProps {
   isOpen: boolean;
@@ -59,96 +40,42 @@ export default function EpisodeTitleCorrectDialog({
   const { mounted, closing } = usePresence(isOpen, 150);
 
   // TMDB 搜索相关状态
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [results, setResults] = useState<TMDBResult[]>([]);
-  const [error, setError] = useState('');
-  const [selectedResult, setSelectedResult] = useState<TMDBResult | null>(null);
-  const [seasons, setSeasons] = useState<TMDBSeason[]>([]);
-  const [loadingSeasons, setLoadingSeasons] = useState(false);
-  const [showSeasonSelection, setShowSeasonSelection] = useState(false);
+  const {
+    searchQuery,
+    setSearchQuery,
+    searching,
+    results,
+    setResults,
+    error,
+    selectedResult,
+    setSelectedResult,
+    seasons,
+    setSeasons,
+    loadingSeasons,
+    showSeasonSelection,
+    setShowSeasonSelection,
+    handleSearch,
+    fetchSeasons,
+    resetSearch,
+  } = useTmdbCorrectSearch({
+    tvOnly: true,
+    emptyMessage: '未找到匹配的电视剧',
+    searchErrorLabel: 'TMDB 搜索失败',
+  });
 
   // 打开时载入当前标题的矫正配置并重置搜索状态
   useEffect(() => {
     if (!isOpen) return;
     setCorrection(getEpisodeTitleCorrection(videoTitle));
-    setSearchQuery(videoTitle || '');
-    setResults([]);
-    setError('');
-    setSelectedResult(null);
-    setSeasons([]);
-    setShowSeasonSelection(false);
-  }, [isOpen, videoTitle]);
+    resetSearch(videoTitle || '');
+  }, [isOpen, videoTitle, resetSearch]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(isOpen, onClose);
 
   // 合并写入并刷新本地状态
   const update = (patch: Partial<EpisodeTitleCorrection>) => {
     setEpisodeTitleCorrection(videoTitle, patch);
     setCorrection(getEpisodeTitleCorrection(videoTitle));
-  };
-
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) {
-      setError('请输入搜索关键词');
-      return;
-    }
-    setSearching(true);
-    setError('');
-    setResults([]);
-    setShowSeasonSelection(false);
-    setSelectedResult(null);
-    try {
-      const resp = await fetch(
-        `/api/tmdb/search?query=${encodeURIComponent(searchQuery)}`
-      );
-      if (!resp.ok) throw new Error('搜索失败');
-      const data = await resp.json();
-      if (data.success && data.results) {
-        // 分集名矫正只针对电视剧
-        const tvOnly = (data.results as TMDBResult[]).filter(
-          (r) => r.media_type === 'tv'
-        );
-        setResults(tvOnly);
-        if (tvOnly.length === 0) setError('未找到匹配的电视剧');
-      } else {
-        setError('搜索失败');
-      }
-    } catch (err) {
-      reportAppError(err, "TMDB 搜索失败");
-      setError('搜索失败，请重试');
-    } finally {
-      setSearching(false);
-    }
-  };
-
-  const fetchSeasons = async (tvId: number): Promise<TMDBSeason[]> => {
-    setLoadingSeasons(true);
-    setError('');
-    try {
-      const resp = await fetch(`/api/tmdb/seasons?tvId=${tvId}`);
-      if (!resp.ok) throw new Error('获取季度列表失败');
-      const data = await resp.json();
-      if (data.success && data.seasons) return data.seasons as TMDBSeason[];
-      setError('获取季度列表失败');
-      return [];
-    } catch (err) {
-      reportAppError(err, "获取季度列表失败");
-      setError('获取季度列表失败，请重试');
-      return [];
-    } finally {
-      setLoadingSeasons(false);
-    }
   };
 
   // 选中搜索结果：拉季度列表，单季直接应用，多季进入季度选择

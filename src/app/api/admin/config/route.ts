@@ -3,49 +3,36 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 
 import { NextRequest, NextResponse } from 'next/server';
 
+import { requireAdminOrOwner } from '@/app/api/admin/_owner';
 import { applyOperatorChanges, operatorConfig } from '@/lib/admin-access';
+import {
+  maskAdminConfig,
+  restoreMaskedAdminConfig,
+} from '@/lib/admin-config-mask';
+import { SiteFieldError, validateAnalytics } from '@/lib/admin-site-settings';
 import { pendingUsers } from '@/lib/admin-user-migration';
 import { db } from '@/lib/db';
 import { AdminConfigResult } from '@/lib/admin.types';
 import { adminConfigVersion } from '@/lib/admin-config-version';
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import { configSelfCheck, getConfig } from '@/lib/config';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return NextResponse.json(
-      {
-        error: '不支持本地存储进行管理员配置',
-      },
-      { status: 400 }
-    );
-  }
-
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  const username = authInfo.username;
-
   try {
-    const owner = username === process.env.USERNAME;
-    if (!owner) {
-      const user = await db.getUserInfoV2(username, { bypassCache: true });
-      if (user?.role !== 'admin' || user.banned) {
-        return NextResponse.json(
-          { error: '当前账号没有后台管理权限' },
-          { status: 403 }
-        );
-      }
-    }
+    const operator = await requireAdminOrOwner(request, {
+      forbiddenError: '当前账号没有后台管理权限',
+      forbiddenStatus: 403,
+    });
+    if (operator instanceof NextResponse) return operator;
+
+    const owner = operator.role === 'owner';
     const config = await getConfig({ bypassCache: true });
+    const revision = adminConfigVersion(config);
     const result: AdminConfigResult = {
       Role: owner ? 'owner' : 'admin',
-      Config: owner ? config : operatorConfig(config),
-      Revision: adminConfigVersion(config),
+      Config: owner ? maskAdminConfig(config) : operatorConfig(config),
+      Revision: revision,
     };
     const pending =
       result.Role === 'owner'
@@ -65,34 +52,19 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     reportAppError(error, '获取管理员配置失败');
     return NextResponse.json(
-      {
-        ...{
-          error: '获取管理员配置失败',
-          details: (error as Error).message,
-        },
-        ...appErrorPayload(error, '后台配置服务', 500),
-      },
+      appErrorPayload(error, '后台配置服务', 500),
       { status: 500 }
     );
   }
 }
 
 export async function POST(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return NextResponse.json(
-      { error: '不支持本地存储进行管理员配置' },
-      { status: 400 }
-    );
-  }
-
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  const username = authInfo.username;
-
   try {
+    const operator = await requireAdminOrOwner(request, {
+      forbiddenStatus: 401,
+    });
+    if (operator instanceof NextResponse) return operator;
+
     const newConfig = await request.json();
     const revision = request.headers.get('if-match')?.replace(/^"|"$/g, '');
     if (!revision)
@@ -101,22 +73,13 @@ export async function POST(request: NextRequest) {
         { status: 428 }
       );
 
-    // 权限检查
-    if (username !== process.env.USERNAME) {
-      const userInfoV2 = await db.getUserInfoV2(username, { bypassCache: true });
-
-      if (!userInfoV2 || userInfoV2.role !== 'admin' || userInfoV2.banned) {
-        return NextResponse.json({ error: '权限不足' }, { status: 401 });
-      }
-    }
-
     // 保存配置
 
     await db.updateAdminConfig((latest) => {
       const current = configSelfCheck(structuredClone(latest));
       if (adminConfigVersion(current) !== revision)
         throw new Error('CONFIG_VERSION_CONFLICT');
-      if (username !== process.env.USERNAME) {
+      if (operator.role !== 'owner') {
         if (!applyOperatorChanges(current, newConfig, adminConfigVersion))
           throw new Error('ADMIN_SCOPE');
         latest.SiteConfig.EnableMovieRequest =
@@ -126,7 +89,11 @@ export async function POST(request: NextRequest) {
         latest.LiveRefreshIntervalHours = current.LiveRefreshIntervalHours;
         return;
       }
-      const checkedConfig = configSelfCheck(newConfig);
+      const checkedConfig = restoreMaskedAdminConfig(
+        configSelfCheck(newConfig),
+        latest
+      );
+      validateAnalytics(checkedConfig.SiteConfig);
       // 分片版本只由同步和恢复流程发布。普通设置页面只可切换启用状态。
       if (checkedConfig.OPDSConfig) {
         const submitted = checkedConfig.OPDSConfig.LegadoSubscriptions || [];
@@ -141,6 +108,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: '配置已保存' });
   } catch (error) {
+    if (error instanceof SiteFieldError)
+      return NextResponse.json({ error: error.message }, { status: 400 });
     if (error instanceof Error && error.message === 'ADMIN_SCOPE')
       return NextResponse.json(
         { error: '仅允许修改求片设置和直播刷新周期' },
@@ -153,10 +122,7 @@ export async function POST(request: NextRequest) {
       );
     reportAppError(error, '保存配置失败');
     return NextResponse.json(
-      {
-        ...{ error: '保存配置失败: ' + (error as Error).message },
-        ...appErrorPayload(error, '后台配置服务', 500),
-      },
+      appErrorPayload(error, '后台配置服务', 500),
       { status: 500 }
     );
   }

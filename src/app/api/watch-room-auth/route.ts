@@ -13,8 +13,6 @@ export const runtime = 'nodejs';
  * 这样可以避免将敏感的 externalServerAuth 暴露给未登录用户
  */
 export async function GET(request: NextRequest) {
-  console.log('watch-room-auth called: ', request.url);
-
   // 从 cookie 获取用户信息
   const authInfo = getAuthInfoFromCookie(request);
   if (!authInfo || !authInfo.username) {

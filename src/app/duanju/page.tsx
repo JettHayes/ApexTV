@@ -16,7 +16,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -28,13 +27,20 @@ import {
   isHierarchicalCategories,
   pickDefaultSelection,
 } from '@/lib/category-tree';
-import { smoothScrollBehavior } from '@/lib/motion';
 import { SearchResult } from '@/lib/types';
 
 import CapsuleSwitch from '@/components/CapsuleSwitch';
 import PageLayout from '@/components/PageLayout';
 import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
+import {
+  consumeBrowseSnapshot,
+  saveBrowseSnapshot,
+  scrollPageTo,
+  useBackToTop,
+  useInfiniteScrollSentinel,
+  useIsomorphicLayoutEffect,
+} from '@/hooks/useBrowsePageHelpers';
 
 interface DuanjuSource {
   key: string;
@@ -59,41 +65,17 @@ interface DuanjuSnapshot {
   scrollTop: number;
 }
 
-// 实际滚动容器是 document.body，这里同时兼容 documentElement
-const getPageScrollTop = () =>
-  document.body.scrollTop || document.documentElement.scrollTop || 0;
-
-const scrollPageTo = (top: number) => {
-  document.body.scrollTop = top;
-  document.documentElement.scrollTop = top;
-};
-
-// 恢复动作需要在绘制前完成，避免闪现顶部；SSR 下退化为 useEffect
-const useIsomorphicLayoutEffect =
-  typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
 // 读取并消费快照：只在观影返回后恢复一次
-const consumeSnapshot = (): DuanjuSnapshot | null => {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = sessionStorage.getItem(DUANJU_STATE_KEY);
-    sessionStorage.removeItem(DUANJU_STATE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as DuanjuSnapshot;
-    if (
-      !parsed?.selectedSource ||
-      !Array.isArray(parsed.sources) ||
-      !Array.isArray(parsed.categories) ||
-      !Array.isArray(parsed.videos) ||
-      parsed.videos.length === 0
-    ) {
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
-};
+const consumeSnapshot = () =>
+  consumeBrowseSnapshot<DuanjuSnapshot>(
+    DUANJU_STATE_KEY,
+    (parsed) =>
+      Boolean(parsed.selectedSource) &&
+      Array.isArray(parsed.sources) &&
+      Array.isArray(parsed.categories) &&
+      Array.isArray(parsed.videos) &&
+      parsed.videos.length > 0
+  );
 
 function DuanjuPageClient() {
   const [sources, setSources] = useState<DuanjuSource[]>([]);
@@ -109,7 +91,7 @@ function DuanjuPageClient() {
   const [isLoadingVideos, setIsLoadingVideos] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [showBackToTop, setShowBackToTop] = useState(false);
+  const { showBackToTop, scrollToTop } = useBackToTop(300);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   // 快照读取完成前不发请求，避免覆盖恢复的数据
   const [restoreChecked, setRestoreChecked] = useState(false);
@@ -189,16 +171,11 @@ function DuanjuPageClient() {
 
   // 跳转播放页前保存当前浏览位置
   const saveSnapshot = useCallback(() => {
-    const snapshot = snapshotRef.current;
-    if (!snapshot || snapshot.videos.length === 0) return;
-    try {
-      sessionStorage.setItem(
-        DUANJU_STATE_KEY,
-        JSON.stringify({ ...snapshot, scrollTop: getPageScrollTop() })
-      );
-    } catch {
-      // 忽略 sessionStorage 写入失败（如超出配额）
-    }
+    saveBrowseSnapshot(
+      DUANJU_STATE_KEY,
+      snapshotRef.current,
+      (snapshot) => snapshot.videos.length > 0
+    );
   }, []);
 
   // 加载包含短剧分类的采集源
@@ -423,52 +400,15 @@ function DuanjuPageClient() {
   // Intersection Observer for infinite scroll
   // 哨兵节点仅在列表非空时渲染；快照恢复不发请求、isLoadingVideos 不翻转，
   // 需要依赖列表出现才能（重新）挂载观察器
-  const hasVideos = videos.length > 0;
-  useEffect(() => {
-    if (!hasVideos || !loadMoreRef.current) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const target = entries[0];
-        if (target.isIntersecting && hasMore && !isLoadingVideos) {
-          setCurrentPage((prev) => prev + 1);
-        }
-      },
-      { rootMargin: '240px 0px', threshold: 0.1 }
-    );
-
-    observer.observe(loadMoreRef.current);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [hasVideos, hasMore, isLoadingVideos]);
-
-  // 滚动超过一屏后显示置顶按钮
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowBackToTop(getPageScrollTop() > 300);
-    };
-
-    handleScroll();
-    document.body.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('scroll', handleScroll, { passive: true });
-
-    return () => {
-      document.body.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
-
-  // 返回顶部
-  const scrollToTop = () => {
-    try {
-      document.body.scrollTo({ top: 0, behavior: smoothScrollBehavior() });
-      document.documentElement.scrollTo({ top: 0, behavior: smoothScrollBehavior() });
-    } catch {
-      scrollPageTo(0);
-    }
-  };
+  useInfiniteScrollSentinel({
+    targetRef: loadMoreRef,
+    enabled: videos.length > 0,
+    hasMore,
+    isLoading: isLoadingVideos,
+    onLoadMore: () => setCurrentPage((prev) => prev + 1),
+    rootMargin: '240px 0px',
+    threshold: 0.1,
+  });
 
   const selectedSourceName =
     sources.find((item) => item.key === selectedSource)?.name || '选择服务';

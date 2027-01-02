@@ -1,5 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import {
+  assertHeaderAsciiSafe,
+  createVideoFileChecker,
+  normalizeCookieValue,
+  parseJsonResponse,
+} from './shared-utils';
+
 const SHARE_URL = 'https://webapi.115.com/share/snap';
 const PLAY_URL = 'https://proapi.115.com/app/share/downurl';
 
@@ -16,9 +23,10 @@ export interface Pan115ShareListResult {
   files: Pan115ShareVideoFile[];
 }
 
-const VIDEO_EXTENSIONS = [
+const VIDEO_EXTENSIONS = new Set([
   '.mp4', '.webm', '.avi', '.wmv', '.flv', '.mov', '.mkv', '.mpeg', '.3gp', '.ts', '.m2ts', '.mp3', '.wav', '.aac', '.iso',
-];
+]);
+const isMediaFile = createVideoFileChecker(VIDEO_EXTENSIONS);
 
 const G_KTS = new Uint8Array([
   0xf0, 0xe5, 0x69, 0xae, 0xbf, 0xdc, 0xbf, 0x8a, 0x1a, 0x45, 0xe8, 0xbe, 0x7d, 0xa6, 0x73, 0xb8,
@@ -35,27 +43,15 @@ const G_KTS = new Uint8Array([
 const RSA_E = BigInt(`0x8686980c0f5a24c4b9d43020cd2c22703ff3f450756529058b1cf88f09b8602136477198a6e2683149659bd122c33592fdb5ad47944ad1ea4d36c6b172aad6338c3bb6ac6227502d010993ac967d1aef00f0c8e038de2e4d3bc2ec368af2e9f10a6f1eda4f7262f136420c07c331b871bf139f74f3010e3c4fe57df3afb71683`);
 const RSA_N = BigInt(0x10001);
 
-function assertSafe(value: string, label: string) {
-  const normalized = value.trim();
-  for (let i = 0; i < normalized.length; i += 1) {
-    if (normalized.charCodeAt(i) > 255) {
-      throw new Error(`${label} 含有非法字符，请检查是否包含中文标点或说明文字`);
-    }
-  }
-  return normalized;
-}
-
 export function normalizePan115Cookie(cookie: string) {
-  return assertSafe(cookie.replace(/；/g, ';').replace(/：/g, ':').replace(/，/g, ','), '115 Cookie');
+  return assertHeaderAsciiSafe(
+    normalizeCookieValue(cookie),
+    '115 Cookie 含有非法字符，请检查是否包含中文标点或说明文字'
+  );
 }
 
 export function assertPan115CookieHeaderSafe(cookie: string) {
   return normalizePan115Cookie(cookie);
-}
-
-function isMediaFile(filename: string) {
-  const lower = filename.toLowerCase();
-  return VIDEO_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
 export function parsePan115ShareUrl(shareUrl: string, passcode = '') {
@@ -69,12 +65,9 @@ export function parsePan115ShareUrl(shareUrl: string, passcode = '') {
 }
 
 async function parseJson(response: Response) {
-  const text = await response.text();
-  try {
-    return typeof text === 'string' ? JSON.parse(text) : text;
-  } catch {
-    throw new Error(`115接口返回异常：${text.slice(0, 200)}`);
-  }
+  return parseJsonResponse<any>(response, {
+    errorPrefix: '115接口返回异常',
+  });
 }
 
 async function fetchShareDir(shareCode: string, receiveCode: string, cid: string) {

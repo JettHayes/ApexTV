@@ -1,7 +1,7 @@
 import { appErrorPayload } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireAdminOrOwner } from '@/app/api/admin/_owner';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import {
@@ -67,14 +67,12 @@ class LiveConfigError extends Error {
 
 export async function POST(request: NextRequest) {
   try {
-    const username = getAuthInfoFromCookie(request)?.username;
-    if (!username)
-      return NextResponse.json({ error: '请先登录' }, { status: 401 });
-    if (username !== process.env.USERNAME) {
-      const user = await db.getUserInfoV2(username, { bypassCache: true });
-      if (!user || user.role !== 'admin' || user.banned)
-        return NextResponse.json({ error: '权限不足' }, { status: 403 });
-    }
+    const operator = await requireAdminOrOwner(request, {
+      allowLocalStorage: true,
+      unauthorizedError: '请先登录',
+      forbiddenStatus: 403,
+    });
+    if (operator instanceof NextResponse) return operator;
     const body = await request.json();
     const action = body.action;
     let fields: Awaited<ReturnType<typeof parseSource>> | undefined;

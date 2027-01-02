@@ -1,19 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
-import { getTianyiSharePlayUrl } from '@/lib/netdisk/tianyi.client';
-import { listTianyiShareVideos } from '@/lib/netdisk/tianyi.client';
+import { requireNetdiskTempPlayUser } from '@/lib/netdisk/session-cache-factory';
+import { getTianyiSharePlayUrl, listTianyiShareVideos } from '@/lib/netdisk/tianyi.client';
 import { createTianyiNetdiskSession, getTianyiNetdiskSession, parseTianyiNetdiskId, refreshTianyiNetdiskSession } from '@/lib/netdisk/tianyi-session-cache';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: '未授权' }, { status: 401 });
-    }
+    const username = await requireNetdiskTempPlayUser(request);
+    if (username instanceof NextResponse) return username;
 
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get('id') || searchParams.get('session');
@@ -34,9 +31,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '天翼云盘未配置或未启用' }, { status: 400 });
     }
 
-    let session = refreshTianyiNetdiskSession(sessionId) || getTianyiNetdiskSession(sessionId);
+    let session =
+      refreshTianyiNetdiskSession(sessionId, username) ||
+      getTianyiNetdiskSession(sessionId, username);
     if (!session) {
-      const payload = parseTianyiNetdiskId(sessionId);
+      const payload = parseTianyiNetdiskId(sessionId, username);
       const result = await listTianyiShareVideos(
         payload.shareUrl,
         tianyiConfig.Account,
@@ -44,6 +43,8 @@ export async function GET(request: NextRequest) {
         payload.passcode || ''
       );
       session = createTianyiNetdiskSession({
+        id: sessionId,
+        ownerUsername: username,
         title: result.title,
         shareUrl: payload.shareUrl,
         passcode: payload.passcode,
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
       tianyiConfig.Account,
       tianyiConfig.Password
     );
-    refreshTianyiNetdiskSession(sessionId);
+    refreshTianyiNetdiskSession(sessionId, username);
 
     if (format === 'json') {
       return NextResponse.json({ url, headers: {} });

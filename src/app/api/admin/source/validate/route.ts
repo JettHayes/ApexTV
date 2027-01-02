@@ -2,8 +2,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
-import { db } from '@/lib/db';
+import { requireAdminOrOwner } from '@/app/api/admin/_owner';
 import { getConfig } from '@/lib/config';
 import { API_CONFIG } from '@/lib/config';
 import { parseJsonLosslessIntegers } from '@/lib/json';
@@ -11,17 +10,12 @@ import { parseJsonLosslessIntegers } from '@/lib/json';
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
-  const authInfo = getAuthInfoFromCookie(request);
-  if (!authInfo || !authInfo.username) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  if (authInfo.username !== process.env.USERNAME) {
-    const operator = await db.getUserInfoV2(authInfo.username, { bypassCache: true });
-    if (operator?.role !== 'admin' || operator.banned) {
-      return NextResponse.json({ error: '仅站长和管理员可检测视频源' }, { status: 403 });
-    }
-  }
+  const operator = await requireAdminOrOwner(request, {
+    allowLocalStorage: true,
+    forbiddenError: '仅站长和管理员可检测视频源',
+    forbiddenStatus: 403,
+  });
+  if (operator instanceof NextResponse) return operator;
 
   const { searchParams } = new URL(request.url);
   const searchKeyword = searchParams.get('q');

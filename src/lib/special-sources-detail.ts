@@ -3,13 +3,70 @@
 import { getConfig } from '@/lib/config';
 import { SearchResult } from '@/lib/types';
 
+export interface GetEmbyDetailOptions {
+  /** 是否仅在 client.isProxyEnabled() 为真时向图片 URL 透传 proxyToken（默认 true） */
+  respectProxyEnabledForImage?: boolean;
+}
+
+/**
+ * 获取脚本源的视频详情
+ */
+export async function getScriptSourceDetail(
+  source: string,
+  id: string
+): Promise<SearchResult | null> {
+  const {
+    executeSavedSourceScript,
+    normalizeScriptDetailResult,
+    normalizeScriptSources,
+    parseScriptSourceValue,
+  } = await import('@/lib/source-script');
+
+  const parsedScriptSource = parseScriptSourceValue(source);
+  if (!parsedScriptSource) {
+    return null;
+  }
+
+  const sourcesExecution = await executeSavedSourceScript({
+    key: parsedScriptSource.scriptKey,
+    hook: 'getSources',
+    payload: {},
+  });
+  const sources = normalizeScriptSources(sourcesExecution.result);
+  const sourceInfo =
+    sources.find((item) => item.id === parsedScriptSource.sourceId) || {
+      id: parsedScriptSource.sourceId,
+      name: parsedScriptSource.sourceId,
+    };
+
+  const detailExecution = await executeSavedSourceScript({
+    key: parsedScriptSource.scriptKey,
+    hook: 'detail',
+    payload: {
+      id,
+      sourceId: parsedScriptSource.sourceId,
+    },
+  });
+
+  return normalizeScriptDetailResult({
+    source,
+    scriptKey: parsedScriptSource.scriptKey,
+    scriptName: detailExecution.meta?.name || parsedScriptSource.scriptKey,
+    sourceId: parsedScriptSource.sourceId,
+    sourceName: sourceInfo.name,
+    detailId: id,
+    result: detailExecution.result,
+  });
+}
+
 /**
  * 获取 Emby 源的视频详情
  */
 export async function getEmbyDetail(
   source: string,
   id: string,
-  proxyToken?: string | null
+  proxyToken?: string | null,
+  options?: GetEmbyDetailOptions
 ): Promise<SearchResult> {
   const config = await getConfig();
 
@@ -31,6 +88,13 @@ export async function getEmbyDetail(
   const sourceName = sourceConfig?.name || 'Emby';
 
   const client = await embyManager.getClient(embyKey);
+  const respectProxyEnabledForImage =
+    options?.respectProxyEnabledForImage ?? true;
+  const imageProxyToken = respectProxyEnabledForImage
+    ? client.isProxyEnabled()
+      ? proxyToken || undefined
+      : undefined
+    : proxyToken || undefined;
 
   // 获取媒体详情
   const item = await client.getItem(id);
@@ -45,7 +109,7 @@ export async function getEmbyDetail(
       source_name: sourceName,
       id: item.Id,
       title: item.Name,
-      poster: client.getImageUrl(item.Id, 'Primary', undefined, client.isProxyEnabled() ? proxyToken || undefined : undefined),
+      poster: client.getImageUrl(item.Id, 'Primary', undefined, imageProxyToken),
       year: item.ProductionYear?.toString() || '',
       douban_id: 0,
       desc: item.Overview || '',
@@ -77,7 +141,7 @@ export async function getEmbyDetail(
       source_name: sourceName,
       id: item.Id,
       title: item.Name,
-      poster: client.getImageUrl(item.Id, 'Primary', undefined, client.isProxyEnabled() ? proxyToken || undefined : undefined),
+      poster: client.getImageUrl(item.Id, 'Primary', undefined, imageProxyToken),
       year: item.ProductionYear?.toString() || '',
       douban_id: 0,
       desc: item.Overview || '',
@@ -351,7 +415,10 @@ export async function getOpenListDetail(
 /**
  * 获取 Xiaoya 源的视频详情
  */
-export async function getXiaoyaDetail(id: string): Promise<SearchResult> {
+export async function getXiaoyaDetail(
+  id: string,
+  clickedFileName?: string | null
+): Promise<SearchResult> {
   const config = await getConfig();
   const xiaoyaConfig = config.XiaoyaConfig;
 
@@ -389,17 +456,32 @@ export async function getXiaoyaDetail(id: string): Promise<SearchResult> {
     throw new Error('解码后的路径为空');
   }
 
-  // 获取元数据
+  // 如果有 clickedFileName 参数，拼接完整文件路径
+  let clickedFilePath: string | undefined;
+  if (clickedFileName) {
+    clickedFilePath = `${decodedDirPath}${
+      decodedDirPath.endsWith('/') ? '' : '/'
+    }${clickedFileName}`;
+  }
+
+  // 获取元数据（使用目录路径或点击的文件路径）
+  const metadataPath = clickedFilePath || decodedDirPath;
   const metadata = await getXiaoyaMetadata(
     client,
-    decodedDirPath,
+    metadataPath,
     config.SiteConfig.TMDBApiKey,
     config.SiteConfig.TMDBProxy,
     config.SiteConfig.TMDBReverseProxy
   );
 
-  // 获取集数列表
-  const episodes = await getXiaoyaEpisodes(client, decodedDirPath);
+  // 获取集数列表（使用目录路径或点击的文件路径）
+  const episodes = await getXiaoyaEpisodes(client, metadataPath);
+
+  // 如果有点击的文件路径，找到对应的集数索引
+  let clickedFileIndex = -1;
+  if (clickedFilePath) {
+    clickedFileIndex = episodes.findIndex((ep) => ep.path === clickedFilePath);
+  }
 
   return {
     source: 'xiaoya',
@@ -417,6 +499,7 @@ export async function getXiaoyaDetail(id: string): Promise<SearchResult> {
     episodes_titles: episodes.map((ep) => ep.title!),
     subtitles: [],
     proxyMode: false,
+    ...(clickedFileIndex >= 0 ? { initialEpisodeIndex: clickedFileIndex } : {}),
     metadataSource: metadata.source,
   };
 }

@@ -37,6 +37,7 @@ import {
   useState,
 } from 'react';
 
+import { useTVPlayerMediaControls } from '@/hooks/useTVPlayerMediaControls';
 import {
   convertDanmakuFormat,
   getDanmakuById,
@@ -74,9 +75,6 @@ const TV_DANMAKU_SPAWN_GRACE = 0.6;
 const TV_DANMAKU_SEEK_WINDOW = 8;
 const TV_DANMAKU_MAX_ITEMS = 3000;
 const TV_DANMAKU_SETTINGS_KEY = 'tv_danmaku_settings';
-const TV_VOLUME_KEY = 'tv_player_volume';
-const TV_MUTED_KEY = 'tv_player_muted';
-const REMOTE_KEY_DEDUPE_MS = 350;
 const TV_EPISODE_GRID_COLUMNS = 4;
 
 const TV_EPISODE_FOCUS_GROUPS = ['sources', 'pages', 'episodes'] as const;
@@ -94,22 +92,6 @@ const DEFAULT_TV_DANMAKU_SETTINGS: TVDanmakuSettings = {
   displayArea: 42,
   opacity: 0.75,
 };
-
-function loadTVVolumeState() {
-  if (typeof window === 'undefined') return { volume: 1, muted: false };
-
-  const savedVolume = localStorage.getItem(TV_VOLUME_KEY);
-  const parsedVolume = savedVolume === null ? NaN : Number(savedVolume);
-  const volume = Number.isFinite(parsedVolume)
-    ? Math.max(0, Math.min(1, parsedVolume))
-    : 1;
-  const savedMuted = localStorage.getItem(TV_MUTED_KEY);
-
-  return {
-    volume,
-    muted: savedMuted === null ? volume <= 0 : savedMuted === 'true',
-  };
-}
 
 function loadTVDanmakuSettings(): TVDanmakuSettings {
   if (typeof window === 'undefined') return DEFAULT_TV_DANMAKU_SETTINGS;
@@ -441,10 +423,15 @@ function TVPlayClient() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
   const [favorited, setFavorited] = useState(false);
-  const [initialVolumeState] = useState(loadTVVolumeState);
-  const [muted, setMuted] = useState(initialVolumeState.muted);
-  const [volume, setVolume] = useState(initialVolumeState.volume);
-  const [showVolumeHint, setShowVolumeHint] = useState(false);
+  const {
+    volume,
+    muted,
+    showVolumeHint,
+    setVideoVolume,
+    toggleMute,
+    toggleFullscreen,
+    tryConsumeMenuKey,
+  } = useTVPlayerMediaControls(videoUrl);
   const [upDownAction] = useState(loadTVPlayerUpDownAction);
   const [seekHint, setSeekHint] = useState<{
     current: number;
@@ -498,9 +485,7 @@ function TVPlayClient() {
   const danmakuFontSizeInputRef = useRef<HTMLInputElement | null>(null);
   const digitTimerRef = useRef<number | null>(null);
   const idleTimerRef = useRef<number | null>(null);
-  const volumeHintTimerRef = useRef<number | null>(null);
   const seekHintTimerRef = useRef<number | null>(null);
-  const menuKeyTimeRef = useRef(0);
   const spawnedDanmakuRef = useRef<Set<string>>(new Set());
   const lastDanmakuTimeRef = useRef(0);
   const skippedIntroRef = useRef('');
@@ -629,12 +614,6 @@ function TVPlayClient() {
     if (typeof window !== 'undefined')
       localStorage.setItem('tv_playback_rate', String(playbackRate));
   }, [playbackRate]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    localStorage.setItem(TV_VOLUME_KEY, String(volume));
-    localStorage.setItem(TV_MUTED_KEY, String(muted));
-  }, [muted, volume]);
 
   useEffect(() => {
     let alive = true;
@@ -886,43 +865,6 @@ function TVPlayClient() {
     showSeekOverlay(next, duration, 0);
   };
 
-  const setVideoVolume = (next: number) => {
-    const safe = Math.max(0, Math.min(1, next));
-    const video = document.querySelector<HTMLVideoElement>(
-      '[data-tv-player-root] video'
-    );
-    if (video) {
-      video.volume = safe;
-      video.muted = safe <= 0;
-    }
-    setVolume(safe);
-    setMuted(safe <= 0);
-    setShowVolumeHint(true);
-    if (volumeHintTimerRef.current)
-      window.clearTimeout(volumeHintTimerRef.current);
-    volumeHintTimerRef.current = window.setTimeout(
-      () => setShowVolumeHint(false),
-      1200
-    );
-  };
-
-  const toggleMute = () => {
-    const video = document.querySelector<HTMLVideoElement>(
-      '[data-tv-player-root] video'
-    );
-    const next = !muted;
-    if (video) video.muted = next;
-    setMuted(next);
-  };
-
-  const toggleFullscreen = () => {
-    const root = document.querySelector<HTMLElement>('[data-tv-player-root]');
-    if (!root) return;
-    if (document.fullscreenElement)
-      document.exitFullscreen().catch(() => undefined);
-    else root.requestFullscreen?.().catch(() => undefined);
-  };
-
   const revealPanel = useCallback(() => {
     setShowPanel(true);
     if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
@@ -959,18 +901,6 @@ function TVPlayClient() {
     const currentIndex = rates.findIndex((rate) => rate === playbackRate);
     setPlaybackRate(rates[(currentIndex + 1 + rates.length) % rates.length]);
   };
-
-  useEffect(() => {
-    if (!videoUrl) return;
-    window.requestAnimationFrame(() => {
-      const video = document.querySelector<HTMLVideoElement>(
-        '[data-tv-player-root] video'
-      );
-      if (!video) return;
-      video.volume = volume;
-      video.muted = muted;
-    });
-  }, [muted, videoUrl, volume]);
 
   useEffect(() => {
     if (showPanel || showEpisodes || showDanmakuSettings) revealPanel();
@@ -1066,9 +996,7 @@ function TVPlayClient() {
       if (isMenuKey) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        const now = Date.now();
-        if (now - menuKeyTimeRef.current < REMOTE_KEY_DEDUPE_MS) return;
-        menuKeyTimeRef.current = now;
+        if (!tryConsumeMenuKey()) return;
         if (showPanel || showEpisodes || showDanmakuSettings) {
           setShowPanel(false);
           setShowEpisodes(false);
@@ -1197,10 +1125,12 @@ function TVPlayClient() {
     episodeIndex,
     revealPanel,
     router,
+    setVideoVolume,
     showDanmakuSettings,
     showDetail,
     showEpisodes,
     showPanel,
+    tryConsumeMenuKey,
     upDownAction,
     volume,
   ]);
@@ -1325,9 +1255,7 @@ function TVPlayClient() {
       onContextMenu={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        const now = Date.now();
-        if (now - menuKeyTimeRef.current < REMOTE_KEY_DEDUPE_MS) return;
-        menuKeyTimeRef.current = now;
+        if (!tryConsumeMenuKey()) return;
         if (showPanel || showEpisodes || showDanmakuSettings) {
           setShowPanel(false);
           setShowEpisodes(false);

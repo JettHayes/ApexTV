@@ -57,31 +57,12 @@ export async function GET(request: Request) {
     return handleTop250(pageStart);
   }
 
-  const queryPath = `/j/search_subjects?type=${encodeURIComponent(type)}&tag=${encodeURIComponent(tag)}&sort=recommend&page_limit=${pageSize}&page_start=${pageStart}`;
-  const candidateTargets = [
-    `https://movie.douban.com${queryPath}`,
-    `https://movie.douban.cmliussss.com${queryPath}`,
-    `https://movie.douban.cmliussss.net${queryPath}`,
-  ];
+  const target = `https://movie.douban.com/j/search_subjects?type=${encodeURIComponent(type)}&tag=${encodeURIComponent(tag)}&sort=recommend&page_limit=${pageSize}&page_start=${pageStart}`;
 
   try {
-    let doubanData: DoubanApiResponse | null = null;
-    let lastError: unknown = null;
-    for (const target of candidateTargets) {
-      try {
-        const result = await fetchDoubanData<DoubanApiResponse>(target);
-        if (result && Array.isArray(result.subjects)) {
-          doubanData = result;
-          break;
-        }
-        lastError = new Error('上游返回数据结构异常（缺少 subjects 字段）');
-      } catch (err) {
-        lastError = err;
-      }
-    }
-
-    if (!doubanData) {
-      throw lastError instanceof Error ? lastError : new Error('豆瓣所有可用渠道均请求失败');
+    const doubanData = await fetchDoubanData<DoubanApiResponse>(target);
+    if (!doubanData || !Array.isArray(doubanData.subjects)) {
+      throw new Error('上游返回数据结构异常（缺少 subjects 字段）');
     }
 
     // 转换数据格式

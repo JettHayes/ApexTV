@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import { URL } from 'url';
 
 import { assertOfflineDownloadPath, resolveOfflineDownloadDirectory, resolveOfflineDownloadFile } from './offline-download-path';
+import { isCloudflareEnvironment } from './runtime-env';
 import { safeFetch } from './safe-http';
 
 export interface OfflineDownloadTask {
@@ -421,16 +422,6 @@ export class OfflineDownloader {
     };
   }
 
-  /**
-   * 检测是否在 Cloudflare 环境中运行。Cloudflare Workers 不支持 Node.js Agent，
-   * 因此系统代理配置在该环境下无效。
-   */
-  private isCloudflareEnvironment(): boolean {
-    return (
-      process.env.CF_PAGES === '1' || process.env.BUILD_TARGET === 'cloudflare'
-    );
-  }
-
   private getRequestOptions(url: string, timeout = 30000): RequestInit {
     return {
       headers: this.getHeaders(url),
@@ -439,7 +430,7 @@ export class OfflineDownloader {
   }
 
   private async fetchUrl(url: string, timeout = 30000): Promise<Response> {
-    if (this.isCloudflareEnvironment()) {
+    if (isCloudflareEnvironment()) {
       return fetch(url, {
         headers: this.getHeaders(url),
         signal: AbortSignal.timeout(timeout),

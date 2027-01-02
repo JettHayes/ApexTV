@@ -6,6 +6,7 @@ import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-erro
 import { Eye } from 'lucide-react';
 import { useCallback,useEffect, useState } from 'react';
 
+import { CommentRatingStars, CommentVoteCount } from '@/components/CommentMetaParts';
 import { ApexButton } from '@/components/ui/ApexButton';
 import { useEnableComments } from '@/hooks/useEnableComments';
 
@@ -108,26 +109,6 @@ export default function DoubanComments({ doubanId }: DoubanCommentsProps) {
       // 使用当前已加载的评论数量作为下一页的起始位置
       fetchComments(comments.length);
     }
-  };
-
-  // 星级渲染
-  const renderStars = (rating: number | null) => {
-    if (rating === null) return null;
-
-    return (
-      <div className='flex items-center gap-0.5'>
-        {[1, 2, 3, 4, 5].map((star) => (
-          <svg
-            key={star}
-            className='w-4 h-4'
-            fill={star <= rating ? 'var(--ptv-rating)' : 'var(--ptv-line)'}
-            viewBox='0 0 24 24'
-          >
-            <path d='M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' />
-          </svg>
-        ))}
-      </div>
-    );
   };
 
   // 如果评论功能被禁用，不显示任何内容
@@ -235,7 +216,7 @@ export default function DoubanComments({ doubanId }: DoubanCommentsProps) {
                   >
                     {comment.userName}
                   </a>
-                  {renderStars(comment.rating)}
+                  <CommentRatingStars rating={comment.rating} />
                 </div>
 
                 {/* 时间 */}
@@ -245,24 +226,7 @@ export default function DoubanComments({ doubanId }: DoubanCommentsProps) {
               </div>
 
               {/* 有用数 */}
-              {comment.votes > 0 && (
-                <div className='flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400'>
-                  <svg
-                    className='w-4 h-4'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                  >
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth='2'
-                      d='M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5'
-                    />
-                  </svg>
-                  <span>{comment.votes}</span>
-                </div>
-              )}
+              <CommentVoteCount votes={comment.votes} />
             </div>
 
             {/* 评论内容 */}

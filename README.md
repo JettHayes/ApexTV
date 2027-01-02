@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-3.20.1-0071E3?style=flat-square" alt="Apex TV 3.20.1"></a>
+  <a href="src/lib/version.ts"><img src="https://img.shields.io/badge/Apex_TV-4.0.0-0071E3?style=flat-square" alt="Apex TV 4.0.0"></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-1C1C22?style=flat-square&amp;logo=nextdotjs&amp;logoColor=white" alt="Next.js"></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-0071E3?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-1C1C22?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="TypeScript"></a>
@@ -35,7 +35,7 @@
 
 想看的影片可以先加入「稍后观看」，也可以按主题整理成片单。没看完的剧集，下次从首页的「继续观看」接着看。站点配置持久化存储后，登录同一账号就能在不同设备上查看收藏和播放记录。
 
-首次搭建请参阅 [Vercel 快速部署](#deploy)。已有站点可直接查看[服务接入](#services)。
+首次搭建请参阅[快速部署](#deploy)（支持 Vercel 与 Docker／自部署）。已有站点可直接查看[服务接入](#services)。
 
 > [!IMPORTANT]
 > 仓库不附带媒体资源、第三方账号或访问凭据。请自行接入有权使用的来源。可用功能取决于站点配置和账号权限。
@@ -51,7 +51,7 @@
 | 音乐与阅读 | 搜索歌曲、整理歌单、查看歌词和管理播放队列。把电子书和漫画加入书架，从阅读记录回到上次读到的章节。电子书还支持朗读。 |
 | 播放与下载 | 选集、换源、调节倍速，校准字幕和弹幕时间。可使用外部播放器，也可管理下载任务，在支持的浏览器中播放已缓存的视频。 |
 | AI 问片与观影室 | 按片名或剧情提问、查找相似影片。在观影室邀请朋友一起看片、同步听歌、聊天或共享屏幕。 |
-| 站点管理 | 管理用户和权限，按需启用各个模块，配置内容来源、站点外观与通知。 |
+| 站点管理 | 站长、管理员、用户三级权限管理；按需启用各个模块，配置内容来源、外观与通知，后台第三方密钥默认脱敏防误覆盖。 |
 
 <a id="interface"></a>
 
@@ -71,7 +71,11 @@
 
 <a id="deploy"></a>
 
-## 🚀 部署到 Vercel
+## 🚀 快速部署
+
+Apex TV 同时适配 **Vercel** 与 **Docker／自部署**，会话 Cookie 属性、服务端网络访问边界与定时任务鉴权均会按运行环境自动适配。
+
+### 方式一：部署到 Vercel
 
 准备好 Vercel 账号和持久化数据库后，可将自己的 GitHub Fork 导入 Vercel，或点击下方按钮创建项目。
 
@@ -79,24 +83,35 @@
 
 选择 **Next.js** 和 **Node.js 24.x**，保留默认输出目录。安装命令为 `pnpm install --frozen-lockfile`，构建命令为 `pnpm build`。
 
-使用 Upstash Redis 时，在 **Settings → Environment Variables** 中配置以下五项。
+使用 Upstash Redis 时，在 **Settings → Environment Variables** 中配置以下变量：
 
-| 变量 | 说明 |
-| --- | --- |
-| `USERNAME` | 站长账号 |
-| `PASSWORD` | 独立的强密码，同时用于登录凭据签名 |
-| `NEXT_PUBLIC_STORAGE_TYPE` | 填写 `upstash` |
-| `UPSTASH_URL` | 数据库 REST URL |
-| `UPSTASH_TOKEN` | 数据库访问令牌 |
+| 变量 | 必填 | 说明 |
+| --- | --- | --- |
+| `USERNAME` | 是 | 站长账号 |
+| `PASSWORD` | 是 | 独立的强密码，同时用于登录凭据与网盘会话句柄签名 |
+| `NEXT_PUBLIC_STORAGE_TYPE` | 是 | 填写 `upstash`（自部署可选 `redis` / `kvrocks` / `postgres` / `d1`） |
+| `UPSTASH_URL` | 是 | Upstash Redis REST URL |
+| `UPSTASH_TOKEN` | 是 | Upstash Redis 访问令牌 |
+| `CRON_SECRET` | 推荐 | 定时任务 `/api/cron/apextv` 的 Bearer 鉴权密钥（未配置时定时任务默认拒绝执行） |
 
 部署完成后使用站长账号登录，从用户菜单进入管理后台，配置需要的媒体来源和服务。自定义域名在 Vercel 的 **Settings → Domains** 中添加；环境变量变更需要重新部署。
 
+### 方式二：Docker／自部署
+
+项目默认保留 Next.js `standalone` 输出与 [server.js](server.js)（内置观影室实时服务）：
+
+- **内网兼容**：非 Vercel 环境下，内网 HTTP 自动兼容登录 Cookie，站长后台配置的局域网 IPTV、Emby、OpenList、小雅及漫画源默认可直连（同时屏蔽云服务器元数据地址）。
+- **定时任务**：使用外部调度器定时请求 `/api/cron/apextv` 并携带 `Authorization: Bearer <CRON_SECRET>`；若使用路径方式，也可配置非默认的强 `CRON_PASSWORD` 后请求 `/api/cron/<CRON_PASSWORD>`。
+
 <details>
-<summary>🗃️ 存储与部署边界</summary>
+<summary>🗃️ 存储后端、安全选项与部署边界</summary>
 
-代码保留了 Redis、Kvrocks、Postgres、Turso 和 D1／SQLite 等存储适配器，参见 [存储实现](src/lib/db.ts)。使用其他后端前需确认运行环境、连接配置与数据库初始化方式。已有 Postgres 数据库可参阅 [Postgres 配置说明](VERCEL_DEPLOYMENT.md)。
-
-Vercel 上的扫描和代理受函数执行时长、实例生命周期及流量配额限制。需要长期保存下载文件时，请使用持久化存储。
+- **多存储适配**：代码保留 Redis、Kvrocks、Postgres、Turso 和 D1／SQLite 适配器，参见 [存储实现](src/lib/db.ts)。使用已有 Postgres 时配置 `NEXT_PUBLIC_STORAGE_TYPE=postgres` 与 `POSTGRES_URL`（仓库不附带建表迁移脚本，需提前准备对应表结构与唯一索引）。
+- **可选安全环境变量**：
+  - `NETDISK_ID_SECRET`：独立网盘句柄加密密钥（不配时自动从 `PASSWORD` 派生）。
+  - `DISABLE_SOURCE_SCRIPTS=true`：全局关闭视频源自定义脚本执行。
+  - `TURNSTILE_EMERGENCY_BYPASS=true`：Turnstile 异常或误配时的站长应急恢复开关（平时勿开启）。
+- **Vercel 限制**：扫描和代理受函数时长、实例生命周期及流量配额限制；观影室需在后台配置外部实时服务（Vercel 默认不启动 `server.js`）。
 
 </details>
 
@@ -121,7 +136,7 @@ Vercel 上的扫描和代理受函数执行时长、实例生命周期及流量�
 
 Legado 兼容仍处于实验阶段，只支持部分解析规则。依赖 Android、WebView 或交互登录的书源可能无法使用。订阅导入成功不代表目录、正文和封面都可访问。
 
-日常配置以后台为主，环境变量与字段定义可查阅 [配置代码](src/lib/config.ts) 和 [配置类型](src/lib/admin.types.ts)。视频源脚本接口见 [SOURCE_SCRIPT.md](SOURCE_SCRIPT.md)。
+日常配置以后台为主，环境变量与字段定义可查阅 [配置代码](src/lib/config.ts) 和 [配置类型](src/lib/admin.types.ts)。视频源脚本接口见 [视频源脚本教程](docs/source-script.md)。
 
 <a id="development"></a>
 

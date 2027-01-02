@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { requireSiteOwner } from '@/app/api/admin/_owner';
+import { restoreOPDSSecrets } from '@/lib/admin-config-mask';
+import type { AdminConfig } from '@/lib/admin.types';
 import { BookSource, BookSourceCapabilities } from '@/lib/book.types';
+import { getConfig } from '@/lib/config';
 import { legadoClient } from '@/lib/legado.client';
 import { opdsClient } from '@/lib/opds.client';
 
@@ -60,7 +63,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: '请至少填写一个电子书源' }, { status: 400 });
     }
 
-    const sources: BookSource[] = inputSources
+    const rawSources: BookSource[] = inputSources
       .filter((item) => item?.url?.trim())
       .map((item, index) => ({
         id: item.id?.trim() || `source_${index + 1}`,
@@ -79,9 +82,25 @@ export async function POST(request: NextRequest) {
         legado: item.legado,
       }));
 
-    if (sources.length === 0) {
+    if (rawSources.length === 0) {
       return NextResponse.json({ success: false, message: '没有可测试的有效书源地址' }, { status: 400 });
     }
+
+    const latestConfig = await getConfig({ bypassCache: true });
+    const restoredConfig = restoreOPDSSecrets(
+      {
+        Enabled: true,
+        Sources: rawSources as unknown as NonNullable<AdminConfig['OPDSConfig']>['Sources'],
+      },
+      latestConfig.OPDSConfig
+    );
+    const sources: BookSource[] = (
+      (restoredConfig?.Sources || []) as unknown as BookSource[]
+    ).map((item) => ({
+      ...item,
+      password: item.password || '',
+      headerValue: item.headerValue || '',
+    }));
 
     const results = await Promise.all(
       sources.map(async (source) => ({

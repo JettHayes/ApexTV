@@ -7,17 +7,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { formatAppError, reportAppError, requestJson } from '@/lib/app-error';
 import {
-  deleteMangaShelf,
-  getAllMangaShelf,
-  saveMangaShelf,
-} from '@/lib/db.client';
-import {
   MangaRecommendResult,
   MangaRecommendType,
-  MangaSearchItem,
-  MangaShelfItem,
   MangaSource,
 } from '@/lib/manga.types';
+
+import { toMangaShelfInput, useMangaShelf } from '@/hooks/useMangaShelf';
 
 import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import { mangaCardItem } from '@/components/media/adapters';
@@ -77,7 +72,7 @@ export default function MangaRecommendPage() {
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
-  const [shelf, setShelf] = useState<Record<string, MangaShelfItem>>({});
+  const { shelf, toggleShelf: toggleShelfItem } = useMangaShelf();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -107,10 +102,6 @@ export default function MangaRecommendPage() {
       })
       .catch((err) => { reportAppError(err, '加载漫画源'); setError(formatAppError(err, '加载漫画源')); })
       .finally(() => setSourcesLoading(false));
-
-    getAllMangaShelf()
-      .then(setShelf)
-      .catch(() => undefined);
   }, []);
 
   const fetchRecommend = useCallback(
@@ -218,33 +209,6 @@ export default function MangaRecommendPage() {
     ],
     []
   );
-
-  const toggleShelf = async (item: MangaSearchItem) => {
-    const key = `${item.sourceId}+${item.id}`;
-    if (shelf[key]) {
-      await deleteMangaShelf(item.sourceId, item.id);
-      setShelf((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-      return;
-    }
-
-    const shelfItem: MangaShelfItem = {
-      title: item.title,
-      cover: item.cover,
-      sourceId: item.sourceId,
-      sourceName: item.sourceName,
-      mangaId: item.id,
-      saveTime: Date.now(),
-      description: item.description,
-      author: item.author,
-      status: item.status,
-    };
-    await saveMangaShelf(item.sourceId, item.id, shelfItem);
-    setShelf((prev) => ({ ...prev, [key]: shelfItem }));
-  };
 
   const badge = displayType === 'POPULAR' ? '热门' : '最新';
 
@@ -428,7 +392,7 @@ export default function MangaRecommendPage() {
                       overlayAction={
                         <ShelfChipButton
                           active={Boolean(shelf[key])}
-                          onClick={() => toggleShelf(item)}
+                          onClick={() => toggleShelfItem(toMangaShelfInput(item))}
                         />
                       }
                     />

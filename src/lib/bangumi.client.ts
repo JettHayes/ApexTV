@@ -12,6 +12,7 @@ import {
   normalizeMirrorImages,
 } from './bangumi-mirrors';
 import { loadBangumiMirrors } from './bangumi-mirrors.client';
+import { normalizeApiBaseUrl } from './url';
 
 export type AnimeDataSource =
   | 'direct'
@@ -125,10 +126,6 @@ export interface BangumiScheduleData {
 const BANGUMI_OFFICIAL_BASE_URL = 'https://api.bgm.tv';
 const SERVER_PROXY_BASE_URL = '/api/bangumi';
 
-function normalizeBaseUrl(baseUrl: string): string {
-  return baseUrl.trim().replace(/\/+$/, '');
-}
-
 function getRuntimeConfig() {
   if (typeof window === 'undefined') return {} as any;
   return (window as any).RUNTIME_CONFIG || {};
@@ -170,7 +167,7 @@ function getBackupAnimeDataSource(
 
 function getCustomAnimeBaseUrl(): string {
   if (typeof window === 'undefined') return '';
-  return normalizeBaseUrl(localStorage.getItem('animeCustomBaseUrl') || '') || getRuntimeConfig().BANGUMI_CUSTOM_BASE_URL || '';
+  return normalizeApiBaseUrl(localStorage.getItem('animeCustomBaseUrl') || '') || getRuntimeConfig().BANGUMI_CUSTOM_BASE_URL || '';
 }
 
 function buildBangumiUrl(
@@ -183,7 +180,7 @@ function buildBangumiUrl(
     case 'server-proxy':
       return `${SERVER_PROXY_BASE_URL}${normalizedPath}`;
     case 'custom-baseurl': {
-      const customBaseUrl = normalizeBaseUrl(getCustomAnimeBaseUrl());
+      const customBaseUrl = normalizeApiBaseUrl(getCustomAnimeBaseUrl());
       return `${customBaseUrl || BANGUMI_OFFICIAL_BASE_URL}${normalizedPath}`;
     }
     case 'direct':

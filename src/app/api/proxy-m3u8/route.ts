@@ -1,5 +1,7 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
+import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { validateProxyUrlServerSide } from '@/lib/server/ssrf';
 
@@ -21,12 +23,32 @@ export async function GET(request: NextRequest) {
     const adBlockEnabled = searchParams.get('adblock') !== 'false';
     const proxySegments = searchParams.get('proxySegments') === 'true';
 
-    // Token 鉴权：如果环境变量设置了 token，则必须验证
-    const envToken = process.env.NEXT_PUBLIC_PROXY_M3U8_TOKEN;
-    if (envToken && envToken.trim() !== '') {
-      if (!token || token !== envToken) {
+    // Token 鉴权：若环境变量设置了 token，则强制校验；
+    // 若未设置 token，则要求有效登录态 Cookie，兼容已配置 Token 的外部播放器并阻断匿名访问
+    const envToken = (
+      process.env.PROXY_M3U8_TOKEN ||
+      process.env.NEXT_PUBLIC_PROXY_M3U8_TOKEN ||
+      ''
+    ).trim();
+    if (envToken) {
+      const tokenBuf = typeof token === 'string' ? Buffer.from(token, 'utf8') : null;
+      const envTokenBuf = Buffer.from(envToken, 'utf8');
+      const tokenValid = Boolean(
+        tokenBuf &&
+          tokenBuf.length === envTokenBuf.length &&
+          crypto.timingSafeEqual(tokenBuf, envTokenBuf)
+      );
+      if (!tokenValid) {
         return NextResponse.json(
           { error: '无效的访问令牌' },
+          { status: 401 }
+        );
+      }
+    } else {
+      const authInfo = getAuthInfoFromCookie(request);
+      if (!authInfo?.username) {
+        return NextResponse.json(
+          { error: '未授权访问' },
           { status: 401 }
         );
       }
@@ -77,6 +99,7 @@ export async function GET(request: NextRequest) {
 
     // 获取原始 m3u8 内容
     const m3u8UrlObj = new URL(m3u8Url);
+    const safeLogUrl = `${m3u8UrlObj.origin}${m3u8UrlObj.pathname}`;
     const response = await fetch(m3u8Url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -108,7 +131,7 @@ export async function GET(request: NextRequest) {
 
     if (!isTextType) {
       if (source === DIRECT_PLAY_SOURCE) {
-        console.log(`[Proxy-M3U8] 检测到非文本媒体流 (Content-Type: ${contentType}), 针对 directplay 直链代理模式，直接透传二进制流, URL: ${m3u8Url}`);
+        console.log(`[Proxy-M3U8] 检测到非文本媒体流 (Content-Type: ${contentType}), 针对 directplay 直链代理模式，直接透传二进制流, URL: ${safeLogUrl}`);
         // 构造一个新的 Response 对象用于二进制直接透传，确保包含了支持跨域的 header
         const newHeaders = new Headers(response.headers);
         newHeaders.set('Access-Control-Allow-Origin', '*');
@@ -124,7 +147,7 @@ export async function GET(request: NextRequest) {
         });
       }
 
-      console.warn(`[Proxy-M3U8] 拦截到非文本媒体流 (Content-Type: ${contentType}), 拒绝按文本解析, URL: ${m3u8Url}`);
+      console.warn(`[Proxy-M3U8] 拦截到非文本媒体流 (Content-Type: ${contentType}), 拒绝按文本解析, URL: ${safeLogUrl}`);
       return NextResponse.json(
         {
           error: 'Unsupported Media Type',
@@ -142,7 +165,7 @@ export async function GET(request: NextRequest) {
     // 有些服务器返回 text/plain 但实际内容是 HTML 错误页或其他格式
     const trimmedContent = m3u8Content.trimStart();
     if (trimmedContent.length > 0 && !trimmedContent.startsWith('#EXTM3U') && !trimmedContent.startsWith('#EXT')) {
-      console.warn(`[Proxy-M3U8] 内容校验失败：响应体不以 #EXTM3U 或 #EXT 开头, 可能非有效 m3u8, URL: ${m3u8Url}`);
+      console.warn(`[Proxy-M3U8] 内容校验失败：响应体不以 #EXTM3U 或 #EXT 开头, 可能非有效 m3u8, URL: ${safeLogUrl}`);
       // 不直接拒绝（可能是不规范但仍可播放的 m3u8），仅打印警告继续处理
     }
 

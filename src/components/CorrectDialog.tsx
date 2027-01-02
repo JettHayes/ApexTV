@@ -1,9 +1,7 @@
 'use client';
 
-import { readJsonResponse, reportAppError } from '@/lib/app-error';
+import { reportAppError } from '@/lib/app-error';
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console */
-
-
 
 import { Search, X } from 'lucide-react';
 import Image from 'next/image';
@@ -11,31 +9,15 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { ApexButton } from '@/components/ui/ApexButton';
+import { useEscapeKey } from '@/hooks/useDialogEffects';
 import { usePresence } from '@/hooks/usePresence';
+import {
+  type TMDBResult,
+  type TMDBSeason,
+  useTmdbCorrectSearch,
+} from '@/hooks/useTmdbCorrectSearch';
 import { getTMDBImageUrl } from '@/lib/tmdb.search';
 import { processImageUrl } from '@/lib/utils';
-
-interface TMDBResult {
-  id: number;
-  title?: string;
-  name?: string;
-  poster_path: string | null;
-  release_date?: string;
-  first_air_date?: string;
-  overview: string;
-  vote_average: number;
-  media_type: 'movie' | 'tv';
-}
-
-interface TMDBSeason {
-  id: number;
-  name: string;
-  season_number: number;
-  episode_count: number;
-  air_date: string | null;
-  poster_path: string | null;
-  overview: string;
-}
 
 interface CorrectDialogProps {
   isOpen: boolean;
@@ -70,18 +52,33 @@ export default function CorrectDialog({
   useDrawer = false,
   drawerWidth = 'w-full sm:w-[min(420px,90vw)]',
 }: CorrectDialogProps) {
-  const [searchQuery, setSearchQuery] = useState(currentTitle);
-  const [searching, setSearching] = useState(false);
-  const [results, setResults] = useState<TMDBResult[]>([]);
-  const [error, setError] = useState('');
   const [correcting, setCorrecting] = useState(false);
 
-  // 季度选择相关状态
+  // 季度选择与 TMDB 搜索状态
   const { mounted, closing } = usePresence(isOpen, useDrawer ? 160 : 150);
-  const [selectedResult, setSelectedResult] = useState<TMDBResult | null>(null);
-  const [seasons, setSeasons] = useState<TMDBSeason[]>([]);
-  const [loadingSeasons, setLoadingSeasons] = useState(false);
-  const [showSeasonSelection, setShowSeasonSelection] = useState(false);
+  const {
+    searchQuery,
+    setSearchQuery,
+    searching,
+    results,
+    setResults,
+    error,
+    setError,
+    selectedResult,
+    setSelectedResult,
+    seasons,
+    setSeasons,
+    loadingSeasons,
+    showSeasonSelection,
+    setShowSeasonSelection,
+    handleSearch,
+    fetchSeasons,
+    resetSearch,
+  } = useTmdbCorrectSearch({
+    useReadJson: true,
+    emptyMessage: '未找到匹配的结果',
+    searchErrorLabel: '搜索失败',
+  });
 
   // 手动输入相关状态
   const [showManualInput, setShowManualInput] = useState(false);
@@ -100,28 +97,13 @@ export default function CorrectDialog({
 
   useEffect(() => {
     if (isOpen) {
-      setSearchQuery(currentTitle);
-      setResults([]);
-      setError('');
-      setSelectedResult(null);
-      setSeasons([]);
-      setShowSeasonSelection(false);
+      resetSearch(currentTitle);
       setShowManualInput(false);
       // 不要在这里重置 manualData，因为它会在 handleShowManualInput 中被设置
     }
-  }, [isOpen, currentTitle]);
+  }, [isOpen, currentTitle, resetSearch]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(isOpen, onClose);
 
   // 当切换到手动输入模式时,自动填充数据
   useEffect(() => {
@@ -143,70 +125,31 @@ export default function CorrectDialog({
     }
   }, [showManualInput, isOpen, currentVideo, currentTitle]);
 
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) {
-      setError('请输入搜索关键词');
-      return;
-    }
-
-    setSearching(true);
-    setError('');
-    setResults([]);
-    setShowSeasonSelection(false);
-    setSelectedResult(null);
-
-    try {
-      const response = await fetch(
-        `/api/tmdb/search?query=${encodeURIComponent(searchQuery)}`
-      );
-
-      if (!response.ok) {
-        throw new Error('搜索失败');
-      }
-
-      const data = await readJsonResponse<any>(response, "内容操作");
-
-      if (data.success && data.results) {
-        setResults(data.results);
-        if (data.results.length === 0) {
-          setError('未找到匹配的结果');
-        }
-      } else {
-        setError('搜索失败');
-      }
-    } catch (err) {
-      reportAppError(err, "搜索失败");
-      setError('搜索失败，请重试');
-    } finally {
-      setSearching(false);
-    }
-  };
-
-  // 获取电视剧的季度列表
-  const fetchSeasons = async (tvId: number) => {
-    setLoadingSeasons(true);
-    setError('');
-    try {
-      const response = await fetch(`/api/tmdb/seasons?tvId=${tvId}`);
+  const persistCorrection = async (correctionData: Record<string, any>) => {
+    // 根据源类型选择不同的存储方式
+    if (source === 'xiaoya') {
+      // 小雅源：存储到 localStorage
+      const storageKey = `xiaoya_correction_${videoKey}`;
+      const correctionInfo = {
+        ...correctionData,
+        correctedAt: Date.now(),
+      };
+      localStorage.setItem(storageKey, JSON.stringify(correctionInfo));
+      console.log('小雅源纠错信息已存储到 localStorage:', storageKey, correctionInfo);
+    } else {
+      // openlist 等其他源：调用 API
+      const response = await fetch('/api/openlist/correct', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          key: videoKey,
+          ...correctionData,
+        }),
+      });
 
       if (!response.ok) {
-        throw new Error('获取季度列表失败');
+        throw new Error('纠错失败');
       }
-
-      const data = await readJsonResponse<any>(response, "内容操作");
-
-      if (data.success && data.seasons) {
-        return data.seasons as TMDBSeason[];
-      } else {
-        setError('获取季度列表失败');
-        return [];
-      }
-    } catch (err) {
-      reportAppError(err, "获取季度列表失败");
-      setError('获取季度列表失败，请重试');
-      return [];
-    } finally {
-      setLoadingSeasons(false);
     }
   };
 
@@ -269,33 +212,7 @@ export default function CorrectDialog({
         correctionData.seasonName = season.name;
       }
 
-      // 根据源类型选择不同的存储方式
-      if (source === 'xiaoya') {
-        // 小雅源：存储到 localStorage
-        const storageKey = `xiaoya_correction_${videoKey}`;
-        const correctionInfo = {
-          ...correctionData,
-          correctedAt: Date.now(),
-        };
-        localStorage.setItem(storageKey, JSON.stringify(correctionInfo));
-        console.log('小雅源纠错信息已存储到 localStorage:', storageKey, correctionInfo);
-      } else {
-        // openlist 等其他源：调用 API
-        const body: any = {
-          key: videoKey,
-          ...correctionData,
-        };
-
-        const response = await fetch('/api/openlist/correct', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-
-        if (!response.ok) {
-          throw new Error('纠错失败');
-        }
-      }
+      await persistCorrection(correctionData);
 
       onCorrect();
       onClose();
@@ -379,33 +296,7 @@ export default function CorrectDialog({
         correctionData.seasonName = manualData.seasonName.trim() || `第 ${manualData.seasonNumber} 季`;
       }
 
-      // 根据源类型选择不同的存储方式
-      if (source === 'xiaoya') {
-        // 小雅源：存储到 localStorage
-        const storageKey = `xiaoya_correction_${videoKey}`;
-        const correctionInfo = {
-          ...correctionData,
-          correctedAt: Date.now(),
-        };
-        localStorage.setItem(storageKey, JSON.stringify(correctionInfo));
-        console.log('小雅源纠错信息已存储到 localStorage:', storageKey, correctionInfo);
-      } else {
-        // openlist 等其他源：调用 API
-        const body: any = {
-          key: videoKey,
-          ...correctionData,
-        };
-
-        const response = await fetch('/api/openlist/correct', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-
-        if (!response.ok) {
-          throw new Error('纠错失败');
-        }
-      }
+      await persistCorrection(correctionData);
 
       onCorrect();
       onClose();

@@ -58,6 +58,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '参数格式错误' }, { status: 400 });
     }
 
+    const MAX_CUSTOM_CSS_BYTES = 100 * 1024;
+    if (Buffer.byteLength(customCSS, 'utf8') > MAX_CUSTOM_CSS_BYTES) {
+      return NextResponse.json(
+        { error: '自定义 CSS 大小不能超过 100KB' },
+        { status: 400 }
+      );
+    }
+
     // 验证背景图URL格式（支持多行，每行一个URL）
     if (loginBackgroundImage && loginBackgroundImage.trim() !== '') {
       const urls = loginBackgroundImage

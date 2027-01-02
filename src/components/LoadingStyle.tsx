@@ -37,6 +37,108 @@ export interface LoadingStep {
   icon: ReactNode;
 }
 
+export type ClassicLoadingDotState = 'active' | 'done' | 'idle';
+
+export interface ClassicLoadingLegacyProps {
+  /** 图标（如 '📺' / 阶段 emoji） */
+  icon: ReactNode;
+  /** 经典加载文案（可含 emoji） */
+  message: ReactNode;
+  /** 是否显示浮动粒子效果（整页加载为 true，播放器蒙层为 false） */
+  showParticles?: boolean;
+  /** 进度条百分比（0–100）；省略时不渲染圆点与进度条 */
+  progress?: number;
+  /** 三个圆点的状态 */
+  dots?: [ClassicLoadingDotState, ClassicLoadingDotState, ClassicLoadingDotState];
+  /** 播放器深色蒙层模式 */
+  onDark?: boolean;
+  /** 是否用 motion-safe:animate-pulse 替代 animate-pulse */
+  motionSafePulse?: boolean;
+}
+
+const DOT_STATE_CLASS: Record<ClassicLoadingDotState, string> = {
+  active: 'bg-green-500 scale-125',
+  done: 'bg-green-500',
+  idle: 'bg-gray-300',
+};
+
+/** 经典旧版加载骨架（供 play / live / web-live 复用，保留原图标、粒子、阶段点与进度条） */
+export function ClassicLoadingLegacy({
+  icon,
+  message,
+  showParticles = false,
+  progress,
+  dots,
+  onDark = false,
+  motionSafePulse = false,
+}: ClassicLoadingLegacyProps) {
+  const pulseClass = motionSafePulse ? 'motion-safe:animate-pulse' : 'animate-pulse';
+
+  return (
+    <>
+      <div className='relative mb-8'>
+        <div className='relative mx-auto w-24 h-24 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl shadow-2xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300'>
+          <div className='text-white text-4xl'>{icon}</div>
+          <div className='absolute -inset-2 bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-2xl opacity-20 animate-spin'></div>
+        </div>
+
+        {showParticles && (
+          <div className='absolute top-0 left-0 w-full h-full pointer-events-none'>
+            <div className='absolute top-2 left-2 w-2 h-2 bg-green-400 rounded-full animate-bounce'></div>
+            <div
+              className='absolute top-4 right-4 w-1.5 h-1.5 bg-apex-action rounded-full animate-bounce'
+              style={{ animationDelay: '0.5s' }}
+            ></div>
+            <div
+              className='absolute bottom-3 left-6 w-1 h-1 bg-lime-400 rounded-full animate-bounce'
+              style={{ animationDelay: '1s' }}
+            ></div>
+          </div>
+        )}
+      </div>
+
+      {progress !== undefined && dots && (
+        <div className='mb-6 w-80 mx-auto'>
+          <div className='flex justify-center space-x-2 mb-4' aria-hidden='true'>
+            {dots.map((state, index) => (
+              <div
+                key={index}
+                className={`w-3 h-3 rounded-full transition-all duration-500 ${DOT_STATE_CLASS[state]}`}
+              ></div>
+            ))}
+          </div>
+
+          <div
+            role='progressbar'
+            aria-label='加载进度'
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+            className='w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden'
+          >
+            <div
+              className='h-full bg-gradient-to-r from-apex-media-panel to-apex-media-high rounded-full transition-all duration-1000 ease-out'
+              style={{ width: `${progress}%` }}
+            ></div>
+          </div>
+        </div>
+      )}
+
+      <div className='space-y-2'>
+        <p
+          className={
+            onDark
+              ? `text-xl font-semibold text-white ${pulseClass}`
+              : `text-xl font-semibold text-gray-800 dark:text-gray-200 ${pulseClass}`
+          }
+        >
+          {message}
+        </p>
+      </div>
+    </>
+  );
+}
+
 interface CommonProps {
   /** 阶段条，按顺序排开；activeStepIdx 那一格为「进行中」，之前的算「已完成」 */
   steps: LoadingStep[];

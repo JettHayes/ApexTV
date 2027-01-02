@@ -1,9 +1,9 @@
 // React Hook for Web Live Page Synchronization
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 
-import { useWatchRoomContextSafe } from '@/components/WatchRoomProvider';
+import { useLiveChannelSyncCore } from '@/hooks/useLiveSync';
 
 import type { LiveState } from '@/types/watch-room';
 
@@ -22,83 +22,39 @@ export function useWebLiveSync({
   currentSourceRoomId,
   onSourceChange,
 }: UseWebLiveSyncOptions) {
-  const watchRoom = useWatchRoomContextSafe();
-  const syncingRef = useRef(false); // 防止循环同步
+  // 使用 channelId 存储 sourceKey，channelUrl 存储 platform:roomId
+  const encodedChannelUrl =
+    currentSourcePlatform && currentSourceRoomId
+      ? `${currentSourcePlatform}:${currentSourceRoomId}`
+      : '';
 
-  // 检查是否在房间内
-  const isInRoom = !!(watchRoom && watchRoom.currentRoom);
-  const isOwner = watchRoom?.isOwner || false;
-  const currentRoom = watchRoom?.currentRoom;
-  const socket = watchRoom?.socket;
+  const handleRemoteChange = useCallback(
+    (state: LiveState) => {
+      // 解析 channelUrl 获取 platform 和 roomId
+      const separator = state.channelUrl.indexOf(':');
+      const platform = separator < 0 ? '' : state.channelUrl.slice(0, separator);
+      const roomId = separator < 0 ? '' : state.channelUrl.slice(separator + 1);
 
-  // 房主：广播直播源切换
-  const broadcastSourceChange = useCallback(() => {
-    if (!isOwner || !socket || syncingRef.current || !watchRoom) return;
+      // 调用回调函数来切换直播源
+      if (onSourceChange && platform && roomId) {
+        onSourceChange(state.channelId, platform, roomId);
+      }
+    },
+    [onSourceChange]
+  );
 
-    if (!currentSourceKey || !currentSourceName || !currentSourcePlatform || !currentSourceRoomId) return;
-
-    // 使用 channelId 存储 sourceKey，channelUrl 存储 platform:roomId
-    const state: LiveState = {
-      type: 'live',
+  const { isInRoom, isOwner, shouldDisableControls, broadcastChange } =
+    useLiveChannelSyncCore({
       channelId: currentSourceKey,
       channelName: currentSourceName,
-      channelUrl: `${currentSourcePlatform}:${currentSourceRoomId}`,
-    };
-
-    watchRoom.changeLiveChannel(state);
-  }, [isOwner, socket, currentSourceKey, currentSourceName, currentSourcePlatform, currentSourceRoomId, watchRoom]);
-
-  // 房员：接收并同步房主的直播源切换
-  useEffect(() => {
-    if (!socket || !currentRoom || isOwner || !isInRoom) return;
-
-    const handleLiveChange = (state: LiveState) => {
-      if (syncingRef.current) return;
-
-      syncingRef.current = true;
-
-      try {
-        // 解析 channelUrl 获取 platform 和 roomId
-        const separator = state.channelUrl.indexOf(':');
-        const platform = separator < 0 ? '' : state.channelUrl.slice(0, separator);
-        const roomId = separator < 0 ? '' : state.channelUrl.slice(separator + 1);
-
-        // 调用回调函数来切换直播源
-        if (onSourceChange && platform && roomId) {
-          onSourceChange(state.channelId, platform, roomId);
-        }
-      } finally {
-        setTimeout(() => {
-          syncingRef.current = false;
-        }, 1000);
-      }
-    };
-
-    socket.on('live:change', handleLiveChange);
-
-    return () => {
-      socket.off('live:change', handleLiveChange);
-    };
-  }, [socket, currentRoom, isOwner, onSourceChange, isInRoom]);
-
-  // 房主：当直播源改变时自动广播
-  useEffect(() => {
-    if (!isOwner || !currentSourceKey || !isInRoom) return;
-
-    // 防止初始化时广播
-    if (syncingRef.current) return;
-
-    const timer = setTimeout(() => {
-      broadcastSourceChange();
-    }, 500); // 延迟广播，避免频繁触发
-
-    return () => clearTimeout(timer);
-  }, [isOwner, currentSourceKey, currentSourcePlatform, currentSourceRoomId, broadcastSourceChange, isInRoom]);
+      channelUrl: encodedChannelUrl,
+      onRemoteChange: handleRemoteChange,
+    });
 
   return {
     isInRoom,
     isOwner,
-    shouldDisableControls: isInRoom && !isOwner, // 房员禁用直播源切换
-    broadcastSourceChange, // 导出供手动调用
+    shouldDisableControls, // 房员禁用直播源切换
+    broadcastSourceChange: broadcastChange, // 导出供手动调用
   };
 }

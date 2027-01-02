@@ -1,6 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { constants,publicEncrypt } from 'crypto';
+import { constants, publicEncrypt } from 'crypto';
+
+import {
+  assertHeaderAsciiSafe,
+  createVideoFileChecker,
+  getResponseSetCookieHeaders,
+  parseJsonResponse as parseSharedJsonResponse,
+} from './shared-utils';
 
 export interface TianyiShareVideoFile {
   name: string;
@@ -20,9 +27,10 @@ export interface TianyiShareListResult {
 
 const API_BASE = 'https://cloud.189.cn/api';
 const LOGIN_URL = 'https://open.e.189.cn';
-const VIDEO_EXTENSIONS = [
+const VIDEO_EXTENSIONS = new Set([
   '.mp4', '.mkv', '.avi', '.mov', '.flv', '.wmv', '.m3u8', '.ts', '.rmvb', '.rm', '.mpeg', '.mpg', '.m4v', '.webm',
-];
+]);
+const isVideoFile = createVideoFileChecker(VIDEO_EXTENSIONS);
 
 const NORMAL_HEADERS: HeadersInit = {
   'User-Agent':
@@ -61,29 +69,14 @@ function pruneLoginCookies() {
 }
 
 function assertHeaderSafe(value: string, label: string) {
-  const normalized = value.trim();
-  for (let i = 0; i < normalized.length; i += 1) {
-    if (normalized.charCodeAt(i) > 255) {
-      throw new Error(`${label} 含有非法字符，请检查是否包含中文标点或说明文字`);
-    }
-  }
-  return normalized;
-}
-
-function isVideoFile(name: string) {
-  const lower = name.toLowerCase();
-  return VIDEO_EXTENSIONS.some((ext) => lower.endsWith(ext));
+  return assertHeaderAsciiSafe(
+    value,
+    `${label} 含有非法字符，请检查是否包含中文标点或说明文字`
+  );
 }
 
 function extractSetCookies(response: Response): string[] {
-  const headersAny = response.headers as Headers & {
-    getSetCookie?: () => string[];
-  };
-  if (typeof headersAny.getSetCookie === 'function') {
-    return headersAny.getSetCookie();
-  }
-  const raw = response.headers.get('set-cookie');
-  return raw ? [raw] : [];
+  return getResponseSetCookieHeaders(response.headers);
 }
 
 function mergeCookies(...cookieGroups: Array<string | string[] | undefined>) {
@@ -114,13 +107,11 @@ function toFormBody(data: Record<string, any>) {
 }
 
 async function parseJsonResponse<T = any>(response: Response): Promise<T> {
-  const text = await response.text();
-  try {
-    const normalized = text.replace(/(:\s*)(-?\d{15,})(\s*[,}])/g, '$1"$2"$3');
-    return JSON.parse(normalized) as T;
-  } catch {
-    throw new Error(`天翼云盘接口返回异常：${text.slice(0, 200)}`);
-  }
+  return parseSharedJsonResponse<T>(response, {
+    errorPrefix: '天翼云盘接口返回异常',
+    transformText: (text) =>
+      text.replace(/(:\s*)(-?\d{15,})(\s*[,}])/g, '$1"$2"$3'),
+  });
 }
 
 function encryptCredential(value: string, pubKey: string) {

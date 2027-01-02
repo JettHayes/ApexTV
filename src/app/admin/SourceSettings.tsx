@@ -2,15 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
 
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
+import { closestCenter, DndContext } from '@dnd-kit/core';
 import {
   restrictToParentElement,
   restrictToVerticalAxis,
@@ -18,7 +10,6 @@ import {
 import {
   arrayMove,
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
@@ -43,8 +34,7 @@ import {
   resolveAlertConfirmLabel,
   adminBtnTone,
   AdminPillCount,
-  AlertModal,
-  useAlertModal,
+  useAdminAlert,
   showError,
   showSuccess,
   confirmAdminDelete,
@@ -53,6 +43,11 @@ import {
   DataSource,
   CustomCategory,
 } from './AdminShared';
+import {
+  callAdminActionApi,
+  reorderItemsById,
+  useAdminSortableSensors,
+} from './useAdminSortable';
 
 function recommendedWeight(index: number, total: number) {
   return total <= 1 ? 40 : Math.round(((total - index - 1) * 40) / (total - 1));
@@ -201,7 +196,7 @@ export const VideoSourceConfig = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [sources, setSources] = useState<DataSource[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -311,22 +306,7 @@ export const VideoSourceConfig = ({
   );
 
   // dnd-kit 传感器
-  const sensors = useSensors(
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5, // 轻微位移即可触发
-      },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: {
-        delay: 150, // 长按 150ms 后触发，避免与滚动冲突
-        tolerance: 5,
-      },
-    })
-  );
+  const sensors = useAdminSortableSensors('pointer');
 
   // 初始化
   useEffect(() => {
@@ -338,32 +318,14 @@ export const VideoSourceConfig = ({
   }, [config]);
 
   // 通用 API 请求
-  const callSourceApi = async (body: Record<string, any>) => {
-    try {
-      const resp = await fetch('/api/admin/source', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...body }),
-      });
-
-      if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}));
-        throw new Error(data.error || `操作失败: ${resp.status}`);
-      }
-
-      // 获取响应数据
-      const data = await resp.json();
-
-      // 成功后刷新配置
-      await refreshConfig();
-
-      // 返回响应数据供调用者使用
-      return data;
-    } catch (err) {
-      showError(err instanceof Error ? err.message : '操作失败', showAlert);
-      throw err; // 向上抛出方便调用处判断
-    }
-  };
+  const callSourceApi = (body: Record<string, any>) =>
+    callAdminActionApi({
+      endpoint: '/api/admin/source',
+      body,
+      refreshConfig,
+      showAlert,
+      parseResponse: true,
+    });
 
   const handleToggleEnable = (key: string) => {
     const target = sources.find((s) => s.key === key);
@@ -2251,19 +2213,6 @@ export const VideoSourceConfig = ({
           document.body
         )}
 
-      {/* 通用弹窗组件 */}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
-
       {/* 批量操作确认弹窗 */}
       {confirmModal.isOpen &&
         createPortal(
@@ -2493,7 +2442,7 @@ export const CategoryConfig = ({
   config: AdminConfig | null;
   refreshConfig: () => Promise<void>;
 }) => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [categories, setCategories] = useState<CustomCategory[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -2508,22 +2457,7 @@ export const CategoryConfig = ({
   });
 
   // dnd-kit 传感器
-  const sensors = useSensors(
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5, // 轻微位移即可触发
-      },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: {
-        delay: 150, // 长按 150ms 后触发，避免与滚动冲突
-        tolerance: 5,
-      },
-    })
-  );
+  const sensors = useAdminSortableSensors('pointer');
 
   // 初始化
   useEffect(() => {
@@ -2542,26 +2476,13 @@ export const CategoryConfig = ({
   }, [config]);
 
   // 通用 API 请求
-  const callCategoryApi = async (body: Record<string, any>) => {
-    try {
-      const resp = await fetch('/api/admin/category', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...body }),
-      });
-
-      if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}));
-        throw new Error(data.error || `操作失败: ${resp.status}`);
-      }
-
-      // 成功后刷新配置
-      await refreshConfig();
-    } catch (err) {
-      showError(err instanceof Error ? err.message : '操作失败', showAlert);
-      throw err; // 向上抛出方便调用处判断
-    }
-  };
+  const callCategoryApi = (body: Record<string, any>) =>
+    callAdminActionApi({
+      endpoint: '/api/admin/category',
+      body,
+      refreshConfig,
+      showAlert,
+    });
 
   const handleToggleEnable = (query: string, type: 'movie' | 'tv') => {
     const target = categories.find((c) => c.query === query && c.type === type);
@@ -2613,14 +2534,14 @@ export const CategoryConfig = ({
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     if (!sorting || isLoading('saveCategoryOrder')) return;
-    const oldIndex = categories.findIndex(
-      (c) => `${c.query}:${c.type}` === active.id
+    const reordered = reorderItemsById(
+      categories,
+      active.id,
+      over.id,
+      (c) => `${c.query}:${c.type}`
     );
-    const newIndex = categories.findIndex(
-      (c) => `${c.query}:${c.type}` === over.id
-    );
-    if (oldIndex < 0 || newIndex < 0) return;
-    setCategories((prev) => arrayMove(prev, oldIndex, newIndex));
+    if (!reordered) return;
+    setCategories(reordered);
     setOrderChanged(true);
   };
 
@@ -2792,25 +2713,12 @@ export const CategoryConfig = ({
           </DndContext>
         </table>
       </div>
-
-      {/* 通用弹窗组件 */}
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };
 
 export const VideoSourceScriptLab = () => {
-  const { alertModal, showAlert, hideAlert } = useAlertModal();
+  const { showAlert, hideAlert } = useAdminAlert();
   const { isLoading, withLoading } = useLoadingState();
   const [scripts, setScripts] = useState<StandaloneSourceScript[]>([]);
   const [loadingScripts, setLoadingScripts] = useState(true);
@@ -3514,18 +3422,6 @@ export const VideoSourceScriptLab = () => {
           </div>
         </div>
       </div>
-
-      <AlertModal
-        isOpen={alertModal.isOpen}
-        onClose={hideAlert}
-        type={alertModal.type}
-        title={alertModal.title}
-        message={alertModal.message}
-        timer={alertModal.timer}
-        showConfirm={alertModal.showConfirm}
-        confirmText={alertModal.confirmText}
-        onConfirm={alertModal.onConfirm}
-      />
     </div>
   );
 };

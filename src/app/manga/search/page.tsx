@@ -14,19 +14,15 @@ import {
 import { formatAppError, reportAppError, requestJson } from '@/lib/app-error';
 import { cn } from '@/lib/cn';
 import {
-  deleteMangaShelf,
-  getAllMangaShelf,
-  saveMangaShelf,
-} from '@/lib/db.client';
-import {
   MangaSearchItem,
-  MangaShelfItem,
   MangaSource,
 } from '@/lib/manga.types';
 import {
   groupMangaSearchResults,
   mangaSearchItemKey,
 } from '@/lib/manga-search';
+
+import { toMangaShelfInput, useMangaShelf } from '@/hooks/useMangaShelf';
 
 import {
   mangaCardItem,
@@ -57,7 +53,7 @@ export default function MangaSearchPage() {
   const [sourceId, setSourceId] = useState('');
   const [results, setResults] = useState<MangaSearchItem[]>([]);
   const [selectedSourceKey, setSelectedSourceKey] = useState<Record<string, string>>({});
-  const [shelf, setShelf] = useState<Record<string, MangaShelfItem>>({});
+  const { shelf, toggleShelf: toggleShelfItem } = useMangaShelf();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
@@ -173,10 +169,6 @@ export default function MangaSearchPage() {
     requestJson<{ sources: MangaSource[] }>('/api/manga/sources', undefined, '加载漫画源')
       .then((data) => setSources(data.sources || []))
       .catch((err) => { reportAppError(err, '加载漫画源'); setError(formatAppError(err, '加载漫画源')); });
-
-    getAllMangaShelf()
-      .then(setShelf)
-      .catch(() => undefined);
 
     return () => {
       closeEventSource();
@@ -412,33 +404,6 @@ export default function MangaSearchPage() {
     return queryString ? `/manga/search?${queryString}` : '/manga/search';
   }, [lastSearchedQuery, lastSearchedSourceId]);
 
-  const toggleShelf = async (item: MangaSearchItem) => {
-    const key = `${item.sourceId}+${item.id}`;
-    if (shelf[key]) {
-      await deleteMangaShelf(item.sourceId, item.id);
-      setShelf((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-      return;
-    }
-
-    const shelfItem: MangaShelfItem = {
-      title: item.title,
-      cover: item.cover,
-      sourceId: item.sourceId,
-      sourceName: item.sourceName,
-      mangaId: item.id,
-      saveTime: Date.now(),
-      description: item.description,
-      author: item.author,
-      status: item.status,
-    };
-    await saveMangaShelf(item.sourceId, item.id, shelfItem);
-    setShelf((prev) => ({ ...prev, [key]: shelfItem }));
-  };
-
   return (
     <div className='f1-reading-search f1-comic-search space-y-6'>
       <form
@@ -551,7 +516,7 @@ export default function MangaSearchPage() {
                     overlayAction={
                       <ShelfChipButton
                         active={Boolean(shelf[key])}
-                        onClick={() => toggleShelf(selected)}
+                        onClick={() => toggleShelfItem(toMangaShelfInput(selected))}
                       />
                     }
                   />

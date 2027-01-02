@@ -12,6 +12,7 @@ import {
   loadBangumiMirrors,
 } from './bangumi-mirrors.client';
 import { getTmdbImageBaseUrl } from './tmdb-image-base';
+import { normalizeApiBaseUrl } from './url';
 
 export type DoubanImageProxyType =
   | 'direct'
@@ -167,10 +168,6 @@ const BANGUMI_IMAGE_PROBE_OK_TTL_MS = 15 * 60 * 1000;
 type BangumiImageProbeCache = { signature: string; reachable: boolean | null; okUntil: number; inflight: Promise<boolean> | null };
 let bangumiImageProbeCache: BangumiImageProbeCache = { signature: '', reachable: null, okUntil: 0, inflight: null };
 
-function normalizeBaseUrl(baseUrl: string): string {
-  return baseUrl.trim().replace(/\/+$/, '');
-}
-
 function normalizeAnimeImageSource(
   value: string | null | undefined
 ): AnimeImageSource {
@@ -233,8 +230,8 @@ function getServerBangumiImageBaseUrl(): string {
     return '';
   }
 
-  return normalizeBaseUrl(
-    (window as any).RUNTIME_CONFIG?.BANGUMI_IMAGE_BASE_URL || ''
+  return normalizeApiBaseUrl(
+    (window as any).RUNTIME_CONFIG?.BANGUMI_IMAGE_BASE_URL
   );
 }
 
@@ -243,13 +240,13 @@ function getCustomBangumiImageBaseUrl(): string {
     return '';
   }
 
-  const localBaseUrl = normalizeBaseUrl(
-    localStorage.getItem('animeImageBaseUrl') || ''
+  const localBaseUrl = normalizeApiBaseUrl(
+    localStorage.getItem('animeImageBaseUrl')
   );
   return (
     localBaseUrl ||
-    normalizeBaseUrl(
-      (window as any).RUNTIME_CONFIG?.BANGUMI_CUSTOM_IMAGE_BASE_URL || ''
+    normalizeApiBaseUrl(
+      (window as any).RUNTIME_CONFIG?.BANGUMI_CUSTOM_IMAGE_BASE_URL
     )
   );
 }

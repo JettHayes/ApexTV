@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { promisify } from 'util';
 import { gunzip } from 'zlib';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { encodeAdminConfig } from '@/lib/compressed-json';
 import { configSelfCheck } from '@/lib/config';
 import { SimpleCrypto } from '@/lib/crypto';
@@ -17,6 +17,7 @@ import { updateProgress, clearProgress } from '@/lib/data-migration-progress';
 export const runtime = 'nodejs';
 
 const gunzipAsync = promisify(gunzip);
+const MAX_IMPORT_FILE_BYTES = 64 * 1024 * 1024;
 
 let importing = false;
 
@@ -24,27 +25,18 @@ export async function POST(req: NextRequest) {
   let locked = false;
   let started = false;
   try {
-    // 检查存储类型
+    // 验证存储类型、身份和权限（只有站长可以导入数据）
+    const owner = requireSiteOwner(req, {
+      checkLocalStorageFirst: true,
+      localStorageError: '不支持本地存储进行数据迁移',
+      unauthorizedError: '未登录',
+      forbiddenError: '权限不足，只有站长可以导入数据',
+      forbiddenStatus: 401,
+    });
+    if (typeof owner !== 'string') return owner;
+
     const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-    if (storageType === 'localstorage') {
-      return NextResponse.json(
-        { error: '不支持本地存储进行数据迁移' },
-        { status: 400 }
-      );
-    }
-
-    // 验证身份和权限
-    const authInfo = getAuthInfoFromCookie(req);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: '未登录' }, { status: 401 });
-    }
-
-    // 检查用户权限（只有站长可以导入数据）
-    if (authInfo.username !== process.env.USERNAME) {
-      return NextResponse.json({ error: '权限不足，只有站长可以导入数据' }, { status: 401 });
-    }
-
-    const username = authInfo.username; // 存储到局部变量以便 TypeScript 类型推断
+    const username = owner; // 存储到局部变量以便 TypeScript 类型推断
 
     if (importing) {
       return NextResponse.json({ error: '已有恢复任务进行中，请稍后再试' }, { status: 409 });
@@ -60,6 +52,13 @@ export async function POST(req: NextRequest) {
 
     if (!file || typeof file.text !== 'function') {
       return NextResponse.json({ error: '请选择备份文件' }, { status: 400 });
+    }
+
+    if (typeof file.size === 'number' && file.size > MAX_IMPORT_FILE_BYTES) {
+      return NextResponse.json(
+        { error: '备份文件过大，最大支持 64MB' },
+        { status: 413 }
+      );
     }
 
     if (!password || typeof password !== 'string') {

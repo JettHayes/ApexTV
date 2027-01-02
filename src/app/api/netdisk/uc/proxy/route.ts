@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireNetdiskTempPlayUser } from '@/lib/netdisk/session-cache-factory';
 import { ensureUCPlayFolder, getUCPlayUrls, saveUCShareFile } from '@/lib/netdisk/uc.client';
 import { refreshUCNetdiskSession } from '@/lib/netdisk/uc-session-cache';
 import { resolveUCSession } from '@/lib/netdisk/uc-session-resolver';
@@ -9,10 +9,8 @@ export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: '未授权' }, { status: 401 });
-    }
+    const username = await requireNetdiskTempPlayUser(request);
+    if (username instanceof NextResponse) return username;
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -27,7 +25,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '无效的 episodeIndex' }, { status: 400 });
     }
 
-    const { session, cookie, token, savePath } = await resolveUCSession(id);
+    const { session, cookie, token, savePath } = await resolveUCSession(id, username);
     const file = session.files[episodeIndex];
     if (!file) {
       return NextResponse.json({ error: '播放文件不存在' }, { status: 404 });
@@ -50,7 +48,7 @@ export async function GET(request: NextRequest) {
       });
       session.savedFileIds[file.fid] = savedFileId;
     }
-    refreshUCNetdiskSession(id);
+    refreshUCNetdiskSession(id, username);
 
     const playUrls = await getUCPlayUrls(cookie, savedFileId, token);
     const selected = playUrls.find((item) => item.name === quality) || playUrls[0];

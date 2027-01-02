@@ -1,21 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { transferQuarkShare } from '@/lib/netdisk/quark.client';
-import { hasFeaturePermission } from '@/lib/permissions';
+import { requireActiveFeatureUser } from '@/lib/user-api-auth';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo?.username) {
-      return NextResponse.json({ error: '未登录' }, { status: 401 });
-    }
-    if (!(await hasFeaturePermission(authInfo.username, 'netdisk_transfer'))) {
-      return NextResponse.json({ error: '无权限使用网盘转存' }, { status: 403 });
-    }
+    const authResult = await requireActiveFeatureUser(
+      request,
+      'netdisk_transfer',
+      '无权限使用网盘转存'
+    );
+    if (authResult instanceof NextResponse) return authResult;
 
     const { shareUrl, passcode } = await request.json();
     if (!shareUrl) {

@@ -1,6 +1,4 @@
-/* eslint-disable no-console */
-
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
 import { getAvailableApiSites } from '@/lib/config';
 import { listEnabledSourceScripts } from '@/lib/source-script';
@@ -8,8 +6,7 @@ import { listEnabledSourceScripts } from '@/lib/source-script';
 export const runtime = 'nodejs';
 
 // OrionTV 兼容接口
-export async function GET(request: NextRequest) {
-  console.log('request', request.url);
+export async function GET() {
   try {
     const apiSites = await getAvailableApiSites();
     const scriptSites = (await listEnabledSourceScripts()).map((item) => ({

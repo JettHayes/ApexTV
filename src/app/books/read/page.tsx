@@ -4,25 +4,10 @@ import {
   AlertCircle,
   BookOpen,
   ChevronRight,
-  ChevronUp,
-  Gauge,
-  Headphones,
   List,
   Loader2,
-  Moon,
-  Pause,
-  Play,
   RefreshCw,
-  SkipBack,
-  SkipForward,
-  Square,
-  Sun,
-  Volume2,
-  Waves,
-  X,
 } from 'lucide-react';
-import { AnimatePresence, type PanInfo, useDragControls } from 'motion/react';
-import * as m from 'motion/react-m';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -31,11 +16,10 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
-import { createPortal } from 'react-dom';
 
 import { useHydrated } from '@/hooks/useHydrated';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { formatAppError, isRequestCancelled, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { saveBookReadRecord } from '@/lib/book.db.client';
 import {
@@ -69,19 +53,21 @@ import {
   saveBookTtsProgress,
 } from '@/lib/book-tts-progress.client';
 import { cn } from '@/lib/cn';
-import { F1_SPRING, F1_TRANSITIONS, smoothScrollBehavior } from '@/lib/motion';
+import { smoothScrollBehavior } from '@/lib/motion';
 import { resolveThemeColor } from '@/lib/theme-colors';
 
 import {
-  LIBRARY_FIELD,
+  BookReaderSettingsDrawer,
+  BookReaderTocDrawer,
+  BookReaderTtsDock,
+} from '@/components/books/BookReaderPanels';
+import {
   LIBRARY_MUTED,
   LIBRARY_PAGE,
   LIBRARY_PROGRESS_BAR,
   LIBRARY_PROGRESS_TRACK,
   READER_SHEET,
-  READER_SLIDER,
 } from '@/components/media/library';
-import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 declare global {
@@ -765,34 +751,6 @@ function useReaderOverlayA11y({
   }, [open]);
 }
 
-const getServerSnapshot = () => false;
-
-const subscribeNarrowViewport = (callback: () => void) => {
-  if (typeof window === 'undefined') return () => {};
-  const narrowMql = window.matchMedia('(max-width: 640px)');
-  const landscapeShortMql = window.matchMedia(
-    '(orientation: landscape) and (max-height: 500px)'
-  );
-  narrowMql.addEventListener('change', callback);
-  landscapeShortMql.addEventListener('change', callback);
-  return () => {
-    narrowMql.removeEventListener('change', callback);
-    landscapeShortMql.removeEventListener('change', callback);
-  };
-};
-
-const getNarrowViewportSnapshot = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia('(max-width: 640px)').matches &&
-  !window.matchMedia('(orientation: landscape) and (max-height: 500px)')
-    .matches;
-
-const isRightDrawerDismissed = (info: PanInfo) =>
-  info.offset.x > 90 || info.velocity.x > 450;
-
-const isBottomSheetDismissed = (info: PanInfo, offsetThreshold = 90) =>
-  info.offset.y > offsetThreshold || info.velocity.y > 480;
-
 function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
   const searchParams = useSearchParams();
   const initialChapterHref = searchParams.get('chapterHref') || '';
@@ -820,18 +778,15 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
   >(null);
   const [ttsBarVisible, setTtsBarVisible] = useState(false);
   const [ttsPanelOpen, setTtsPanelOpen] = useState(false);
-  const ttsBarRef = useRef<HTMLDivElement | null>(null);
   const tocDrawerRef = useRef<HTMLDivElement | null>(null);
   const settingsDrawerRef = useRef<HTMLDivElement | null>(null);
   const ttsPanelRef = useRef<HTMLDivElement | null>(null);
   const mounted = useHydrated();
-  const isMobileSettingsSheet = useSyncExternalStore(
-    subscribeNarrowViewport,
-    getNarrowViewportSnapshot,
-    getServerSnapshot
+  const isNarrowViewport = useMediaQuery('(max-width: 640px)');
+  const isLandscapeShort = useMediaQuery(
+    '(orientation: landscape) and (max-height: 500px)'
   );
-  const settingsDragControls = useDragControls();
-  const ttsDragControls = useDragControls();
+  const isMobileSettingsSheet = isNarrowViewport && !isLandscapeShort;
 
   useReaderOverlayA11y({
     open: tocOpen,
@@ -851,15 +806,6 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
     containerRef: ttsPanelRef,
     lockScroll: false,
   });
-
-  useEffect(() => {
-    const el = ttsBarRef.current;
-    if (!el) return;
-    el.toggleAttribute('inert', !ttsBarVisible);
-    if (!ttsBarVisible && el.contains(document.activeElement)) {
-      (document.activeElement as HTMLElement).blur();
-    }
-  }, [ttsBarVisible]);
   const [ttsCurrentTime, setTtsCurrentTime] = useState(0);
   const [ttsDuration, setTtsDuration] = useState(0);
   const [ttsSeekValue, setTtsSeekValue] = useState(0);
@@ -1595,335 +1541,57 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
       data-reader-theme={settings.theme}
       style={{ backgroundColor: palette.panelBg, color: palette.bodyColor }}
     >
-      {mounted
-        ? createPortal(
-            <AnimatePresence>
-              {tocOpen && (
-                <m.div
-                  key='chapter-toc-scrim'
-                  className='ptv-modal-scrim f1-reader-drawer-overlay fixed inset-0 z-[var(--z-drawer)]'
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
-                  exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
-                  onClick={() => setTocOpen(false)}
-                >
-                  <m.div
-                    key='chapter-toc-drawer'
-                    ref={tocDrawerRef}
-                    role='dialog'
-                    aria-modal='true'
-                    aria-label='章节目录'
-                    tabIndex={-1}
-                    className='ptv-modal-surface f1-reader-drawer absolute right-0 top-0 flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]'
-                    initial={{ x: '100%' }}
-                    animate={{ x: 0, transition: F1_SPRING.drawer }}
-                    exit={{ x: '100%', transition: F1_TRANSITIONS.modalExit }}
-                    drag='x'
-                    dragDirectionLock
-                    dragConstraints={{ left: 0, right: 0 }}
-                    dragElastic={{ left: 0.04, right: 0.4 }}
-                    onDragEnd={(_, info) => {
-                      if (isRightDrawerDismissed(info)) {
-                        setTocOpen(false);
-                      }
-                    }}
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <div className='f1-reader-drawer-heading shrink-0 px-4 pt-[calc(1rem+var(--safe-top))] pr-[max(1rem,env(safe-area-inset-right))]'>
-                      <h2>目录</h2>
-                      <ApexButton
-                        tone='surface'
-                        size='md'
-                        iconOnly
-                        pull={false}
-                        touchExpand
-                        onClick={() => setTocOpen(false)}
-                        aria-label='关闭目录'
-                        className='h-10 w-10'
-                      >
-                        <X className='h-4 w-4' aria-hidden='true' />
-                      </ApexButton>
-                    </div>
-                    <div className='f1-reader-drawer-list min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]'>
-                      {chapters.map((item, index) => {
-                        const active = index === currentIndex;
-                        return (
-                          <button
-                            type='button'
-                            key={`${item.href}-${item.order}-${index}`}
-                            aria-current={active ? 'location' : undefined}
-                            onClick={() => {
-                              persistChapterProgress();
-                              setCurrentIndex(index);
-                              setTocOpen(false);
-                            }}
-                            className={`block w-full break-words rounded-md border px-4 py-3 text-left text-sm transition-colors duration-200 ${
-                              active
-                                ? 'border-library-ochre bg-library-ochre text-white dark:border-library-night-ochre dark:bg-library-night-ochre dark:text-library-night'
-                                : 'border-library-edge text-library-ink hover:bg-library-ochre-tint hover:text-library-ochre dark:border-library-night-edge dark:text-library-night-ink dark:hover:bg-library-night-ochre-tint dark:hover:text-library-night-ochre'
-                            }`}
-                            title={item.title}
-                          >
-                            {item.title}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </m.div>
-                </m.div>
-              )}
-            </AnimatePresence>,
-            document.body
-          )
-        : null}
+      <BookReaderTocDrawer
+        mounted={mounted}
+        open={tocOpen}
+        onClose={() => setTocOpen(false)}
+        drawerRef={tocDrawerRef}
+        keyPrefix='chapter'
+      >
+        {chapters.map((item, index) => {
+          const active = index === currentIndex;
+          return (
+            <button
+              type='button'
+              key={`${item.href}-${item.order}-${index}`}
+              aria-current={active ? 'location' : undefined}
+              onClick={() => {
+                persistChapterProgress();
+                setCurrentIndex(index);
+                setTocOpen(false);
+              }}
+              className={`block w-full break-words rounded-md border px-4 py-3 text-left text-sm transition-colors duration-200 ${
+                active
+                  ? 'border-library-ochre bg-library-ochre text-white dark:border-library-night-ochre dark:bg-library-night-ochre dark:text-library-night'
+                  : 'border-library-edge text-library-ink hover:bg-library-ochre-tint hover:text-library-ochre dark:border-library-night-edge dark:text-library-night-ink dark:hover:bg-library-night-ochre-tint dark:hover:text-library-night-ochre'
+              }`}
+              title={item.title}
+            >
+              {item.title}
+            </button>
+          );
+        })}
+      </BookReaderTocDrawer>
 
-      {mounted
-        ? createPortal(
-            <AnimatePresence>
-              {settingsOpen && (
-                <m.div
-                  key='chapter-settings-scrim'
-                  className='ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-[var(--z-drawer)] flex'
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
-                  exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
-                  onClick={() => setSettingsOpen(false)}
-                >
-                  <m.div
-                    key={isMobileSettingsSheet ? 'chapter-settings-sheet' : 'chapter-settings-drawer'}
-                    ref={settingsDrawerRef}
-                    role='dialog'
-                    aria-modal='true'
-                    aria-label='阅读设置'
-                    tabIndex={-1}
-                    className={cn(
-                      READER_SHEET,
-                      'ptv-modal-surface f1-reader-settings max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]'
-                    )}
-                    initial={isMobileSettingsSheet ? { y: '100%' } : { x: '100%' }}
-                    animate={
-                      isMobileSettingsSheet
-                        ? { y: 0, transition: F1_SPRING.sheet }
-                        : { x: 0, transition: F1_SPRING.drawer }
-                    }
-                    exit={
-                      isMobileSettingsSheet
-                        ? { y: '100%', transition: F1_TRANSITIONS.modalExit }
-                        : { x: '100%', transition: F1_TRANSITIONS.modalExit }
-                    }
-                    drag={isMobileSettingsSheet ? 'y' : 'x'}
-                    dragDirectionLock={!isMobileSettingsSheet}
-                    dragControls={settingsDragControls}
-                    dragListener={false}
-                    dragConstraints={
-                      isMobileSettingsSheet
-                        ? { top: 0, bottom: 0 }
-                        : { left: 0, right: 0 }
-                    }
-                    dragElastic={
-                      isMobileSettingsSheet
-                        ? { top: 0.04, bottom: 0.45 }
-                        : { left: 0.04, right: 0.4 }
-                    }
-                    onDragEnd={(_, info) => {
-                      if (
-                        isMobileSettingsSheet
-                          ? isBottomSheetDismissed(info)
-                          : isRightDrawerDismissed(info)
-                      ) {
-                        setSettingsOpen(false);
-                      }
-                    }}
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <div
-                      className='f1-reader-settings-header mb-4 pr-12 select-none cursor-grab active:cursor-grabbing'
-                      style={{ touchAction: 'none' }}
-                      onPointerDown={(e) => {
-                        if (
-                          (e.target as HTMLElement).closest(
-                            'button, a, input, [role="button"]'
-                          )
-                        ) {
-                          return;
-                        }
-                        settingsDragControls.start(e);
-                      }}
-                    >
-                      {isMobileSettingsSheet ? (
-                        <span
-                          aria-hidden='true'
-                          className='pointer-events-none absolute left-1/2 -top-3 h-1 w-9 -translate-x-1/2 rounded-full bg-current opacity-25'
-                        />
-                      ) : null}
-                      <ApexButton
-                        tone='surface'
-                        size='md'
-                        iconOnly
-                        pull={false}
-                        touchExpand
-                        className='f1-reader-settings-close !h-11 !w-11'
-                        onClick={() => setSettingsOpen(false)}
-                        aria-label='关闭阅读设置'
-                      >
-                        <X className='h-4 w-4' aria-hidden='true' />
-                      </ApexButton>
-                      <div className='text-base font-semibold text-library-ink dark:text-library-night-ink'>
-                        阅读设置
-                      </div>
-                      <div className='mt-1 text-xs text-library-muted dark:text-library-night-muted'>
-                        Legado 源支持翻页和滚动阅读
-                      </div>
-                    </div>
-                <div className='f1-reader-settings-body space-y-6 p-1 text-sm'>
-                  <div>
-                    <div className='mb-2 font-medium'>阅读模式</div>
-                    <div className='grid grid-cols-2 gap-2'>
-                      {(
-                        [
-                          {
-                            key: 'paginated',
-                            label: '翻页模式',
-                            desc: '左右点击翻页/章节',
-                          },
-                          {
-                            key: 'scrolled',
-                            label: '滚动模式',
-                            desc: '上下连续滚动',
-                          },
-                        ] as { key: ReaderMode; label: string; desc: string }[]
-                      ).map((mode) => (
-                        <button
-                          key={mode.key}
-                          type='button'
-                          aria-pressed={settings.mode === mode.key}
-                          onClick={() =>
-                            setSettings((prev) => ({ ...prev, mode: mode.key }))
-                          }
-                          className={`rounded-md border px-3 py-3 text-left ${
-                            settings.mode === mode.key
-                              ? 'border-library-ochre bg-library-ochre-tint text-library-ochre dark:border-library-night-ochre dark:bg-library-night-ochre-tint dark:text-library-night-ochre'
-                              : 'border-library-edge dark:border-library-night-edge'
-                          }`}
-                        >
-                          <div className='font-medium'>{mode.label}</div>
-                          <div className='mt-1 text-xs opacity-70'>
-                            {mode.desc}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <div className='mb-2 font-medium'>主题</div>
-                    <div className='grid grid-cols-3 gap-2'>
-                      {(['light', 'sepia', 'dark'] as ReaderTheme[]).map(
-                        (theme) => (
-                          <button
-                            key={theme}
-                            type='button'
-                            aria-pressed={settings.theme === theme}
-                            onClick={() =>
-                              setSettings((prev) => ({ ...prev, theme }))
-                            }
-                            className={`rounded-md border px-3 py-2 ${
-                              settings.theme === theme
-                                ? 'border-library-ochre bg-library-ochre-tint text-library-ochre dark:border-library-night-ochre dark:bg-library-night-ochre-tint dark:text-library-night-ochre'
-                                : 'border-library-edge dark:border-library-night-edge'
-                            }`}
-                          >
-                            {theme === 'light'
-                              ? '浅色'
-                              : theme === 'sepia'
-                              ? '护眼'
-                              : '深色'}
-                          </button>
-                        )
-                      )}
-                    </div>
-                  </div>
-                  <div>
-                    <div className='mb-2 flex items-center justify-between font-medium'>
-                      字号{' '}
-                      <span>
-                        <AnimatedNumber
-                          value={
-                            Number.isFinite(settings.fontSize)
-                              ? settings.fontSize
-                              : 100
-                          }
-                          suffix='%'
-                        />
-                      </span>
-                    </div>
-                    <input
-                      type='range'
-                      aria-label='字体大小'
-                      min='85'
-                      max='140'
-                      step='5'
-                      value={settings.fontSize}
-                      onChange={(e) =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          fontSize: Number(e.target.value),
-                        }))
-                      }
-                      className={READER_SLIDER}
-                    />
-                  </div>
-                  <div>
-                    <div className='mb-2 flex items-center justify-between font-medium'>
-                      行距{' '}
-                      <span>
-                        <AnimatedNumber
-                          value={
-                            Number.isFinite(settings.lineHeight)
-                              ? settings.lineHeight
-                              : 1.7
-                          }
-                          format={{
-                            minimumFractionDigits: 1,
-                            maximumFractionDigits: 1,
-                          }}
-                        />
-                      </span>
-                    </div>
-                    <input
-                      type='range'
-                      aria-label='行距'
-                      min='1.4'
-                      max='2.2'
-                      step='0.1'
-                      value={settings.lineHeight}
-                      onChange={(e) =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          lineHeight: Number(e.target.value),
-                        }))
-                      }
-                      className={READER_SLIDER}
-                    />
-                  </div>
-                  <div className='f1-reader-settings-footer flex justify-end'>
-                    <ApexButton
-                      tone='primary'
-                      size='md'
-                      pull={false}
-                      touchExpand
-                      onClick={() => setSettingsOpen(false)}
-                    >
-                      完成
-                    </ApexButton>
-                  </div>
-                </div>
-              </m.div>
-            </m.div>
-              )}
-            </AnimatePresence>,
-            document.body
-          )
-        : null}
+      <BookReaderSettingsDrawer
+        mounted={mounted}
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        drawerRef={settingsDrawerRef}
+        isMobileSettingsSheet={isMobileSettingsSheet}
+        keyPrefix='chapter'
+        subtitle='Legado 源支持翻页和滚动阅读'
+        paginatedDesc='左右点击翻页/章节'
+        settings={settings}
+        onChangeMode={(mode) => setSettings((prev) => ({ ...prev, mode }))}
+        onChangeTheme={(theme) => setSettings((prev) => ({ ...prev, theme }))}
+        onChangeFontSize={(fontSize) =>
+          setSettings((prev) => ({ ...prev, fontSize }))
+        }
+        onChangeLineHeight={(lineHeight) =>
+          setSettings((prev) => ({ ...prev, lineHeight }))
+        }
+      />
 
       {settings.mode === 'paginated' && !tocOpen && !settingsOpen ? (
         <>
@@ -2049,380 +1717,94 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
         ) : null}
       </div>
 
-      <div className='f1-reader-tts-dock pointer-events-none absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex w-[min(94vw,34rem)] flex-col-reverse items-center gap-2'>
-      <div
-        ref={ttsBarRef}
-        className={cn(
-          'f1-reader-tts-bar w-full',
-          ttsBarVisible ? 'pointer-events-auto' : 'pointer-events-none'
-        )}
-        data-visible={String(ttsBarVisible)}
-        aria-hidden={!ttsBarVisible}
-      >
-        <div className={cn(READER_SHEET, 'overflow-visible')}>
-              <div className='px-2 pt-2'>
-                <input
-                  type='range'
-                  aria-label='朗读进度'
-                  min={0}
-                  max={Math.max(ttsDuration, 0)}
-                  step={0.1}
-                  value={Math.min(ttsSeekValue, Math.max(ttsDuration, 0))}
-                  disabled={!ttsAvailable || ttsDuration <= 0}
-                  tabIndex={ttsBarVisible ? undefined : -1}
-                  onPointerDown={() => setTtsSeeking(true)}
-                  onChange={(e) => setTtsSeekValue(Number(e.target.value))}
-                  onPointerUp={(e) => {
-                    const next = Number((e.target as HTMLInputElement).value);
-                    if (audioRef.current && Number.isFinite(next))
-                      audioRef.current.currentTime = next;
-                    setTtsCurrentTime(next);
-                    setTtsSeeking(false);
-                  }}
-                  className={READER_SLIDER}
-                />
-              </div>
-              <div className='px-3 py-2.5'>
-                <div className='flex items-center gap-2'>
-                  <ApexButton
-                    tone='primary'
-                    size='md'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
-                    onClick={() => void toggleTtsPlayback()}
-                    disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
-                    tabIndex={ttsBarVisible ? undefined : -1}
-                    className='h-10 w-10'
-                  >
-                    {ttsLoadingChunkIndex !== null ? (
-                      <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-                    ) : ttsStatus === 'playing' ? (
-                      <Pause className='h-4 w-4' aria-hidden='true' />
-                    ) : (
-                      <Play className='h-4 w-4' aria-hidden='true' />
-                    )}
-                  </ApexButton>
-                  <div className='min-w-0 flex-1'>
-                    <div className='truncate text-sm font-medium text-library-ink dark:text-library-night-ink'>
-                      {currentChapterTitle || '语音朗读'}
-                    </div>
-                    <div className='mt-0.5 flex items-center gap-2 text-[11px] text-library-muted dark:text-library-night-muted'>
-                      <span>
-                        {!ttsAvailable
-                          ? '服务异常'
-                          : ttsStatus === 'playing'
-                          ? '正在播放'
-                          : ttsStatus === 'paused'
-                          ? '已暂停'
-                          : ttsLoadingChunkIndex !== null
-                          ? '生成语音中...'
-                          : '待播放'}
-                      </span>
-                      {ttsChunks.length > 0 ? (
-                        <NumberFlowGroup>
-                          <span className='inline-flex items-center'>
-                            <AnimatedNumber
-                              value={
-                                Number.isFinite(ttsCurrentChunkIndex)
-                                  ? ttsCurrentChunkIndex + 1
-                                  : 1
-                              }
-                            />
-                            <span>/</span>
-                            <AnimatedNumber
-                              value={
-                                Number.isFinite(ttsChunks.length)
-                                  ? ttsChunks.length
-                                  : 0
-                              }
-                            />
-                          </span>
-                        </NumberFlowGroup>
-                      ) : null}
-                    </div>
-                  </div>
-                  <ApexButton
-                    tone='surface'
-                    size='sm'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label={ttsPanelOpen ? '收起听书控制面板' : '展开听书控制面板'}
-                    aria-expanded={ttsPanelOpen}
-                    onClick={() => setTtsPanelOpen((prev) => !prev)}
-                    tabIndex={ttsBarVisible ? undefined : -1}
-                    className='h-9 w-9'
-                  >
-                    <ChevronUp
-                      className={`h-4 w-4 transition-transform ${
-                        ttsPanelOpen ? 'rotate-180' : ''
-                      }`}
-                      aria-hidden='true'
-                    />
-                  </ApexButton>
-                </div>
-                <div className='mt-2 flex items-center justify-between text-[11px] text-library-muted dark:text-library-night-muted'>
-                  <span>{selectedVoice?.displayName || '默认音色'}</span>
-                  <span>
-                    {formatDurationTime(displayedTtsTime)} /{' '}
-                    {formatDurationTime(ttsDuration || 0)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <AnimatePresence>
-            {ttsBarVisible && ttsPanelOpen ? (
-              <m.div
-                key='chapter-tts-panel'
-                ref={ttsPanelRef}
-                role='dialog'
-                aria-label='听书控制'
-                tabIndex={-1}
-                className='f1-reader-tts-panel pointer-events-auto w-full'
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0, transition: F1_SPRING.sheet }}
-                exit={{ opacity: 0, y: 16, transition: F1_TRANSITIONS.modalExit }}
-                drag='y'
-                dragControls={ttsDragControls}
-                dragListener={false}
-                dragConstraints={{ top: 0, bottom: 0 }}
-                dragElastic={{ top: 0.04, bottom: 0.4 }}
-                onDragEnd={(_, info) => {
-                  if (isBottomSheetDismissed(info, 60)) {
-                    setTtsPanelOpen(false);
-                  }
-                }}
-              >
-                <div className={cn(READER_SHEET, 'p-4 shadow-2xl')}>
-                  <div
-                    className='mb-3 flex items-center justify-between select-none cursor-grab active:cursor-grabbing'
-                    style={{ touchAction: 'none' }}
-                    onPointerDown={(e) => {
-                      if (
-                        (e.target as HTMLElement).closest(
-                          'button, a, input, [role="button"]'
-                        )
-                      ) {
-                        return;
-                      }
-                      ttsDragControls.start(e);
-                    }}
-                  >
-                    <div className='flex items-center gap-2 text-sm font-medium text-library-ink dark:text-library-night-ink'>
-                      <Headphones className='h-4 w-4 text-library-ochre dark:text-library-night-ochre' />
-                      听书控制
-                    </div>
-                    <ApexButton
-                      tone='surface'
-                      size='sm'
-                      iconOnly
-                      pull={false}
-                      touchExpand
-                      aria-label='关闭听书控制'
-                      onClick={() => setTtsPanelOpen(false)}
-                      className='h-8 w-8'
-                    >
-                      <X className='h-4 w-4' aria-hidden='true' />
-                    </ApexButton>
-                  </div>
-                <div className={cn('mb-4 flex items-center justify-between rounded-md px-3 py-2 text-xs', LIBRARY_PAGE, LIBRARY_MUTED)}>
-                  <span className='truncate'>
-                    {currentChunk?.text.slice(0, 28) || '当前章节可开始朗读'}
-                  </span>
-                  <span className='ml-2 shrink-0'>
-                    <AnimatedNumber
-                      value={
-                        Number.isFinite(ttsChunkPercent)
-                          ? Math.round(ttsChunkPercent)
-                          : 0
-                      }
-                      suffix='%'
-                    />
-                  </span>
-                </div>
-                <div className='mb-4 flex items-center justify-center gap-3'>
-                  <ApexButton
-                    tone='surface'
-                    size='md'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label='上一段'
-                    onClick={() => {
-                      const next = Math.max(0, ttsCurrentChunkIndex - 1);
-                      if (ttsChunks[next]) void playTtsChunk(next);
-                    }}
-                    disabled={
-                      ttsCurrentChunkIndex <= 0 || ttsChunks.length === 0
-                    }
-                    className='h-11 w-11'
-                  >
-                    <SkipBack className='h-5 w-5' aria-hidden='true' />
-                  </ApexButton>
-                  <ApexButton
-                    tone='primary'
-                    size='lg'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
-                    onClick={() => void toggleTtsPlayback()}
-                    disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
-                    className='h-14 w-14 shadow-lg'
-                  >
-                    {ttsLoadingChunkIndex !== null ? (
-                      <Loader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
-                    ) : ttsStatus === 'playing' ? (
-                      <Pause className='h-5 w-5' aria-hidden='true' />
-                    ) : (
-                      <Play className='h-5 w-5' aria-hidden='true' />
-                    )}
-                  </ApexButton>
-                  <ApexButton
-                    tone='surface'
-                    size='md'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label='下一段'
-                    onClick={() => {
-                      const next = ttsCurrentChunkIndex + 1;
-                      if (ttsChunks[next]) void playTtsChunk(next);
-                    }}
-                    disabled={
-                      ttsCurrentChunkIndex >= ttsChunks.length - 1 ||
-                      ttsChunks.length === 0
-                    }
-                    className='h-11 w-11'
-                  >
-                    <SkipForward className='h-5 w-5' aria-hidden='true' />
-                  </ApexButton>
-                  <ApexButton
-                    tone='surface'
-                    size='md'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label='停止'
-                    onClick={() => stopTts(true)}
-                    disabled={ttsStatus === 'idle' && ttsChunks.length === 0}
-                    className='h-11 w-11'
-                  >
-                    <Square className='h-4 w-4' aria-hidden='true' />
-                  </ApexButton>
-                </div>
-                <select
-                  aria-label='朗读语音'
-                  value={ttsSettings.voice}
-                  onChange={(e) => {
-                    stopTts(true);
-                    setTtsSettings((prev) => ({
-                      ...prev,
-                      voice: e.target.value,
-                    }));
-                  }}
-                  className={cn(LIBRARY_FIELD, 'mb-4 px-3 py-2')}
-                >
-                  {ttsVoices.map((voice) => (
-                    <option key={voice.shortName} value={voice.shortName}>
-                      {voice.displayName || voice.shortName}
-                    </option>
-                  ))}
-                </select>
-                <label className='mb-3 block text-xs text-library-muted dark:text-library-night-muted'>
-                  语速{' '}
-                  <AnimatedNumber
-                    value={Number.isFinite(ttsRateValue) ? ttsRateValue : 0}
-                    format={{ signDisplay: 'always' }}
-                    suffix='%'
-                  />
-                  <input
-                    type='range'
-                    min={0}
-                    max={TTS_RATE_STEPS.length - 1}
-                    step={1}
-                    value={Math.max(0, TTS_RATE_STEPS.indexOf(ttsRateValue))}
-                    onChange={(e) => {
-                      stopTts(true);
-                      setTtsSettings((prev) => ({
-                        ...prev,
-                        rate: formatSignedValue(
-                          TTS_RATE_STEPS[Number(e.target.value)] ?? 0,
-                          '%'
-                        ),
-                      }));
-                    }}
-                    className={READER_SLIDER}
-                  />
-                </label>
-                <label className='mb-3 block text-xs text-library-muted dark:text-library-night-muted'>
-                  音调{' '}
-                  <AnimatedNumber
-                    value={Number.isFinite(ttsPitchValue) ? ttsPitchValue : 0}
-                    format={{ signDisplay: 'always' }}
-                    suffix='Hz'
-                  />
-                  <input
-                    type='range'
-                    min={0}
-                    max={TTS_PITCH_STEPS.length - 1}
-                    step={1}
-                    value={Math.max(0, TTS_PITCH_STEPS.indexOf(ttsPitchValue))}
-                    onChange={(e) => {
-                      stopTts(true);
-                      setTtsSettings((prev) => ({
-                        ...prev,
-                        pitch: formatSignedValue(
-                          TTS_PITCH_STEPS[Number(e.target.value)] ?? 0,
-                          'Hz'
-                        ),
-                      }));
-                    }}
-                    className={READER_SLIDER}
-                  />
-                </label>
-                <label className='block text-xs text-library-muted dark:text-library-night-muted'>
-                  音量{' '}
-                  <AnimatedNumber
-                    value={Number.isFinite(ttsVolumeValue) ? ttsVolumeValue : 0}
-                    format={{ signDisplay: 'always' }}
-                    suffix='%'
-                  />
-                  <input
-                    type='range'
-                    min={0}
-                    max={TTS_VOLUME_STEPS.length - 1}
-                    step={1}
-                    value={Math.max(
-                      0,
-                      TTS_VOLUME_STEPS.indexOf(ttsVolumeValue)
-                    )}
-                    onChange={(e) => {
-                      stopTts(true);
-                      setTtsSettings((prev) => ({
-                        ...prev,
-                        volume: formatSignedValue(
-                          TTS_VOLUME_STEPS[Number(e.target.value)] ?? 0,
-                          '%'
-                        ),
-                      }));
-                    }}
-                    className={READER_SLIDER}
-                  />
-                </label>
-                {ttsError ? (
-                  <div role='alert' className='mt-3 text-xs text-red-500'>
-                    {ttsError}
-                  </div>
-                ) : null}
-              </div>
-            </m.div>
-            ) : null}
-          </AnimatePresence>
-      </div>
+      <BookReaderTtsDock
+        keyPrefix='chapter'
+        visible={ttsBarVisible}
+        panelOpen={ttsPanelOpen}
+        onTogglePanel={() => setTtsPanelOpen((prev) => !prev)}
+        onClosePanel={() => setTtsPanelOpen(false)}
+        panelRef={ttsPanelRef}
+        title={currentChapterTitle || '语音朗读'}
+        statusText={
+          !ttsAvailable
+            ? '服务异常'
+            : ttsStatus === 'playing'
+            ? '正在播放'
+            : ttsStatus === 'paused'
+            ? '已暂停'
+            : ttsLoadingChunkIndex !== null
+            ? '生成语音中...'
+            : '待播放'
+        }
+        status={ttsStatus}
+        available={ttsAvailable}
+        loadingChunkIndex={ttsLoadingChunkIndex}
+        currentChunkIndex={ttsCurrentChunkIndex}
+        totalChunks={ttsChunks.length}
+        currentChunkPreview={
+          currentChunk?.text.slice(0, 28) || '当前章节可开始朗读'
+        }
+        chunkPercent={ttsChunkPercent}
+        selectedVoiceName={selectedVoice?.displayName || '默认音色'}
+        displayedTimeLabel={formatDurationTime(displayedTtsTime)}
+        durationLabel={formatDurationTime(ttsDuration || 0)}
+        duration={ttsDuration}
+        seekValue={ttsSeekValue}
+        onSeekStart={() => setTtsSeeking(true)}
+        onSeekChange={(val) => setTtsSeekValue(val)}
+        onSeekCommit={(next) => {
+          if (audioRef.current && Number.isFinite(next))
+            audioRef.current.currentTime = next;
+          setTtsCurrentTime(next);
+          setTtsSeeking(false);
+        }}
+        onTogglePlay={() => void toggleTtsPlayback()}
+        onPrevChunk={() => {
+          const next = Math.max(0, ttsCurrentChunkIndex - 1);
+          if (ttsChunks[next]) void playTtsChunk(next);
+        }}
+        onNextChunk={() => {
+          const next = ttsCurrentChunkIndex + 1;
+          if (ttsChunks[next]) void playTtsChunk(next);
+        }}
+        onStop={() => stopTts(true)}
+        voices={ttsVoices}
+        selectedVoice={ttsSettings.voice}
+        rateValue={ttsRateValue}
+        pitchValue={ttsPitchValue}
+        volumeValue={ttsVolumeValue}
+        rateSteps={TTS_RATE_STEPS}
+        pitchSteps={TTS_PITCH_STEPS}
+        volumeSteps={TTS_VOLUME_STEPS}
+        onChangeVoice={(voice) => {
+          stopTts(true);
+          setTtsSettings((prev) => ({ ...prev, voice }));
+        }}
+        onChangeRate={(val) => {
+          stopTts(true);
+          setTtsSettings((prev) => ({
+            ...prev,
+            rate: formatSignedValue(val, '%'),
+          }));
+        }}
+        onChangePitch={(val) => {
+          stopTts(true);
+          setTtsSettings((prev) => ({
+            ...prev,
+            pitch: formatSignedValue(val, 'Hz'),
+          }));
+        }}
+        onChangeVolume={(val) => {
+          stopTts(true);
+          setTtsSettings((prev) => ({
+            ...prev,
+            volume: formatSignedValue(val, '%'),
+          }));
+        }}
+        error={ttsError}
+        controlsVariant='compact'
+        stopAriaLabel='停止'
+      />
     </div>
   );
 }
@@ -2655,18 +2037,15 @@ export default function BookReadPage() {
   const [ttsCurrentChapterTitle, setTtsCurrentChapterTitle] = useState('');
   const [ttsBarVisible, setTtsBarVisible] = useState(false);
   const [ttsPanelOpen, setTtsPanelOpen] = useState(false);
-  const ttsBarRef = useRef<HTMLDivElement | null>(null);
   const tocDrawerRef = useRef<HTMLDivElement | null>(null);
   const settingsDrawerRef = useRef<HTMLDivElement | null>(null);
   const ttsPanelRef = useRef<HTMLDivElement | null>(null);
   const mounted = useHydrated();
-  const isMobileSettingsSheet = useSyncExternalStore(
-    subscribeNarrowViewport,
-    getNarrowViewportSnapshot,
-    getServerSnapshot
+  const isNarrowViewport = useMediaQuery('(max-width: 640px)');
+  const isLandscapeShort = useMediaQuery(
+    '(orientation: landscape) and (max-height: 500px)'
   );
-  const settingsDragControls = useDragControls();
-  const ttsDragControls = useDragControls();
+  const isMobileSettingsSheet = isNarrowViewport && !isLandscapeShort;
 
   useReaderOverlayA11y({
     open: tocOpen,
@@ -2686,15 +2065,6 @@ export default function BookReadPage() {
     containerRef: ttsPanelRef,
     lockScroll: false,
   });
-
-  useEffect(() => {
-    const el = ttsBarRef.current;
-    if (!el) return;
-    el.toggleAttribute('inert', !ttsBarVisible);
-    if (!ttsBarVisible && el.contains(document.activeElement)) {
-      (document.activeElement as HTMLElement).blur();
-    }
-  }, [ttsBarVisible, manifest?.format]);
   const [ttsCurrentTime, setTtsCurrentTime] = useState(0);
   const [ttsDuration, setTtsDuration] = useState(0);
   const [ttsSeekValue, setTtsSeekValue] = useState(0);
@@ -4341,785 +3711,147 @@ export default function BookReadPage() {
         </div>
       ) : null}
 
-      {mounted
-        ? createPortal(
-            <AnimatePresence>
-              {tocOpen && (
-                <m.div
-                  key='epub-toc-scrim'
-                  className='ptv-modal-scrim f1-reader-drawer-overlay fixed inset-0 z-[var(--z-drawer)]'
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
-                  exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
-                  onClick={() => setTocOpen(false)}
-                >
-                  <m.div
-                    key='epub-toc-drawer'
-                    ref={tocDrawerRef}
-                    role='dialog'
-                    aria-modal='true'
-                    aria-label='章节目录'
-                    tabIndex={-1}
-                    className='ptv-modal-surface f1-reader-drawer absolute right-0 top-0 flex h-screen w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l supports-[height:100dvh]:h-[100dvh]'
-                    initial={{ x: '100%' }}
-                    animate={{ x: 0, transition: F1_SPRING.drawer }}
-                    exit={{ x: '100%', transition: F1_TRANSITIONS.modalExit }}
-                    drag='x'
-                    dragDirectionLock
-                    dragConstraints={{ left: 0, right: 0 }}
-                    dragElastic={{ left: 0.04, right: 0.4 }}
-                    onDragEnd={(_, info) => {
-                      if (isRightDrawerDismissed(info)) {
-                        setTocOpen(false);
-                      }
-                    }}
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <div className='f1-reader-drawer-heading shrink-0 px-4 pt-[calc(1rem+var(--safe-top))] pr-[max(1rem,env(safe-area-inset-right))]'>
-                      <h2>目录</h2>
-                      <ApexButton
-                        tone='surface'
-                        size='md'
-                        iconOnly
-                        pull={false}
-                        touchExpand
-                        onClick={() => setTocOpen(false)}
-                        aria-label='关闭目录'
-                        className='h-10 w-10'
-                      >
-                        <X className='h-4 w-4' aria-hidden='true' />
-                      </ApexButton>
-                    </div>
-                    <div
-                      className='f1-reader-drawer-list min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))]'
-                      ref={tocScrollRef}
-                    >
-                      {tocItems.length === 0 ? (
-                        <div className='p-3 text-sm text-library-muted dark:text-library-night-muted'>
-                          当前 EPUB 未提供目录
-                        </div>
-                      ) : (
-                        renderTocItems(tocItems)
-                      )}
-                    </div>
-                  </m.div>
-                </m.div>
-              )}
-            </AnimatePresence>,
-            document.body
-          )
-        : null}
+      <BookReaderTocDrawer
+        mounted={mounted}
+        open={tocOpen}
+        onClose={() => setTocOpen(false)}
+        drawerRef={tocDrawerRef}
+        listRef={tocScrollRef}
+        keyPrefix='epub'
+      >
+        {tocItems.length === 0 ? (
+          <div className='p-3 text-sm text-library-muted dark:text-library-night-muted'>
+            当前 EPUB 未提供目录
+          </div>
+        ) : (
+          renderTocItems(tocItems)
+        )}
+      </BookReaderTocDrawer>
 
-      {mounted
-        ? createPortal(
-            <AnimatePresence>
-              {settingsOpen && (
-                <m.div
-                  key='epub-settings-scrim'
-                  className='ptv-modal-scrim f1-reader-settings-overlay fixed inset-0 z-[var(--z-drawer)] flex'
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
-                  exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
-                  onClick={() => setSettingsOpen(false)}
-                >
-                  <m.div
-                    key={isMobileSettingsSheet ? 'epub-settings-sheet' : 'epub-settings-drawer'}
-                    ref={settingsDrawerRef}
-                    role='dialog'
-                    aria-modal='true'
-                    aria-label='阅读设置'
-                    tabIndex={-1}
-                    className={cn(
-                      READER_SHEET,
-                      'ptv-modal-surface f1-reader-settings max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain p-5 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]'
-                    )}
-                    initial={isMobileSettingsSheet ? { y: '100%' } : { x: '100%' }}
-                    animate={
-                      isMobileSettingsSheet
-                        ? { y: 0, transition: F1_SPRING.sheet }
-                        : { x: 0, transition: F1_SPRING.drawer }
-                    }
-                    exit={
-                      isMobileSettingsSheet
-                        ? { y: '100%', transition: F1_TRANSITIONS.modalExit }
-                        : { x: '100%', transition: F1_TRANSITIONS.modalExit }
-                    }
-                    drag={isMobileSettingsSheet ? 'y' : 'x'}
-                    dragDirectionLock={!isMobileSettingsSheet}
-                    dragControls={settingsDragControls}
-                    dragListener={false}
-                    dragConstraints={
-                      isMobileSettingsSheet
-                        ? { top: 0, bottom: 0 }
-                        : { left: 0, right: 0 }
-                    }
-                    dragElastic={
-                      isMobileSettingsSheet
-                        ? { top: 0.04, bottom: 0.45 }
-                        : { left: 0.04, right: 0.4 }
-                    }
-                    onDragEnd={(_, info) => {
-                      if (
-                        isMobileSettingsSheet
-                          ? isBottomSheetDismissed(info)
-                          : isRightDrawerDismissed(info)
-                      ) {
-                        setSettingsOpen(false);
-                      }
-                    }}
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <div
-                      className='f1-reader-settings-header mb-4 pr-12 select-none cursor-grab active:cursor-grabbing'
-                      style={{ touchAction: 'none' }}
-                      onPointerDown={(e) => {
-                        if (
-                          (e.target as HTMLElement).closest(
-                            'button, a, input, [role="button"]'
-                          )
-                        ) {
-                          return;
-                        }
-                        settingsDragControls.start(e);
-                      }}
-                    >
-                      {isMobileSettingsSheet ? (
-                        <span
-                          aria-hidden='true'
-                          className='pointer-events-none absolute left-1/2 -top-3 h-1 w-9 -translate-x-1/2 rounded-full bg-current opacity-25'
-                        />
-                      ) : null}
-                      <ApexButton
-                        tone='surface'
-                        size='md'
-                        iconOnly
-                        pull={false}
-                        touchExpand
-                        className='f1-reader-settings-close !h-11 !w-11'
-                        onClick={() => setSettingsOpen(false)}
-                        aria-label='关闭阅读设置'
-                      >
-                        <X className='h-4 w-4' aria-hidden='true' />
-                      </ApexButton>
-                      <div className='text-base font-semibold text-library-ink dark:text-library-night-ink'>
-                        阅读设置
-                      </div>
-                      <div className='mt-1 text-xs text-library-muted dark:text-library-night-muted'>
-                        可切换翻页或滚动阅读，默认翻页模式
-                      </div>
-                    </div>
-                <div className='f1-reader-settings-body space-y-6 p-1 text-sm'>
-                  <div>
-                    <div className='mb-2 font-medium'>阅读模式</div>
-                    <div className='grid grid-cols-2 gap-2'>
-                      {(
-                        [
-                          {
-                            key: 'paginated',
-                            label: '翻页模式',
-                            desc: '左右点击翻页',
-                          },
-                          {
-                            key: 'scrolled',
-                            label: '滚动模式',
-                            desc: '上下连续滚动',
-                          },
-                        ] as { key: ReaderMode; label: string; desc: string }[]
-                      ).map((mode) => (
-                        <button
-                          key={mode.key}
-                          type='button'
-                          aria-pressed={settings.mode === mode.key}
-                          onClick={() => switchReaderMode(mode.key)}
-                          className={`rounded-md border px-3 py-3 text-left ${
-                            settings.mode === mode.key
-                              ? 'border-library-ochre bg-library-ochre-tint text-library-ochre dark:border-library-night-ochre dark:bg-library-night-ochre-tint dark:text-library-night-ochre'
-                              : 'border-library-edge dark:border-library-night-edge'
-                          }`}
-                        >
-                          <div className='font-medium'>{mode.label}</div>
-                          <div className='mt-1 text-xs opacity-70'>
-                            {mode.desc}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className='mb-2 font-medium'>主题</div>
-                    <div className='grid grid-cols-3 gap-2'>
-                      {(['light', 'sepia', 'dark'] as ReaderTheme[]).map(
-                        (theme) => (
-                          <button
-                            key={theme}
-                            type='button'
-                            aria-pressed={settings.theme === theme}
-                            onClick={() =>
-                              setSettings((prev) => ({ ...prev, theme }))
-                            }
-                            className={`rounded-md border px-3 py-2 ${
-                              settings.theme === theme
-                                ? 'border-library-ochre bg-library-ochre-tint text-library-ochre dark:border-library-night-ochre dark:bg-library-night-ochre-tint dark:text-library-night-ochre'
-                                : 'border-library-edge dark:border-library-night-edge'
-                            }`}
-                          >
-                            <div className='mb-1 flex justify-center'>
-                              {theme === 'dark' ? (
-                                <Moon className='h-4 w-4' />
-                              ) : (
-                                <Sun className='h-4 w-4' />
-                              )}
-                            </div>
-                            {theme === 'light'
-                              ? '浅色'
-                              : theme === 'sepia'
-                              ? '护眼'
-                              : '深色'}
-                          </button>
-                        )
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className='mb-2 flex items-center justify-between font-medium'>
-                      字号{' '}
-                      <span>
-                        <AnimatedNumber
-                          value={
-                            Number.isFinite(settings.fontSize)
-                              ? settings.fontSize
-                              : 100
-                          }
-                          suffix='%'
-                        />
-                      </span>
-                    </div>
-                    <input
-                      type='range'
-                      aria-label='字体大小'
-                      min='85'
-                      max='140'
-                      step='5'
-                      value={settings.fontSize}
-                      onChange={(e) =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          fontSize: Number(e.target.value),
-                        }))
-                      }
-                      className={READER_SLIDER}
-                    />
-                  </div>
-
-                  <div>
-                    <div className='mb-2 flex items-center justify-between font-medium'>
-                      行距{' '}
-                      <span>
-                        <AnimatedNumber
-                          value={
-                            Number.isFinite(settings.lineHeight)
-                              ? settings.lineHeight
-                              : 1.7
-                          }
-                          format={{
-                            minimumFractionDigits: 1,
-                            maximumFractionDigits: 1,
-                          }}
-                        />
-                      </span>
-                    </div>
-                    <input
-                      type='range'
-                      aria-label='行距'
-                      min='1.4'
-                      max='2.2'
-                      step='0.1'
-                      value={settings.lineHeight}
-                      onChange={(e) =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          lineHeight: Number(e.target.value),
-                        }))
-                      }
-                      className={READER_SLIDER}
-                    />
-                  </div>
-
-                  <div className={cn('rounded-md p-4 text-xs', LIBRARY_PAGE, LIBRARY_MUTED)}>
-                    首次会缓存到当前浏览器，之后再次打开同一本书通常不需要重新整包下载。
-                    当前缓存状态：
-                    {cacheHit ? '已命中本地缓存' : '本次为网络加载'}。
-                  </div>
-
-                  <div className='f1-reader-settings-footer flex justify-end'>
-                    <ApexButton
-                      tone='primary'
-                      size='md'
-                      pull={false}
-                      touchExpand
-                      onClick={() => setSettingsOpen(false)}
-                    >
-                      完成
-                    </ApexButton>
-                  </div>
-                </div>
-              </m.div>
-            </m.div>
-              )}
-            </AnimatePresence>,
-            document.body
-          )
-        : null}
+      <BookReaderSettingsDrawer
+        mounted={mounted}
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        drawerRef={settingsDrawerRef}
+        isMobileSettingsSheet={isMobileSettingsSheet}
+        keyPrefix='epub'
+        subtitle='可切换翻页或滚动阅读，默认翻页模式'
+        paginatedDesc='左右点击翻页'
+        showThemeIcons
+        settings={settings}
+        onChangeMode={switchReaderMode}
+        onChangeTheme={(theme) => setSettings((prev) => ({ ...prev, theme }))}
+        onChangeFontSize={(fontSize) =>
+          setSettings((prev) => ({ ...prev, fontSize }))
+        }
+        onChangeLineHeight={(lineHeight) =>
+          setSettings((prev) => ({ ...prev, lineHeight }))
+        }
+        footerSlot={
+          <div className={cn('rounded-md p-4 text-xs', LIBRARY_PAGE, LIBRARY_MUTED)}>
+            首次会缓存到当前浏览器，之后再次打开同一本书通常不需要重新整包下载。
+            当前缓存状态：
+            {cacheHit ? '已命中本地缓存' : '本次为网络加载'}。
+          </div>
+        }
+      />
 
       {manifest.format === 'epub' ? (
-        <div className='f1-reader-tts-dock pointer-events-none absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex w-[min(94vw,34rem)] flex-col-reverse items-center gap-2'>
-          <div
-            ref={ttsBarRef}
-            className={cn(
-              'f1-reader-tts-bar w-full',
-              ttsBarVisible ? 'pointer-events-auto' : 'pointer-events-none'
-            )}
-            data-visible={String(ttsBarVisible)}
-            aria-hidden={!ttsBarVisible}
-          >
-            <div className={cn(READER_SHEET, 'overflow-visible')}>
-              <div className='px-2 pt-2'>
-                <input
-                  type='range'
-                  aria-label='朗读进度'
-                  min={0}
-                  max={Math.max(ttsDuration, 0)}
-                  step={0.1}
-                  value={Math.min(ttsSeekValue, Math.max(ttsDuration, 0))}
-                  disabled={!ttsAvailable || ttsDuration <= 0}
-                  tabIndex={ttsBarVisible ? undefined : -1}
-                  onPointerDown={() => setTtsSeeking(true)}
-                  onMouseDown={() => setTtsSeeking(true)}
-                  onTouchStart={() => setTtsSeeking(true)}
-                  onChange={(e) => setTtsSeekValue(Number(e.target.value))}
-                  onPointerUp={(e) => {
-                    const nextTime = Number(
-                      (e.target as HTMLInputElement).value
-                    );
-                    if (audioRef.current && Number.isFinite(nextTime)) {
-                      audioRef.current.currentTime = nextTime;
-                    }
-                    setTtsCurrentTime(nextTime);
-                    setTtsSeekValue(nextTime);
-                    setTtsSeeking(false);
-                  }}
-                  onMouseUp={(e) => {
-                    const nextTime = Number(
-                      (e.target as HTMLInputElement).value
-                    );
-                    if (audioRef.current && Number.isFinite(nextTime)) {
-                      audioRef.current.currentTime = nextTime;
-                    }
-                    setTtsCurrentTime(nextTime);
-                    setTtsSeekValue(nextTime);
-                    setTtsSeeking(false);
-                  }}
-                  onTouchEnd={(e) => {
-                    const nextTime = Number(
-                      (e.target as HTMLInputElement).value
-                    );
-                    if (audioRef.current && Number.isFinite(nextTime)) {
-                      audioRef.current.currentTime = nextTime;
-                    }
-                    setTtsCurrentTime(nextTime);
-                    setTtsSeekValue(nextTime);
-                    setTtsSeeking(false);
-                  }}
-                  className={READER_SLIDER}
-                />
-              </div>
-              <div className='px-3 py-2.5'>
-                <div className='flex items-center gap-2'>
-                  <ApexButton
-                    tone='primary'
-                    size='md'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
-                    onClick={() => void toggleTtsPlayback()}
-                    disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
-                    tabIndex={ttsBarVisible ? undefined : -1}
-                    className='h-10 w-10'
-                  >
-                    {ttsLoadingChunkIndex !== null ? (
-                      <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-                    ) : ttsStatus === 'playing' ? (
-                      <Pause className='h-4 w-4' aria-hidden='true' />
-                    ) : (
-                      <Play className='h-4 w-4' aria-hidden='true' />
-                    )}
-                  </ApexButton>
-                  <div className='min-w-0 flex-1'>
-                    <div className='truncate text-sm font-medium text-library-ink dark:text-library-night-ink'>
-                      {ttsCurrentChapterTitle ||
-                        currentTocLabel ||
-                        currentChapter ||
-                        '语音朗读'}
-                    </div>
-                    <div className='mt-0.5 flex items-center gap-2 text-[11px] text-library-muted dark:text-library-night-muted'>
-                      <span className='truncate'>
-                        {!ttsAvailable
-                          ? '服务异常'
-                          : ttsLoadingChunkIndex !== null
-                          ? '生成语音中...'
-                          : ttsStatus === 'playing'
-                          ? '正在播放'
-                          : ttsStatus === 'paused'
-                          ? '已暂停'
-                          : '待播放'}
-                      </span>
-                      {ttsChunks.length > 0 ? (
-                        <NumberFlowGroup>
-                          <span className='inline-flex items-center'>
-                            <AnimatedNumber
-                              value={
-                                Number.isFinite(ttsCurrentChunkIndex)
-                                  ? ttsCurrentChunkIndex + 1
-                                  : 1
-                              }
-                            />
-                            <span>/</span>
-                            <AnimatedNumber
-                              value={
-                                Number.isFinite(ttsChunks.length)
-                                  ? ttsChunks.length
-                                  : 0
-                              }
-                            />
-                          </span>
-                        </NumberFlowGroup>
-                      ) : null}
-                    </div>
-                  </div>
-                  <ApexButton
-                    tone='surface'
-                    size='sm'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label={ttsPanelOpen ? '收起听书控制面板' : '展开听书控制面板'}
-                    aria-expanded={ttsPanelOpen}
-                    onClick={() => setTtsPanelOpen((prev) => !prev)}
-                    tabIndex={ttsBarVisible ? undefined : -1}
-                    className='h-9 w-9'
-                  >
-                    <ChevronUp
-                      className={`h-4 w-4 transition-transform ${
-                        ttsPanelOpen ? 'rotate-180' : ''
-                      }`}
-                      aria-hidden='true'
-                    />
-                  </ApexButton>
-                </div>
-                <div className='mt-2 flex items-center justify-between text-[11px] text-library-muted dark:text-library-night-muted'>
-                  <span>{selectedVoice?.displayName || '默认音色'}</span>
-                  <span>
-                    {formatDurationTime(displayedTtsTime)} /{' '}
-                    {formatDurationTime(ttsDuration || 0)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <AnimatePresence>
-            {ttsBarVisible && ttsPanelOpen ? (
-              <m.div
-                key='epub-tts-panel'
-                ref={ttsPanelRef}
-                role='dialog'
-                aria-label='听书控制'
-                tabIndex={-1}
-                className='f1-reader-tts-panel pointer-events-auto w-full'
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0, transition: F1_SPRING.sheet }}
-                exit={{ opacity: 0, y: 16, transition: F1_TRANSITIONS.modalExit }}
-                drag='y'
-                dragControls={ttsDragControls}
-                dragListener={false}
-                dragConstraints={{ top: 0, bottom: 0 }}
-                dragElastic={{ top: 0.04, bottom: 0.4 }}
-                onDragEnd={(_, info) => {
-                  if (isBottomSheetDismissed(info, 60)) {
-                    setTtsPanelOpen(false);
-                  }
-                }}
-              >
-                <div className={cn(READER_SHEET, 'p-4 shadow-2xl')}>
-                  <div
-                    className='mb-3 flex items-center justify-between select-none cursor-grab active:cursor-grabbing'
-                    style={{ touchAction: 'none' }}
-                    onPointerDown={(e) => {
-                      if (
-                        (e.target as HTMLElement).closest(
-                          'button, a, input, [role="button"]'
-                        )
-                      ) {
-                        return;
-                      }
-                      ttsDragControls.start(e);
-                    }}
-                  >
-                    <div className='flex items-center gap-2 text-sm font-medium text-library-ink dark:text-library-night-ink'>
-                      <Headphones className='h-4 w-4 text-library-ochre dark:text-library-night-ochre' />
-                      听书控制
-                    </div>
-                    <ApexButton
-                      tone='surface'
-                      size='sm'
-                      iconOnly
-                      pull={false}
-                      touchExpand
-                      aria-label='关闭听书控制'
-                      onClick={() => setTtsPanelOpen(false)}
-                      className='h-8 w-8'
-                    >
-                      <X className='h-4 w-4' aria-hidden='true' />
-                    </ApexButton>
-                  </div>
-
-                <div className={cn('mb-4 flex items-center justify-between rounded-md px-3 py-2 text-xs', LIBRARY_PAGE, LIBRARY_MUTED)}>
-                  <span className='truncate'>
-                    {currentChunk?.text.slice(0, 28) || '当前章节可开始朗读'}
-                  </span>
-                  <span className='ml-2 shrink-0'>
-                    <AnimatedNumber
-                      value={
-                        Number.isFinite(ttsChunkPercent)
-                          ? Math.round(ttsChunkPercent)
-                          : 0
-                      }
-                      suffix='%'
-                    />
-                  </span>
-                </div>
-
-                <div className='mb-4 flex items-center justify-center gap-3'>
-                  <ApexButton
-                    tone='surface'
-                    size='md'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label='上一段'
-                    onClick={() => {
-                      const next = Math.max(0, ttsCurrentChunkIndex - 1);
-                      if (ttsChunks[next]) void playTtsChunk(next);
-                    }}
-                    disabled={
-                      ttsCurrentChunkIndex <= 0 || ttsChunks.length === 0
-                    }
-                    className='h-11 w-11'
-                  >
-                    <SkipBack className='h-5 w-5' aria-hidden='true' />
-                  </ApexButton>
-                  <ApexButton
-                    tone='primary'
-                    size='lg'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label={ttsStatus === 'playing' ? '暂停朗读' : '开始朗读'}
-                    onClick={() => void toggleTtsPlayback()}
-                    disabled={!ttsAvailable || ttsLoadingChunkIndex !== null}
-                    className='h-14 w-14 shadow-lg'
-                  >
-                    {ttsLoadingChunkIndex !== null ? (
-                      <Loader2 className='h-5 w-5 animate-spin' aria-hidden='true' />
-                    ) : ttsStatus === 'playing' ? (
-                      <Pause className='h-5 w-5' aria-hidden='true' />
-                    ) : (
-                      <Play className='h-5 w-5' aria-hidden='true' />
-                    )}
-                  </ApexButton>
-                  <ApexButton
-                    tone='surface'
-                    size='md'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label='下一段'
-                    onClick={() => {
-                      const next = ttsCurrentChunkIndex + 1;
-                      if (ttsChunks[next]) void playTtsChunk(next);
-                    }}
-                    disabled={
-                      ttsCurrentChunkIndex >= ttsChunks.length - 1 ||
-                      ttsChunks.length === 0
-                    }
-                    className='h-11 w-11'
-                  >
-                    <SkipForward className='h-5 w-5' aria-hidden='true' />
-                  </ApexButton>
-                  <ApexButton
-                    tone='surface'
-                    size='md'
-                    iconOnly
-                    pull={false}
-                    touchExpand
-                    aria-label='停止朗读'
-                    onClick={() => stopTts(true)}
-                    disabled={ttsStatus === 'idle' && ttsChunks.length === 0}
-                    className='h-11 w-11'
-                  >
-                    <Square className='h-4 w-4' aria-hidden='true' />
-                  </ApexButton>
-                </div>
-
-                <div className='space-y-4'>
-                  <div>
-                    <div className='mb-2 flex items-center gap-2 text-xs text-library-muted dark:text-library-night-muted'>
-                      <Waves className='h-3.5 w-3.5' />
-                      <span>音色</span>
-                    </div>
-                    <select
-                      aria-label='朗读语音'
-                      value={ttsSettings.voice}
-                      onChange={(e) => {
-                        stopTts(true);
-                        setTtsSettings((prev) => ({
-                          ...prev,
-                          voice: e.target.value,
-                        }));
-                      }}
-                      className={cn(LIBRARY_FIELD, 'px-3 py-2')}
-                    >
-                      {ttsVoices.map((voice) => (
-                        <option key={voice.shortName} value={voice.shortName}>
-                          {voice.displayName || voice.shortName}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <label className='block'>
-                    <div className='mb-2 flex items-center justify-between text-xs text-library-muted dark:text-library-night-muted'>
-                      <span className='flex items-center gap-2'>
-                        <Gauge className='h-3.5 w-3.5' />
-                        语速
-                      </span>
-                      <span>
-                        <AnimatedNumber
-                          value={Number.isFinite(ttsRateValue) ? ttsRateValue : 0}
-                          format={{ signDisplay: 'always' }}
-                          suffix='%'
-                        />
-                      </span>
-                    </div>
-                    <input
-                      type='range'
-                      min={0}
-                      max={TTS_RATE_STEPS.length - 1}
-                      step={1}
-                      value={Math.max(0, TTS_RATE_STEPS.indexOf(ttsRateValue))}
-                      onChange={(e) => {
-                        stopTts(true);
-                        const nextValue =
-                          TTS_RATE_STEPS[Number(e.target.value)] ?? 0;
-                        setTtsSettings((prev) => ({
-                          ...prev,
-                          rate: formatSignedValue(nextValue, '%'),
-                        }));
-                      }}
-                      className={READER_SLIDER}
-                    />
-                  </label>
-
-                  <label className='block'>
-                    <div className='mb-2 flex items-center justify-between text-xs text-library-muted dark:text-library-night-muted'>
-                      <span className='flex items-center gap-2'>
-                        <Waves className='h-3.5 w-3.5' />
-                        音调
-                      </span>
-                      <span>
-                        <AnimatedNumber
-                          value={
-                            Number.isFinite(ttsPitchValue) ? ttsPitchValue : 0
-                          }
-                          format={{ signDisplay: 'always' }}
-                          suffix='Hz'
-                        />
-                      </span>
-                    </div>
-                    <input
-                      type='range'
-                      min={0}
-                      max={TTS_PITCH_STEPS.length - 1}
-                      step={1}
-                      value={Math.max(
-                        0,
-                        TTS_PITCH_STEPS.indexOf(ttsPitchValue)
-                      )}
-                      onChange={(e) => {
-                        stopTts(true);
-                        const nextValue =
-                          TTS_PITCH_STEPS[Number(e.target.value)] ?? 0;
-                        setTtsSettings((prev) => ({
-                          ...prev,
-                          pitch: formatSignedValue(nextValue, 'Hz'),
-                        }));
-                      }}
-                      className={READER_SLIDER}
-                    />
-                  </label>
-
-                  <label className='block'>
-                    <div className='mb-2 flex items-center justify-between text-xs text-library-muted dark:text-library-night-muted'>
-                      <span className='flex items-center gap-2'>
-                        <Volume2 className='h-3.5 w-3.5' />
-                        音量
-                      </span>
-                      <span>
-                        <AnimatedNumber
-                          value={
-                            Number.isFinite(ttsVolumeValue) ? ttsVolumeValue : 0
-                          }
-                          format={{ signDisplay: 'always' }}
-                          suffix='%'
-                        />
-                      </span>
-                    </div>
-                    <input
-                      type='range'
-                      min={0}
-                      max={TTS_VOLUME_STEPS.length - 1}
-                      step={1}
-                      value={Math.max(
-                        0,
-                        TTS_VOLUME_STEPS.indexOf(ttsVolumeValue)
-                      )}
-                      onChange={(e) => {
-                        stopTts(true);
-                        const nextValue =
-                          TTS_VOLUME_STEPS[Number(e.target.value)] ?? 0;
-                        setTtsSettings((prev) => ({
-                          ...prev,
-                          volume: formatSignedValue(nextValue, '%'),
-                        }));
-                      }}
-                      className={READER_SLIDER}
-                    />
-                  </label>
-                </div>
-
-                {ttsError ? (
-                  <div role='alert' className='mt-3 text-xs text-red-500'>
-                    {ttsError}
-                  </div>
-                ) : null}
-              </div>
-            </m.div>
-            ) : null}
-          </AnimatePresence>
-        </div>
+        <BookReaderTtsDock
+          keyPrefix='epub'
+          visible={ttsBarVisible}
+          panelOpen={ttsPanelOpen}
+          onTogglePanel={() => setTtsPanelOpen((prev) => !prev)}
+          onClosePanel={() => setTtsPanelOpen(false)}
+          panelRef={ttsPanelRef}
+          title={
+            ttsCurrentChapterTitle ||
+            currentTocLabel ||
+            currentChapter ||
+            '语音朗读'
+          }
+          statusText={
+            !ttsAvailable
+              ? '服务异常'
+              : ttsLoadingChunkIndex !== null
+              ? '生成语音中...'
+              : ttsStatus === 'playing'
+              ? '正在播放'
+              : ttsStatus === 'paused'
+              ? '已暂停'
+              : '待播放'
+          }
+          status={ttsStatus}
+          available={ttsAvailable}
+          loadingChunkIndex={ttsLoadingChunkIndex}
+          currentChunkIndex={ttsCurrentChunkIndex}
+          totalChunks={ttsChunks.length}
+          currentChunkPreview={
+            currentChunk?.text.slice(0, 28) || '当前章节可开始朗读'
+          }
+          chunkPercent={ttsChunkPercent}
+          selectedVoiceName={selectedVoice?.displayName || '默认音色'}
+          displayedTimeLabel={formatDurationTime(displayedTtsTime)}
+          durationLabel={formatDurationTime(ttsDuration || 0)}
+          duration={ttsDuration}
+          seekValue={ttsSeekValue}
+          onSeekStart={() => setTtsSeeking(true)}
+          onSeekChange={(val) => setTtsSeekValue(val)}
+          onSeekCommit={(nextTime) => {
+            if (audioRef.current && Number.isFinite(nextTime)) {
+              audioRef.current.currentTime = nextTime;
+            }
+            setTtsCurrentTime(nextTime);
+            setTtsSeekValue(nextTime);
+            setTtsSeeking(false);
+          }}
+          onTogglePlay={() => void toggleTtsPlayback()}
+          onPrevChunk={() => {
+            const next = Math.max(0, ttsCurrentChunkIndex - 1);
+            if (ttsChunks[next]) void playTtsChunk(next);
+          }}
+          onNextChunk={() => {
+            const next = ttsCurrentChunkIndex + 1;
+            if (ttsChunks[next]) void playTtsChunk(next);
+          }}
+          onStop={() => stopTts(true)}
+          voices={ttsVoices}
+          selectedVoice={ttsSettings.voice}
+          rateValue={ttsRateValue}
+          pitchValue={ttsPitchValue}
+          volumeValue={ttsVolumeValue}
+          rateSteps={TTS_RATE_STEPS}
+          pitchSteps={TTS_PITCH_STEPS}
+          volumeSteps={TTS_VOLUME_STEPS}
+          onChangeVoice={(voice) => {
+            stopTts(true);
+            setTtsSettings((prev) => ({ ...prev, voice }));
+          }}
+          onChangeRate={(nextValue) => {
+            stopTts(true);
+            setTtsSettings((prev) => ({
+              ...prev,
+              rate: formatSignedValue(nextValue, '%'),
+            }));
+          }}
+          onChangePitch={(nextValue) => {
+            stopTts(true);
+            setTtsSettings((prev) => ({
+              ...prev,
+              pitch: formatSignedValue(nextValue, 'Hz'),
+            }));
+          }}
+          onChangeVolume={(nextValue) => {
+            stopTts(true);
+            setTtsSettings((prev) => ({
+              ...prev,
+              volume: formatSignedValue(nextValue, '%'),
+            }));
+          }}
+          error={ttsError}
+          controlsVariant='detailed'
+          stopAriaLabel='停止朗读'
+        />
       ) : null}
 
       {ready && !tocOpen && !settingsOpen && settings.mode === 'paginated' ? (

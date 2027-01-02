@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import type { AdminConfig } from '@/lib/admin.types';
 import { requireSiteOwner } from '@/app/api/admin/_owner';
+import {
+  maskSecretValue,
+  restoreEmailSecrets,
+} from '@/lib/admin-config-mask';
 import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { EmailService } from '@/lib/email.service';
@@ -34,13 +38,13 @@ export async function GET(request: NextRequest) {
             secure: emailConfig.smtp.secure,
             user: emailConfig.smtp.user,
             from: emailConfig.smtp.from,
-            password: emailConfig.smtp.password ? '******' : '',
+            password: maskSecretValue(emailConfig.smtp.password || ''),
           }
         : undefined,
       resend: emailConfig.resend
         ? {
             from: emailConfig.resend.from,
-            apiKey: emailConfig.resend.apiKey ? '******' : '',
+            apiKey: maskSecretValue(emailConfig.resend.apiKey || ''),
           }
         : undefined,
     };
@@ -85,8 +89,16 @@ export async function POST(request: NextRequest) {
 
       try {
         const adminConfig = await getConfig({ bypassCache: true });
+        const resolvedEmailConfig = restoreEmailSecrets(
+          emailConfig,
+          adminConfig?.EmailConfig
+        )!;
         const siteName = adminConfig?.SiteConfig?.SiteName || 'Apex TV';
-        await EmailService.sendTestEmail(emailConfig, testEmail, siteName);
+        await EmailService.sendTestEmail(
+          resolvedEmailConfig,
+          testEmail,
+          siteName
+        );
         return NextResponse.json({ success: true, message: '测试邮件发送成功' });
       } catch (error) {
         reportAppError(error, "发送测试邮件失败");
@@ -107,26 +119,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // 验证配置
-      if (emailConfig.enabled) {
-        if (emailConfig.provider === 'smtp') {
-          if (!emailConfig.smtp?.host || !emailConfig.smtp?.port || !emailConfig.smtp?.user || !emailConfig.smtp?.from) {
-            return NextResponse.json(
-              { error: 'SMTP配置不完整' },
-              { status: 400 }
-            );
-          }
-        } else if (emailConfig.provider === 'resend') {
-          if (!emailConfig.resend?.apiKey || !emailConfig.resend?.from) {
-            return NextResponse.json(
-              { error: 'Resend配置不完整' },
-              { status: 400 }
-            );
-          }
-        }
-      }
-
-      // 获取现有配置
+      // 获取现有配置并先还原未修改的脱敏密钥
       const adminConfig = await getConfig({ bypassCache: true });
       if (!adminConfig) {
         return NextResponse.json(
@@ -135,23 +128,40 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // 如果密码或API Key是占位符，保留原有值
-      if (emailConfig.smtp?.password === '******') {
-        const oldConfig = adminConfig.EmailConfig;
-        if (oldConfig?.smtp?.password) {
-          emailConfig.smtp.password = oldConfig.smtp.password;
-        }
-      }
+      const resolvedEmailConfig = restoreEmailSecrets(
+        emailConfig,
+        adminConfig.EmailConfig
+      )!;
 
-      if (emailConfig.resend?.apiKey === '******') {
-        const oldConfig = adminConfig.EmailConfig;
-        if (oldConfig?.resend?.apiKey) {
-          emailConfig.resend.apiKey = oldConfig.resend.apiKey;
+      // 验证配置
+      if (resolvedEmailConfig.enabled) {
+        if (resolvedEmailConfig.provider === 'smtp') {
+          if (
+            !resolvedEmailConfig.smtp?.host ||
+            !resolvedEmailConfig.smtp?.port ||
+            !resolvedEmailConfig.smtp?.user ||
+            !resolvedEmailConfig.smtp?.from
+          ) {
+            return NextResponse.json(
+              { error: 'SMTP配置不完整' },
+              { status: 400 }
+            );
+          }
+        } else if (resolvedEmailConfig.provider === 'resend') {
+          if (
+            !resolvedEmailConfig.resend?.apiKey ||
+            !resolvedEmailConfig.resend?.from
+          ) {
+            return NextResponse.json(
+              { error: 'Resend配置不完整' },
+              { status: 400 }
+            );
+          }
         }
       }
 
       // 更新配置
-      adminConfig.EmailConfig = emailConfig;
+      adminConfig.EmailConfig = resolvedEmailConfig;
       await db.saveAdminConfig(adminConfig);
 
       return NextResponse.json({ success: true, message: '邮件配置保存成功' });

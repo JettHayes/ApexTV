@@ -25,7 +25,7 @@ import { GripVertical, ImageOff, ListMusic, SkipBack, SkipForward, SlidersHorizo
 import { AnimatePresence, type PanInfo, useDragControls } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useRouter } from 'next/navigation';
-import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { formatAppError,readJsonResponse, reportAppError } from '@/lib/app-error';
@@ -35,6 +35,7 @@ import { getSourceDisplayLabel, normalizeSource, SourcePill } from '@/lib/music/
 import type { MusicQuality, MusicSource, Song } from '@/lib/music/types';
 
 import { useHydrated } from '@/hooks/useHydrated';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import AddToPlaylistModal from '@/components/AddToPlaylistModal';
 import LyricsPiPWindow from '@/components/LyricsPiPWindow';
 import {
@@ -422,19 +423,6 @@ declare global {
   }
 }
 
-const getServerSnapshot = () => false;
-
-const subscribeMobileViewport = (callback: () => void) => {
-  if (typeof window === 'undefined') return () => {};
-  const mql = window.matchMedia('(max-width: 767px)');
-  mql.addEventListener('change', callback);
-  return () => mql.removeEventListener('change', callback);
-};
-
-const getMobileViewportSnapshot = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia('(max-width: 767px)').matches;
-
 const isSheetDismissed = (info: PanInfo, offsetThreshold = 90) =>
   info.offset.y > offsetThreshold || info.velocity.y > 480;
 
@@ -442,11 +430,7 @@ export default function MusicClient({ children: _children }: { children?: React.
   const router = useRouter();
   const watchRoom = useWatchRoomContextSafe();
   const mounted = useHydrated();
-  const isMobileViewport = useSyncExternalStore(
-    subscribeMobileViewport,
-    getMobileViewportSnapshot,
-    getServerSnapshot
-  );
+  const isMobileViewport = useMediaQuery('(max-width: 767px)');
   const listeningDragControls = useDragControls();
   const sleepTimerDragControls = useDragControls();
   const qualityMenuDragControls = useDragControls();

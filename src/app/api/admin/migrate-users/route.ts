@@ -2,34 +2,23 @@ import { appErrorPayload, reportAppError } from '@/lib/app-error';
 /* eslint-disable no-console,@typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAuthInfoFromCookie } from '@/lib/auth';
+import { requireSiteOwner } from '@/app/api/admin/_owner';
 import { pendingUsers } from '@/lib/admin-user-migration';
 import { db } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
-  const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-  if (storageType === 'localstorage') {
-    return NextResponse.json(
-      {
-        error: '不支持本地存储进行数据迁移',
-      },
-      { status: 400 }
-    );
-  }
+  const owner = requireSiteOwner(request, {
+    checkLocalStorageFirst: true,
+    localStorageError: '不支持本地存储进行数据迁移',
+    unauthorizedError: 'Unauthorized',
+    forbiddenError: '权限不足',
+    forbiddenStatus: 401,
+  });
+  if (typeof owner !== 'string') return owner;
 
   try {
-    const authInfo = getAuthInfoFromCookie(request);
-    if (!authInfo || !authInfo.username) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // 只有站长可以执行迁移
-    if (authInfo.username !== process.env.USERNAME) {
-      return NextResponse.json({ error: '权限不足' }, { status: 401 });
-    }
-
     const original = await db.getAdminConfig();
     if (!original || !pendingUsers(original).length) {
       return NextResponse.json(

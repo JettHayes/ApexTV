@@ -1,5 +1,12 @@
 import { NextResponse } from 'next/server';
-import { validateProxyUrlServerSide } from '@/lib/server/ssrf';
+
+import {
+  cancelResponseBody,
+  isProxyTimeoutError,
+  resolveDefaultProxyPolicy,
+  safeProxyFetch,
+  SsrfBlockedError,
+} from '@/lib/server/ssrf';
 
 export const runtime = 'nodejs';
 
@@ -12,17 +19,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Missing video URL' }, { status: 400 });
   }
 
-  // 安全校验：防 SSRF，只允许合法的公网 URL
-  const isSafeUrl = await validateProxyUrlServerSide(videoUrl);
-  if (!isSafeUrl) {
-    return NextResponse.json({ error: 'Proxy request to local or invalid network is forbidden' }, { status: 403 });
-  }
-
   try {
     // 获取客户端的Range请求头
     const range = request.headers.get('range');
 
-    const fetchHeaders: HeadersInit = {
+    const fetchHeaders: Record<string, string> = {
       'User-Agent':
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
       Accept: 'video/mp4,video/*;q=0.9,*/*;q=0.8',
@@ -34,11 +35,15 @@ export async function GET(request: Request) {
       fetchHeaders['Range'] = range;
     }
 
-    const videoResponse = await fetch(videoUrl, {
+    const videoResponse = await safeProxyFetch(videoUrl, {
       headers: fetchHeaders,
+      policy: resolveDefaultProxyPolicy('untrusted'),
+      timeoutMs: 20000,
+      signal: request.signal,
     });
 
     if (!videoResponse.ok) {
+      cancelResponseBody(videoResponse);
       return NextResponse.json(
         { error: videoResponse.statusText },
         { status: videoResponse.status }
@@ -76,10 +81,8 @@ export async function GET(request: Request) {
       headers.set('Accept-Ranges', acceptRanges);
     }
 
-    // 设置缓存头
-    headers.set('Cache-Control', 'public, max-age=31536000, s-maxage=31536000'); // 缓存1年
-    headers.set('CDN-Cache-Control', 'public, s-maxage=31536000');
-    headers.set('Vercel-CDN-Cache-Control', 'public, s-maxage=31536000');
+    // 私有短缓存，避免公网 CDN 共享缓存任意代理视频
+    headers.set('Cache-Control', 'private, max-age=3600');
 
     // 返回视频流，状态码根据是否有Range请求决定
     const status = range && contentRange ? 206 : 200;
@@ -89,7 +92,19 @@ export async function GET(request: Request) {
       headers,
     });
   } catch (error) {
-    console.error('Error proxying video:', error);
+    if (error instanceof SsrfBlockedError) {
+      return NextResponse.json(
+        { error: 'Proxy request to local or invalid network is forbidden' },
+        { status: 403 }
+      );
+    }
+    if (isProxyTimeoutError(error)) {
+      return NextResponse.json(
+        { error: 'Upstream request timed out' },
+        { status: 504 }
+      );
+    }
+    console.error('Error proxying video:', error instanceof Error ? error.message : 'Unknown error');
     return NextResponse.json(
       { error: 'Error fetching video' },
       { status: 500 }

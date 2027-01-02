@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { smoothScrollBehavior } from '@/lib/motion';
 import { fireTVRemoteKey } from '@/lib/tv-remote-core';
 
-import { ApexButton, type ApexButtonTone } from '@/components/ui/ApexButton';
+import { TVRemoteButton } from '@/components/tv/TVRemoteButton';
 
 const focusableSelector = [
   'a[href]',
@@ -415,70 +415,6 @@ function activateFocused() {
   }
 }
 
-function RemoteButton({
-  label,
-  onClick,
-  onRepeat,
-  repeatable = false,
-  tone = 'media',
-  className = '',
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  onRepeat?: () => void;
-  repeatable?: boolean;
-  tone?: ApexButtonTone;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const delayRef = useRef<number | null>(null);
-  const intervalRef = useRef<number | null>(null);
-
-  const clearRepeat = () => {
-    if (delayRef.current) window.clearTimeout(delayRef.current);
-    if (intervalRef.current) window.clearInterval(intervalRef.current);
-    delayRef.current = null;
-    intervalRef.current = null;
-  };
-
-  useEffect(() => clearRepeat, []);
-
-  const widthClass = /(^|\s)!?w-/.test(className) ? '' : '!w-full';
-  const roundedClass = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-2xl';
-
-  return (
-    <ApexButton
-      type='button'
-      tone={tone}
-      size='lg'
-      iconOnly
-      pull={false}
-      aria-label={label}
-      title={label}
-      onClick={() => {
-        if (!repeatable) onClick();
-      }}
-      onPointerDown={(event) => {
-        event.preventDefault();
-        if (!repeatable) return;
-        onClick();
-        clearRepeat();
-        delayRef.current = window.setTimeout(() => {
-          intervalRef.current = window.setInterval(onRepeat || onClick, 130);
-        }, 360);
-      }}
-      onPointerUp={clearRepeat}
-      onPointerCancel={clearRepeat}
-      onPointerLeave={clearRepeat}
-      onMouseDown={(event) => event.preventDefault()}
-      className={`${widthClass} ${roundedClass} [backdrop-filter:none] [-webkit-backdrop-filter:none] shadow-lg shadow-black/30 focus-visible:ring-4 focus-visible:ring-apex-action/70 ${className}`.trim()}
-    >
-      {children}
-    </ApexButton>
-  );
-}
-
 export default function TVVirtualRemote() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -644,88 +580,93 @@ export default function TVVirtualRemote() {
           <div className='text-lg font-black sm:text-xl'>虚拟遥控器</div>
           <div className='text-xs text-slate-400 sm:text-sm'>F1 打开 / 关闭</div>
         </div>
-        <RemoteButton
+        <TVRemoteButton
+          variant='virtual'
           label='关闭遥控器'
           tone='primary'
-          onClick={() => setOpen(false)}
+          onPress={() => setOpen(false)}
           className='!h-11 !w-11 shrink-0 rounded-full'
         >
           <Power className='h-5 w-5' />
-        </RemoteButton>
+        </TVRemoteButton>
       </div>
 
       <div className='grid grid-cols-3 gap-2.5 sm:gap-3'>
-        <RemoteButton
+        <TVRemoteButton
+          variant='virtual'
           label='返回'
-          onClick={() => fireTVRemoteKey('back')}
+          onPress={() => fireTVRemoteKey('back')}
           className='!h-12 sm:!h-14'
         >
           <RotateCcw className='h-5 w-5 sm:h-6 sm:w-6' />
-        </RemoteButton>
-        <RemoteButton
+        </TVRemoteButton>
+        <TVRemoteButton
+          variant='virtual'
           label='主页'
-          onClick={() => fireTVRemoteKey('home')}
+          onPress={() => fireTVRemoteKey('home')}
           className='!h-12 sm:!h-14'
         >
           <Home className='h-5 w-5 sm:h-6 sm:w-6' />
-        </RemoteButton>
-        <RemoteButton
+        </TVRemoteButton>
+        <TVRemoteButton
+          variant='virtual'
           label='菜单'
-          onClick={() => fireTVRemoteKey('menu')}
+          onPress={() => fireTVRemoteKey('menu')}
           className='!h-12 sm:!h-14'
         >
           <Menu className='h-5 w-5 sm:h-6 sm:w-6' />
-        </RemoteButton>
+        </TVRemoteButton>
 
         <div />
-        <RemoteButton
+        <TVRemoteButton
+          variant='virtual'
           label='上'
-          onClick={() => fireTVRemoteKey('up')}
-          onRepeat={() => fireTVRemoteKey('up', true)}
+          onPress={(repeat) => fireTVRemoteKey('up', Boolean(repeat))}
           repeatable
           className='!h-14 sm:!h-16'
         >
           <ChevronUp className='h-8 w-8 sm:h-9 sm:w-9' />
-        </RemoteButton>
+        </TVRemoteButton>
         <div />
 
-        <RemoteButton
+        <TVRemoteButton
+          variant='virtual'
           label='左'
-          onClick={() => fireTVRemoteKey('left')}
-          onRepeat={() => fireTVRemoteKey('left', true)}
+          onPress={(repeat) => fireTVRemoteKey('left', Boolean(repeat))}
           repeatable
           className='!h-14 sm:!h-16'
         >
           <ChevronLeft className='h-8 w-8 sm:h-9 sm:w-9' />
-        </RemoteButton>
-        <RemoteButton
+        </TVRemoteButton>
+        <TVRemoteButton
+          variant='virtual'
           label='确认'
           tone='primary'
-          onClick={() => fireTVRemoteKey('ok')}
+          onPress={() => fireTVRemoteKey('ok')}
           className='!h-14 rounded-full sm:!h-16'
         >
           <CornerDownLeft className='h-7 w-7 sm:h-8 sm:w-8' />
-        </RemoteButton>
-        <RemoteButton
+        </TVRemoteButton>
+        <TVRemoteButton
+          variant='virtual'
           label='右'
-          onClick={() => fireTVRemoteKey('right')}
-          onRepeat={() => fireTVRemoteKey('right', true)}
+          onPress={(repeat) => fireTVRemoteKey('right', Boolean(repeat))}
           repeatable
           className='!h-14 sm:!h-16'
         >
           <ChevronRight className='h-8 w-8 sm:h-9 sm:w-9' />
-        </RemoteButton>
+        </TVRemoteButton>
 
         <div />
-        <RemoteButton
+        <TVRemoteButton
+          variant='virtual'
           label='下'
-          onClick={() => fireTVRemoteKey('down')}
-          onRepeat={() => fireTVRemoteKey('down', true)}
+          onPress={(repeat) => fireTVRemoteKey('down', Boolean(repeat))}
           repeatable
           className='!h-14 sm:!h-16'
         >
           <ChevronDown className='h-8 w-8 sm:h-9 sm:w-9' />
-        </RemoteButton>
+        </TVRemoteButton>
         <div />
       </div>
 
