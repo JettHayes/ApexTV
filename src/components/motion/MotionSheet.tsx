@@ -6,15 +6,13 @@ import {
   useDragControls,
 } from 'motion/react';
 import * as m from 'motion/react-m';
-import React, { useEffect, useRef, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useBodyOverflowLock, useEscapeKey } from '@/hooks/useDialogEffects';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { useHydrated } from '@/hooks/useHydrated';
 import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
-
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 export interface MotionSheetProps {
   open: boolean;
@@ -59,11 +57,7 @@ export function MotionSheet({
   guardBackdropClick = false,
   lockBodyScroll = true,
 }: MotionSheetProps) {
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const isClient = useHydrated();
   const dragControls = useDragControls();
   const backdropPressStarted = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -74,33 +68,10 @@ export function MotionSheet({
     backdropPressStarted.current = false;
   }, [open]);
 
-  useEffect(() => {
-    if (!open || !isClient) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleEsc);
-    return () => document.removeEventListener('keydown', handleEsc);
-  }, [open, isClient, onClose]);
-
-  useEffect(() => {
-    if (!open || !isClient || !lockBodyScroll) return;
-    const body = document.body;
-    const html = document.documentElement;
-    const scrollBarWidth = window.innerWidth - html.clientWidth;
-    const originalOverflow = body.style.overflow;
-    const originalPaddingRight = body.style.paddingRight;
-
-    body.style.overflow = 'hidden';
-    if (scrollBarWidth > 0) {
-      body.style.paddingRight = `${scrollBarWidth}px`;
-    }
-
-    return () => {
-      body.style.overflow = originalOverflow;
-      body.style.paddingRight = originalPaddingRight;
-    };
-  }, [open, isClient, lockBodyScroll]);
+  useEscapeKey(open && isClient, onClose);
+  useBodyOverflowLock(open && isClient && lockBodyScroll, {
+    compensateScrollbar: true,
+  });
 
   const handleDragEnd = (
     _event: MouseEvent | TouchEvent | PointerEvent,

@@ -3,15 +3,12 @@
 import { X } from 'lucide-react';
 import { AnimatePresence, type PanInfo, useDragControls } from 'motion/react';
 import * as m from 'motion/react-m';
-import React, { useEffect, useRef, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { useHydrated } from '@/hooks/useHydrated';
 import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
-
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 interface DrawerProps {
   isOpen: boolean;
@@ -30,11 +27,7 @@ export default function Drawer({
   position = 'right',
   width = 'w-full md:w-96',
 }: DrawerProps) {
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const mounted = useHydrated();
   const dragControls = useDragControls();
   const dialogRef = useRef<HTMLDivElement>(null);
 

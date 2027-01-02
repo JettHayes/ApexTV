@@ -34,6 +34,7 @@ import { F1_SPRING, F1_TRANSITIONS, smoothScrollBehavior } from '@/lib/motion';
 import { getSourceDisplayLabel, normalizeSource, SourcePill } from '@/lib/music/shared';
 import type { MusicQuality, MusicSource, Song } from '@/lib/music/types';
 
+import { useHydrated } from '@/hooks/useHydrated';
 import AddToPlaylistModal from '@/components/AddToPlaylistModal';
 import LyricsPiPWindow from '@/components/LyricsPiPWindow';
 import {
@@ -421,8 +422,6 @@ declare global {
   }
 }
 
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 
 const subscribeMobileViewport = (callback: () => void) => {
@@ -442,11 +441,7 @@ const isSheetDismissed = (info: PanInfo, offsetThreshold = 90) =>
 export default function MusicClient({ children: _children }: { children?: React.ReactNode }) {
   const router = useRouter();
   const watchRoom = useWatchRoomContextSafe();
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const mounted = useHydrated();
   const isMobileViewport = useSyncExternalStore(
     subscribeMobileViewport,
     getMobileViewportSnapshot,

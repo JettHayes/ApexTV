@@ -2,7 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
 
-import { Check, Loader2, Palette, Plus, Trash2, Video } from 'lucide-react';
+import { Check, Palette, Plus, Trash2, Video } from 'lucide-react';
 
 import { useEffect, useRef, useState } from 'react';
 
@@ -21,6 +21,7 @@ import { ApexButton } from '@/components/ui/ApexButton';
 import { isCustomCSSEnabled } from '@/styles/themes';
 
 import { AdminSwitch } from './AdminControls';
+import { AdminSaveButton } from './AdminSaveButton';
 import {
   adminBtnTone,
   AlertModal,
@@ -1066,22 +1067,10 @@ export const ThemeConfigComponent = ({
 
       {/* 保存按钮 */}
       <div className='apex-admin-action-bar'>
-        <ApexButton
-          type='button'
-          tone='primary'
-          size='md'
-          pull={false}
-          icon={
-            isLoading('saveThemeConfig') ? (
-              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-            ) : undefined
-          }
-          iconPosition='start'
+        <AdminSaveButton
+          saving={isLoading('saveThemeConfig')}
           onClick={() => handleSave().catch(() => {})}
-          disabled={isLoading('saveThemeConfig')}
-        >
-          {isLoading('saveThemeConfig') ? '保存中...' : '保存修改'}
-        </ApexButton>
+        />
       </div>
 
       {/* 弹窗 */}

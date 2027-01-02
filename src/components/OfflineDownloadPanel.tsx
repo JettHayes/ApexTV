@@ -2,19 +2,16 @@
 
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { formatAppError, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { F1_TRANSITIONS } from '@/lib/motion';
 
+import { useHydrated } from '@/hooks/useHydrated';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
-
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 interface OfflineDownloadTask {
   id: string;
@@ -50,11 +47,7 @@ export function OfflineDownloadPanel({ isOpen, onClose }: OfflineDownloadPanelPr
   const [tasks, setTasks] = useState<OfflineDownloadTask[]>([]);
   const [loading] = useState(false);
   const [error, setError] = useState('');
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const mounted = useHydrated();
   const [viewMode, setViewMode] = useState<'tasks' | 'library'>('tasks'); // 视图模式：任务列表或视频库
   const [pendingDelete, setPendingDelete] = useState<{
     title: string;

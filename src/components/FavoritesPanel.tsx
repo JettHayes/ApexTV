@@ -5,7 +5,7 @@
 import { AlertTriangle, Star, X } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -16,13 +16,10 @@ import {
 } from '@/lib/db.client';
 import { F1_TRANSITIONS } from '@/lib/motion';
 
+import { useHydrated } from '@/hooks/useHydrated';
 import { AnimatedNumber } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
-
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 interface FavoriteItem {
   id: string;
@@ -50,11 +47,7 @@ export const FavoritesPanel: React.FC<FavoritesPanelProps> = ({
   const [favoriteItems, setFavoriteItems] = useState<FavoriteItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const isClient = useHydrated();
 
   // 加载收藏数据
   const loadFavorites = async () => {

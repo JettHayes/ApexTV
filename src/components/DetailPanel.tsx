@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, type PanInfo, useDragControls } from 'motion/react';
 import * as m from 'motion/react-m';
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -31,15 +31,13 @@ import { appendSpecialSourceParam } from '@/lib/special-source.client';
 import { getTMDBImageUrl } from '@/lib/tmdb.client';
 import { processImageUrl } from '@/lib/utils';
 
+import { useFixedBodyScrollLock } from '@/hooks/useFixedBodyScrollLock';
+import { useHydrated } from '@/hooks/useHydrated';
 import ImageViewer from '@/components/ImageViewer';
 import { AnimatedNumber } from '@/components/motion';
 import ProxyImage from '@/components/ProxyImage';
 import { useSite } from '@/components/SiteProvider';
 import { ApexButton } from '@/components/ui/ApexButton';
-
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 const handleActivateKeyDown =
   (
@@ -202,11 +200,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   const detailRequestRef = React.useRef<AbortController | null>(null);
   const [resolvedDoubanId, setResolvedDoubanId] = useState<number | undefined>(doubanId);
   const [reloadOriginal, setReloadOriginal] = useState(0);
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const mounted = useHydrated();
   const panelDragControls = useDragControls();
   const galleryDragControls = useDragControls();
   const stillsDragControls = useDragControls();
@@ -424,54 +418,7 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
   }, [isOpen]);
 
   // 阻止背景滚动（仅在非抽屉模式下）
-  useEffect(() => {
-    if (isOpen && mounted && !useDrawer) {
-      // 保存当前滚动位置
-      const scrollY = window.scrollY;
-      const scrollX = window.scrollX;
-      const body = document.body;
-      const html = document.documentElement;
-
-      // 获取滚动条宽度
-      const scrollBarWidth = window.innerWidth - html.clientWidth;
-
-      // 保存原始样式
-      const originalBodyStyle = {
-        position: body.style.position,
-        top: body.style.top,
-        left: body.style.left,
-        right: body.style.right,
-        width: body.style.width,
-        paddingRight: body.style.paddingRight,
-        overflow: body.style.overflow,
-      };
-
-      // 设置body样式来阻止滚动，但保持原位置
-      body.style.position = 'fixed';
-      body.style.top = `-${scrollY}px`;
-      body.style.left = `-${scrollX}px`;
-      body.style.right = '0';
-      body.style.width = '100%';
-      body.style.overflow = 'hidden';
-      body.style.paddingRight = `${scrollBarWidth}px`;
-
-      return () => {
-        // 恢复所有原始样式
-        body.style.position = originalBodyStyle.position;
-        body.style.top = originalBodyStyle.top;
-        body.style.left = originalBodyStyle.left;
-        body.style.right = originalBodyStyle.right;
-        body.style.width = originalBodyStyle.width;
-        body.style.paddingRight = originalBodyStyle.paddingRight;
-        body.style.overflow = originalBodyStyle.overflow;
-
-        // 使用 requestAnimationFrame 确保样式恢复后再滚动
-        requestAnimationFrame(() => {
-          window.scrollTo(scrollX, scrollY);
-        });
-      };
-    }
-  }, [isOpen, mounted, useDrawer]);
+  useFixedBodyScrollLock(isOpen && mounted && !useDrawer);
 
   // ESC键关闭（优先关闭最顶层子弹窗）
   useEffect(() => {
@@ -1902,6 +1849,634 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
 
   if (!mounted) return null;
 
+  // 两种展示方式共用内容，拖动、遮罩和图库入口仍由各自布局决定。
+  const panelHeading = (
+    <>
+      <h2 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
+        详情
+      </h2>
+      <div className='flex items-center gap-2'>
+        {currentSource === 'tmdb' && tmdbResults.length > 1 && (
+          <ApexButton
+            tone='surface'
+            size='sm'
+            iconOnly
+            pull={false}
+            onClick={() => setShowTmdbCorrection(true)}
+            title='匹配错误?点此纠正'
+            aria-label='纠正匹配结果'
+            icon={<SearchCheck size={16} aria-hidden='true' />}
+          />
+        )}
+        {externalUrl && (
+          <ApexButton
+            tone='surface'
+            size='sm'
+            iconOnly
+            pull={false}
+            onClick={() =>
+              window.open(externalUrl, '_blank', 'noopener,noreferrer')
+            }
+            title='打开外部页面'
+            aria-label='打开外部页面'
+            icon={<ExternalLink size={16} aria-hidden='true' />}
+          />
+        )}
+        <ApexButton
+          tone='surface'
+          size='sm'
+          iconOnly
+          pull={false}
+          onClick={onClose}
+          title='关闭'
+          aria-label='关闭'
+          icon={<X size={18} aria-hidden='true' />}
+        />
+      </div>
+    </>
+  );
+
+  const sourceActions = (
+    <>
+      {currentSource !== 'tmdb' && canUseTmdb && (
+        <ApexButton
+          tone='primary'
+          size='sm'
+          pull={false}
+          onClick={handleToggleSource}
+          disabled={loading}
+        >
+          切换到 TMDB
+        </ApexButton>
+      )}
+      {currentSource === 'tmdb' &&
+        originalSource !== 'tmdb' &&
+        (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
+          <ApexButton
+            tone='surface'
+            size='sm'
+            pull={false}
+            onClick={handleToggleSource}
+            disabled={loading}
+          >
+            切换回{' '}
+            {originalSource === 'douban'
+              ? 'Douban'
+              : originalSource === 'bangumi'
+              ? 'Bangumi'
+              : 'CMS'}
+          </ApexButton>
+        )}
+    </>
+  );
+
+  const sourceFooter = (
+    <div className='mt-6 pt-4 border-t border-apex-line'>
+      <div
+        className={
+          useDrawer
+            ? 'flex items-center justify-between gap-3 flex-wrap'
+            : 'flex items-center justify-between'
+        }
+      >
+        <div className='flex items-center gap-2'>
+          <span className='text-sm text-gray-500 dark:text-gray-400'>
+            数据来源:
+          </span>
+          <span className='text-sm font-medium text-gray-700 dark:text-gray-300 uppercase'>
+            {currentSource === 'douban' && 'Douban'}
+            {currentSource === 'bangumi' && 'Bangumi'}
+            {currentSource === 'cms' && 'CMS'}
+            {currentSource === 'tmdb' && 'TMDB'}
+          </span>
+        </div>
+        {useDrawer ? (
+          <div className='flex items-center gap-2 flex-wrap'>
+            {galleryEntryButton}
+            {sourceActions}
+          </div>
+        ) : (
+          sourceActions
+        )}
+      </div>
+    </div>
+  );
+
+  const panelBody = isOpen && (
+    <div className='f1-detail-scroll min-h-0 flex-1 overflow-y-auto'>
+      {loading && (
+        <div className='flex items-center justify-center py-20'>
+          <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-green-500'></div>
+        </div>
+      )}
+
+      {error && (
+        <div className='p-6'>
+          <div className='text-center mb-6'>
+            <p className='text-red-500 dark:text-red-400'>{error}</p>
+          </div>
+
+          {/* 数据源显示和切换 - 错误时也显示 */}
+          {sourceFooter}
+        </div>
+      )}
+
+      {!loading && !error && detailData && (
+        <div className='f1-detail-content p-6'>
+          {/* 海报和基本信息 */}
+          <div className='f1-detail-hero'>
+            {detailData.poster && (
+              <div className='f1-detail-poster flex flex-col items-start gap-3'>
+                <div
+                  role='button'
+                  tabIndex={0}
+                  className='relative w-32 h-48 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 cursor-pointer hover:opacity-90 transition-opacity'
+                  onClick={() => handleImageClick(detailData.poster!)}
+                  onKeyDown={handleActivateKeyDown(() =>
+                    handleImageClick(detailData.poster!)
+                  )}
+                >
+                  <ProxyImage
+                    originalSrc={detailData.poster}
+                    isAnimeImage={currentSource === 'bangumi' || Boolean(bangumiId)}
+                    alt={detailData.title}
+                    className='absolute inset-0 w-full h-full object-cover'
+                    draggable={false}
+                  />
+                </div>
+                {galleryEntryButton}
+              </div>
+            )}
+            <div className='f1-detail-identity min-w-0'>
+              <h3 className='text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2'>
+                {detailData.title}
+              </h3>
+              {detailData.originalTitle &&
+                detailData.originalTitle !== detailData.title && (
+                  <p className='text-sm text-gray-500 dark:text-gray-400 mb-3'>
+                    {detailData.originalTitle}
+                  </p>
+                )}
+
+              {/* 评分 */}
+              {detailData.rating &&
+              Number.isFinite(Number(detailData.rating.value)) &&
+              Number(detailData.rating.value) > 0 ? (
+                <div className='flex items-center gap-2 mb-3'>
+                  <Star
+                    size={20}
+                    className='text-yellow-500 fill-yellow-500'
+                  />
+                  <span className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
+                    <AnimatedNumber
+                      value={Number(detailData.rating.value)}
+                      format={{
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      }}
+                    />
+                  </span>
+                  {Number.isFinite(Number(detailData.rating.count)) &&
+                    Number(detailData.rating.count) > 0 && (
+                      <span className='text-sm text-gray-500 dark:text-gray-400'>
+                        (
+                        <AnimatedNumber
+                          value={Number(detailData.rating.count)}
+                        />{' '}
+                        评价)
+                      </span>
+                    )}
+                </div>
+              ) : currentSource === 'douban' ? (
+                <p className='mb-3 text-sm text-apex-muted'>豆瓣暂无评分</p>
+              ) : null}
+
+              {/* 类型标签 */}
+              {detailData.genres && detailData.genres.length > 0 && (
+                <div className='flex flex-wrap gap-2 mb-3'>
+                  {detailData.genres.map((genre, index) => (
+                    <span
+                      key={index}
+                      className='px-2 py-1 text-xs rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
+                    >
+                      {genre}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* 年份和时长 */}
+              <div className='flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400'>
+                {detailData.year && (
+                  <div className='flex items-center gap-1'>
+                    <Calendar size={16} />
+                    <span>{detailData.year}</span>
+                  </div>
+                )}
+                {detailData.duration && (
+                  <div className='flex items-center gap-1'>
+                    <Clock size={16} />
+                    <span>{detailData.duration}</span>
+                  </div>
+                )}
+                {!!detailData.episodesCount && (
+                  <div className='flex items-center gap-1'>
+                    <Film size={16} />
+                    <span>{detailData.episodesCount} 集</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 简介 */}
+          {(detailData.intro || detailData.overview) && (
+            <div className='mb-6'>
+              <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2'>
+                简介
+              </h4>
+              <p className='text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap'>
+                {detailData.intro || detailData.overview}
+              </p>
+            </div>
+          )}
+
+          {/* 导演和演员 */}
+          {detailData.directors && detailData.directors.length > 0 && (
+            <div className='mb-4'>
+              <h4 className='text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2'>
+                <Users size={16} />
+                导演
+              </h4>
+              <p className='text-gray-700 dark:text-gray-300'>
+                {detailData.directors.map((d) => d.name).join(', ')}
+              </p>
+            </div>
+          )}
+
+          {detailData.actors && detailData.actors.length > 0 && (
+            <div className='mb-4'>
+              <h4 className='text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2'>
+                <Users size={16} />
+                演员
+              </h4>
+              {currentSource === 'tmdb' ? (
+                <div
+                  ref={actorsScrollRef}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onMouseDown={handleActorsMouseDown}
+                  onMouseMove={handleActorsMouseMove}
+                  onMouseUp={handleActorsMouseUp}
+                  onMouseLeave={handleActorsMouseLeave}
+                  className='overflow-x-auto -mx-6 px-6 cursor-grab active:cursor-grabbing'
+                  style={{
+                    scrollbarWidth: 'thin',
+                    scrollBehavior: isActorsDragging ? 'auto' : smoothScrollBehavior(),
+                  }}
+                >
+                  <div className='flex gap-4 pb-2'>
+                    {detailData.actors.map((actor, index) => (
+                      <div
+                        key={index}
+                        className='flex flex-col items-center flex-shrink-0'
+                        style={{
+                          pointerEvents: isActorsDragging ? 'none' : 'auto',
+                        }}
+                      >
+                        {actor.profile_path ? (
+                          <div
+                            role='button'
+                            tabIndex={0}
+                            className='relative w-20 h-20 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700 mb-2 cursor-pointer hover:opacity-80 transition-opacity'
+                            onClick={() =>
+                              handleImageClick(
+                                getTMDBImageUrl(
+                                  actor.profile_path || null,
+                                  'w185'
+                                )
+                              )
+                            }
+                            onKeyDown={handleActivateKeyDown(() =>
+                              handleImageClick(
+                                getTMDBImageUrl(
+                                  actor.profile_path || null,
+                                  'w185'
+                                )
+                              )
+                            )}
+                          >
+                            <ProxyImage
+                              originalSrc={getTMDBImageUrl(
+                                actor.profile_path || null,
+                                'w185'
+                              )}
+                              alt={actor.name}
+                              className='absolute inset-0 w-full h-full object-cover'
+                              draggable={false}
+                            />
+                          </div>
+                        ) : (
+                          <div className='w-20 h-20 rounded-full bg-gray-200 dark:bg-gray-700 mb-2 flex items-center justify-center'>
+                            <Users size={28} className='text-gray-400' />
+                          </div>
+                        )}
+                        <a
+                          href={`https://baike.baidu.com/item/${encodeURIComponent(
+                            actor.name
+                          )}`}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          className='text-xs font-medium text-gray-900 dark:text-gray-100 text-center w-20 line-clamp-2 hover:text-green-600 dark:hover:text-green-400 transition-colors cursor-pointer'
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {actor.name}
+                        </a>
+                        {actor.character && (
+                          <p className='text-xs text-gray-500 dark:text-gray-400 text-center w-20 line-clamp-2'>
+                            {actor.character}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p className='text-gray-700 dark:text-gray-300'>
+                  {detailData.actors
+                    .slice(0, 10)
+                    .map((a) => a.name)
+                    .join(', ')}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* 制作信息 */}
+          <div className='grid grid-cols-2 gap-4 text-sm'>
+            {detailData.countries && detailData.countries.length > 0 && (
+              <div>
+                <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-1'>
+                  <Globe size={14} />
+                  国家/地区
+                </h4>
+                <p className='text-gray-700 dark:text-gray-300'>
+                  {detailData.countries.join(', ')}
+                </p>
+              </div>
+            )}
+
+            {detailData.languages && detailData.languages.length > 0 && (
+              <div>
+                <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-1'>
+                  <Tag size={14} />
+                  语言
+                </h4>
+                <p className='text-gray-700 dark:text-gray-300'>
+                  {detailData.languages.join(', ')}
+                </p>
+              </div>
+            )}
+
+            {detailData.releaseDate && (
+              <div>
+                <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-1'>
+                  <Calendar size={14} />
+                  上映日期
+                </h4>
+                <p className='text-gray-700 dark:text-gray-300'>
+                  {detailData.releaseDate}
+                </p>
+              </div>
+            )}
+
+            {detailData.status && (
+              <div>
+                <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1'>
+                  状态
+                </h4>
+                <p className='text-gray-700 dark:text-gray-300'>
+                  {detailData.status}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* 季度和集数信息（仅TMDB电视剧） */}
+          {detailData.mediaType === 'tv' && (
+            <div className='mt-6'>
+              {loadingSeasons && (
+                <div className='flex items-center justify-center py-4'>
+                  <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-green-500'></div>
+                </div>
+              )}
+
+              {!loadingSeasons && seasonData && (
+                <>
+                  {/* 季度列表 */}
+                  {seasonData.seasons.length > 0 && (
+                    <div className='mb-6'>
+                      <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3'>
+                        季度
+                      </h4>
+                      <div className='grid grid-cols-2 sm:grid-cols-3 gap-3'>
+                        {seasonData.seasons.map((season: any) => (
+                          <div
+                            key={season.id}
+                            role='button'
+                            tabIndex={0}
+                            onClick={() =>
+                              handleSeasonChange(season.season_number)
+                            }
+                            onKeyDown={handleActivateKeyDown(
+                              () =>
+                                handleSeasonChange(season.season_number),
+                              { selfOnly: true }
+                            )}
+                            className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
+                              selectedSeason === season.season_number
+                                ? "bg-apex-selected ring-2 ring-apex-accent"
+                                : 'bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700'
+                            }`}
+                          >
+                            {season.poster_path && (
+                              <div
+                                role='button'
+                                tabIndex={0}
+                                className='relative w-12 h-16 rounded overflow-hidden bg-gray-200 dark:bg-gray-700 flex-shrink-0 hover:opacity-80 transition-opacity'
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleImageClick(
+                                    getTMDBImageUrl(
+                                      season.poster_path,
+                                      'w500'
+                                    )
+                                  );
+                                }}
+                                onKeyDown={handleActivateKeyDown(
+                                  () =>
+                                    handleImageClick(
+                                      getTMDBImageUrl(
+                                        season.poster_path,
+                                        'w500'
+                                      )
+                                    ),
+                                  { stopPropagation: true }
+                                )}
+                              >
+                                <ProxyImage
+                                  originalSrc={getTMDBImageUrl(
+                                    season.poster_path,
+                                    'w92'
+                                  )}
+                                  alt={season.name}
+                                  className='absolute inset-0 w-full h-full object-cover'
+                                  draggable={false}
+                                />
+                              </div>
+                            )}
+                            <div className='flex-1 min-w-0'>
+                              <p className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate'>
+                                {season.name}
+                              </p>
+                              <p className='text-xs text-gray-500 dark:text-gray-400'>
+                                {season.episode_count} 集
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 集数列表 */}
+                  {seasonData.episodes.length > 0 && (
+                    <div>
+                      <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3'>
+                        {seasonData.seasons.find(
+                          (s: any) => s.season_number === selectedSeason
+                        )?.name || `第${selectedSeason}季`}
+                      </h4>
+                      <div
+                        ref={episodesScrollRef}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onMouseDown={handleMouseDown}
+                        onMouseMove={handleMouseMove}
+                        onMouseUp={handleMouseUp}
+                        onMouseLeave={handleMouseLeave}
+                        className='overflow-x-auto -mx-6 px-6 cursor-grab active:cursor-grabbing'
+                        style={{
+                          scrollbarWidth: 'thin',
+                          scrollBehavior: isDragging ? 'auto' : smoothScrollBehavior(),
+                        }}
+                      >
+                        <div className='flex gap-3 py-2'>
+                          {seasonData.episodes.map((episode: Episode) => {
+                            const isExpanded = expandedEpisodes.has(
+                              episode.id
+                            );
+                            const isCurrentEpisode =
+                              currentEpisode === episode.episode_number;
+                            return (
+                              <div
+                                key={episode.id}
+                                id={`episode-${episode.episode_number}`}
+                                className={`flex-shrink-0 w-64 p-3 rounded ${
+                                  isCurrentEpisode
+                                    ? "bg-apex-selected ring-2 ring-apex-accent"
+                                    : 'bg-gray-50 dark:bg-gray-800'
+                                }`}
+                                style={{
+                                  pointerEvents: isDragging
+                                    ? 'none'
+                                    : 'auto',
+                                }}
+                              >
+                                {episode.still_path && (
+                                  <div
+                                    role='button'
+                                    tabIndex={0}
+                                    className='relative w-full h-36 rounded overflow-hidden bg-gray-200 dark:bg-gray-700 mb-2 cursor-pointer hover:opacity-90 transition-opacity'
+                                    onClick={() =>
+                                      handleEpisodeStillsClick(episode)
+                                    }
+                                    onKeyDown={handleActivateKeyDown(() =>
+                                      handleEpisodeStillsClick(episode)
+                                    )}
+                                    title='查看该集剧照'
+                                  >
+                                    <ProxyImage
+                                      originalSrc={getTMDBImageUrl(
+                                        episode.still_path,
+                                        'w300'
+                                      )}
+                                      alt={episode.name}
+                                      className='absolute inset-0 w-full h-full object-cover'
+                                      draggable={false}
+                                    />
+                                  </div>
+                                )}
+                                <p className='text-sm font-medium text-gray-900 dark:text-gray-100 mb-1'>
+                                  第{episode.episode_number}集:{' '}
+                                  {episode.name}
+                                </p>
+                                {episode.overview && (
+                                  <p
+                                    role='button'
+                                    tabIndex={0}
+                                    aria-expanded={isExpanded}
+                                    onClick={() => {
+                                      const newExpanded = new Set(
+                                        expandedEpisodes
+                                      );
+                                      if (isExpanded) {
+                                        newExpanded.delete(episode.id);
+                                      } else {
+                                        newExpanded.add(episode.id);
+                                      }
+                                      setExpandedEpisodes(newExpanded);
+                                    }}
+                                    onKeyDown={handleActivateKeyDown(() => {
+                                      const newExpanded = new Set(
+                                        expandedEpisodes
+                                      );
+                                      if (isExpanded) {
+                                        newExpanded.delete(episode.id);
+                                      } else {
+                                        newExpanded.add(episode.id);
+                                      }
+                                      setExpandedEpisodes(newExpanded);
+                                    })}
+                                    className={`text-xs text-gray-600 dark:text-gray-400 cursor-pointer ${
+                                      isExpanded ? '' : 'line-clamp-3'
+                                    }`}
+                                  >
+                                    {episode.overview}
+                                  </p>
+                                )}
+                                {episode.air_date && (
+                                  <p className='text-xs text-apex-muted mt-1'>
+                                    {episode.air_date}
+                                  </p>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
+          {/* 数据源显示和切换 */}
+          {sourceFooter}
+        </div>
+      )}
+    </div>
+  );
+
   const content = (
     <>
       <AnimatePresence>
@@ -1929,1343 +2504,63 @@ const DetailPanel: React.FC<DetailPanelProps> = ({
                 dragElastic={{ left: 0.04, right: 0.4 }}
                 onDragEnd={createSwipeRightHandler(onClose)}
               >
-        {/* 头部 */}
-        <div
-          className='f1-detail-heading flex items-center justify-between sticky top-0 z-10 select-none cursor-grab active:cursor-grabbing'
-          style={{ touchAction: 'none' }}
-          onPointerDown={(e) => {
-            if (
-              (e.target as HTMLElement).closest(
-                'button, a, input, select, textarea, [role="button"]'
-              )
-            ) {
-              return;
-            }
-            panelDragControls.start(e);
-          }}
-        >
-          <h2 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-            详情
-          </h2>
-          <div className='flex items-center gap-2'>
-            {currentSource === 'tmdb' && tmdbResults.length > 1 && (
-              <ApexButton
-                tone='surface'
-                size='sm'
-                iconOnly
-                pull={false}
-                onClick={() => setShowTmdbCorrection(true)}
-                title='匹配错误?点此纠正'
-                aria-label='纠正匹配结果'
-                icon={<SearchCheck size={16} aria-hidden='true' />}
+                {/* 头部 */}
+                <div
+                  className='f1-detail-heading flex items-center justify-between sticky top-0 z-10 select-none cursor-grab active:cursor-grabbing'
+                  style={{ touchAction: 'none' }}
+                  onPointerDown={(e) => {
+                    if (
+                      (e.target as HTMLElement).closest(
+                        'button, a, input, select, textarea, [role="button"]'
+                      )
+                    ) {
+                      return;
+                    }
+                    panelDragControls.start(e);
+                  }}
+                >
+                  {panelHeading}
+                </div>
+
+                {/* 内容区域 */}
+                {panelBody}
+              </m.div>
+            </div>
+          ) : (
+            <div
+              key='detail-panel-dialog-container'
+              className='fixed inset-0 z-[9999] flex items-center justify-center p-4'
+            >
+              {/* 背景遮罩 */}
+              <m.div
+                key='detail-panel-scrim'
+                className='ptv-modal-scrim absolute inset-0'
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
+                exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
+                onClick={onClose}
               />
-            )}
-            {externalUrl && (
-              <ApexButton
-                tone='surface'
-                size='sm'
-                iconOnly
-                pull={false}
-                onClick={() =>
-                  window.open(externalUrl, '_blank', 'noopener,noreferrer')
-                }
-                title='打开外部页面'
-                aria-label='打开外部页面'
-                icon={<ExternalLink size={16} aria-hidden='true' />}
-              />
-            )}
-            <ApexButton
-              tone='surface'
-              size='sm'
-              iconOnly
-              pull={false}
-              onClick={onClose}
-              title='关闭'
-              aria-label='关闭'
-              icon={<X size={18} aria-hidden='true' />}
-            />
-          </div>
-        </div>
 
-        {/* 内容区域 */}
-        <div className='f1-detail-scroll min-h-0 flex-1 overflow-y-auto'>
-          {loading && (
-            <div className='flex items-center justify-center py-20'>
-              <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-green-500'></div>
+              {/* 详情面板 - 居中模式 */}
+              <m.div
+                key='detail-panel-dialog'
+                role='dialog'
+                aria-modal='true'
+                aria-label={`${detailData?.title || title} 详情`}
+                className='ptv-dialog f1-detail-dialog f1-film-details relative w-full max-w-3xl max-h-[90dvh] overflow-hidden flex flex-col'
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
+                exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
+              >
+                {/* 头部 */}
+                <div className='f1-detail-heading flex items-center justify-between sticky top-0 z-10'>
+                  {panelHeading}
+                </div>
+
+                {/* 内容区域 */}
+                {panelBody}
+              </m.div>
             </div>
-          )}
-
-          {error && (
-            <div className='p-6'>
-              <div className='text-center mb-6'>
-                <p className='text-red-500 dark:text-red-400'>{error}</p>
-              </div>
-
-              {/* 数据源显示和切换 - 错误时也显示 */}
-              <div className='mt-6 pt-4 border-t border-apex-line'>
-                <div className='flex items-center justify-between gap-3 flex-wrap'>
-                  <div className='flex items-center gap-2'>
-                    <span className='text-sm text-gray-500 dark:text-gray-400'>
-                      数据来源:
-                    </span>
-                    <span className='text-sm font-medium text-gray-700 dark:text-gray-300 uppercase'>
-                      {currentSource === 'douban' && 'Douban'}
-                      {currentSource === 'bangumi' && 'Bangumi'}
-                      {currentSource === 'cms' && 'CMS'}
-                      {currentSource === 'tmdb' && 'TMDB'}
-                    </span>
-                  </div>
-                  <div className='flex items-center gap-2 flex-wrap'>
-                    {galleryEntryButton}
-                    {currentSource !== 'tmdb' && canUseTmdb && (
-                      <ApexButton
-                        tone='primary'
-                        size='sm'
-                        pull={false}
-                        onClick={handleToggleSource}
-                        disabled={loading}
-                      >
-                        切换到 TMDB
-                      </ApexButton>
-                    )}
-                    {currentSource === 'tmdb' &&
-                      originalSource !== 'tmdb' &&
-                      (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
-                        <ApexButton
-                          tone='surface'
-                          size='sm'
-                          pull={false}
-                          onClick={handleToggleSource}
-                          disabled={loading}
-                        >
-                          切换回{' '}
-                          {originalSource === 'douban'
-                            ? 'Douban'
-                            : originalSource === 'bangumi'
-                            ? 'Bangumi'
-                            : 'CMS'}
-                        </ApexButton>
-                      )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {!loading && !error && detailData && (
-            <div className='f1-detail-content p-6'>
-              {/* 海报和基本信息 */}
-              <div className='f1-detail-hero'>
-                {detailData.poster && (
-                  <div className='f1-detail-poster flex flex-col items-start gap-3'>
-                    <div
-                      role='button'
-                      tabIndex={0}
-                      className='relative w-32 h-48 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 cursor-pointer hover:opacity-90 transition-opacity'
-                      onClick={() => handleImageClick(detailData.poster!)}
-                      onKeyDown={handleActivateKeyDown(() =>
-                        handleImageClick(detailData.poster!)
-                      )}
-                    >
-                      <ProxyImage
-                        originalSrc={detailData.poster}
-                        isAnimeImage={currentSource === 'bangumi' || Boolean(bangumiId)}
-                        alt={detailData.title}
-                        className='absolute inset-0 w-full h-full object-cover'
-                        draggable={false}
-                      />
-                    </div>
-                    {galleryEntryButton}
-                  </div>
-                )}
-                <div className='f1-detail-identity min-w-0'>
-                  <h3 className='text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2'>
-                    {detailData.title}
-                  </h3>
-                  {detailData.originalTitle &&
-                    detailData.originalTitle !== detailData.title && (
-                      <p className='text-sm text-gray-500 dark:text-gray-400 mb-3'>
-                        {detailData.originalTitle}
-                      </p>
-                    )}
-
-                  {/* 评分 */}
-                  {detailData.rating &&
-                  Number.isFinite(Number(detailData.rating.value)) &&
-                  Number(detailData.rating.value) > 0 ? (
-                    <div className='flex items-center gap-2 mb-3'>
-                      <Star
-                        size={20}
-                        className='text-yellow-500 fill-yellow-500'
-                      />
-                      <span className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
-                        <AnimatedNumber
-                          value={Number(detailData.rating.value)}
-                          format={{
-                            minimumFractionDigits: 1,
-                            maximumFractionDigits: 1,
-                          }}
-                        />
-                      </span>
-                      {Number.isFinite(Number(detailData.rating.count)) &&
-                        Number(detailData.rating.count) > 0 && (
-                          <span className='text-sm text-gray-500 dark:text-gray-400'>
-                            (
-                            <AnimatedNumber
-                              value={Number(detailData.rating.count)}
-                            />{' '}
-                            评价)
-                          </span>
-                        )}
-                    </div>
-                  ) : currentSource === 'douban' ? (
-                    <p className='mb-3 text-sm text-apex-muted'>豆瓣暂无评分</p>
-                  ) : null}
-
-                  {/* 类型标签 */}
-                  {detailData.genres && detailData.genres.length > 0 && (
-                    <div className='flex flex-wrap gap-2 mb-3'>
-                      {detailData.genres.map((genre, index) => (
-                        <span
-                          key={index}
-                          className='px-2 py-1 text-xs rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
-                        >
-                          {genre}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* 年份和时长 */}
-                  <div className='flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400'>
-                    {detailData.year && (
-                      <div className='flex items-center gap-1'>
-                        <Calendar size={16} />
-                        <span>{detailData.year}</span>
-                      </div>
-                    )}
-                    {detailData.duration && (
-                      <div className='flex items-center gap-1'>
-                        <Clock size={16} />
-                        <span>{detailData.duration}</span>
-                      </div>
-                    )}
-                    {!!detailData.episodesCount && (
-                      <div className='flex items-center gap-1'>
-                        <Film size={16} />
-                        <span>{detailData.episodesCount} 集</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* 简介 */}
-              {(detailData.intro || detailData.overview) && (
-                <div className='mb-6'>
-                  <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2'>
-                    简介
-                  </h4>
-                  <p className='text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap'>
-                    {detailData.intro || detailData.overview}
-                  </p>
-                </div>
-              )}
-
-              {/* 导演和演员 */}
-              {detailData.directors && detailData.directors.length > 0 && (
-                <div className='mb-4'>
-                  <h4 className='text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2'>
-                    <Users size={16} />
-                    导演
-                  </h4>
-                  <p className='text-gray-700 dark:text-gray-300'>
-                    {detailData.directors.map((d) => d.name).join(', ')}
-                  </p>
-                </div>
-              )}
-
-              {detailData.actors && detailData.actors.length > 0 && (
-                <div className='mb-4'>
-                  <h4 className='text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2'>
-                    <Users size={16} />
-                    演员
-                  </h4>
-                  {currentSource === 'tmdb' ? (
-                    <div
-                      ref={actorsScrollRef}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onMouseDown={handleActorsMouseDown}
-                      onMouseMove={handleActorsMouseMove}
-                      onMouseUp={handleActorsMouseUp}
-                      onMouseLeave={handleActorsMouseLeave}
-                      className='overflow-x-auto -mx-6 px-6 cursor-grab active:cursor-grabbing'
-                      style={{
-                        scrollbarWidth: 'thin',
-                        scrollBehavior: isActorsDragging ? 'auto' : smoothScrollBehavior(),
-                      }}
-                    >
-                      <div className='flex gap-4 pb-2'>
-                        {detailData.actors.map((actor, index) => (
-                          <div
-                            key={index}
-                            className='flex flex-col items-center flex-shrink-0'
-                            style={{
-                              pointerEvents: isActorsDragging ? 'none' : 'auto',
-                            }}
-                          >
-                            {actor.profile_path ? (
-                              <div
-                                role='button'
-                                tabIndex={0}
-                                className='relative w-20 h-20 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700 mb-2 cursor-pointer hover:opacity-80 transition-opacity'
-                                onClick={() =>
-                                  handleImageClick(
-                                    getTMDBImageUrl(
-                                      actor.profile_path || null,
-                                      'w185'
-                                    )
-                                  )
-                                }
-                                onKeyDown={handleActivateKeyDown(() =>
-                                  handleImageClick(
-                                    getTMDBImageUrl(
-                                      actor.profile_path || null,
-                                      'w185'
-                                    )
-                                  )
-                                )}
-                              >
-                                <ProxyImage
-                                  originalSrc={getTMDBImageUrl(
-                                    actor.profile_path || null,
-                                    'w185'
-                                  )}
-                                  alt={actor.name}
-                                  className='absolute inset-0 w-full h-full object-cover'
-                                  draggable={false}
-                                />
-                              </div>
-                            ) : (
-                              <div className='w-20 h-20 rounded-full bg-gray-200 dark:bg-gray-700 mb-2 flex items-center justify-center'>
-                                <Users size={28} className='text-gray-400' />
-                              </div>
-                            )}
-                            <a
-                              href={`https://baike.baidu.com/item/${encodeURIComponent(
-                                actor.name
-                              )}`}
-                              target='_blank'
-                              rel='noopener noreferrer'
-                              className='text-xs font-medium text-gray-900 dark:text-gray-100 text-center w-20 line-clamp-2 hover:text-green-600 dark:hover:text-green-400 transition-colors cursor-pointer'
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {actor.name}
-                            </a>
-                            {actor.character && (
-                              <p className='text-xs text-gray-500 dark:text-gray-400 text-center w-20 line-clamp-2'>
-                                {actor.character}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <p className='text-gray-700 dark:text-gray-300'>
-                      {detailData.actors
-                        .slice(0, 10)
-                        .map((a) => a.name)
-                        .join(', ')}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* 制作信息 */}
-              <div className='grid grid-cols-2 gap-4 text-sm'>
-                {detailData.countries && detailData.countries.length > 0 && (
-                  <div>
-                    <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-1'>
-                      <Globe size={14} />
-                      国家/地区
-                    </h4>
-                    <p className='text-gray-700 dark:text-gray-300'>
-                      {detailData.countries.join(', ')}
-                    </p>
-                  </div>
-                )}
-
-                {detailData.languages && detailData.languages.length > 0 && (
-                  <div>
-                    <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-1'>
-                      <Tag size={14} />
-                      语言
-                    </h4>
-                    <p className='text-gray-700 dark:text-gray-300'>
-                      {detailData.languages.join(', ')}
-                    </p>
-                  </div>
-                )}
-
-                {detailData.releaseDate && (
-                  <div>
-                    <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-1'>
-                      <Calendar size={14} />
-                      上映日期
-                    </h4>
-                    <p className='text-gray-700 dark:text-gray-300'>
-                      {detailData.releaseDate}
-                    </p>
-                  </div>
-                )}
-
-                {detailData.status && (
-                  <div>
-                    <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1'>
-                      状态
-                    </h4>
-                    <p className='text-gray-700 dark:text-gray-300'>
-                      {detailData.status}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* 季度和集数信息（仅TMDB电视剧） */}
-              {detailData.mediaType === 'tv' && (
-                <div className='mt-6'>
-                  {loadingSeasons && (
-                    <div className='flex items-center justify-center py-4'>
-                      <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-green-500'></div>
-                    </div>
-                  )}
-
-                  {!loadingSeasons && seasonData && (
-                    <>
-                      {/* 季度列表 */}
-                      {seasonData.seasons.length > 0 && (
-                        <div className='mb-6'>
-                          <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3'>
-                            季度
-                          </h4>
-                          <div className='grid grid-cols-2 sm:grid-cols-3 gap-3'>
-                            {seasonData.seasons.map((season: any) => (
-                              <div
-                                key={season.id}
-                                role='button'
-                                tabIndex={0}
-                                onClick={() =>
-                                  handleSeasonChange(season.season_number)
-                                }
-                                onKeyDown={handleActivateKeyDown(
-                                  () =>
-                                    handleSeasonChange(season.season_number),
-                                  { selfOnly: true }
-                                )}
-                                className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
-                                  selectedSeason === season.season_number
-                                    ? "bg-apex-selected ring-2 ring-apex-accent"
-                                    : 'bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700'
-                                }`}
-                              >
-                                {season.poster_path && (
-                                  <div
-                                    role='button'
-                                    tabIndex={0}
-                                    className='relative w-12 h-16 rounded overflow-hidden bg-gray-200 dark:bg-gray-700 flex-shrink-0 hover:opacity-80 transition-opacity'
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleImageClick(
-                                        getTMDBImageUrl(
-                                          season.poster_path,
-                                          'w500'
-                                        )
-                                      );
-                                    }}
-                                    onKeyDown={handleActivateKeyDown(
-                                      () =>
-                                        handleImageClick(
-                                          getTMDBImageUrl(
-                                            season.poster_path,
-                                            'w500'
-                                          )
-                                        ),
-                                      { stopPropagation: true }
-                                    )}
-                                  >
-                                    <ProxyImage
-                                      originalSrc={getTMDBImageUrl(
-                                        season.poster_path,
-                                        'w92'
-                                      )}
-                                      alt={season.name}
-                                      className='absolute inset-0 w-full h-full object-cover'
-                                      draggable={false}
-                                    />
-                                  </div>
-                                )}
-                                <div className='flex-1 min-w-0'>
-                                  <p className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate'>
-                                    {season.name}
-                                  </p>
-                                  <p className='text-xs text-gray-500 dark:text-gray-400'>
-                                    {season.episode_count} 集
-                                  </p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 集数列表 */}
-                      {seasonData.episodes.length > 0 && (
-                        <div>
-                          <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3'>
-                            {seasonData.seasons.find(
-                              (s: any) => s.season_number === selectedSeason
-                            )?.name || `第${selectedSeason}季`}
-                          </h4>
-                          <div
-                            ref={episodesScrollRef}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onMouseDown={handleMouseDown}
-                            onMouseMove={handleMouseMove}
-                            onMouseUp={handleMouseUp}
-                            onMouseLeave={handleMouseLeave}
-                            className='overflow-x-auto -mx-6 px-6 cursor-grab active:cursor-grabbing'
-                            style={{
-                              scrollbarWidth: 'thin',
-                              scrollBehavior: isDragging ? 'auto' : smoothScrollBehavior(),
-                            }}
-                          >
-                            <div className='flex gap-3 py-2'>
-                              {seasonData.episodes.map((episode: Episode) => {
-                                const isExpanded = expandedEpisodes.has(
-                                  episode.id
-                                );
-                                const isCurrentEpisode =
-                                  currentEpisode === episode.episode_number;
-                                return (
-                                  <div
-                                    key={episode.id}
-                                    id={`episode-${episode.episode_number}`}
-                                    className={`flex-shrink-0 w-64 p-3 rounded ${
-                                      isCurrentEpisode
-                                        ? "bg-apex-selected ring-2 ring-apex-accent"
-                                        : 'bg-gray-50 dark:bg-gray-800'
-                                    }`}
-                                    style={{
-                                      pointerEvents: isDragging
-                                        ? 'none'
-                                        : 'auto',
-                                    }}
-                                  >
-                                    {episode.still_path && (
-                                      <div
-                                        role='button'
-                                        tabIndex={0}
-                                        className='relative w-full h-36 rounded overflow-hidden bg-gray-200 dark:bg-gray-700 mb-2 cursor-pointer hover:opacity-90 transition-opacity'
-                                        onClick={() =>
-                                          handleEpisodeStillsClick(episode)
-                                        }
-                                        onKeyDown={handleActivateKeyDown(() =>
-                                          handleEpisodeStillsClick(episode)
-                                        )}
-                                        title='查看该集剧照'
-                                      >
-                                        <ProxyImage
-                                          originalSrc={getTMDBImageUrl(
-                                            episode.still_path,
-                                            'w300'
-                                          )}
-                                          alt={episode.name}
-                                          className='absolute inset-0 w-full h-full object-cover'
-                                          draggable={false}
-                                        />
-                                      </div>
-                                    )}
-                                    <p className='text-sm font-medium text-gray-900 dark:text-gray-100 mb-1'>
-                                      第{episode.episode_number}集:{' '}
-                                      {episode.name}
-                                    </p>
-                                    {episode.overview && (
-                                      <p
-                                        role='button'
-                                        tabIndex={0}
-                                        aria-expanded={isExpanded}
-                                        onClick={() => {
-                                          const newExpanded = new Set(
-                                            expandedEpisodes
-                                          );
-                                          if (isExpanded) {
-                                            newExpanded.delete(episode.id);
-                                          } else {
-                                            newExpanded.add(episode.id);
-                                          }
-                                          setExpandedEpisodes(newExpanded);
-                                        }}
-                                        onKeyDown={handleActivateKeyDown(() => {
-                                          const newExpanded = new Set(
-                                            expandedEpisodes
-                                          );
-                                          if (isExpanded) {
-                                            newExpanded.delete(episode.id);
-                                          } else {
-                                            newExpanded.add(episode.id);
-                                          }
-                                          setExpandedEpisodes(newExpanded);
-                                        })}
-                                        className={`text-xs text-gray-600 dark:text-gray-400 cursor-pointer ${
-                                          isExpanded ? '' : 'line-clamp-3'
-                                        }`}
-                                      >
-                                        {episode.overview}
-                                      </p>
-                                    )}
-                                    {episode.air_date && (
-                                      <p className='text-xs text-apex-muted mt-1'>
-                                        {episode.air_date}
-                                      </p>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-
-              {/* 数据源显示和切换 */}
-              <div className='mt-6 pt-4 border-t border-apex-line'>
-                <div className='flex items-center justify-between gap-3 flex-wrap'>
-                  <div className='flex items-center gap-2'>
-                    <span className='text-sm text-gray-500 dark:text-gray-400'>
-                      数据来源:
-                    </span>
-                    <span className='text-sm font-medium text-gray-700 dark:text-gray-300 uppercase'>
-                      {currentSource === 'douban' && 'Douban'}
-                      {currentSource === 'bangumi' && 'Bangumi'}
-                      {currentSource === 'cms' && 'CMS'}
-                      {currentSource === 'tmdb' && 'TMDB'}
-                    </span>
-                  </div>
-                  <div className='flex items-center gap-2 flex-wrap'>
-                    {galleryEntryButton}
-                    {currentSource !== 'tmdb' && canUseTmdb && (
-                      <ApexButton
-                        tone='primary'
-                        size='sm'
-                        pull={false}
-                        onClick={handleToggleSource}
-                        disabled={loading}
-                      >
-                        切换到 TMDB
-                      </ApexButton>
-                    )}
-                    {currentSource === 'tmdb' &&
-                      originalSource !== 'tmdb' &&
-                      (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
-                        <ApexButton
-                          tone='surface'
-                          size='sm'
-                          pull={false}
-                          onClick={handleToggleSource}
-                          disabled={loading}
-                        >
-                          切换回{' '}
-                          {originalSource === 'douban'
-                            ? 'Douban'
-                            : originalSource === 'bangumi'
-                            ? 'Bangumi'
-                            : 'CMS'}
-                        </ApexButton>
-                      )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </m.div>
-    </div>
-  ) : (
-    <div
-      key='detail-panel-dialog-container'
-      className='fixed inset-0 z-[9999] flex items-center justify-center p-4'
-    >
-      {/* 背景遮罩 */}
-      <m.div
-        key='detail-panel-scrim'
-        className='ptv-modal-scrim absolute inset-0'
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1, transition: F1_TRANSITIONS.scrimEnter }}
-        exit={{ opacity: 0, transition: F1_TRANSITIONS.scrimExit }}
-        onClick={onClose}
-      />
-
-      {/* 详情面板 - 居中模式 */}
-      <m.div
-        key='detail-panel-dialog'
-        role='dialog'
-        aria-modal='true'
-        aria-label={`${detailData?.title || title} 详情`}
-        className='ptv-dialog f1-detail-dialog f1-film-details relative w-full max-w-3xl max-h-[90dvh] overflow-hidden flex flex-col'
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0, transition: F1_TRANSITIONS.modalEnter }}
-        exit={{ opacity: 0, y: 8, transition: F1_TRANSITIONS.modalExit }}
-      >
-        {/* 头部 */}
-        <div className='f1-detail-heading flex items-center justify-between sticky top-0 z-10'>
-          <h2 className='text-xl font-semibold text-gray-900 dark:text-gray-100'>
-            详情
-          </h2>
-          <div className='flex items-center gap-2'>
-            {currentSource === 'tmdb' && tmdbResults.length > 1 && (
-              <ApexButton
-                tone='surface'
-                size='sm'
-                iconOnly
-                pull={false}
-                onClick={() => setShowTmdbCorrection(true)}
-                title='匹配错误?点此纠正'
-                aria-label='纠正匹配结果'
-                icon={<SearchCheck size={16} aria-hidden='true' />}
-              />
-            )}
-            {externalUrl && (
-              <ApexButton
-                tone='surface'
-                size='sm'
-                iconOnly
-                pull={false}
-                onClick={() =>
-                  window.open(externalUrl, '_blank', 'noopener,noreferrer')
-                }
-                title='打开外部页面'
-                aria-label='打开外部页面'
-                icon={<ExternalLink size={16} aria-hidden='true' />}
-              />
-            )}
-            <ApexButton
-              tone='surface'
-              size='sm'
-              iconOnly
-              pull={false}
-              onClick={onClose}
-              title='关闭'
-              aria-label='关闭'
-              icon={<X size={18} aria-hidden='true' />}
-            />
-          </div>
-        </div>
-
-        {/* 内容区域 */}
-        <div className='f1-detail-scroll min-h-0 flex-1 overflow-y-auto'>
-          {loading && (
-            <div className='flex items-center justify-center py-20'>
-              <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-green-500'></div>
-            </div>
-          )}
-
-          {error && (
-            <div className='p-6'>
-              <div className='text-center mb-6'>
-                <p className='text-red-500 dark:text-red-400'>{error}</p>
-              </div>
-
-              {/* 数据源显示和切换 - 错误时也显示 */}
-              <div className='mt-6 pt-4 border-t border-apex-line'>
-                <div className='flex items-center justify-between'>
-                  <div className='flex items-center gap-2'>
-                    <span className='text-sm text-gray-500 dark:text-gray-400'>
-                      数据来源:
-                    </span>
-                    <span className='text-sm font-medium text-gray-700 dark:text-gray-300 uppercase'>
-                      {currentSource === 'douban' && 'Douban'}
-                      {currentSource === 'bangumi' && 'Bangumi'}
-                      {currentSource === 'cms' && 'CMS'}
-                      {currentSource === 'tmdb' && 'TMDB'}
-                    </span>
-                  </div>
-                  {currentSource !== 'tmdb' && canUseTmdb && (
-                    <ApexButton
-                      tone='primary'
-                      size='sm'
-                      pull={false}
-                      onClick={handleToggleSource}
-                      disabled={loading}
-                    >
-                      切换到 TMDB
-                    </ApexButton>
-                  )}
-                  {currentSource === 'tmdb' &&
-                    originalSource !== 'tmdb' &&
-                    (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
-                      <ApexButton
-                        tone='surface'
-                        size='sm'
-                        pull={false}
-                        onClick={handleToggleSource}
-                        disabled={loading}
-                      >
-                        切换回{' '}
-                        {originalSource === 'douban'
-                          ? 'Douban'
-                          : originalSource === 'bangumi'
-                          ? 'Bangumi'
-                          : 'CMS'}
-                      </ApexButton>
-                    )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {!loading && !error && detailData && (
-            <div className='f1-detail-content p-6'>
-              {/* 海报和基本信息 */}
-              <div className='f1-detail-hero'>
-                {detailData.poster && (
-                  <div className='f1-detail-poster flex flex-col items-start gap-3'>
-                    <div
-                      role='button'
-                      tabIndex={0}
-                      className='relative w-32 h-48 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 cursor-pointer hover:opacity-90 transition-opacity'
-                      onClick={() => handleImageClick(detailData.poster!)}
-                      onKeyDown={handleActivateKeyDown(() =>
-                        handleImageClick(detailData.poster!)
-                      )}
-                    >
-                      <ProxyImage
-                        originalSrc={detailData.poster}
-                        isAnimeImage={currentSource === 'bangumi' || Boolean(bangumiId)}
-                        alt={detailData.title}
-                        className='absolute inset-0 w-full h-full object-cover'
-                        draggable={false}
-                      />
-                    </div>
-                    {galleryEntryButton}
-                  </div>
-                )}
-                <div className='f1-detail-identity min-w-0'>
-                  <h3 className='text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2'>
-                    {detailData.title}
-                  </h3>
-                  {detailData.originalTitle &&
-                    detailData.originalTitle !== detailData.title && (
-                      <p className='text-sm text-gray-500 dark:text-gray-400 mb-3'>
-                        {detailData.originalTitle}
-                      </p>
-                    )}
-
-                  {/* 评分 */}
-                  {detailData.rating &&
-                  Number.isFinite(Number(detailData.rating.value)) &&
-                  Number(detailData.rating.value) > 0 ? (
-                    <div className='flex items-center gap-2 mb-3'>
-                      <Star
-                        size={20}
-                        className='text-yellow-500 fill-yellow-500'
-                      />
-                      <span className='text-lg font-semibold text-gray-900 dark:text-gray-100'>
-                        <AnimatedNumber
-                          value={Number(detailData.rating.value)}
-                          format={{
-                            minimumFractionDigits: 1,
-                            maximumFractionDigits: 1,
-                          }}
-                        />
-                      </span>
-                      {Number.isFinite(Number(detailData.rating.count)) &&
-                        Number(detailData.rating.count) > 0 && (
-                          <span className='text-sm text-gray-500 dark:text-gray-400'>
-                            (
-                            <AnimatedNumber
-                              value={Number(detailData.rating.count)}
-                            />{' '}
-                            评价)
-                          </span>
-                        )}
-                    </div>
-                  ) : currentSource === 'douban' ? (
-                    <p className='mb-3 text-sm text-apex-muted'>豆瓣暂无评分</p>
-                  ) : null}
-
-                  {/* 类型标签 */}
-                  {detailData.genres && detailData.genres.length > 0 && (
-                    <div className='flex flex-wrap gap-2 mb-3'>
-                      {detailData.genres.map((genre, index) => (
-                        <span
-                          key={index}
-                          className='px-2 py-1 text-xs rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
-                        >
-                          {genre}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* 年份和时长 */}
-                  <div className='flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400'>
-                    {detailData.year && (
-                      <div className='flex items-center gap-1'>
-                        <Calendar size={16} />
-                        <span>{detailData.year}</span>
-                      </div>
-                    )}
-                    {detailData.duration && (
-                      <div className='flex items-center gap-1'>
-                        <Clock size={16} />
-                        <span>{detailData.duration}</span>
-                      </div>
-                    )}
-                    {!!detailData.episodesCount && (
-                      <div className='flex items-center gap-1'>
-                        <Film size={16} />
-                        <span>{detailData.episodesCount} 集</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* 简介 */}
-              {(detailData.intro || detailData.overview) && (
-                <div className='mb-6'>
-                  <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2'>
-                    简介
-                  </h4>
-                  <p className='text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap'>
-                    {detailData.intro || detailData.overview}
-                  </p>
-                </div>
-              )}
-
-              {/* 导演和演员 */}
-              {detailData.directors && detailData.directors.length > 0 && (
-                <div className='mb-4'>
-                  <h4 className='text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2'>
-                    <Users size={16} />
-                    导演
-                  </h4>
-                  <p className='text-gray-700 dark:text-gray-300'>
-                    {detailData.directors.map((d) => d.name).join(', ')}
-                  </p>
-                </div>
-              )}
-
-              {detailData.actors && detailData.actors.length > 0 && (
-                <div className='mb-4'>
-                  <h4 className='text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2'>
-                    <Users size={16} />
-                    演员
-                  </h4>
-                  {currentSource === 'tmdb' ? (
-                    <div
-                      ref={actorsScrollRef}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onMouseDown={handleActorsMouseDown}
-                      onMouseMove={handleActorsMouseMove}
-                      onMouseUp={handleActorsMouseUp}
-                      onMouseLeave={handleActorsMouseLeave}
-                      className='overflow-x-auto -mx-6 px-6 cursor-grab active:cursor-grabbing'
-                      style={{
-                        scrollbarWidth: 'thin',
-                        scrollBehavior: isActorsDragging ? 'auto' : smoothScrollBehavior(),
-                      }}
-                    >
-                      <div className='flex gap-4 pb-2'>
-                        {detailData.actors.map((actor, index) => (
-                          <div
-                            key={index}
-                            className='flex flex-col items-center flex-shrink-0'
-                            style={{
-                              pointerEvents: isActorsDragging ? 'none' : 'auto',
-                            }}
-                          >
-                            {actor.profile_path ? (
-                              <div
-                                role='button'
-                                tabIndex={0}
-                                className='relative w-20 h-20 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700 mb-2 cursor-pointer hover:opacity-80 transition-opacity'
-                                onClick={() =>
-                                  handleImageClick(
-                                    getTMDBImageUrl(
-                                      actor.profile_path || null,
-                                      'w185'
-                                    )
-                                  )
-                                }
-                                onKeyDown={handleActivateKeyDown(() =>
-                                  handleImageClick(
-                                    getTMDBImageUrl(
-                                      actor.profile_path || null,
-                                      'w185'
-                                    )
-                                  )
-                                )}
-                              >
-                                <ProxyImage
-                                  originalSrc={getTMDBImageUrl(
-                                    actor.profile_path || null,
-                                    'w185'
-                                  )}
-                                  alt={actor.name}
-                                  className='absolute inset-0 w-full h-full object-cover'
-                                  draggable={false}
-                                />
-                              </div>
-                            ) : (
-                              <div className='w-20 h-20 rounded-full bg-gray-200 dark:bg-gray-700 mb-2 flex items-center justify-center'>
-                                <Users size={28} className='text-gray-400' />
-                              </div>
-                            )}
-                            <a
-                              href={`https://baike.baidu.com/item/${encodeURIComponent(
-                                actor.name
-                              )}`}
-                              target='_blank'
-                              rel='noopener noreferrer'
-                              className='text-xs font-medium text-gray-900 dark:text-gray-100 text-center w-20 line-clamp-2 hover:text-green-600 dark:hover:text-green-400 transition-colors cursor-pointer'
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {actor.name}
-                            </a>
-                            {actor.character && (
-                              <p className='text-xs text-gray-500 dark:text-gray-400 text-center w-20 line-clamp-2'>
-                                {actor.character}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <p className='text-gray-700 dark:text-gray-300'>
-                      {detailData.actors
-                        .slice(0, 10)
-                        .map((a) => a.name)
-                        .join(', ')}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* 制作信息 */}
-              <div className='grid grid-cols-2 gap-4 text-sm'>
-                {detailData.countries && detailData.countries.length > 0 && (
-                  <div>
-                    <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-1'>
-                      <Globe size={14} />
-                      国家/地区
-                    </h4>
-                    <p className='text-gray-700 dark:text-gray-300'>
-                      {detailData.countries.join(', ')}
-                    </p>
-                  </div>
-                )}
-
-                {detailData.languages && detailData.languages.length > 0 && (
-                  <div>
-                    <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-1'>
-                      <Tag size={14} />
-                      语言
-                    </h4>
-                    <p className='text-gray-700 dark:text-gray-300'>
-                      {detailData.languages.join(', ')}
-                    </p>
-                  </div>
-                )}
-
-                {detailData.releaseDate && (
-                  <div>
-                    <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1 flex items-center gap-1'>
-                      <Calendar size={14} />
-                      上映日期
-                    </h4>
-                    <p className='text-gray-700 dark:text-gray-300'>
-                      {detailData.releaseDate}
-                    </p>
-                  </div>
-                )}
-
-                {detailData.status && (
-                  <div>
-                    <h4 className='font-semibold text-gray-900 dark:text-gray-100 mb-1'>
-                      状态
-                    </h4>
-                    <p className='text-gray-700 dark:text-gray-300'>
-                      {detailData.status}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* 季度和集数信息（仅TMDB电视剧） */}
-              {detailData.mediaType === 'tv' && (
-                <div className='mt-6'>
-                  {loadingSeasons && (
-                    <div className='flex items-center justify-center py-4'>
-                      <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-green-500'></div>
-                    </div>
-                  )}
-
-                  {!loadingSeasons && seasonData && (
-                    <>
-                      {/* 季度列表 */}
-                      {seasonData.seasons.length > 0 && (
-                        <div className='mb-6'>
-                          <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3'>
-                            季度
-                          </h4>
-                          <div className='grid grid-cols-2 sm:grid-cols-3 gap-3'>
-                            {seasonData.seasons.map((season: any) => (
-                              <div
-                                key={season.id}
-                                role='button'
-                                tabIndex={0}
-                                onClick={() =>
-                                  handleSeasonChange(season.season_number)
-                                }
-                                onKeyDown={handleActivateKeyDown(
-                                  () =>
-                                    handleSeasonChange(season.season_number),
-                                  { selfOnly: true }
-                                )}
-                                className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
-                                  selectedSeason === season.season_number
-                                    ? "bg-apex-selected ring-2 ring-apex-accent"
-                                    : 'bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700'
-                                }`}
-                              >
-                                {season.poster_path && (
-                                  <div
-                                    role='button'
-                                    tabIndex={0}
-                                    className='relative w-12 h-16 rounded overflow-hidden bg-gray-200 dark:bg-gray-700 flex-shrink-0 hover:opacity-80 transition-opacity'
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleImageClick(
-                                        getTMDBImageUrl(
-                                          season.poster_path,
-                                          'w500'
-                                        )
-                                      );
-                                    }}
-                                    onKeyDown={handleActivateKeyDown(
-                                      () =>
-                                        handleImageClick(
-                                          getTMDBImageUrl(
-                                            season.poster_path,
-                                            'w500'
-                                          )
-                                        ),
-                                      { stopPropagation: true }
-                                    )}
-                                  >
-                                    <ProxyImage
-                                      originalSrc={getTMDBImageUrl(
-                                        season.poster_path,
-                                        'w92'
-                                      )}
-                                      alt={season.name}
-                                      className='absolute inset-0 w-full h-full object-cover'
-                                      draggable={false}
-                                    />
-                                  </div>
-                                )}
-                                <div className='flex-1 min-w-0'>
-                                  <p className='text-sm font-medium text-gray-900 dark:text-gray-100 truncate'>
-                                    {season.name}
-                                  </p>
-                                  <p className='text-xs text-gray-500 dark:text-gray-400'>
-                                    {season.episode_count} 集
-                                  </p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 集数列表 */}
-                      {seasonData.episodes.length > 0 && (
-                        <div>
-                          <h4 className='text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3'>
-                            {seasonData.seasons.find(
-                              (s: any) => s.season_number === selectedSeason
-                            )?.name || `第${selectedSeason}季`}
-                          </h4>
-                          <div
-                            ref={episodesScrollRef}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onMouseDown={handleMouseDown}
-                            onMouseMove={handleMouseMove}
-                            onMouseUp={handleMouseUp}
-                            onMouseLeave={handleMouseLeave}
-                            className='overflow-x-auto -mx-6 px-6 cursor-grab active:cursor-grabbing'
-                            style={{
-                              scrollbarWidth: 'thin',
-                              scrollBehavior: isDragging ? 'auto' : smoothScrollBehavior(),
-                            }}
-                          >
-                            <div className='flex gap-3 py-2'>
-                              {seasonData.episodes.map((episode: Episode) => {
-                                const isExpanded = expandedEpisodes.has(
-                                  episode.id
-                                );
-                                const isCurrentEpisode =
-                                  currentEpisode === episode.episode_number;
-                                return (
-                                  <div
-                                    key={episode.id}
-                                    id={`episode-${episode.episode_number}`}
-                                    className={`flex-shrink-0 w-64 p-3 rounded ${
-                                      isCurrentEpisode
-                                        ? "bg-apex-selected ring-2 ring-apex-accent"
-                                        : 'bg-gray-50 dark:bg-gray-800'
-                                    }`}
-                                    style={{
-                                      pointerEvents: isDragging
-                                        ? 'none'
-                                        : 'auto',
-                                    }}
-                                  >
-                                    {episode.still_path && (
-                                      <div
-                                        role='button'
-                                        tabIndex={0}
-                                        className='relative w-full h-36 rounded overflow-hidden bg-gray-200 dark:bg-gray-700 mb-2 cursor-pointer hover:opacity-90 transition-opacity'
-                                        onClick={() =>
-                                          handleEpisodeStillsClick(episode)
-                                        }
-                                        onKeyDown={handleActivateKeyDown(() =>
-                                          handleEpisodeStillsClick(episode)
-                                        )}
-                                        title='查看该集剧照'
-                                      >
-                                        <ProxyImage
-                                          originalSrc={getTMDBImageUrl(
-                                            episode.still_path,
-                                            'w300'
-                                          )}
-                                          alt={episode.name}
-                                          className='absolute inset-0 w-full h-full object-cover'
-                                          draggable={false}
-                                        />
-                                      </div>
-                                    )}
-                                    <p className='text-sm font-medium text-gray-900 dark:text-gray-100 mb-1'>
-                                      第{episode.episode_number}集:{' '}
-                                      {episode.name}
-                                    </p>
-                                    {episode.overview && (
-                                      <p
-                                        role='button'
-                                        tabIndex={0}
-                                        aria-expanded={isExpanded}
-                                        onClick={() => {
-                                          const newExpanded = new Set(
-                                            expandedEpisodes
-                                          );
-                                          if (isExpanded) {
-                                            newExpanded.delete(episode.id);
-                                          } else {
-                                            newExpanded.add(episode.id);
-                                          }
-                                          setExpandedEpisodes(newExpanded);
-                                        }}
-                                        onKeyDown={handleActivateKeyDown(() => {
-                                          const newExpanded = new Set(
-                                            expandedEpisodes
-                                          );
-                                          if (isExpanded) {
-                                            newExpanded.delete(episode.id);
-                                          } else {
-                                            newExpanded.add(episode.id);
-                                          }
-                                          setExpandedEpisodes(newExpanded);
-                                        })}
-                                        className={`text-xs text-gray-600 dark:text-gray-400 cursor-pointer ${
-                                          isExpanded ? '' : 'line-clamp-3'
-                                        }`}
-                                      >
-                                        {episode.overview}
-                                      </p>
-                                    )}
-                                    {episode.air_date && (
-                                      <p className='text-xs text-apex-muted mt-1'>
-                                        {episode.air_date}
-                                      </p>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-
-              {/* 数据源显示和切换 */}
-              <div className='mt-6 pt-4 border-t border-apex-line'>
-                <div className='flex items-center justify-between'>
-                  <div className='flex items-center gap-2'>
-                    <span className='text-sm text-gray-500 dark:text-gray-400'>
-                      数据来源:
-                    </span>
-                    <span className='text-sm font-medium text-gray-700 dark:text-gray-300 uppercase'>
-                      {currentSource === 'douban' && 'Douban'}
-                      {currentSource === 'bangumi' && 'Bangumi'}
-                      {currentSource === 'cms' && 'CMS'}
-                      {currentSource === 'tmdb' && 'TMDB'}
-                    </span>
-                  </div>
-                  {currentSource !== 'tmdb' && canUseTmdb && (
-                    <ApexButton
-                      tone='primary'
-                      size='sm'
-                      pull={false}
-                      onClick={handleToggleSource}
-                      disabled={loading}
-                    >
-                      切换到 TMDB
-                    </ApexButton>
-                  )}
-                  {currentSource === 'tmdb' &&
-                    originalSource !== 'tmdb' &&
-                    (originalDetailData || preferredSource === 'douban') && canUseTmdb && (
-                      <ApexButton
-                        tone='surface'
-                        size='sm'
-                        pull={false}
-                        onClick={handleToggleSource}
-                        disabled={loading}
-                      >
-                        切换回{' '}
-                        {originalSource === 'douban'
-                          ? 'Douban'
-                          : originalSource === 'bangumi'
-                          ? 'Bangumi'
-                          : 'CMS'}
-                      </ApexButton>
-                    )}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </m.div>
-    </div>
           ))}
       </AnimatePresence>
 

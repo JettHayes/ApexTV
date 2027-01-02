@@ -1,26 +1,25 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { Plus, ToggleLeft, ToggleRight, Trash2, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import {
   AnimatePresence,
   type PanInfo,
   useDragControls,
 } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { getDanmakuFilterConfig, saveDanmakuFilterConfig } from '@/lib/db.client';
 import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
 import { DanmakuFilterConfig, DanmakuFilterRule } from '@/lib/types';
 
-import { AnimatedNumber } from '@/components/motion';
+import { useEscapeKey } from '@/hooks/useDialogEffects';
+import { useFixedBodyScrollLock } from '@/hooks/useFixedBodyScrollLock';
+import { useHydrated } from '@/hooks/useHydrated';
+import { FilterRuleFooter, FilterRuleList } from '@/components/FilterRuleControls';
 import { ApexButton } from '@/components/ui/ApexButton';
-
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 interface DanmakuFilterSettingsProps {
   isOpen: boolean;
@@ -42,74 +41,13 @@ export default function DanmakuFilterSettings({
   const [saving, setSaving] = useState(false);
   const [inputKey, setInputKey] = useState(0); // 用于强制重新渲染输入框
   const inputRef = useRef<HTMLInputElement>(null); // 用于直接操作输入框 DOM
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const mounted = useHydrated();
   const dragControls = useDragControls();
 
-  // Escape 关闭
-  useEffect(() => {
-    if (!isOpen || !mounted) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, mounted, onClose]);
+  useEscapeKey(isOpen && mounted, onClose);
 
   // 阻止背景滚动
-  useEffect(() => {
-    if (isOpen && mounted) {
-      // 保存当前滚动位置
-      const scrollY = window.scrollY;
-      const scrollX = window.scrollX;
-      const body = document.body;
-      const html = document.documentElement;
-
-      // 获取滚动条宽度
-      const scrollBarWidth = window.innerWidth - html.clientWidth;
-
-      // 保存原始样式
-      const originalBodyStyle = {
-        position: body.style.position,
-        top: body.style.top,
-        left: body.style.left,
-        right: body.style.right,
-        width: body.style.width,
-        paddingRight: body.style.paddingRight,
-        overflow: body.style.overflow,
-      };
-
-      // 设置body样式来阻止滚动，但保持原位置
-      body.style.position = 'fixed';
-      body.style.top = `-${scrollY}px`;
-      body.style.left = `-${scrollX}px`;
-      body.style.right = '0';
-      body.style.width = '100%';
-      body.style.overflow = 'hidden';
-      body.style.paddingRight = `${scrollBarWidth}px`;
-
-      return () => {
-        // 恢复所有原始样式
-        body.style.position = originalBodyStyle.position;
-        body.style.top = originalBodyStyle.top;
-        body.style.left = originalBodyStyle.left;
-        body.style.right = originalBodyStyle.right;
-        body.style.width = originalBodyStyle.width;
-        body.style.paddingRight = originalBodyStyle.paddingRight;
-        body.style.overflow = originalBodyStyle.overflow;
-
-        // 使用 requestAnimationFrame 确保样式恢复后再滚动
-        requestAnimationFrame(() => {
-          window.scrollTo(scrollX, scrollY);
-        });
-      };
-    }
-  }, [isOpen, mounted]);
+  useFixedBodyScrollLock(isOpen && mounted);
 
   // 加载配置
   useEffect(() => {
@@ -356,161 +294,17 @@ export default function DanmakuFilterSettings({
           </div>
 
           {/* 规则列表 */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                当前规则
-              </h3>
-              <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
-                <AnimatedNumber value={config.rules.length} />
-              </span>
-            </div>
-            
-            {loading ? (
-              <div className='text-center py-12 text-gray-500 dark:text-gray-400'>
-                <div className='inline-flex items-center gap-2'>
-                  <div className='w-4 h-4 border-2 border-gray-300 border-t-teal-500 rounded-full animate-spin'></div>
-                  <span>加载中...</span>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div>
-                  <AnimatePresence initial={false}>
-                    {config.rules.map((rule) => (
-                      <m.div
-                        key={rule.id}
-                        initial={{ opacity: 0, y: -8, height: 0 }}
-                        animate={{
-                          opacity: 1,
-                          y: 0,
-                          height: 'auto',
-                          transition: F1_TRANSITIONS.collapse,
-                        }}
-                        exit={{
-                          opacity: 0,
-                          y: -6,
-                          height: 0,
-                          transition: F1_TRANSITIONS.fast,
-                        }}
-                        className='overflow-hidden'
-                      >
-                        <div className='pb-2'>
-                          <div className='bg-gray-50 dark:bg-gray-800 rounded-xl p-4 flex items-center gap-3 active:bg-gray-100 dark:active:bg-gray-750 transition-colors duration-150'>
-                          {/* 启用/禁用按钮 */}
-                          <button
-                            type='button'
-                            role='switch'
-                            aria-checked={rule.enabled}
-                            aria-label={rule.enabled ? `禁用规则 ${rule.keyword}` : `启用规则 ${rule.keyword}`}
-                            onClick={() => handleToggleRule(rule.id)}
-                            className='flex-shrink-0 active:scale-95 transition-transform duration-150'
-                          >
-                            {rule.enabled ? (
-                              <ToggleRight
-                                size={28}
-                                className='text-apex-accent-on-soft hover:text-apex-accent-on-soft transition-colors duration-150'
-                              />
-                            ) : (
-                              <ToggleLeft
-                                size={28}
-                                className='text-gray-400 hover:text-gray-300 transition-colors duration-150'
-                              />
-                            )}
-                          </button>
-
-                          {/* 关键字 */}
-                          <div className='flex-1 min-w-0'>
-                            <div className='flex flex-col gap-1.5'>
-                              <span
-                                className={`font-mono text-sm break-all leading-relaxed ${
-                                  rule.enabled ? 'text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'
-                                }`}
-                              >
-                                {rule.keyword}
-                              </span>
-                              <span
-                                className={`inline-flex items-center self-start text-xs px-2.5 py-1 rounded-full font-medium ${
-                                  rule.type === 'regex'
-                                    ? 'bg-apex-selected dark:bg-apex-selected/30 text-apex-accent-on-soft dark:text-apex-accent-on-soft'
-                                    : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-                                }`}
-                              >
-                                {rule.type === 'regex' ? '🔧 正则' : '💬 普通'}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* 删除按钮 */}
-                          <ApexButton
-                            tone='surface'
-                            size='sm'
-                            iconOnly
-                            pull={false}
-                            icon={<Trash2 size={16} aria-hidden='true' />}
-                            onClick={() => handleDeleteRule(rule.id)}
-                            className='flex-shrink-0 !text-red-500 dark:!text-red-400'
-                            aria-label='删除规则'
-                          />
-                          </div>
-                        </div>
-                      </m.div>
-                    ))}
-                  </AnimatePresence>
-                </div>
-                {config.rules.length === 0 && (
-                  <m.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1, transition: F1_TRANSITIONS.fast }}
-                    className='text-center py-12 text-gray-500 dark:text-gray-400'
-                  >
-                    <div className='inline-flex flex-col items-center gap-3'>
-                      <div className='w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center'>
-                        <Plus size={24} className='text-gray-400' />
-                      </div>
-                      <div>
-                        <p className='font-medium'>暂无屏蔽规则</p>
-                        <p className='text-sm mt-1'>点击上方添加关键字</p>
-                      </div>
-                    </div>
-                  </m.div>
-                )}
-              </>
-            )}
-          </div>
+          <FilterRuleList
+            variant='danmaku'
+            rules={config.rules}
+            loading={loading}
+            onToggle={handleToggleRule}
+            onDelete={handleDeleteRule}
+          />
         </div>
 
         {/* 底部按钮 */}
-        <div className="shrink-0 border-t border-gray-100 dark:border-gray-800 px-4 py-4">
-          <div className="flex gap-3">
-            <ApexButton
-              tone="surface"
-              size="lg"
-              pull={false}
-              onClick={onClose}
-              className="flex-1 !rounded-xl"
-            >
-              取消
-            </ApexButton>
-            <ApexButton
-              tone="primary"
-              size="lg"
-              pull={false}
-              onClick={handleSave}
-              disabled={saving}
-              className="flex-1 !rounded-xl"
-            >
-              {saving ? (
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                  <span>保存中...</span>
-                </span>
-              ) : (
-                '保存'
-              )}
-            </ApexButton>
-          </div>
-        </div>
+        <FilterRuleFooter saving={saving} onClose={onClose} onSave={handleSave} />
           </m.div>
         </div>
       )}

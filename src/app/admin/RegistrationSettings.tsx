@@ -2,7 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
 
-import { AlertTriangle, Copy, Loader2 } from 'lucide-react';
+import { AlertTriangle, Copy } from 'lucide-react';
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -14,6 +14,7 @@ import { readJsonResponse } from '@/lib/app-error';
 
 import { ApexButton } from '@/components/ui/ApexButton';
 
+import { AdminSaveButton } from './AdminSaveButton';
 import { AdminSwitch, AdminSecretInput } from './AdminControls';
 import {
   AlertModal,
@@ -790,22 +791,11 @@ export const RegistrationConfigComponent = ({
 
       {/* 操作按钮 */}
       <div className='apex-admin-action-bar'>
-        <ApexButton
-          type='button'
-          tone='primary'
-          size='md'
-          pull={false}
-          icon={
-            isLoading('saveRegistrationConfig') ? (
-              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-            ) : undefined
-          }
-          iconPosition='start'
+        <AdminSaveButton
+          saving={isLoading('saveRegistrationConfig')}
+          savingLabel='保存中…'
           onClick={() => handleSave().catch(() => {})}
-          disabled={isLoading('saveRegistrationConfig')}
-        >
-          {isLoading('saveRegistrationConfig') ? '保存中…' : '保存修改'}
-        </ApexButton>
+        />
       </div>
 
       {/* 通用弹窗组件 */}

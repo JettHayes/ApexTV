@@ -2,15 +2,13 @@
 
 import { AnimatePresence, type PanInfo } from 'motion/react';
 import * as m from 'motion/react-m';
-import React, { useEffect, useRef, useSyncExternalStore } from 'react';
+import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useBodyOverflowLock, useEscapeKey } from '@/hooks/useDialogEffects';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { useHydrated } from '@/hooks/useHydrated';
 import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
-
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 export interface MotionDrawerProps {
   open: boolean;
@@ -44,32 +42,13 @@ export function MotionDrawer({
   portal = true,
   lockBodyScroll = false,
 }: MotionDrawerProps) {
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const isClient = useHydrated();
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useDialogFocusTrap(open && isClient, dialogRef);
 
-  useEffect(() => {
-    if (!open || !isClient) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleEsc);
-    return () => document.removeEventListener('keydown', handleEsc);
-  }, [open, isClient, onClose]);
-
-  useEffect(() => {
-    if (!open || !isClient || !lockBodyScroll) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open, isClient, lockBodyScroll]);
+  useEscapeKey(open && isClient, onClose);
+  useBodyOverflowLock(open && isClient && lockBodyScroll);
 
   const isLeft = position === 'left';
   const offscreenX = isLeft ? '-100%' : '100%';

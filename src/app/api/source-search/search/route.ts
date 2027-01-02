@@ -2,28 +2,11 @@ import { reportAppError } from '@/lib/app-error';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getAuthInfoFromCookie } from '@/lib/auth';
+import { type CmsVideoResponse, toSourceVideo } from '@/lib/cms-video';
 import { API_CONFIG, getAvailableApiSites } from '@/lib/config';
 import { parseJsonLosslessIntegers } from '@/lib/json';
-import { SearchResult } from '@/lib/types';
 
 export const runtime = 'nodejs';
-
-interface CmsVideoItem {
-  vod_id: string | number;
-  vod_name: string;
-  vod_pic: string;
-  vod_remarks?: string;
-  vod_year?: string;
-  vod_play_from?: string;
-  vod_play_url?: string;
-}
-
-interface CmsVideoResponse {
-  list?: CmsVideoItem[];
-  total?: number;
-  page?: number;
-  pagecount?: number;
-}
 
 /**
  * 在指定视频源中搜索视频
@@ -84,36 +67,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '视频源返回的数据格式无效，请稍后重试或更换视频源' }, { status: 502 });
     }
 
-    // 转换为 SearchResult 格式
-    const results: SearchResult[] = searchData.list.map((item) => {
-      const episodes: string[] = [];
-      const episodes_titles: string[] = [];
-
-      // 解析播放信息
-      if (item.vod_play_url && item.vod_play_from) {
-        const playUrls = item.vod_play_url.split('#');
-        playUrls.forEach((episodeStr) => {
-          if (episodeStr.trim()) {
-            const [name, url] = episodeStr.split('$');
-            if (name && url) {
-              episodes.push(url.trim());
-              episodes_titles.push(name.trim());
-            }
-          }
-        });
-      }
-
-      return {
-        id: item.vod_id.toString(),
-        title: item.vod_name,
-        poster: item.vod_pic || '',
-        year: item.vod_year || 'unknown',
-        episodes,
-        episodes_titles,
-        source: targetSite.key,
-        source_name: targetSite.name,
-      };
-    });
+    const results = searchData.list.map((item) => toSourceVideo(item, targetSite));
 
     return NextResponse.json({
       results,

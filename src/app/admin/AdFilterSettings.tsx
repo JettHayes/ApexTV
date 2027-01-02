@@ -2,8 +2,6 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
 
-import { Loader2 } from 'lucide-react';
-
 import { useEffect, useState } from 'react';
 
 import { getAdminConfigVersion } from '@/lib/admin-config-client';
@@ -13,6 +11,7 @@ import { readJsonResponse, reportAppError } from '@/lib/app-error';
 
 import { ApexButton } from '@/components/ui/ApexButton';
 
+import { AdminSaveButton } from './AdminSaveButton';
 import {
   AlertModal,
   useAlertModal,
@@ -280,22 +279,11 @@ export const CustomAdFilterConfig = ({
           <div className='mr-auto text-xs text-gray-500 dark:text-gray-400'>
             修改后需保存才能生效，保存前会进行语法验证
           </div>
-          <ApexButton
-            type='button'
-            tone='primary'
-            size='md'
-            pull={false}
-            icon={
-              isLoading('saveAdFilterCode') ? (
-                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-              ) : undefined
-            }
-            iconPosition='start'
+          <AdminSaveButton
+            saving={isLoading('saveAdFilterCode')}
+            savingLabel='保存中…'
             onClick={() => handleSave().catch(() => {})}
-            disabled={isLoading('saveAdFilterCode')}
-          >
-            {isLoading('saveAdFilterCode') ? '保存中…' : '保存修改'}
-          </ApexButton>
+          />
         </div>
       </div>
 

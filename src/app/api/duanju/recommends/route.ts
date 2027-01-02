@@ -3,6 +3,7 @@ import { formatAppError, reportAppError } from '@/lib/app-error';
 
 import { NextResponse } from 'next/server';
 
+import { type CmsVideoItem, parsePlaybackLines } from '@/lib/cms-video';
 import { API_CONFIG } from '@/lib/config';
 import { getDuanjuCacheTime, getDuanjuSources } from '@/lib/duanju';
 import { parseJsonLosslessIntegers } from '@/lib/json';
@@ -16,19 +17,6 @@ let cachedRecommends: {
   timestamp: number;
   data: SearchResult[];
 } | null = null;
-
-interface ApiSearchItem {
-  vod_id: string | number;
-  vod_name: string;
-  vod_pic: string;
-  vod_remarks?: string;
-  vod_play_url?: string;
-  vod_class?: string;
-  vod_year?: string;
-  vod_content?: string;
-  vod_douban_id?: number;
-  type_name?: string;
-}
 
 interface CmsClassItem {
   type_id: string | number;
@@ -46,11 +34,11 @@ const fetchVideoList = async (api: string, typeId: string | number) => {
     headers: API_CONFIG.search.headers,
   });
   if (!response.ok) throw new Error(`短剧源请求失败（HTTP ${response.status}）`);
-  const data = parseJsonLosslessIntegers<{ list?: ApiSearchItem[] }>(
+  const data = parseJsonLosslessIntegers<{ list?: CmsVideoItem[] }>(
     await response.text()
   );
   if (!Array.isArray(data?.list)) throw new Error('短剧源返回的数据格式无效');
-  return data.list as ApiSearchItem[];
+  return data.list as CmsVideoItem[];
 };
 
 /**
@@ -144,7 +132,7 @@ export async function GET() {
       )
       .map((item) => item.type_id);
 
-    let videoList: ApiSearchItem[] | null = null;
+    let videoList: CmsVideoItem[] | null = null;
     let sourceError: unknown;
     for (const typeId of [duanjuClass.type_id, ...childTypeIds]) {
       try {
@@ -168,35 +156,8 @@ export async function GET() {
     }
 
     // 处理视频数据
-    const videos: SearchResult[] = videoList.map((item: ApiSearchItem) => {
-      let episodes: string[] = [];
-      let titles: string[] = [];
-
-      // 使用正则表达式从 vod_play_url 提取 m3u8 链接
-      if (item.vod_play_url) {
-        // 先用 $$$ 分割
-        const vod_play_url_array = item.vod_play_url.split('$$$');
-        // 分集之间#分割，标题和播放链接 $ 分割
-        vod_play_url_array.forEach((url: string) => {
-          const matchEpisodes: string[] = [];
-          const matchTitles: string[] = [];
-          const title_url_array = url.split('#');
-          title_url_array.forEach((title_url: string) => {
-            const episode_title_url = title_url.split('$');
-            if (
-              episode_title_url.length === 2 &&
-              episode_title_url[1].endsWith('.m3u8')
-            ) {
-              matchTitles.push(episode_title_url[0]);
-              matchEpisodes.push(episode_title_url[1]);
-            }
-          });
-          if (matchEpisodes.length > episodes.length) {
-            episodes = matchEpisodes;
-            titles = matchTitles;
-          }
-        });
-      }
+    const videos: SearchResult[] = videoList.map((item: CmsVideoItem) => {
+      const { episodes, titles } = parsePlaybackLines(item.vod_play_url);
 
       return {
         id: item.vod_id.toString(),

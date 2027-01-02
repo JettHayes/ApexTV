@@ -3,7 +3,7 @@
 import { AlertTriangle, Check, History, Trash2, X } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { PlayRecord } from '@/lib/db.client';
@@ -15,13 +15,10 @@ import {
 } from '@/lib/db.client';
 import { F1_TRANSITIONS } from '@/lib/motion';
 
+import { useHydrated } from '@/hooks/useHydrated';
 import { AnimatedNumber } from '@/components/motion';
 import { ApexButton } from '@/components/ui/ApexButton';
 import VideoCard from '@/components/VideoCard';
-
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 type PlayRecordItem = PlayRecord & {
   key: string;
@@ -54,11 +51,7 @@ export default function PlayRecordsPanel({
   const [showDeleteSelectedDialog, setShowDeleteSelectedDialog] =
     useState(false);
   const [deletingSelected, setDeletingSelected] = useState(false);
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const isClient = useHydrated();
 
   const loadPlayRecords = async () => {
     setLoading(true);

@@ -4,14 +4,11 @@ import { Radio, X } from 'lucide-react';
 import { AnimatePresence, type PanInfo, useDragControls } from 'motion/react';
 import * as m from 'motion/react-m';
 import Image from 'next/image';
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useHydrated } from '@/hooks/useHydrated';
 import { createPortal } from 'react-dom';
 
 import { F1_SPRING, F1_TRANSITIONS } from '@/lib/motion';
-
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 export interface ActionItem {
   id: string;
@@ -55,11 +52,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
   onPosterClick,
   description = '选择操作',
 }) => {
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const mounted = useHydrated();
   const isVisible = mounted && isOpen;
   const dragControls = useDragControls();
   const [isTitleOverflowing, setIsTitleOverflowing] = useState(false);
@@ -451,7 +444,6 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({
                       {currentEpisode}/{totalEpisodes}
                     </span>
                   )}
-
 
                 </button>
 

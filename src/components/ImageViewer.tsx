@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useFixedBodyScrollLock } from '@/hooks/useFixedBodyScrollLock';
 import ProxyImage from '@/components/ProxyImage';
 import { ApexButton } from '@/components/ui/ApexButton';
 
@@ -59,51 +60,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
   }, [isOpen]);
 
   // 阻止背景滚动（若下层弹窗已通过 position: fixed 锁滚，跳过重复锁滚防止跳顶）
-  useEffect(() => {
-    if (isVisible) {
-      const body = document.body;
-      if (body.style.position === 'fixed') {
-        return;
-      }
-      const scrollY = window.scrollY;
-      const scrollX = window.scrollX;
-      const html = document.documentElement;
-
-      const scrollBarWidth = window.innerWidth - html.clientWidth;
-
-      const originalBodyStyle = {
-        position: body.style.position,
-        top: body.style.top,
-        left: body.style.left,
-        right: body.style.right,
-        width: body.style.width,
-        paddingRight: body.style.paddingRight,
-        overflow: body.style.overflow,
-      };
-
-      body.style.position = 'fixed';
-      body.style.top = `-${scrollY}px`;
-      body.style.left = `-${scrollX}px`;
-      body.style.right = '0';
-      body.style.width = '100%';
-      body.style.overflow = 'hidden';
-      body.style.paddingRight = `${scrollBarWidth}px`;
-
-      return () => {
-        body.style.position = originalBodyStyle.position;
-        body.style.top = originalBodyStyle.top;
-        body.style.left = originalBodyStyle.left;
-        body.style.right = originalBodyStyle.right;
-        body.style.width = originalBodyStyle.width;
-        body.style.paddingRight = originalBodyStyle.paddingRight;
-        body.style.overflow = originalBodyStyle.overflow;
-
-        requestAnimationFrame(() => {
-          window.scrollTo(scrollX, scrollY);
-        });
-      };
-    }
-  }, [isVisible]);
+  useFixedBodyScrollLock(isVisible, { skipIfFixed: true });
 
   // ESC键关闭
   useEffect(() => {

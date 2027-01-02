@@ -35,12 +35,7 @@ import {
   savePlayRecord,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
-import {
-  EXTERNAL_PLAYERS,
-  type ExternalPlayerId,
-  launchExternalPlayer,
-  normalizeExternalPlaybackUrl,
-} from '@/lib/external-player';
+import { normalizeExternalPlaybackUrl } from '@/lib/external-player';
 import {
   attachTouchTapController,
   type TouchTapController,
@@ -65,6 +60,7 @@ import {
   AnimatedPanelToggleIcon,
 } from '@/components/motion';
 import PageLayout from '@/components/PageLayout';
+import { ExternalPlayerActions } from '@/components/ExternalPlayerActions';
 import { ApexButton } from '@/components/ui/ApexButton';
 
 // 扩展 HTMLVideoElement 类型以支持 hls 和 flv 属性
@@ -2895,86 +2891,10 @@ function LivePageClient() {
                           网页播放
                         </ApexButton>
 
-                        <span className='f1-ext-player-divider hidden md:inline-block' aria-hidden='true' />
-
-                        {/* 手机端(<768px)紧凑外部播放器选择器 */}
-                        <div className='f1-ext-player-select-wrap md:hidden'>
-                          <select
-                            aria-label='选择外部播放器'
-                            value=''
-                            onChange={(e) => {
-                              const playerId = e.target.value as ExternalPlayerId;
-                              if (!playerId) return;
-                              const result = launchExternalPlayer(
-                                playerId,
-                                videoUrl,
-                                { title: currentChannel?.name || '电视直播' }
-                              );
-                              const notify =
-                                result.status === 'error'
-                                  ? glassToast.error
-                                  : result.status === 'info'
-                                    ? glassToast.info
-                                    : glassToast.success;
-                              notify(result.title, {
-                                description: result.description,
-                                duration: result.status === 'error' ? 4200 : result.status === 'info' ? 2600 : 2200,
-                              });
-                            }}
-                          >
-                            <option value='' disabled>
-                              外部播放器...
-                            </option>
-                            {EXTERNAL_PLAYERS.map((player) => (
-                              <option key={player.id} value={player.id}>
-                                {player.name}
-                              </option>
-                            ))}
-                          </select>
-                          <ChevronDown className='f1-ext-player-select-icon' aria-hidden='true' />
-                        </div>
-
-                        {/* PC / 平板(>=768px)保持 6 个液态外部播放器平铺 */}
-                        <div className='hidden md:contents'>
-                          {EXTERNAL_PLAYERS.map((player) => (
-                            <ApexButton
-                              key={player.id}
-                              tone='surface'
-                              size='sm'
-                              pull={false}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                const result = launchExternalPlayer(
-                                  player.id as ExternalPlayerId,
-                                  videoUrl,
-                                  { title: currentChannel?.name || '电视直播' }
-                                );
-                                const notify =
-                                  result.status === 'error'
-                                    ? glassToast.error
-                                    : result.status === 'info'
-                                      ? glassToast.info
-                                      : glassToast.success;
-                                notify(result.title, {
-                                  description: result.description,
-                                  duration: result.status === 'error' ? 4200 : result.status === 'info' ? 2600 : 2200,
-                                });
-                              }}
-                              icon={
-                                <img
-                                  src={player.icon}
-                                  alt=''
-                                  className='h-3.5 w-3.5 flex-shrink-0'
-                                />
-                              }
-                              iconPosition='start'
-                              title={`使用 ${player.name} 打开（${player.platformHint}）`}
-                              aria-label={`使用 ${player.name} 打开`}
-                            >
-                              <span className='whitespace-nowrap'>{player.name}</span>
-                            </ApexButton>
-                          ))}
-                        </div>
+                        <ExternalPlayerActions
+                          url={videoUrl}
+                          title={currentChannel?.name || '电视直播'}
+                        />
                       </div>
                     </div>
                   )}

@@ -2,7 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, no-console, @typescript-eslint/no-non-null-assertion,react-hooks/exhaustive-deps,@typescript-eslint/no-empty-function */
 
-import { Loader2, Monitor, Search, Smartphone, Tablet, X } from 'lucide-react';
+import { Monitor, Search, Smartphone, Tablet, X } from 'lucide-react';
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -18,6 +18,7 @@ import { AnimatedNumber, NumberFlowGroup } from '@/components/motion';
 
 import { ApexButton } from '@/components/ui/ApexButton';
 
+import { AdminSaveButton } from './AdminSaveButton';
 import {
   adminBtnTone,
   DEFAULT_GROUP_PERMISSIONS,
@@ -2530,31 +2531,12 @@ export const UserConfig = ({
                 >
                   取消
                 </ApexButton>
-                <ApexButton
-                  type='button'
-                  tone='primary'
-                  size='md'
-                  pull={false}
-                  icon={
-                    isLoading(`userGroup_edit_${editingUserGroup?.name}`) ? (
-                      <Loader2
-                        className='h-4 w-4 animate-spin'
-                        aria-hidden='true'
-                      />
-                    ) : undefined
-                  }
-                  iconPosition='start'
+                <AdminSaveButton
+                  saving={isLoading(`userGroup_edit_${editingUserGroup?.name}`)}
                   onClick={() => {
                     void Promise.resolve(handleEditUserGroup()).catch(() => {});
                   }}
-                  disabled={isLoading(
-                    `userGroup_edit_${editingUserGroup?.name}`
-                  )}
-                >
-                  {isLoading(`userGroup_edit_${editingUserGroup?.name}`)
-                    ? '保存中...'
-                    : '保存修改'}
-                </ApexButton>
+                />
               </div>
             </div>
           </div>,

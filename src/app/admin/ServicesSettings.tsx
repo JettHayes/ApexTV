@@ -21,6 +21,7 @@ import { GlassTabs } from '@/components/liquid-glass';
 
 import { ApexButton } from '@/components/ui/ApexButton';
 
+import { AdminSaveButton } from './AdminSaveButton';
 import { AdminSecretInput, AdminSwitch } from './AdminControls';
 import { SettingsPanels } from './SettingsPanels';
 import {
@@ -401,22 +402,10 @@ export const SuwayomiConfigComponent = ({
           >
             {isLoading('testSuwayomi') ? '测试中...' : '测试连接'}
           </ApexButton>
-          <ApexButton
-            type='button'
-            tone='primary'
-            size='md'
-            pull={false}
-            icon={
-              isLoading('saveSuwayomi') ? (
-                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-              ) : undefined
-            }
-            iconPosition='start'
+          <AdminSaveButton
+            saving={isLoading('saveSuwayomi')}
             onClick={() => handleSave().catch(() => {})}
-            disabled={isLoading('saveSuwayomi')}
-          >
-            {isLoading('saveSuwayomi') ? '保存中...' : '保存修改'}
-          </ApexButton>
+          />
         </div>
       </section>
 
@@ -1232,22 +1221,10 @@ export const OPDSConfigComponent = ({
         <p className='mr-auto text-xs text-apex-muted'>
           同时保存电子书馆设置、OPDS 书源及订阅启停状态。
         </p>
-        <ApexButton
-          type='button'
-          tone='primary'
-          size='md'
-          pull={false}
-          icon={
-            isLoading('saveOPDSConfig') ? (
-              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-            ) : undefined
-          }
-          iconPosition='start'
+        <AdminSaveButton
+          saving={isLoading('saveOPDSConfig')}
           onClick={() => handleSave().catch(() => {})}
-          disabled={isLoading('saveOPDSConfig')}
-        >
-          {isLoading('saveOPDSConfig') ? '保存中...' : '保存修改'}
-        </ApexButton>
+        />
       </div>
 
       <AlertModal
@@ -1488,22 +1465,10 @@ export const XiaoyaConfigComponent = ({
           >
             {isLoading('testXiaoya') ? '测试中...' : '测试连接'}
           </ApexButton>
-          <ApexButton
-            type='button'
-            tone='primary'
-            size='md'
-            pull={false}
-            icon={
-              isLoading('saveXiaoya') ? (
-                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-              ) : undefined
-            }
-            iconPosition='start'
+          <AdminSaveButton
+            saving={isLoading('saveXiaoya')}
             onClick={() => handleSave().catch(() => {})}
-            disabled={isLoading('saveXiaoya')}
-          >
-            {isLoading('saveXiaoya') ? '保存中...' : '保存修改'}
-          </ApexButton>
+          />
         </div>
       </section>
 
@@ -1897,22 +1862,10 @@ export const TelegramConfigComponent = ({
         </div>
 
         <div className='apex-admin-action-bar'>
-          <ApexButton
-            type='button'
-            tone='primary'
-            size='md'
-            pull={false}
-            icon={
-              isLoading('saveTelegram') ? (
-                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-              ) : undefined
-            }
-            iconPosition='start'
+          <AdminSaveButton
+            saving={isLoading('saveTelegram')}
             onClick={() => handleSave().catch(() => {})}
-            disabled={isLoading('saveTelegram')}
-          >
-            {isLoading('saveTelegram') ? '保存中...' : '保存修改'}
-          </ApexButton>
+          />
         </div>
       </section>
 
@@ -2309,22 +2262,10 @@ export const EmailConfigComponent = ({
 
         {/* 保存按钮 */}
         <div className='apex-admin-action-bar'>
-          <ApexButton
-            type='button'
-            tone='primary'
-            size='md'
-            pull={false}
-            icon={
-              isLoading('saveEmail') ? (
-                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-              ) : undefined
-            }
-            iconPosition='start'
+          <AdminSaveButton
+            saving={isLoading('saveEmail')}
             onClick={() => handleSave().catch(() => {})}
-            disabled={isLoading('saveEmail')}
-          >
-            {isLoading('saveEmail') ? '保存中...' : '保存修改'}
-          </ApexButton>
+          />
         </div>
       </section>
 
@@ -2589,25 +2530,10 @@ export const MovieRequestsComponent = ({
           </div>
 
           <div className='apex-admin-action-bar'>
-            <ApexButton
-              type='button'
-              tone='primary'
-              size='md'
-              pull={false}
-              icon={
-                savingSettings ? (
-                  <Loader2
-                    className='h-4 w-4 animate-spin'
-                    aria-hidden='true'
-                  />
-                ) : undefined
-              }
-              iconPosition='start'
+            <AdminSaveButton
+              saving={savingSettings}
               onClick={handleSaveSettings}
-              disabled={savingSettings}
-            >
-              {savingSettings ? '保存中...' : '保存修改'}
-            </ApexButton>
+            />
           </div>
         </div>
       </div>
@@ -3623,22 +3549,10 @@ export const AIConfigComponent = ({
         <p className='mr-auto text-xs text-apex-muted'>
           保存 AI 问片的全部分区。
         </p>
-        <ApexButton
-          type='button'
-          tone='primary'
-          size='md'
-          pull={false}
-          icon={
-            isLoading('saveAIConfig') ? (
-              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-            ) : undefined
-          }
-          iconPosition='start'
+        <AdminSaveButton
+          saving={isLoading('saveAIConfig')}
           onClick={() => handleSave().catch(() => {})}
-          disabled={isLoading('saveAIConfig')}
-        >
-          {isLoading('saveAIConfig') ? '保存中...' : '保存修改'}
-        </ApexButton>
+        />
       </div>
 
       {/* 通用弹窗组件 */}
@@ -3934,22 +3848,10 @@ export const MusicConfigComponent = ({
         >
           {isLoading('testMusic') ? '测试中…' : '测试连接'}
         </ApexButton>
-        <ApexButton
-          type='button'
-          tone='primary'
-          size='md'
-          pull={false}
-          icon={
-            isLoading('saveMusicConfig') ? (
-              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-            ) : undefined
-          }
-          iconPosition='start'
+        <AdminSaveButton
+          saving={isLoading('saveMusicConfig')}
           onClick={() => handleSave().catch(() => {})}
-          disabled={isLoading('saveMusicConfig')}
-        >
-          {isLoading('saveMusicConfig') ? '保存中...' : '保存修改'}
-        </ApexButton>
+        />
       </div>
 
       <AlertModal

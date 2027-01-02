@@ -36,6 +36,7 @@ import OpenListPathInput from '@/components/OpenListPathInput';
 
 import { ApexButton } from '@/components/ui/ApexButton';
 
+import { AdminSaveButton } from './AdminSaveButton';
 import { AdminSecretInput, AdminSwitch } from './AdminControls';
 import { SettingsPanels } from './SettingsPanels';
 import {
@@ -1840,22 +1841,10 @@ export const OpenListConfigComponent = ({
               {isLoading('checkOpenList') ? '测试中…' : '测试主源连接'}
             </ApexButton>
           )}
-          <ApexButton
-            type='button'
-            tone='primary'
-            size='md'
-            pull={false}
-            icon={
-              isLoading('saveOpenList') ? (
-                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-              ) : undefined
-            }
-            iconPosition='start'
+          <AdminSaveButton
+            saving={isLoading('saveOpenList')}
             onClick={() => handleSave().catch(() => {})}
-            disabled={isLoading('saveOpenList')}
-          >
-            {isLoading('saveOpenList') ? '保存中...' : '保存修改'}
-          </ApexButton>
+          />
         </div>
       </section>
 
@@ -3780,27 +3769,12 @@ export const EmbyConfigComponent = ({
               >
                 取消
               </ApexButton>
-              <ApexButton
-                type='button'
-                tone='primary'
-                size='md'
-                pull={false}
-                icon={
-                  isLoading('saveEmbySource') ? (
-                    <Loader2
-                      className='h-4 w-4 animate-spin'
-                      aria-hidden='true'
-                    />
-                  ) : undefined
-                }
-                iconPosition='start'
+              <AdminSaveButton
+                saving={isLoading('saveEmbySource')}
                 onClick={() => {
                   void Promise.resolve(handleSave()).catch(() => {});
                 }}
-                disabled={isLoading('saveEmbySource')}
-              >
-                {isLoading('saveEmbySource') ? '保存中...' : '保存修改'}
-              </ApexButton>
+              />
             </div>
           </div>
         </div>

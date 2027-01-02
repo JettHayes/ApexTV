@@ -10,6 +10,7 @@ import { AdminConfig } from '@/lib/admin.types';
 
 import { ApexButton } from '@/components/ui/ApexButton';
 
+import { AdminSaveButton } from './AdminSaveButton';
 import { AdminSwitch } from './AdminControls';
 import {
   AlertModal,
@@ -615,22 +616,12 @@ export const ConfigFileComponent = ({
           <div className='mr-auto text-xs text-apex-muted'>
             {dirty ? '有未保存的修改' : '已与站点配置同步'}
           </div>
-          <ApexButton
-            type='button'
-            tone='primary'
-            size='md'
-            pull={false}
-            icon={
-              isLoading('saveConfig') ? (
-                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-              ) : undefined
-            }
-            iconPosition='start'
-            onClick={() => handleSave().catch(() => {})}
+          <AdminSaveButton
+            saving={isLoading('saveConfig')}
+            savingLabel='保存中…'
             disabled={busy || !!preview.error}
-          >
-            {isLoading('saveConfig') ? '保存中…' : '保存修改'}
-          </ApexButton>
+            onClick={() => handleSave().catch(() => {})}
+          />
         </div>
       </div>
 

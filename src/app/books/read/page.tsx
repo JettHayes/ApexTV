@@ -35,6 +35,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useHydrated } from '@/hooks/useHydrated';
 import { formatAppError, isRequestCancelled, readJsonResponse, reportAppError } from '@/lib/app-error';
 import { saveBookReadRecord } from '@/lib/book.db.client';
 import {
@@ -764,8 +765,6 @@ function useReaderOverlayA11y({
   }, [open]);
 }
 
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 
 const subscribeNarrowViewport = (callback: () => void) => {
@@ -825,11 +824,7 @@ function ChapterReader({ manifest }: { manifest: BookReadManifest }) {
   const tocDrawerRef = useRef<HTMLDivElement | null>(null);
   const settingsDrawerRef = useRef<HTMLDivElement | null>(null);
   const ttsPanelRef = useRef<HTMLDivElement | null>(null);
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const mounted = useHydrated();
   const isMobileSettingsSheet = useSyncExternalStore(
     subscribeNarrowViewport,
     getNarrowViewportSnapshot,
@@ -2664,11 +2659,7 @@ export default function BookReadPage() {
   const tocDrawerRef = useRef<HTMLDivElement | null>(null);
   const settingsDrawerRef = useRef<HTMLDivElement | null>(null);
   const ttsPanelRef = useRef<HTMLDivElement | null>(null);
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+  const mounted = useHydrated();
   const isMobileSettingsSheet = useSyncExternalStore(
     subscribeNarrowViewport,
     getNarrowViewportSnapshot,
