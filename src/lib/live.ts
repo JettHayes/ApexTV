@@ -145,7 +145,10 @@ async function parseEpg(
       const limitedCompressedStream =
         typeof TransformStream !== 'undefined'
           ? response.body.pipeThrough(
-              new TransformStream<Uint8Array, Uint8Array>({
+              new TransformStream<
+                Uint8Array<ArrayBuffer>,
+                Uint8Array<ArrayBuffer>
+              >({
                 transform(chunk, controller) {
                   compressedBytes += chunk.byteLength;
                   if (compressedBytes > MAX_EPG_COMPRESSED_BYTES) {
@@ -160,7 +163,10 @@ async function parseEpg(
             )
           : response.body;
       const decompressedStream = limitedCompressedStream.pipeThrough(
-        new DecompressionStream('gzip')
+        new DecompressionStream('gzip') as unknown as ReadableWritablePair<
+          Uint8Array<ArrayBuffer>,
+          Uint8Array<ArrayBuffer>
+        >
       );
       reader = decompressedStream.getReader();
     } else if (isGzip) {

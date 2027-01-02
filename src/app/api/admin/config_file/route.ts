@@ -161,8 +161,8 @@ export async function POST(request: NextRequest) {
     reportAppError(error, '更新配置文件失败');
     return NextResponse.json(
       {
-        error: '更新配置文件失败',
         ...appErrorPayload(error, '后台配置服务', 500),
+        error: '更新配置文件失败',
       },
       { status: 500 }
     );

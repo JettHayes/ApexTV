@@ -262,8 +262,8 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     return NextResponse.json(
       {
-        error: '导入失败',
         ...appErrorPayload(error, '后台配置服务', 500),
+        error: '导入失败',
       },
       { status: 500 }
     );
